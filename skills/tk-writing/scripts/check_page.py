@@ -276,7 +276,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('html', type=Path)
     parser.add_argument('--profile', choices=('report','gallery'), default='report')
-    parser.add_argument('--require-feedback-studio', action='store_true')
+    studio = parser.add_mutually_exclusive_group()
+    studio.add_argument('--require-feedback-studio', action='store_true')
+    studio.add_argument('--allow-no-feedback-studio', action='store_true', help='explicitly approved studio omission or documented delivery fallback')
     parser.add_argument('--browser', action='store_true')
     parser.add_argument('--dom-only', action='store_true', help='render known self-contained bytes without URL navigation; does not test origin storage or file delivery')
     parser.add_argument('--chromium', default='/usr/bin/chromium', help='existing Chromium executable')
@@ -285,8 +287,12 @@ def main():
     args = parser.parse_args()
     try:
         raw = args.html.read_bytes()
+        parts = args.html.absolute().parts
+        resolved_parts = args.html.resolve().parts
+        explanation = any(('.tigerkit', 'explanations') in tuple(zip(p, p[1:])) for p in (parts, resolved_parts))
+        require_studio = args.require_feedback_studio or (explanation and not args.allow_no_feedback_studio)
         result = {'path':str(args.html),'sha256':hashlib.sha256(raw).hexdigest(),
-                  'static_errors':static_check(raw.decode('utf-8'), args.profile,args.require_feedback_studio),
+                  'static_errors':static_check(raw.decode('utf-8'), args.profile,require_studio),
                   'browser':'not run','studio_behavior':'not verified by marker check'}
         if args.browser:
             if args.evidence is None or any(w < 200 for w in args.widths):
