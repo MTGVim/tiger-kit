@@ -207,6 +207,7 @@
         "tk-questioning",
         "tk-repository-guidance",
         "tk-ui-evidence",
+        "tk-ui-pattern",
         "tk-writing"
       ]
     },
@@ -313,6 +314,14 @@
     },
     "tk-ui-evidence": {
       "requires": [
+        "tk-writing"
+      ]
+    },
+    "tk-ui-pattern": {
+      "requires": [
+        "tk-prototype",
+        "tk-questioning",
+        "tk-research",
         "tk-writing"
       ]
     },
