@@ -9,6 +9,7 @@ OPTION = re.compile(r'(?<!\w)-\s*\([a-z]\)\s+')
 CHOICE = re.compile(r'^\s*-\s*\(([a-z])\)\s+')
 RECOMMEND = re.compile(r'^➡️')
 ANSWER = re.compile(r'^\s*답\s*[:：]\s*(.*)$')
+QUESTION_MARKER = re.compile(r'^❓')
 ANSWER_CHOICE = re.compile(r'(?<![0-9A-Za-z])(\d+)([a-z])(?![0-9A-Za-z])')
 
 def check(text):
@@ -17,14 +18,21 @@ def check(text):
     question_lines = [i for i, line in enumerate(lines) if QUESTION.match(line.strip())]
     choices = {}
     current_question = None
-    for line in lines:
+    for len_seen, line in enumerate(lines, 1):
         question = QUESTION.match(line.strip())
         if question:
             current_question = int(question.group(1))
+            if current_question in choices:
+                issues.append((len_seen, '질문 번호 Q{}가 중복되었습니다'.format(current_question)))
             choices.setdefault(current_question, set())
+        elif QUESTION_MARKER.match(line.strip()):
+            issues.append((len_seen, '질문에 Q 번호가 없습니다'))
+            current_question = None
         elif current_question is not None:
             option = CHOICE.match(line)
             if option:
+                if option.group(1) in choices[current_question]:
+                    issues.append((len_seen, 'Q{} 선택지 라벨 ({})가 중복되었습니다'.format(current_question, option.group(1))))
                 choices[current_question].add(option.group(1))
     for i, line in enumerate(lines):
         if len(OPTION.findall(line)) > 1:
@@ -66,6 +74,10 @@ def selftest():
     assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 3a'))
     with_two_choices = good.replace('승인하시겠습니까?\n\n➡️', '승인하시겠습니까?\n- (a) 승인\n- (b) 보류\n\n➡️')
     assert not check(with_two_choices.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 2b처럼 주세요.'))
+    assert check(good.replace('❓ **Q2 · 승인 질문**', '❓ 승인 질문'))
+    assert check(good.replace('❓ **Q2 · 승인 질문**', '❓ **Q1 · 승인 질문**'))
+    assert check(good.replace('- (b) 다른 선택', '- (a) 다른 선택'))
+    assert check(with_two_choices.replace('- (a) 승인\n- (b) 보류', '- 승인\n- 보류').replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 2a'))
     return 0
 
 def main():
