@@ -32,10 +32,31 @@ def answer_references(text, question_numbers):
             item = item[match.end():]
 
 
-def check(text):
-    lines = text.splitlines()
+FENCE = re.compile(r'^ {0,3}(\x60{3,}|~{3,})(.*)$')
+
+
+def visible_lines(text):
+    """Mask top-level fenced blocks while preserving line numbers."""
+    fence = None
+    for line in text.splitlines():
+        match = FENCE.match(line)
+        if fence:
+            if match and match[1][0] == fence[0] and len(match[1]) >= len(fence) and not match[2].strip(' \t'):
+                fence = None
+            yield ''
+        elif match and (match[1][0] != '\x60' or '\x60' not in match[2]):
+            fence = match[1]
+            yield ''
+        else:
+            yield line
+
+
+def check(text, require_question=False):
+    lines = list(visible_lines(text))
     issues = []
     question_lines = [i for i, line in enumerate(lines) if QUESTION.match(line.strip())]
+    if require_question and not question_lines:
+        issues.append((1, '코드 블록 밖에 실제 Q 번호 질문이 없습니다'))
     choices = {}
     current_question = None
     for len_seen, line in enumerate(lines, 1):
@@ -130,18 +151,31 @@ def selftest():
     assert check(good.replace('❓ **Q2 · 승인 질문**', '❓ **Q1 · 승인 질문**'))
     assert check(good.replace('- (b) 다른 선택', '- (a) 다른 선택'))
     assert check(with_two_choices.replace('- (a) 승인\n- (b) 보류', '- 승인\n- 보류').replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 2a'))
+    single = good.split('\n---\n')[0]
+    for fence in ('\x60\x60\x60', '~~~', '\x60\x60\x60\x60'):
+        quoted = fence + 'text\n' + single + '\n' + fence + '\n\n'
+        assert not check(quoted + good, require_question=True)
+        assert not check(quoted)
+        assert check(quoted, require_question=True)
+        assert check(fence + '\n' + good, require_question=True)
+        assert check(quoted + good.replace('- (b) 다른 선택', '- (a) 다른 선택'), require_question=True)
+    assert not check('\x60\x60\x60\x60\n\x60\x60\x60\n~~~\n' + single + '\n\x60\x60\x60\x60\n' + good, require_question=True)
+    assert not check('설명만 있는 문장')
+    assert check('설명만 있는 문장', require_question=True)
+    assert check(good + '\n~~~\nexample\n~~~\n', require_question=True)
     return 0
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('input', nargs='?', type=Path, help='UTF-8 chat question draft, or - for stdin')
     parser.add_argument('--selftest', action='store_true')
+    parser.add_argument('--require-question', action='store_true', help='require a visible numbered question')
     args = parser.parse_args()
     if args.selftest:
         return selftest()
     if args.input is None:
         parser.error('input file required unless --selftest is set')
-    issues = check(sys.stdin.read() if args.input == Path('-') else args.input.read_text(encoding='utf-8'))
+    issues = check(sys.stdin.read() if args.input == Path('-') else args.input.read_text(encoding='utf-8'), require_question=args.require_question)
     for line, message in issues:
         print('line {}: {}'.format(line, message))
     return 1 if issues else 0
