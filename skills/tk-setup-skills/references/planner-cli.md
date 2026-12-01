@@ -20,7 +20,7 @@ python3 scripts/skill_dependencies.py check --installed-root /absolute/project/.
 
 저장소 API `validate_dependencies(root: Path) -> list[str]`는 생성된 카탈로그 없이 출처 선언을 검증합니다. 누락·잘못된 선언은 예외를 발생시키는 대신 실행 가능한 오류로 반환합니다. 각 패키지는 정확히 `{"version":1,"requires":["tk-..."]}`를 담은 `dependencies.json`을 소유합니다. 디렉터리 basename과 `SKILL.md` frontmatter의 단일 일반·인용 `name:` 값은 정확히 일치해야 합니다. JSON 중복 키, 중복 edge, 알 수 없는 ID, 잘못된 schema, traversal과 symlink는 거부합니다. 순환과 공유 의존성은 유효합니다. 폐쇄에는 각 패키지가 정렬된 순서로 한 번씩 포함됩니다.
 
-신뢰할 수 있는 설치 구현은 `read_package(base: Path, name: str) -> list[str]`도 내보냅니다. 이는 정확한 패키지 하나의 메타데이터, 선언과 symlink 경계를 검증하여 직접 요구 사항을 반환합니다. 설치된 전체 의존성 폐쇄를 검증하거나 설치를 승인하지 않습니다. gallery와 기존 report 도우미는 `tk-writing`을 사용하기 전에 `runpy.run_path`로 같은 컬렉션의 이 명시적인 파일을 로드합니다(설치된 bytecode를 쓰지 않습니다). 이들은 setup 패키지를 직접 의존성으로 선언하며 실행하는 Python 환경에 PyYAML이 필요합니다. 파서 로드는 여전히 지연됩니다. 빈 대상 카탈로그 계획에는 여전히 표준 라이브러리만 필요합니다. 이 API는 코드 진위 증명이 아닙니다.
+신뢰할 수 있는 설치 구현은 `read_package(base: Path, name: str) -> list[str]`도 내보냅니다. 이는 정확한 패키지 하나의 메타데이터, 선언과 symlink 경계를 검증하여 직접 요구 사항을 반환합니다. 설치된 전체 의존성 폐쇄를 검증하거나 설치를 승인하지 않습니다. gallery와 기존 report 도우미는 글쓰기 공통 자원을 사용하기 전에 `runpy.run_path`로 같은 컬렉션의 도우미를 로드합니다(설치된 bytecode를 쓰지 않습니다). 이들은 setup 패키지를 직접 의존성으로 선언하며 실행하는 Python 환경에 PyYAML이 필요합니다. 파서 로드는 여전히 지연됩니다. 빈 대상 카탈로그 계획에는 여전히 표준 라이브러리만 필요합니다. 이 API는 코드 진위 증명이 아닙니다.
 
 <a id="exact-destination-and-installer-guidance"></a>
 ## 정확한 목적지와 설치기 안내
@@ -31,6 +31,20 @@ python3 scripts/skill_dependencies.py check --installed-root /absolute/project/.
 
 설치기 argv는 배열이며, `cwd`와 `installed_root`는 별도로 출력됩니다. 고정된 `npx --yes skills@1.7.4 add SOURCE --skill ID... --agent AGENT --copy`를 사용하며, 명시적인 경우에만 `--global`을 사용합니다. 앞쪽 npx의 `--yes`는 패키지 해석만 허용합니다. 덮어쓰기 질문을 억제하지 않도록 설치기 `--yes`는 의도적으로 빠져 있습니다. `--copy`는 symlink를 배포 계약으로 사용하지 않게 합니다. 설치기 도움말과 에이전트 경로는 로컬에 캐시된 1.7.4 소스·도움말과 대조하여 확인했습니다. 호환성은 실제 확인된 버전에 대해서만 보고합니다.
 나중에 사람이 실행하면 npx가 코드를 가져오고 설치기가 출처 가져오기, lock 메타데이터 생성과 파일 설치를 수행할 수 있습니다. 계획 자체는 이를 하지 않습니다. 이어 붙인 문자열을 shell에 넘기지 않습니다. 출처의 shell 메타문자는 하나의 리터럴 argv 항목으로 남습니다. 옵션처럼 보이거나 제어 텍스트인 출처는 거부합니다. 승인된 설치 직전에 출처 신뢰, 정확한 목적지, 관련 기존 내용과 고정 설치기의 현재 동작을 다시 확인합니다. 오래된 계획을 실행하거나 덮어쓰기 질문을 무시하지 않습니다.
+
+<a id="upgrade-and-retirement"></a>
+## 기존 설치 업그레이드와 폐기 사본 보관
+
+`plan --upgrade`는 `--root`와 `--source`에 새 릴리스의 같은 절대 로컬 checkout을 받습니다. 새 checkout에 포함된 도우미를 실행하여 선택한 설치 범위만 검사합니다. 새 출처와 동일한 사본은 `present`, 고정된 이전 릴리스와 동일한 사본은 `upgrade`, 미설치 대상은 `missing`으로 보고합니다. 수정·다른 버전·경계 불일치는 덮어쓰기 전에 중단합니다. `argv`는 이전 내용을 재확인하고 별도로 승인받은 뒤에만 실행합니다.
+
+```sh
+python3 scripts/skill_dependencies.py plan --upgrade --root /absolute/new-tigerkit --source /absolute/new-tigerkit --target /absolute/project --agent codex --scope project --skill tk-artifacts tk-verify
+python3 scripts/skill_dependencies.py check --installed-root /absolute/project/.agents/skills --skill tk-artifacts tk-verify
+python3 scripts/skill_dependencies.py retire --target /absolute/project --agent codex --scope project --skill tk-video tk-browser-verify
+python3 scripts/skill_dependencies.py retire --target /absolute/project --agent codex --scope project --skill tk-video tk-browser-verify --backup /absolute/project/.tigerkit/archived-skills
+```
+
+갱신 후 `retire`에서 [폐기 목록](retired-skills.json)에 있는 정확한 ID를 지정합니다. 목록의 revision과 파일 지문은 비교 기준입니다. 기본은 미리보기이며 `eligible`과 `preserved`를 보여 줍니다. 사용자 수정, 예상 밖 파일, 링크 경계와 현재 설치 패키지의 기존 의존성이 있으면 보존합니다. 다른 범위에서 구 경로를 직접 링크하는 소비자도 이동 전에 확인합니다. 승인된 ID와 호스트·범위·대상에 한해 `--backup`을 붙입니다. 스킬 탐색 범위 밖이면서 같은 파일시스템의 기존 안전한 부모 아래 새 경로를 지정합니다. 프로젝트 내부의 보관 경로에는 먼저 Git 제외를 확인합니다. 이동은 스킬 디렉터리에 적용하며 기존 설치기의 잠금 메타데이터와 호스트 설정은 보존합니다. 보존한 사본 때문에 적용이 일부만 완료되면 종료 코드 1과 `archived`·`preserved`를 확인합니다. 백업의 사본을 삭제하지 않습니다.
 
 <a id="maintainer-only-catalog-generation"></a>
 ## 유지보수자 전용 카탈로그 생성

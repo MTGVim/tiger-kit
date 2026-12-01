@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only dependency validation. Installation is never executed here."""
+"""Validate and plan skill installation, or explicitly archive retired copies."""
 import argparse
+import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -23,6 +25,8 @@ def safe_path(base, path):
     """Reject symlinks at every boundary, including dangling links."""
     base = Path(base).absolute()
     path = Path(path).absolute()
+    if '..' in path.parts:
+        raise DependencyError(f'path must be normalized: {path}')
     try:
         path.relative_to(base)
     except ValueError:
@@ -118,7 +122,16 @@ def read_package(base, name):
         if entry.is_symlink():
             raise DependencyError(f'symlink boundary is not supported: {entry}')
     dep = safe_path(base, package / 'dependencies.json')
-    return declaration(read_json(dep), dep)
+    requires = declaration(read_json(dep), dep)
+    if name == 'tk-setup-skills':
+        for group in ('engineering', 'questioning', 'writing', 'ui-evidence', 'pr', 'repository', 'verification'):
+            overview = safe_path(package, package / 'references' / group / 'overview.md')
+            if not overview.is_file():
+                raise DependencyError(f'missing shared reference: {overview}')
+        questions = package / 'references/questioning/references/questions.md'
+        if not safe_path(package, questions).is_file():
+            raise DependencyError(f'missing shared reference: {questions}')
+    return requires
 
 
 def read_source(root):
@@ -164,10 +177,7 @@ def closure(graph, selected):
     return sorted(seen)
 
 
-def installation_plan(graph, selected, source, target, agent, scope):
-    import os
-    if not source or source.startswith('-') or any(c in source for c in '\x00\r\n'):
-        raise DependencyError('source must be a nonempty literal, not an option or control text')
+def install_location(target, agent, scope):
     if not target.is_absolute():
         raise DependencyError('target must be an exact absolute directory')
     safe_path(target, target)
@@ -178,26 +188,139 @@ def installation_plan(graph, selected, source, target, agent, scope):
             raise DependencyError('global target must equal the current HOME; no alternate-home installation')
         if any(os.environ.get(key) for key in ('CLAUDE_CONFIG_DIR', 'HERMES_HOME', 'CODEX_HOME')):
             raise DependencyError('global environment overrides require manual host-specific guidance')
+    return safe_path(target, target / AGENTS[agent])
+
+
+def previous_release():
+    path = Path(__file__).absolute().parents[1] / 'references/retired-skills.json'
+    data = read_json(safe_path(path.parent, path))
+    if (not isinstance(data, dict) or set(data) != {'revision', 'packages', 'fingerprints'}
+            or not isinstance(data['revision'], str) or not re.fullmatch(r'[0-9a-f]{40}', data['revision'])
+            or not isinstance(data['packages'], list) or not isinstance(data['fingerprints'], dict)):
+        raise DependencyError('invalid retirement inventory')
+    retired = {exact_id(name) for name in data['packages']}
+    if len(retired) != len(data['packages']) or not retired <= data['fingerprints'].keys():
+        raise DependencyError('retirement inventory has duplicate IDs or missing fingerprints')
+    for name, digest in data['fingerprints'].items():
+        exact_id(name)
+        if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+            raise DependencyError(f'invalid retirement fingerprint: {name}')
+    return data
+
+
+def fingerprint(package):
+    """Match the complete copy, preserving paths, bytes and added local entries."""
+    safe_path(package, package)
+    records = []
+    for entry in package.rglob('*'):
+        safe_path(package, entry)
+        relative = entry.relative_to(package).as_posix()
+        if entry.is_file():
+            records.append((relative, hashlib.sha256(entry.read_bytes()).hexdigest()))
+        elif entry.is_dir():
+            records.append((relative, None))
+        else:
+            raise DependencyError(f'unsupported package entry: {entry}')
+    return hashlib.sha256(json.dumps(sorted(records)).encode()).hexdigest()
+
+
+def installation_plan(graph, selected, source, target, agent, scope, upgrade_root=None):
+    if not source or source.startswith('-') or any(c in source for c in '\x00\r\n'):
+        raise DependencyError('source must be a nonempty literal, not an option or control text')
     names = closure(graph, selected)
-    installed_root = safe_path(target, target / AGENTS[agent])
+    installed_root = install_location(target, agent, scope)
     missing = []
     present = []
+    upgrade = []
+    previous = previous_release()['fingerprints'] if upgrade_root else {}
     for name in names:
         package = safe_path(installed_root, installed_root / name)
         if package.exists():
-            if read_package(installed_root, name) != graph[name]:
+            if upgrade_root:
+                current = fingerprint(package)
+                if current == fingerprint(upgrade_root / 'skills' / name):
+                    present.append(name)
+                elif current == previous.get(name):
+                    upgrade.append(name)
+                else:
+                    raise DependencyError(f'{name}: installed copy differs from both trusted versions; preserve it')
+            elif read_package(installed_root, name) == graph[name]:
+                present.append(name)
+            else:
                 raise DependencyError(f'{name}: installed declaration differs from catalog; refuse overwrite')
-            present.append(name)
         else:
             missing.append(name)
-    argv = ['npx', '--yes', 'skills@1.7.4', 'add', source, '--skill', *missing,
-            '--agent', agent, '--copy'] if missing else []
+    changes = sorted(missing + upgrade)
+    argv = ['npx', '--yes', 'skills@1.7.4', 'add', source, '--skill', *changes,
+            '--agent', agent, '--copy'] if changes else []
     if argv and scope == 'global':
         argv.append('--global')
     return {'selected': sorted(set(selected)), 'closure': names, 'present': present,
-            'missing': missing, 'source': source, 'scope': scope, 'agent': agent,
+            'missing': missing, 'upgrade': upgrade, 'source': source, 'scope': scope, 'agent': agent,
             'cwd': str(target), 'installed_root': str(installed_root), 'argv': argv,
             'executed': False}
+
+
+def retire(installed_root, selected, backup=None):
+    previous = previous_release()
+    retired = set(previous['packages'])
+    selected = sorted({exact_id(name) for name in selected})
+    if set(selected) - retired:
+        raise DependencyError('retire accepts only explicitly selected retired package IDs')
+    preserved = {}
+    eligible = {}
+    for name in selected:
+        package = installed_root / name
+        try:
+            safe_path(installed_root, package)
+            if not package.exists():
+                continue
+            if not package.is_dir() or fingerprint(package) != previous['fingerprints'][name]:
+                raise DependencyError('copy differs from the pinned prior release')
+            eligible[name] = package
+        except (DependencyError, OSError) as exc:
+            preserved[name] = str(exc)
+
+    # Packages left installed may still depend on shared references from the old release.
+    while eligible:
+        blocked = {}
+        for package in installed_root.iterdir():
+            if package.name not in previous['fingerprints'] or package.name in eligible:
+                continue
+            try:
+                dep = safe_path(installed_root, package / 'dependencies.json')
+                requires = declaration(read_json(dep), dep)
+            except DependencyError as exc:
+                blocked.update(dict.fromkeys(eligible, f'cannot verify dependencies of {package.name}: {exc}'))
+                break
+            for name in eligible.keys() & set(requires):
+                blocked[name] = f'required by installed {package.name}'
+        if not blocked:
+            break
+        preserved.update(blocked)
+        for name in blocked:
+            del eligible[name]
+
+    archived = {}
+    if backup is not None and eligible:
+        if not backup.is_absolute() or not backup.parent.is_dir():
+            raise DependencyError('backup must be an absolute new directory with an existing parent')
+        backup = safe_path(backup.parent, backup)
+        if installed_root.is_relative_to(backup) or backup.is_relative_to(installed_root):
+            raise DependencyError('backup must be outside the skill collection')
+        if backup.parent.stat().st_dev != installed_root.stat().st_dev:
+            raise DependencyError('backup must be on the same filesystem')
+        backup.mkdir(mode=0o700, exist_ok=False)
+        for name, package in eligible.items():
+            try:
+                if fingerprint(package) != previous['fingerprints'][name]:
+                    raise DependencyError('copy changed after inspection')
+                package.rename(backup / name)
+                archived[name] = str(backup / name)
+            except (DependencyError, OSError) as exc:
+                preserved[name] = str(exc)
+    return {'eligible': sorted(eligible), 'archived': archived, 'preserved': preserved,
+            'installed_root': str(installed_root), 'baseline': previous['revision']}
 
 
 def catalog_value(graph):
@@ -255,6 +378,13 @@ def main(argv=None):
     plan.add_argument('--target', type=Path, required=True)
     plan.add_argument('--agent', choices=sorted(AGENTS), required=True)
     plan.add_argument('--scope', choices=['project', 'global'], required=True)
+    plan.add_argument('--upgrade', action='store_true', help='upgrade exact prior copies from a trusted local --root')
+    archive = sub.add_parser('retire', help='inspect or archive explicitly selected, unmodified retired copies')
+    archive.add_argument('--skill', nargs='+', required=True)
+    archive.add_argument('--target', type=Path, required=True)
+    archive.add_argument('--agent', choices=sorted(AGENTS), required=True)
+    archive.add_argument('--scope', choices=['project', 'global'], required=True)
+    archive.add_argument('--backup', type=Path, help='apply by moving eligible copies to this new directory')
     args = parser.parse_args(argv)
     try:
         if args.command == 'validate':
@@ -271,10 +401,24 @@ def main(argv=None):
         elif args.command == 'check':
             result = check_installed(args.installed_root, args.skill)
             errors = []
+        elif args.command == 'retire':
+            installed = install_location(args.target, args.agent, args.scope)
+            if args.backup is not None:
+                backup = safe_path(args.backup.parent, args.backup)
+                roots = [args.target / relative for relative in (*AGENTS.values(), '.codex/skills')]
+                if any(backup.is_relative_to(root) or root.is_relative_to(backup) for root in roots):
+                    raise DependencyError('backup must be outside all skill collections in this scope')
+            result = retire(installed, args.skill, args.backup)
+            errors = list(result['preserved']) if args.backup else []
         else:
+            upgrade_root = None
+            if args.upgrade:
+                if not args.root or Path(args.source) != args.root or not args.root.is_absolute():
+                    raise DependencyError('upgrade requires the same absolute trusted local checkout in --root and --source')
+                upgrade_root = args.root
             graph = read_source(args.root) if args.root else read_catalog(args.catalog)
             result = installation_plan(graph, args.skill, args.source,
-                                       args.target, args.agent, args.scope)
+                                       args.target, args.agent, args.scope, upgrade_root)
             errors = []
         print(json.dumps(result, indent=2, sort_keys=True))
         return 1 if errors else 0

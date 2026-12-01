@@ -1,0 +1,20 @@
+---
+name: tk-verify
+description: "[user/auto] 웹과 데스크톱 앱의 실제 화면·동작·접근성을 검증하거나 승인된 데모 근거를 캡처합니다. 웹의 headless 세션과 데스크톱의 실제 창에서 기준에 맞는 제공자를 사용합니다."
+disable-model-invocation: false
+argument-hint: "<대상 URL | 앱·창> [검증 기준 | 데모 캡처]"
+metadata:
+  tigerkit:
+    kind: hybrid
+    origin: tigerkit
+    relationship: adapted
+---
+# 웹·데스크톱 검증
+
+검증할 대상, 빌드·환경과 기준, 현재 승인된 동작을 확인합니다. 요청이나 부모의 인계에서 확인한 사실과 승인을 재사용합니다.
+
+- URL·DOM·네트워크·웹 렌더링은 [브라우저 검증](references/browser/workflow.md)을 읽습니다. 기본 제공자는 Playwright CLI이며 headless로 확인합니다.
+- 실제 창·메뉴·네이티브 대화상자와 접근성 상호작용은 [데스크톱 검증](references/desktop/workflow.md)을 읽습니다. Electron의 웹 렌더링과 네이티브 창을 모두 확인해야 하면 기준별 모듈을 선택합니다.
+- 데모 캡처만 요청되면 해당 모듈의 미디어 수집 단계와 권한·정리·실제 시간 근거 계약을 적용합니다. 편집·내레이션·완성 미디어 검사는 [tk-artifacts](../tk-artifacts/SKILL.md)에 인계합니다. 제품 판정이 필요한 경우 각 기준을 별도의 런타임 근거에 연결합니다.
+
+명령 예시의 모듈 경로는 해당 workflow.md가 있는 디렉터리입니다. 제공자를 사용하기 전에 해당 실행 모듈의 환경·인증·근거와 정리 절차를 적용합니다. 사용자 결정이나 승인을 물어야 할 때는 먼저 [공통 질문 정본](../tk-setup-skills/references/questioning/references/questions.md)을 읽습니다. 필수 참조의 설치 경로나 소유자가 확인되지 않으면 해당 검사를 중단하고 `tk-setup-skills`를 안내합니다.

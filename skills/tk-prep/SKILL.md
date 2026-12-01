@@ -12,7 +12,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 `tk-writing`의 [모든 저작의 공통 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
@@ -26,14 +26,14 @@ metadata:
 그 행동을 중단합니다. 기억, 다른 설치본이나 승인되지 않은 설치로 우회하지 말고
 `tk-setup-skills`를 사용합니다. 참조는 지식으로 사용하고 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
-- 사용자에게 완료를 보고하거나, 산출물 경로를 인계하거나, 여러 속성을 대화에서 비교하기 전에 [대화 전달](../tk-writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
+- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-setup-skills/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
+- 사용자에게 완료를 보고하거나, 산출물 경로를 인계하거나, 여러 속성을 대화에서 비교하기 전에 [대화 전달](../tk-setup-skills/references/writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
 
 <a id="ui-evidence"></a>
 ## UI 근거
 
 기존 UI 문구는 언어·대소문자·문장부호·공백을 보존하고 제안 문구와 구분합니다. 확인된 근거가 있는 탐색 경로만 안내합니다.
-UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
+UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-setup-skills/references/ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
 전달만 하는 분기는 이미 수집한 근거만 전달하고, 새 수집은 담당자의 기존 조사 권한 안에서만 수행합니다. UI와 관련된 분기에서만 이 참조를 읽습니다.
 
 <a id="approval-continuity"></a>
@@ -75,9 +75,9 @@ merge, 발행·릴리즈, 파괴적 정리, 비밀이나 무관한 Git 변경은
 <a id="visual-questions"></a>
 ## 시각 질문
 
-미해결 UX 선택이 레이아웃이나 탐색을 바꾸면 [시각 질문](../tk-questioning/references/visual-questions.md)을 읽습니다. 구현 승인 전에는 해당 HTML 질문 보조물과 정본 ignore 설정만 쓸 수 있습니다. 제품과 Seed는 변경하지 않습니다.
+미해결 UX 선택이 레이아웃이나 탐색을 바꾸면 [시각 질문](../tk-setup-skills/references/questioning/references/visual-questions.md)을 읽습니다. 구현 승인 전에는 해당 HTML 질문 보조물과 정본 ignore 설정만 쓸 수 있습니다. 제품과 Seed는 변경하지 않습니다.
 
-저장소 동작이나 도메인 의미를 해석하기 전에, 저장소 소유의 관련 [도메인 맥락](../tk-repository-guidance/references/domain-context.md)이 있으면 읽습니다.
+저장소 동작이나 도메인 의미를 해석하기 전에, 저장소 소유의 관련 [도메인 맥락](../tk-setup-skills/references/repository/references/domain-context.md)이 있으면 읽습니다.
 
 <a id="evidence-and-questions"></a>
 ## 근거와 질문
@@ -113,7 +113,7 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 <a id="preparation-continuation-and-exit-gate"></a>
 ## 준비 계속 진행과 종료 관문
 
-여러 작업 단위를 연속 수행하거나 컨텍스트 압력·일관성 저하가 확인된 경우 안전한 작업 경계에서 [컨텍스트 보호](../tk-engineering/references/context-guard.md)를 적용합니다. 자동 인계 조건이면 다음 작업을 시작하지 않고 정확한 재개 방법을 안내한 뒤 중단합니다.
+여러 작업 단위를 연속 수행하거나 컨텍스트 압력·일관성 저하가 확인된 경우 안전한 작업 경계에서 [컨텍스트 보호](../tk-setup-skills/references/engineering/references/context-guard.md)를 적용합니다. 자동 인계 조건이면 다음 작업을 시작하지 않고 정확한 재개 방법을 안내한 뒤 중단합니다.
 
 범위나 명확화 질문에 대한 답변을 받으면 이를 반영하고, 같은 진행 중 턴에서 남은 저장소 조사를
 계속합니다. 확인 응답이나 준비하겠다는 약속은 준비 결과가 아닙니다. 기존의 준비 지시는
@@ -124,7 +124,7 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 삼지 말고 계속 수집합니다. 사실과 결정이 모두 갖추어졌으면, 추가
 질문 라운드 없이 제안으로 진행합니다. 제안은 기본적으로 대화에 둡니다. 준비 계획이나 Seed를 반복하려는
 이유만으로 HTML 사본을 만들지 않습니다. 사용자가 외부 작업 원천의 내용을 이미 알고 있다고 가정하지 않습니다.
-사용자가 별도로 낯선 개념이나 시스템을 배워야 한다면, 해당 교육 산출물은 `tk-explain`이 담당합니다. 담당자를
+사용자가 별도로 낯선 개념이나 시스템을 배워야 한다면, 채팅 설명은 tk-explain에, 요청하거나 위임한 교육 산출물은 tk-artifacts에 인계합니다. 담당자를
 언급해도 자동 호출되지 않습니다. 준비 완료에 파일은 필요하지 않으며, 기존의 승인 전
 변경 경계와 Seed 보존 경계는 계속 적용됩니다.
 
@@ -148,20 +148,20 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 조사 → 개선 → 재평가를 수행한 다음, 공백·위험·완화책을 설명하고 실제로 필요한 경우 예외 승인을 받습니다.
 리팩터링에 따른 사용자 경험 저하를 수용 위험으로 제안하기 전에 같은 컴포넌트와 인접 코드의 로딩·비활성·오류 표시 선례를 조사하고 적용 가능한 완화 선택지를 함께 제시합니다.
 
-코드를 바꾸는 모든 경로에서는 승인 전에 실제 테스트를 조사하고 [행동 우선 테스트](../tk-engineering/references/testing.md)를 읽습니다. 관찰 가능한
+코드를 바꾸는 모든 경로에서는 승인 전에 실제 테스트를 조사하고 [행동 우선 테스트](../tk-setup-skills/references/engineering/references/testing.md)를 읽습니다. 관찰 가능한
 동작, 회귀·RED 또는 동작 보존 리팩터링을 위한 편집 전 GREEN, 집중 실행 명령, 필수
 테스트 모음, 변경 위험, `N/A`와 엔지니어링 예외의 구별을 확정합니다.
 사소하거나 문장만 바꾸는 작업에 형식적인 테스트를 추가하지 않습니다. 런타임 검증은 자동 보호를 대체하지 않습니다.
-실행형 Agent Skill/plugin의 실행 구현이나 공개 계약을 바꾸면 [공개 입력과 실행 계약](../tk-engineering/references/testing.md#executable-skill-contract)의 조건부 기준을 계획에 반영합니다. 문서·script 중 한쪽만 바꾸더라도 기존 공개 계약의 보존 여부를 확인합니다.
+실행형 Agent Skill/plugin의 실행 구현이나 공개 계약을 바꾸면 [공개 입력과 실행 계약](../tk-setup-skills/references/engineering/references/testing.md#executable-skill-contract)의 조건부 기준을 계획에 반영합니다. 문서·script 중 한쪽만 바꾸더라도 기존 공개 계약의 보존 여부를 확인합니다.
 저장소의 기존 OpenAPI 명세가 변경되면 비교 입력 확보 여부와 관계없이
-[OpenAPI 호환성](../tk-engineering/references/openapi-compatibility.md)을 읽고 조건부 검증을 계획합니다.
-직접 실행이나 SDD의 모든 코드 리뷰에는 [독립 리뷰 프로토콜](../tk-engineering/references/review-protocol.md)과
-[발견 사항 품질](../tk-engineering/references/finding-quality.md)을 읽습니다.
-[TypeScript](../tk-engineering/references/typescript.md), [React](../tk-engineering/references/react.md), [보안](../tk-engineering/references/security.md)은
+[OpenAPI 호환성](../tk-setup-skills/references/engineering/references/openapi-compatibility.md)을 읽고 조건부 검증을 계획합니다.
+직접 실행이나 SDD의 모든 코드 리뷰에는 [독립 리뷰 프로토콜](../tk-setup-skills/references/engineering/references/review-protocol.md)과
+[발견 사항 품질](../tk-setup-skills/references/engineering/references/finding-quality.md)을 읽습니다.
+[TypeScript](../tk-setup-skills/references/engineering/references/typescript.md), [React](../tk-setup-skills/references/engineering/references/react.md), [보안](../tk-setup-skills/references/engineering/references/security.md)은
 리뷰 범위가 각 참조에 명시된 조건을 충족할 때만 읽습니다. 조건부 관점은 프로토콜의 리뷰어 구성을 바꾸지 않습니다.
 원인이 명확하고 정확한 RED 지점이 있으면 바로 진행합니다. 어려운 버그·간헐적 버그·성능 버그,
 그리고 첫 시도에서 보고된 증상이 나타나지 않은 경우에는 재현 불가로 결론 내리거나 보고하기 전에
-[진단](../tk-engineering/references/diagnosis.md)을 읽습니다. 수정 가설을 세우기 전에 실패를 드러낼 수 있는 반복 절차를 확립합니다.
+[진단](../tk-setup-skills/references/engineering/references/diagnosis.md)을 읽습니다. 수정 가설을 세우기 전에 실패를 드러낼 수 있는 반복 절차를 확립합니다.
 불가능하면 추측성 수정 없이 그 이유를 기록합니다.
 
 <a id="runtime-verification"></a>
@@ -171,15 +171,14 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 그렇지 않으면 첫 결정 질문 라운드나 승인 제안 전에
 영향 목록, 변경 권한, 변경 전 기준·인증과 재현 계획을 위해
 [런타임 UI 계획](references/runtime-verification.md)을 읽습니다.
-브라우저 UI는 `tk-browser-verify`에, 네이티브 창·메뉴·대화상자는
-`tk-app-verify`에 맡깁니다. 브라우저에서도 실행되는 앱의 네이티브 동작도 포함합니다.
+브라우저 UI와 네이티브 창·메뉴·대화상자는 `tk-verify`의 해당 검증 모듈에 맡깁니다. 브라우저에서도 실행되는 앱의 네이티브 동작도 포함합니다.
 설계 비교, 렌더링·상호작용 점검이나 증거 수집에는 해당 검증자를 호출합니다.
 제공자 상호작용과 자원 수명주기는 그 검증자가 담당합니다. 제공자 도구를 직접 사용하지 않습니다.
 
 <a id="review-plan"></a>
 ## 리뷰 계획
 
-최종 로컬 승인 전에 [의미 기반 리뷰 계획](../tk-engineering/references/review-planning.md)을 읽습니다.
+최종 로컬 승인 전에 [의미 기반 리뷰 계획](../tk-setup-skills/references/engineering/references/review-planning.md)을 읽습니다.
 코드를 바꾸는 모든 Ready Seed나 현재의 direct/no-Seed 작업에 그 의무를 보존합니다.
 
 <a id="adaptive-execution-shape"></a>
@@ -193,12 +192,12 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 승인 제안이나 결정 질문을 작성하거나 질문 도구에 전달하기 직전에, 이번 준비에서 아래 참조와 이미 진입한
 분기의 필수 참조를 읽었는지 대조하고 누락한 참조만 먼저 읽습니다.
 
-- 항상: [질문 라운드](../tk-questioning/references/questions.md)
-- 로컬 구현이 포함될 수 있으면: [로컬 실행](references/local-execution.md), [의미 기반 리뷰 계획](../tk-engineering/references/review-planning.md)
-- 코드를 바꾸는 준비이면: [행동 우선 테스트](../tk-engineering/references/testing.md)
+- 항상: [질문 라운드](../tk-setup-skills/references/questioning/references/questions.md)
+- 로컬 구현이 포함될 수 있으면: [로컬 실행](references/local-execution.md), [의미 기반 리뷰 계획](../tk-setup-skills/references/engineering/references/review-planning.md)
+- 코드를 바꾸는 준비이면: [행동 우선 테스트](../tk-setup-skills/references/engineering/references/testing.md)
 - 런타임 UI에 영향이 있으면: [런타임 UI 계획](references/runtime-verification.md)
 - 사실을 단정하는 코드 주석·JSDoc을 추가하거나 바꾸면: [커밋되는 주장의 근거](references/artifact-claims.md)
-- 완료 보고를 전달할 때: [대화 전달](../tk-writing/references/delivery.md)
+- 완료 보고를 전달할 때: [대화 전달](../tk-setup-skills/references/writing/references/delivery.md)
 
 채팅으로 질문할 때는 최소한 아래 골격을 유지합니다.
 

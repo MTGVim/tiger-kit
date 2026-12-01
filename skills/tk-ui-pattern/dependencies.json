@@ -1,9 +1,10 @@
 {
   "version": 1,
   "requires": [
+    "tk-artifacts",
     "tk-prototype",
-    "tk-questioning",
     "tk-research",
-    "tk-writing"
+    "tk-setup-skills",
+    "tk-verify"
   ]
 }

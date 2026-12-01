@@ -12,7 +12,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 `tk-writing`의 [모든 저작의 공통 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 사용자 호출의 명시적 옵션 위치에서는 `report`, `repo`를 사용합니다. 명시적인 옵션 위치의 단어만 옵션으로 해석합니다. 기존 승인과 실행 경계는 그대로 유지합니다.
@@ -26,14 +26,14 @@ metadata:
 
 현재 설치된 담당 스킬에서 해당 분기의 기준을 읽습니다. 담당자나 자원이 없거나 일치하지 않으면 해당 행동을 중단합니다. 기억, 다른 설치본, 미승인 설치로 대체하지 않고 `tk-setup-skills`를 사용합니다. 참조는 지식으로 사용하고 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정, 누락된 승인이나 미충족 선행 조건을 질문 또는 질문 도구 입력으로 제시하기 직전에, 이번 작업에서 [질문 라운드](../tk-questioning/references/questions.md)를 읽었는지 확인하고 누락했으면 읽습니다. 독립적인 결정과 승인은 별도 질문으로 두고 승인 선택지를 결정 질문에 섞지 않습니다.
-- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 대화 응답을 전달하기 전에 [대화 전달](../tk-writing/references/delivery.md)를 읽습니다. 작업별 출력 계약이 우선합니다.
+- 사용자 소유 결정, 누락된 승인이나 미충족 선행 조건을 질문 또는 질문 도구 입력으로 제시하기 직전에, 이번 작업에서 [질문 라운드](../tk-setup-skills/references/questioning/references/questions.md)를 읽었는지 확인하고 누락했으면 읽습니다. 독립적인 결정과 승인은 별도 질문으로 두고 승인 선택지를 결정 질문에 섞지 않습니다.
+- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 대화 응답을 전달하기 전에 [대화 전달](../tk-setup-skills/references/writing/references/delivery.md)를 읽습니다. 작업별 출력 계약이 우선합니다.
 
 <a id="ui-evidence"></a>
 ## UI 근거
 
 기존 UI 문구는 언어·대소문자·문장부호·공백을 보존하고 제안 문구와 구분합니다. 확인된 근거가 있는 탐색 경로만 안내합니다.
-UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
+UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-setup-skills/references/ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
 전달만 하는 분기는 이미 수집한 근거만 전달하고, 새 수집은 담당자의 기존 조사 권한 안에서만 수행합니다. UI와 관련된 분기에서만 이 참조를 읽습니다.
 
 <a id="approval-continuity"></a>
@@ -102,7 +102,7 @@ $XDG_CONFIG_HOME/tigerkit/pr-triage.json
 - 모든 활성 사람 `CHANGES_REQUESTED` 검토자와 현재 head의 `tigerkit:pr-rereview` 근거에 명시된 요청 가능한 모든 검토자에 대해 현재 재검토 요청 또는 요약 이후 리뷰를 조사합니다.
 - 처리 가능한 답글이나 코드 변경을 성공적으로 발행한 뒤 현재 head 요약 마커가 정확히 하나인지 조사합니다. 답글이나 코드 변경을 발행하지 않았다면 생략합니다.
 
-정확한 병합 가능 상태와 base/head SHA에는 [PR base 및 rebase 준비 상태](../tk-pr-guidance/references/rebase-readiness.md)를 적용합니다. 이 참조를 공통 평가 기준으로 유지합니다. 다중 PR 인벤토리와 순서는 계속 Sweep이 소유합니다.
+정확한 병합 가능 상태와 base/head SHA에는 [PR base 및 rebase 준비 상태](../tk-setup-skills/references/pr/references/rebase-readiness.md)를 적용합니다. 이 참조를 공통 평가 기준으로 유지합니다. 다중 PR 인벤토리와 순서는 계속 Sweep이 소유합니다.
 
 캐시된 사용자 제공 목록이나 이전 `.tigerkit/pr-sweep.md`를 현재 사실로 취급하지 않습니다.
 
@@ -188,7 +188,7 @@ Git 변경이 필요한 자식 경로 전에 [승인된 실행](references/execu
 부모가 승인한 정확한 PR/head와 해결 방향이 그대로이면 자식은 같은 결정을 다시 묻지 않아야 합니다.
 새 피드백, head 변경이나 범위 변경 같은 실질적 변경이 있을 때만 해당 PR을 사용자에게 돌려보냅니다.
 
-일괄 설명이나 발행 요약에서 PR 간 관계를 시각적으로 보면 실질적으로 더 이해하기 쉬운 경우 [GitHub 네이티브 PR 시각 자료](../tk-pr-guidance/references/github-visuals.md)를 읽습니다. Mermaid는 장식이 아니라 검증된 의존성/순서/상태 관계에 사용합니다. 숫자로 된 상태 비교는 GFM 표에 둡니다.
+일괄 설명이나 발행 요약에서 PR 간 관계를 시각적으로 보면 실질적으로 더 이해하기 쉬운 경우 [GitHub 네이티브 PR 시각 자료](../tk-setup-skills/references/pr/references/github-visuals.md)를 읽습니다. Mermaid는 장식이 아니라 검증된 의존성/순서/상태 관계에 사용합니다. 숫자로 된 상태 비교는 GFM 표에 둡니다.
 
 <a id="publication"></a>
 ## 발행

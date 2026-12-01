@@ -16,8 +16,8 @@
 제외되지 않거나, 쓸 수 없거나, 브라우저가 접근할 수 없다면 외부 임시 경로로 우회하지 말고
 `Unverifiable`을 반환합니다.
 
-[제공자 선택](../../tk-verification-guidance/references/provider-selection.md)과 선택한 제공자의
-[연동 지식](../../tk-verification-guidance/references/provider-knowledge.md)을 읽습니다.
+[제공자 선택](../../tk-setup-skills/references/verification/references/provider-selection.md)과 선택한 제공자의
+[연동 지식](../../tk-setup-skills/references/verification/references/provider-knowledge.md)을 읽습니다.
 Playwright CLI가 있어도 인증된 사용자 프로필에 자동 연결하지 않습니다. 실행 소유의 headless
 세션에서 명시적으로 승인된 계정·GitHub 대상의 인증 경로를 확립하고, 저장 상태를 사용한다면
 대상/계정 범위·동의·비밀 파일 권한을 확인합니다. 브라우저의 인증 상태를 `gh` 인증과 별도로 확인합니다.

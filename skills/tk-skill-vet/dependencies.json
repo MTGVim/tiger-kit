@@ -1,7 +1,7 @@
 {
   "version": 1,
   "requires": [
-    "tk-questioning",
-    "tk-writing"
+    "tk-artifacts",
+    "tk-setup-skills"
   ]
 }

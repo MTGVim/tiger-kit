@@ -2,10 +2,6 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
-    "tk-questioning",
-    "tk-repository-guidance",
-    "tk-ui-evidence",
-    "tk-verification-guidance",
-    "tk-writing"
+    "tk-setup-skills"
   ]
 }

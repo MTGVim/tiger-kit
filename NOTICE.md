@@ -1,11 +1,10 @@
 # 고지
 
-`tk-illustrate`와 `tk-comic`의 이미지·만화 제작 계약 및 선택형 스타일 자료는
+tk-artifacts의 이미지·만화 제작 계약 및 선택형 스타일 자료는
 `JimLiu/baoyu-skills@ca703c2d7c2c4399a1dc0cf82224f8551e05a96d`를 참고해 조정했습니다.
 원본의 정보 구조·표현 축·프롬프트 보존·부분 제작을 TigerKit의 근거·질문·권한 경계에 맞추고,
 원본 백엔드·전역 설정·고정 캐릭터·자동 설치는 도입하지 않습니다. 각 패키지의 출처 참조와
-`LICENSE.txt`에 원저작자와 완전한 MIT 고지를 보존합니다. `tk-explain`은 설명 근거·HTML과
-최종 리뷰를 소유하고, AI 래스터 제작만 `tk-illustrate`에 위임합니다.
+`LICENSE.txt`에 원저작자와 완전한 MIT 고지를 보존합니다. 채팅 설명은 tk-explain에서, HTML과 이미지 제작 및 산출물 검토는 tk-artifacts에서 다룹니다.
 
 `tk-compound`는 `EveryInc/compound-engineering-plugin`의 MIT 스냅샷
 `50532b00de523980010d97fe950965b35382a3b7`에서 유효한 교훈의 선별과 근거 검증 원칙을
@@ -263,7 +262,7 @@ SOFTWARE.
 원본 평가는 정확성·자율 수행·실행 가능성·안전·간결성을 구분합니다. 해당 평가 기준은 확인했지만
 원본 실행 결과의 재현은 `unverified`입니다. TigerKit의 새 평가는 세션별 근거 구분, 기존 작업 승인에도 현황 안내 후 종료하기,
 접근하지 않은 세션 상태를 지어내지 않는 경계에 맞췄습니다. 적용 부분의 MIT 고지는 설치 패키지의
-당시에는 `skills/tk-adhd/LICENSE.txt`에 포함했으며, 2026-11-24 출력 규칙 통합 후에는 `skills/tk-writing/LICENSE.txt`에 관련 MIT 고지를 보존합니다.
+당시에는 `skills/tk-adhd/LICENSE.txt`에 포함했으며, 2026-11-24 출력 규칙 통합 후에는 `skills/tk-setup-skills/references/writing/LICENSE.txt`에 관련 MIT 고지를 보존합니다.
 
 2026-09-15에 `ayghri/i-have-adhd`의 최신 커밋
 `4092de07ce3ed88389d77c0d623b7af89b40ac0e`에서 원본 스킬, README와 평가 기준을 다시 확인했습니다.
@@ -309,7 +308,7 @@ TigerKit 평가는 배경 누락, 전체 문서의 조건 보존, 결정 권한,
 
 2026-10-07에 다음 고정 원본의 구현과 관련 설계·평가 기준을 확인했습니다.
 
-- `cathrynlavery/diagram-design@d1376371965f513d99cc9ec388835d255c5c88d5`: 독자의 질문에 맞는 표현 선택, 선·라벨 검증과 전후 대응을 증류했습니다. 당시 `tk-explain` 정본을 소비 패키지에 동기화했습니다. 현재는 `tk-writing`에 공통 참조를 두며 원본 MIT 고지를 보존합니다. 세부 `keep | adapt | omit` 판단은 [공통 참조](skills/tk-writing/references/visual-grammar.md#distillation-provenance)에 있습니다.
+- `cathrynlavery/diagram-design@d1376371965f513d99cc9ec388835d255c5c88d5`: 독자의 질문에 맞는 표현 선택, 선·라벨 검증과 전후 대응을 증류했습니다. 당시 `tk-explain` 정본을 소비 패키지에 동기화했습니다. 현재는 `tk-writing`에 공통 참조를 두며 원본 MIT 고지를 보존합니다. 세부 `keep | adapt | omit` 판단은 [공통 참조](skills/tk-setup-skills/references/writing/references/visual-grammar.md#distillation-provenance)에 있습니다.
 - `ayghri/i-have-adhd@723af7d9afaf43eb871dbcce6129e2bf80de90d5`: 본문·`README.md`·`evals/rubric.md`·라이선스를 읽었습니다. 출력 구조를 정리하는 `tk-adhd`의 역할을 복구하고 현황 확인 절차와 기존 회귀 평가는 `tk-handoff`로 옮깁니다. [당시 출처 기록](https://github.com/MTGVim/tiger-kit/blob/ca19819a7cfe240eb6d2038be47a03111afa5de0/skills/tk-adhd/references/distillation.md)이 이전의 현황 전용 해석을 대체했습니다. 2026-11-24부터 출력 기준은 `tk-writing`에 있으며, `tk-writing`과 `tk-handoff`에 관련 MIT 고지를 보존합니다.
 - `mattpocock/skills@6fd947921b935b7e1e69293a200400f0fdd5c15f`: `teach` 본문의 수업과 참조 자료 구분을 읽고, 반복 조회 가치가 있는 배운 내용만 기존 과정 안에 선택적으로 제공합니다. [출처 기록](https://github.com/MTGVim/tiger-kit/blob/cc53e4a490fc849af1785cb706b113293762ef4e/skills/tk-teach/references/distillation.md#optional-revisit-reference-artifacts-425)에 판단을 기록했습니다.
 
@@ -974,7 +973,7 @@ cognitive-debt 장부나 merge/edit 강제는 `tk-explain-diff`의 단일 변경
 남습니다. 기존 생성 HTML의 라이선스 고지는 유지합니다. 공용 HTML 자산은 기존 TigerKit의
 동기화/출처 고지를 따릅니다.
 
-`tk-tts`는 기존 TigerKit `Qwen` 합성 도구를 독립 소유자로 옮겼습니다. 모델 가중치나 외부 런타임
+tk-artifacts의 음성 모듈은 기존 TigerKit `Qwen` 합성 도구를 보존합니다. 모델 가중치나 외부 런타임
 코드를 저장소에 포함하지 않습니다. `Qwen CustomVoice MLX 5bit`의
 `ea57eb1094e142071162f79568581c9315dfd2e7`, `ppaso-tts-v1`의
 `53d09664c4f636a5fb6f2ebe3ec22cd83ee249b9`에서 작은 파일의 SHA256과 공식 LFS 메타데이터를
@@ -992,12 +991,12 @@ cognitive-debt 장부나 merge/edit 강제는 `tk-explain-diff`의 단일 변경
 모델의 `Attachment A(e)`에 따른 AI 합성 고지 필요성을 사용자에게 안내하고 합성 결과에도 반환합니다.
 영상에 고지를 자동 삽입하거나 최종 게시물의 고지 여부를 검증하지는 않습니다. 상류는 개발·지원을 종료한 상태입니다.
 
-`tk-video`의 선택형 `Manim` 경로는 MIT 라이선스인
+tk-artifacts 영상 모듈의 기존 선택형 `Manim` 경로는 MIT 라이선스인
 [`adithya-s-k/manim_skill`](https://github.com/adithya-s-k/manim_skill/tree/cef045011722d285692e3381d12d4d637da56e18)의
 `manim-composer`와 `manimce-best-practices`를 변경하지 않은 외부 의존성으로 연계합니다.
 해당 스킬의 지침·템플릿·코드를 TigerKit에 복제하지 않으며 원본의 출처와 고지는 외부 패키지에서 유지합니다.
 `ManimCE` 런타임은 별도로 검증하고 네이티브 환경 또는 기존 `Docker` 환경 중 선택한 경로만 사용합니다.
-검토한 원본과 연속 영상·선택형 자막 경계는 `tk-video/references/sources.md`에 기록합니다.
+검토한 원본과 연속 영상·선택형 자막 경계는 `tk-artifacts/references/video/references/sources.md`에 기록합니다.
 
 
 ## 2026-10-25: 수업별 HTML과 실제 답변의 피드백
@@ -1011,4 +1010,4 @@ cognitive-debt 장부나 merge/edit 강제는 `tk-explain-diff`의 단일 변경
 - `devswha/patina@9ad44bcf45c675914c254c1839eaf4d3acf49f7e`의 한국어 평탄화 실험에서 비의도적 말투 변경과 명시적 문체 통일을 구분하는 대조 원리는 **`adapt`**합니다. 기존 `tk-rewrite` 의미·`voice` 보존 계약은 **`keep`**하고 `runtime` `detector`, 종결형 비율·길이 강제와 상류 수치 일반화는 **`omit`**합니다. 원문·출력은 자체 작성 평가이며 `MIT` 고지는 `tk-rewrite/LICENSE.txt`에 보존합니다.
 
 
-`tk-experience-review`는 [Hermes adversarial-ux-test](https://github.com/NousResearch/hermes-agent/blob/main/optional-skills/dogfood/adversarial-ux-test/SKILL.md)의 핵심 과업 중심 사용자 페르소나와 불만 필터링 접근법, [jakubkrehel/skills](https://github.com/jakubkrehel/skills)의 UI 영역별 전문 스킬 활용 방식을 조사하여 TigerKit의 기존 질문·검증·프로토타입·구현 책임에 맞춰 독립적으로 작성했습니다. 상류의 지침 원문·실행 코드·라이브러리는 복제하거나 번들에 포함하지 않았으며, 외부 스킬 설치나 자동 구현·발행도 추가하지 않았습니다.
+tk-ui-pattern의 사용성 분기는 [Hermes adversarial-ux-test](https://github.com/NousResearch/hermes-agent/blob/main/optional-skills/dogfood/adversarial-ux-test/SKILL.md)의 핵심 과업 중심 사용자 페르소나와 불만 필터링 접근법, [jakubkrehel/skills](https://github.com/jakubkrehel/skills)의 UI 영역별 전문 스킬 활용 방식을 조사하여 TigerKit의 기존 질문·검증·프로토타입·구현 책임에 맞춰 작성한 기존 검토 기준을 사용합니다. 상류의 지침 원문·실행 코드·라이브러리는 복제하거나 번들에 포함하지 않았으며, 외부 스킬 설치나 자동 구현·발행도 추가하지 않았습니다.

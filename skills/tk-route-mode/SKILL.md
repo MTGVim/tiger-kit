@@ -11,14 +11,14 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 `tk-writing`의 [모든 저작의 공통 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 # 위임 모델 추천 및 설정
 
 사용자 호출은 **`tk-route-mode` 하나**입니다. 인자로 모드를 지정하지 않습니다. 저장되는 `standard`·`economy` 모드와 모델 자동 도출 `derive()`는 폐기했습니다. 다만 능력 티어인 `light`, `standard`, `top`과 위임 대상 이름 `tier-light`, `tier-standard`, `tier-top`은 그대로 유지합니다. 메인 세션의 모델, 자동 라우터 또는 런타임 훅을 변경하지 않습니다.
 
-실제 업무에서 역할별 티어 선택, 독립 리뷰의 정본은 [위임 계약](../tk-engineering/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. [선정 원칙](references/selection.md)을 조회와 분석 전에 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-artifacts/references/artifact-paths.md)을 확인합니다.
+실제 업무에서 역할별 티어 선택, 독립 리뷰의 정본은 [위임 계약](../tk-setup-skills/references/engineering/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. [선정 원칙](references/selection.md)을 조회와 분석 전에 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-setup-skills/references/questioning/references/questions.md)과 [결과 전달](../tk-setup-skills/references/writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-artifacts/references/artifact-paths.md)을 확인합니다.
 
 ## 실행 순서
 

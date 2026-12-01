@@ -43,7 +43,7 @@ upstream 증류의 유지보수 기록이며, 스킬 읽기 경로에는 포함�
 `conorbronsdon/avoid-ai-writing@1f187c049c1cac4d70fa555b4e3c0a413e25f2ee`를
 현재 `main@0469c977d65a2c264c198bfb59eb4c699cb4584c`과 대조하여 검증했습니다.
 commit 논거, `references/patterns.md`, `detector/patterns.js`와
-`detector/patterns.test.js`의 true-positive/false-positive fixture를 확인했습니다. 테스트는 읽었지만 다시 실행하지 않았습니다. `keep`: 기존 맥락적 편집과 유효한 무수정 결과를 유지합니다. `adapt`: 쌍을 이루는 리터럴·수사적 회귀 사례를 저장소 eval에만 적용합니다. `omit`: detector regex, 단어 목록, 심각도·밀도 분류 체계와 런타임을 제외합니다. `../../tk-writing/references/clear-writing.md`는 변경하지 않습니다.
+`detector/patterns.test.js`의 true-positive/false-positive fixture를 확인했습니다. 테스트는 읽었지만 다시 실행하지 않았습니다. `keep`: 기존 맥락적 편집과 유효한 무수정 결과를 유지합니다. `adapt`: 쌍을 이루는 리터럴·수사적 회귀 사례를 저장소 eval에만 적용합니다. `omit`: detector regex, 단어 목록, 심각도·밀도 분류 체계와 런타임을 제외합니다. `../../tk-setup-skills/references/writing/references/clear-writing.md`는 변경하지 않습니다.
 
 - `toss/frontend-fundamentals`, `161d3d6a0d6d372eacd75036de567511643f6265`, `fundamentals/code-quality/code/examples/magic-number-readability.md`: 구체적 예시, 누락된 독자 맥락과 그에 따른 개선을 유지합니다. 추상적 구분 전에 행위자·행동·결과를 배치하도록 그 순서를 조정합니다. 고정 절, 이모지와 사이트 런타임은 제외합니다.
 - `reactjs/ko.react.dev`, `89f79e9e971e9ad424ea5ebabdf8d5fa66c87375`, `src/content/learn/state-as-a-snapshot.md`와 `wiki/best-practices-for-translation.md`: 예상·실제 동작의 순차 설명과 자연스러운 한국어를 유지합니다. 산문·그림 전반에서 행위자를 일관되게 유지하고 바뀐 조건을 드러내도록 조정합니다. 일괄 격식·문장부호 교체와 교육 런타임은 제외합니다.

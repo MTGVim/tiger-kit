@@ -652,7 +652,7 @@ html:has(:is(.ht-document, [data-ht-document])) { --ht-anchor-offset: 7rem; scro
         const items = g.items.map((it) => renderItem(g, it, "gap")).filter(Boolean);
         if (items.length) gaps += `<section class="gap-group"><h3>${fmt(g.title)}</h3><ul class="items">${items.join("")}</ul></section>`;
       }
-      html += `<section class="verification-gaps"><h2>자동 검증 필요 <span class="gcount">${gapCount}건</span></h2><p>자동화 가능한 미실행 행입니다. <code>/tk-browser-verify</code>를 인자 없이 실행한 뒤 이 시트를 다시 생성하세요.</p>${gaps}</section>`;
+      html += `<section class="verification-gaps"><h2>자동 검증 필요 <span class="gcount">${gapCount}건</span></h2><p>자동화 가능한 미실행 행입니다. <code>/tk-verify</code>를 인자 없이 실행한 뒤 이 시트를 다시 생성하세요.</p>${gaps}</section>`;
     }
 
     for (const g of data.groups) {
