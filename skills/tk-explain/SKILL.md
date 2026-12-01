@@ -55,6 +55,18 @@ PR, 브랜치, commit 범위나 worktree에는 `change`를 선택하고 그 외�
 <a id="3-render"></a>
 ## 3. 렌더링
 
+### Open Artifact 우선 제작
+
+별도 설명 자료의 기본 제작 백엔드는 [Open Artifact](https://github.com/JimLiu/open-artifact)입니다. 일반 대화 설명은 그대로 유지합니다. 사용자가 지정한 매체를 우선하며, 위임된 선택에서는 문서 중심 설명은 Docs, 구조·관계는 Whiteboard, 순차 교육은 Slides, 시간 변화는 Motion, 데이터는 Data/Sheets, UI 시안은 Design, 자유로운 상호작용·3D·설명 페이지는 Page를 선택합니다. Docs로 고정하거나 HTML을 단순 삽입하는 방식으로 다른 네이티브 타입을 흉내 내지 않습니다. 기존 콘텐츠·저작·설명 품질 기준은 유지합니다.
+
+설치된 upstream open-artifact 스킬과 선택한 타입의 명세를 읽고 공식 도구 또는 CLI를 사용합니다. 설치나 외부 공유 권한은 자동으로 부여하지 않습니다. 필요한 기능이 없으면 차단 이유를 밝힙니다. Open Artifact 경로에는 아래의 레거시 HTML 빌더·archify·studio 전용 조립 및 전달 계약을 적용하지 않습니다. 정확성·독립 리뷰·실제 렌더링 검증은 유지하며 해당 타입의 공식 검사와 최종 산출물 근거를 사용합니다.
+
+Page(HTML)에서는 공식 publish 계약으로 `capabilities: {"comments": true}`를 선언합니다. 기존 capability를 수정하는 경우 필요한 기존 선언도 보존합니다. [Page capability 명세](https://github.com/JimLiu/open-artifact/blob/main/artifact-types/page/artifact-type/reference/capabilities.md)의 comments API를 읽고, 주요 문단·도식·상호작용에 안정적인 고유 앵커와 접근 가능한 피드백 입력 진입점을 제공합니다. `window.openArtifact.use('comments')`와 공식 `openComposer`, `anchorFor`, `customAnchors` 계약 중 해당 버전에서 지원하는 방식을 사용합니다. API 부재 시 읽기와 본래 동작을 유지하고 피드백 불가를 표시합니다. 자체 피드백 저장소·studio를 새로 만들거나 `comments.json`을 직접 수정하지 않습니다.
+
+전달 전에 대표 영역의 코멘트 입력, 앵커 식별, 저장·조회와 Send to agent 경로를 실행 가능한 범위에서 검증합니다. 실제 전송 검증은 승인된 테스트 아티팩트에서만 수행하고 사용자 메시지를 위조하지 않습니다. 확인하지 못한 왕복 동작은 Unverifiable로 기록합니다. 피드백을 기다리느라 제작 세션을 차단하지 않습니다. 피드백이 도착하면 기존 아티팩트와 변경된 파일을 다시 읽고 사용자 편집을 보존하며 공식 ArtifactComments로 해당 스레드에 답합니다. 필요하면 tk-rewrite로 표현을 보완한 후 최종본을 다시 검증합니다. 아티팩트 URL·선택 이유·검증 결과를 전달합니다.
+
+아래 레거시 제작 경로는 사용자가 독립 파일을 명시적으로 요청하거나 Open Artifact가 해당 형식을 지원하지 않아 별도 파일 제공이 필요한 경우에만 적용합니다.
+
 설명 페이지를 만들거나 수정할 때 [설명 페이지 작성과 검사](references/author-check.md)를 읽고 작성자 검사와 최종 정적 검사를 완료합니다. 보고서 프로필 페이지는 `build_page.py`로만 조립합니다. 하위 에이전트에 위임할 때도 원고 Markdown + 그림 조각 + `build_page.py` 조립을 인계 조건으로 명시하며 손으로 쓴 HTML은 보고서 프로필 통과로 인정하지 않습니다. 독자가 선택을 내려야 하는 보고서에는 [결정 보고서 프로필](../tk-writing/references/renderer-contract.md#decision-report-profile)을 먼저 적용하고 결정에 필요한 근거를 펼쳐 둡니다. 그 외 페이지 내부의 기법·고유 형식이 미지정이면 맨 위 결론, baoyu식 AI 일러스트레이션 한 장, 부연 2~4줄, 아래 접이식 근거를 기본으로 합니다. 한국어 설명은 [보고서 프로필](../tk-writing/references/renderer-contract.md#decision-report-profile)의 한 줄기 셸을 기본으로 하며 archify 보드는 구조 도해 중심일 때만 고릅니다. F3 래스터, 기본 페이지의 한 장 또는 문서의 AI 보조 삽화가 필요할 때만 [이미지 제작 위임](references/raster-illustration.md)을 읽고 `tk-illustrate`에 확정된 근거·독자·언어·목표·선택을 전달합니다. 이미지 제작·픽셀 검사는 `tk-illustrate`가, 설명·HTML 조립과 최종 정확성 리뷰는 이 스킬이 소유합니다. 도구 부재에는 같은 참조의 인계 패키지·임시 대체물 공개 분기를 적용합니다. 일반 대화·정밀 PNG·독립 SVG·애니메이션·동영상은 해당 형식의 기존 담당과 검사만 적용합니다. 4단계의 정확성 확인은 유지합니다.
 
 <a id="4-check-accuracy"></a>
