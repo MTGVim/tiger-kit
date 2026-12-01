@@ -108,6 +108,89 @@ class RetirementTest(unittest.TestCase):
         self.assertEqual(set(result['preserved']), {'tk-video', 'tk-tts', 'tk-writing'})
         self.assertTrue(self.writing.is_dir())
 
+    def shared_group(self):
+        questioning = self.package('tk-questioning', ['tk-writing'], retired=True)
+        (self.writing / 'SKILL.md').write_text('[질문](../tk-questioning/SKILL.md)\n', encoding='utf-8')
+        self.previous['fingerprints']['tk-writing'] = deps.fingerprint(self.writing)
+        return questioning
+
+    def test_pristine_shared_group_is_archived_together(self):
+        questioning = self.shared_group()
+        backup = self.root / 'backup'
+        result = deps.retire(self.collection, self.previous['packages'], backup)
+        self.assertEqual(set(result['archived']), set(self.previous['packages']))
+        self.assertEqual(set(backup.iterdir()), {backup / p.name for p in (self.writing, questioning)})
+        for name in self.previous['packages']:
+            self.assertEqual(deps.fingerprint(backup / name), self.previous['fingerprints'][name])
+
+    def test_shared_group_stays_with_outside_consumer(self):
+        self.shared_group()
+        self.package('personal-skill', body='[Guide](../tk-questioning/SKILL.md)')
+        result = deps.retire(self.collection, self.previous['packages'], self.root / 'backup')
+        self.assertEqual(set(result['preserved']), set(self.previous['packages']))
+        self.assertFalse(result['archived'])
+
+    def test_shared_group_stays_when_member_is_modified(self):
+        questioning = self.shared_group()
+        (questioning / 'SKILL.md').write_text('# Local notes\n', encoding='utf-8')
+        result = deps.retire(self.collection, self.previous['packages'], self.root / 'backup')
+        self.assertEqual(set(result['preserved']), set(self.previous['packages']))
+        self.assertFalse(result['archived'])
+        self.assertEqual((questioning / 'SKILL.md').read_text(encoding='utf-8'), '# Local notes\n')
+
+    def test_shared_group_rechecks_external_link_before_moving(self):
+        self.shared_group()
+        atlas = self.package('tk-atlas', retired=True)
+        consumer = self.package('tk-artifacts')
+        original_rename = Path.rename
+
+        def rename(path, destination):
+            result = original_rename(path, destination)
+            if path == atlas:
+                (consumer / 'guide.md').write_text('[Rules](../tk-writing/SKILL.md)', encoding='utf-8')
+            return result
+
+        with patch.object(Path, 'rename', rename):
+            result = deps.retire(self.collection, self.previous['packages'], self.root / 'backup')
+        self.assertEqual(set(result['archived']), {'tk-atlas'})
+        self.assertEqual(set(result['preserved']), {'tk-writing', 'tk-questioning'})
+
+    def test_shared_group_move_failure_restores_first_member_and_allows_retry(self):
+        questioning = self.shared_group()
+        original_rename = Path.rename
+
+        def rename(path, destination):
+            if path == self.writing:
+                raise OSError('injected second move failure')
+            return original_rename(path, destination)
+
+        with patch.object(Path, 'rename', rename):
+            result = deps.retire(self.collection, self.previous['packages'], self.root / 'first')
+        self.assertFalse(result['archived'])
+        self.assertEqual(deps.fingerprint(questioning), self.previous['fingerprints'][questioning.name])
+        retry = deps.retire(self.collection, self.previous['packages'], self.root / 'retry')
+        self.assertEqual(set(retry['archived']), set(self.previous['packages']))
+
+    def test_failed_rollback_reports_backup_and_requires_restoration(self):
+        questioning = self.shared_group()
+        backup = self.root / 'first'
+        original_rename = Path.rename
+
+        def rename(path, destination):
+            if path in (self.writing, backup / questioning.name):
+                raise OSError('injected move and rollback failure')
+            return original_rename(path, destination)
+
+        with patch.object(Path, 'rename', rename):
+            result = deps.retire(self.collection, self.previous['packages'], backup)
+        self.assertEqual(result['archived'][questioning.name], str(backup / questioning.name))
+        self.assertEqual(deps.fingerprint(backup / questioning.name), self.previous['fingerprints'][questioning.name])
+        retry = deps.retire(self.collection, self.previous['packages'], self.root / 'retry')
+        self.assertFalse(retry['archived'])
+        (backup / questioning.name).rename(questioning)
+        restored = deps.retire(self.collection, self.previous['packages'], self.root / 'restored')
+        self.assertEqual(set(restored['archived']), set(self.previous['packages']))
+
 
 if __name__ == '__main__':
     unittest.main()

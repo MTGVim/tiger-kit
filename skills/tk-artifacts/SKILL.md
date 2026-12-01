@@ -24,6 +24,8 @@ metadata:
 
 사용자 결정, 승인 또는 미충족 선행 조건을 묻기 **직전에** 같은 설치 컬렉션의 [공통 질문 정본](../tk-setup-skills/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 외부 제작 도구에 인계할 때도 TigerKit이 소유한 질문에는 이 정본을 적용합니다. 이미 답했거나 위임한 매체·스타일·옵션과 기존 유효 승인을 재사용합니다. 버전·설치·경로 등 조사할 수 있는 사실은 먼저 확인합니다. 선택과 설치·외부 전송·발행 등 권한 승인은 별개입니다. 정본이나 소유자가 누락되면 영향을 받는 분기를 중단하고 tk-setup-skills를 안내합니다.
 
+채팅 질문을 보내기 직전에 [공통 형식 검사](../tk-setup-skills/references/questioning/references/questions.md#채팅-대체-경로의-포콕식-형식)를 최종 질문 전체에 적용합니다. 마지막 답변 안내까지 검사한 본문을 보냅니다.
+
 ## 형식과 실행 참조
 
 - Docs, Slides, Whiteboard, Data/Sheets, Page, 네이티브 Motion은 [Open Artifact 제작과 피드백](references/native-artifacts.md)을 읽습니다.

@@ -2,6 +2,7 @@
 """Check the most common chat question layout regressions (not semantics)."""
 import argparse
 import re
+import sys
 from pathlib import Path
 
 QUESTION = re.compile(r'^❓\s+\*\*Q(\d+)\s*·')
@@ -56,6 +57,10 @@ def check(text):
         before = lines[max(0, i - 3):i]
         if len(before) < 3 or before != ['', '---', '']:
             issues.append((i + 1, '다음 질문 전에 빈 줄·수평선·빈 줄을 넣으세요'))
+    if len(question_lines) > 1:
+        answer = ANSWER.fullmatch(text.rstrip().splitlines()[-1].strip())
+        if not answer or not answer.group(1):
+            issues.append((len(lines), '여러 질문의 답변 형식은 끝의 답: 한 줄에 안내하세요'))
     return issues
 
 def selftest():
@@ -66,6 +71,9 @@ def selftest():
     assert not check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 승인'))
     assert not check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1b 2'))
     assert check(good.replace('\n\n---\n\n', '\n\n'))
+    assert check(good.split('\n답:')[0])
+    assert check(good + '\n질문 뒤에 덧붙인 문장\n')
+    assert not check(good.split('\n---\n')[0])
     assert check(good.replace('- (a) 선택\n- (b) 다른 선택', '- (a) 선택 - (b) 다른 선택'))
     assert check(good.replace('- (b) 다른 선택\n\n➡️', '- (b) 다른 선택\n➡️'))
     assert check(good.replace('❓ **Q1 · 첫 질문**', '❓ **Q1 · 첫 질문** ➡️ 추천'))
@@ -82,14 +90,14 @@ def selftest():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('input', nargs='?', type=Path, help='UTF-8 chat question draft')
+    parser.add_argument('input', nargs='?', type=Path, help='UTF-8 chat question draft, or - for stdin')
     parser.add_argument('--selftest', action='store_true')
     args = parser.parse_args()
     if args.selftest:
         return selftest()
     if args.input is None:
         parser.error('input file required unless --selftest is set')
-    issues = check(args.input.read_text(encoding='utf-8'))
+    issues = check(sys.stdin.read() if args.input == Path('-') else args.input.read_text(encoding='utf-8'))
     for line, message in issues:
         print('line {}: {}'.format(line, message))
     return 1 if issues else 0

@@ -10,6 +10,7 @@ import sys
 from urllib.parse import unquote
 
 ID = re.compile(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*\Z')
+SHARED_RETIREMENT_GROUP = frozenset({'tk-questioning', 'tk-writing'})
 
 
 class DependencyError(ValueError):
@@ -301,6 +302,11 @@ def consumer_requirements(collection, consumer, candidates, pristine_retired):
     return requires
 
 
+def collection_consumers(collection):
+    return (path for path in sorted(collection.iterdir())
+            if path.is_dir() or path.is_symlink() or path.suffix.lower() == '.md')
+
+
 def retire(installed_root, selected, backup=None):
     previous = previous_release()
     retired = set(previous['packages'])
@@ -324,10 +330,13 @@ def retire(installed_root, selected, backup=None):
     requirements = {}
     unreadable = set()
     candidates = set(eligible)
+    if SHARED_RETIREMENT_GROUP <= set(selected) and len(candidates & SHARED_RETIREMENT_GROUP) == 1:
+        present = next(iter(candidates & SHARED_RETIREMENT_GROUP))
+        missing = next(iter(SHARED_RETIREMENT_GROUP - {present}))
+        preserved[present] = f'{missing} must be a pristine installed copy before moving the retirement group'
+        del eligible[present]
     if candidates:
-        for package in sorted(installed_root.iterdir()):
-            if not (package.is_dir() or package.is_symlink() or package.suffix.lower() == '.md'):
-                continue
+        for package in collection_consumers(installed_root):
             name = package.name
             try:
                 requirements[name] = consumer_requirements(installed_root, package, candidates, name in candidates)
@@ -360,12 +369,20 @@ def retire(installed_root, selected, backup=None):
     while remaining:
         required = set().union(*(requirements[name] for name in remaining))
         ready = sorted(remaining - required)
+        if (not ready and SHARED_RETIREMENT_GROUP <= remaining
+                and all(requirements[name] & SHARED_RETIREMENT_GROUP
+                        for name in SHARED_RETIREMENT_GROUP)
+                and not any(requirements[name] & SHARED_RETIREMENT_GROUP
+                            for name in remaining - SHARED_RETIREMENT_GROUP)):
+            order.append(sorted(SHARED_RETIREMENT_GROUP))
+            remaining.difference_update(SHARED_RETIREMENT_GROUP)
+            continue
         if not ready:
             for name in sorted(remaining):
                 preserved[name] = 'retirement order blocked by a dependency cycle'
                 del eligible[name]
             break
-        order.extend(ready)
+        order.extend([name] for name in ready)
         remaining.difference_update(ready)
 
     archived = {}
@@ -378,18 +395,46 @@ def retire(installed_root, selected, backup=None):
         if backup.parent.stat().st_dev != installed_root.stat().st_dev:
             raise DependencyError('backup must be on the same filesystem')
         backup.mkdir(mode=0o700, exist_ok=False)
-        for index, name in enumerate(order):
-            package = eligible[name]
+        for index, group in enumerate(order):
+            moved = []
+            name = group[0]
             try:
-                if fingerprint(package) != previous['fingerprints'][name]:
-                    raise DependencyError('copy changed after inspection')
-                package.rename(backup / name)
-                archived[name] = str(backup / name)
-            except (DependencyError, OSError) as exc:
-                preserved[name] = str(exc)
-                for pending in order[index + 1:]:
-                    preserved[pending] = f'archive stopped after failed move of {name}'
+                if len(group) > 1:
+                    for consumer in collection_consumers(installed_root):
+                        if consumer.name in group:
+                            continue
+                        try:
+                            requires = consumer_requirements(installed_root, consumer, group, False)
+                        except (DependencyError, OSError, UnicodeError):
+                            raise DependencyError(f'cannot verify references of {consumer.name}') from None
+                        if requires & SHARED_RETIREMENT_GROUP:
+                            raise DependencyError(f'required by installed {consumer.name}')
+                for name in group:
+                    if fingerprint(eligible[name]) != previous['fingerprints'][name]:
+                        raise DependencyError(f'{name}: copy changed after inspection')
+                for name in group:
+                    eligible[name].rename(backup / name)
+                    moved.append(name)
+            except (DependencyError, OSError, UnicodeError, KeyboardInterrupt) as exc:
+                for member in group:
+                    preserved[member] = f'archive stopped at {name}: {exc or type(exc).__name__}'
+                for member in reversed(group):
+                    if not (backup / member).exists():
+                        continue
+                    try:
+                        source = safe_path(backup, backup / member)
+                        target = safe_path(installed_root, eligible[member])
+                        if target.exists() or fingerprint(source) != previous['fingerprints'][member]:
+                            raise DependencyError('restore path occupied or backup changed')
+                        source.rename(target)
+                    except (DependencyError, OSError, KeyboardInterrupt) as restore_error:
+                        archived[member] = str(backup / member)
+                        preserved[member] = f'restore {backup / member} to {eligible[member]}: {restore_error}'
+                for pending_group in order[index + 1:]:
+                    for pending in pending_group:
+                        preserved[pending] = f'archive stopped after failed move of {name}'
                 break
+            archived.update((member, str(backup / member)) for member in moved)
     return {'eligible': sorted(eligible), 'archived': archived, 'preserved': preserved,
             'installed_root': str(installed_root), 'baseline': previous['revision']}
 
