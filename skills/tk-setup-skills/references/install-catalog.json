@@ -10,8 +10,10 @@
       "requires": [
         "tk-explain",
         "tk-handoff",
+        "tk-pr-media",
         "tk-setup-skills",
-        "tk-verify"
+        "tk-verify",
+        "tk-wizard"
       ]
     },
     "tk-ask-repo": {
@@ -190,7 +192,8 @@
     "tk-verify": {
       "requires": [
         "tk-artifacts",
-        "tk-setup-skills"
+        "tk-setup-skills",
+        "tk-wizard"
       ]
     },
     "tk-wizard": {

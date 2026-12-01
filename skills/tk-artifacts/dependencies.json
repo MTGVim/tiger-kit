@@ -3,7 +3,9 @@
   "requires": [
     "tk-explain",
     "tk-handoff",
+    "tk-pr-media",
     "tk-setup-skills",
-    "tk-verify"
+    "tk-verify",
+    "tk-wizard"
   ]
 }

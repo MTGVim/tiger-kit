@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import sys
+from urllib.parse import unquote
 
 ID = re.compile(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*\Z')
 
@@ -68,10 +69,13 @@ def declaration(value, label):
     return sorted(requires)
 
 
-def read_package(base, name):
+def read_manifest(base, name):
+    """Read one package identity and declaration without requiring unused resources."""
     exact_id(name)
     package = safe_path(base, Path(base) / name)
     skill = safe_path(base, package / 'SKILL.md')
+    if not skill.is_file():
+        raise DependencyError(f'{name}: missing or nonregular SKILL.md')
     try:
         text = skill.read_text(encoding='utf-8')
     except OSError as exc:
@@ -118,11 +122,18 @@ def read_package(base, name):
     description = metadata.get('description')
     if not isinstance(description, str) or not description.strip() or len(description) > 1024:
         raise DependencyError(f'{name}: SKILL.md description must be non-empty and at most 1024 characters')
+    dep = safe_path(base, package / 'dependencies.json')
+    if not dep.is_file():
+        raise DependencyError(f'{name}: missing or nonregular dependencies.json')
+    return declaration(read_json(dep), dep)
+
+
+def read_package(base, name):
+    requires = read_manifest(base, name)
+    package = Path(base) / name
     for entry in package.rglob('*'):
         if entry.is_symlink():
             raise DependencyError(f'symlink boundary is not supported: {entry}')
-    dep = safe_path(base, package / 'dependencies.json')
-    requires = declaration(read_json(dep), dep)
     if name == 'tk-setup-skills':
         for group in ('engineering', 'questioning', 'writing', 'ui-evidence', 'pr', 'repository', 'verification'):
             overview = safe_path(package, package / 'references' / group / 'overview.md')
@@ -261,6 +272,34 @@ def installation_plan(graph, selected, source, target, agent, scope, upgrade_roo
             'executed': False}
 
 
+def consumer_requirements(collection, consumer, candidates, bundled):
+    """Inspect the actual collection, including nested and undeclared consumers."""
+    if bundled and not safe_path(collection, consumer / 'dependencies.json').is_file():
+        raise DependencyError(f'missing dependency declaration: {consumer}')
+    requires = set()
+    ids = '|'.join(map(re.escape, candidates))
+    # Bundled history and migration examples can name an old ID without using it.
+    prefix = (r'(?:\.\./|<|' + re.escape(collection.as_posix() + '/') + r')'
+              if bundled else r'(?<![\w.-])')
+    reference = re.compile(prefix + rf'({ids})(?![\w.-])')
+    pending = [consumer]
+    while pending:
+        entry = safe_path(collection, pending.pop())
+        if entry.is_dir():
+            pending.extend(entry.iterdir())
+            continue
+        if not entry.is_file():
+            raise DependencyError(f'unsupported consumer entry: {entry}')
+        if entry.name == 'dependencies.json':
+            requires.update(declaration(read_json(entry), entry))
+            continue
+        body = unquote(entry.read_text(encoding='utf-8')).replace('\\', '/')
+        if '\x00' in body:
+            raise DependencyError(f'unsupported consumer content: {entry}')
+        requires.update(reference.findall(body))
+    return requires
+
+
 def retire(installed_root, selected, backup=None):
     previous = previous_release()
     retired = set(previous['packages'])
@@ -281,19 +320,20 @@ def retire(installed_root, selected, backup=None):
         except (DependencyError, OSError) as exc:
             preserved[name] = str(exc)
 
-    # Packages left installed may still depend on shared references from the old release.
+    catalog = Path(__file__).absolute().parents[1] / 'references/install-catalog.json'
+    bundled = previous['fingerprints'].keys() | read_catalog(catalog).keys()
+    # A candidate kept for one consumer can itself require another old package.
     while eligible:
         blocked = {}
         for package in installed_root.iterdir():
-            if package.name not in previous['fingerprints'] or package.name in eligible:
+            if package.name in eligible:
                 continue
             try:
-                dep = safe_path(installed_root, package / 'dependencies.json')
-                requires = declaration(read_json(dep), dep)
-            except DependencyError as exc:
-                blocked.update(dict.fromkeys(eligible, f'cannot verify dependencies of {package.name}: {exc}'))
+                requires = consumer_requirements(installed_root, package, eligible, package.name in bundled)
+            except (DependencyError, OSError, UnicodeError):
+                blocked.update(dict.fromkeys(eligible, f'cannot verify references of {package.name}'))
                 break
-            for name in eligible.keys() & set(requires):
+            for name in eligible.keys() & requires:
                 blocked[name] = f'required by installed {package.name}'
         if not blocked:
             break

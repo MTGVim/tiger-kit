@@ -229,19 +229,28 @@ def safe_json(value):
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def render(public, key, theme, mode="gallery", external_key=False):
+def render(public, key, theme, mode="gallery", external_key=False, *, feedback_studio=True):
     validator = SETUP / 'scripts/skill_dependencies.py'
     if not validator.is_file() or any(p.is_symlink() for p in (validator, *validator.parents)):
         raise SharedOwnerError('tk-setup-skills validator unavailable or unsafe; use tk-setup-skills')
     try:
         metadata = runpy.run_path(str(validator), run_name='tk_setup_metadata')
-        metadata['read_package'](COLLECTION, 'tk-setup-skills')
-        metadata['read_package'](COLLECTION, 'tk-artifacts')
-        names = ('assets/html-theme.css', 'assets/html-theme.js', 'scripts/add_feedback_studio.py',
-                 'scripts/html_controls.py', 'scripts/feedback-studio.js', 'scripts/feedback-editor.js')
-        if not all((WRITING / name).is_file() for name in names):
-            raise SharedOwnerError('Shared writing resource missing; use tk-setup-skills')
-    except (OSError, ValueError):
+        metadata['read_manifest'](COLLECTION, 'tk-setup-skills')
+        metadata['read_manifest'](COLLECTION, 'tk-artifacts')
+        resources = [WRITING / 'assets' / name for name in ('html-theme.css', 'html-theme.js')]
+        resources.extend(PACKAGE / 'assets' / name for name in
+                         ('gallery.html', 'versus.js' if mode == 'versus' else 'gallery.js'))
+        if external_key or mode == 'versus':
+            resources.append(PACKAGE / 'assets/key-loader.js')
+        if mode == 'versus':
+            resources.append(PACKAGE / 'assets/versus.css')
+        if feedback_studio:
+            resources.extend(WRITING / 'scripts' / name for name in
+                             ('add_feedback_studio.py', 'html_controls.py', 'feedback-studio.js', 'feedback-editor.js'))
+        for resource in resources:
+            if not metadata['safe_path'](COLLECTION, resource).is_file():
+                raise FileNotFoundError(resource)
+    except (KeyError, OSError, ValueError):
         raise SharedOwnerError('Shared owner validation failed; use tk-setup-skills with an approved Python/PyYAML environment') from None
     sections = []
     for number, item in enumerate(public["items"], 1):
@@ -364,7 +373,7 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
                     card["html_src"] = "assets/" + card["html_src"]
                 for link in card.get("links", []):
                     link["href"] = "assets/" + link["href"]
-    rendered = render(public, key, theme, mode, external_key)
+    rendered = render(public, key, theme, mode, external_key, feedback_studio=feedback_studio)
     # Validate both new roots before creating either; neither may contain source inputs.
     for path in (delivery_path, evidence_path):
         require(path.resolve() == path and not path.exists(), "output/evidence must be new nonsymlink directories")

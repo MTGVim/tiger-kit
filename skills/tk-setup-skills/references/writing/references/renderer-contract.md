@@ -34,7 +34,7 @@ HTML/CSS/JS에 외부 URL·리소스 로드가 있는지, `<title>`이 비어 �
 공통 셸의 `[data-ht-download]`를 제공하는 페이지는 최종 후처리 뒤 [다운로드와 파일 공유](html-output.md#download-and-file-sharing)의
 `package_html.py --check`로 payload·manifest와 최종 허용 목록 바이트를 검사합니다. 검사 실패는 전달 실패입니다.
 이 셸 다운로드 기능이 없는 archify·독립 HTML에는 `template[data-ht-export]`를 강제하지 않습니다.
-요청한 상호작용 점검은 tk-browser-verify로 전달합니다. 독립 HTML에는 Archify 설치나 receipt가 필요하지 않습니다.
+요청한 상호작용 점검은 [브라우저 검증 모듈](../../../../tk-verify/references/browser/workflow.md)에 인계합니다. 독립 HTML에는 Archify 설치나 receipt가 필요하지 않습니다.
 
 <a id="decision-report-profile"></a>
 ## 결정 보고서 프로필

@@ -4,7 +4,7 @@
 실제 수신자나 채널로 보낼 질문 묶음의 초안을 작성할 때만 읽습니다.
 사용자가 현재 요청한 문체를 먼저 적용하고, 그다음 로컬에서 Git 추적이 제외된
 `.tigerkit/repository.json`과 추적 중인 `tigerkit.config.json`을 적용합니다. 사용할 수 있다면
-`skills/tk-repository-guidance/references/repository-context.md`에서 공통 우선순위와 저장 권한을
+[저장소 맥락 공통 참조](../../tk-setup-skills/references/repository/references/repository-context.md)에서 공통 우선순위와 저장 권한을
 확인합니다. 아래 규칙은 설치된 패키지에서도 독립적으로 적용됩니다.
 
 `questionnaire` 섹션에는 다음 항목이 포함될 수 있습니다.

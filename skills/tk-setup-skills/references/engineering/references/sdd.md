@@ -1,4 +1,4 @@
-<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-engineering/references/sdd.md -->
+<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-setup-skills/references/engineering/references/sdd.md -->
 
 <a id="high-fidelity-private-sdd-procedure"></a>
 # 높은 충실도의 비공개 SDD 절차
