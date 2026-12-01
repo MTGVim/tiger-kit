@@ -1,6 +1,6 @@
 ---
 name: tk-explain
-description: "[user/auto] 개념·상황·코드 변경의 배경·원리·영향을 설명하거나, 앞선 설명을 이해하지 못했다는 신호에 맞춰 다시 설명하거나, 실제 학습자 답변에 맞춰 이어서 가르치거나, 설명 페이지·studio의 피드백을 원고에 반영할 때 사용합니다. HTML·시각자료 등은 요청했거나 기법·표현·형식 선택을 위임한 경우 제작합니다. '이해 못 했어', '뭔 소리야', '더 쉽게', '모르겠어' 같은 이해 실패 반응이 두 번 이어지면 이 스킬을 사용합니다. 단순 사실 조회, 결함 리뷰, 제품 구현, 일반 글 교정, 제품 비교 시제품에는 사용하지 않습니다."
+description: "[user/auto] 개념·상황·코드 변경의 배경·원리·영향을 설명하거나, 앞선 설명을 이해하지 못했다는 신호에 맞춰 다시 설명하거나, 실제 학습자 답변에 맞춰 이어서 가르치거나, 설명 자료의 피드백을 원고에 반영할 때 사용합니다. HTML·시각자료 등은 요청했거나 기법·표현·형식 선택을 위임한 경우 제작합니다. '이해 못 했어', '뭔 소리야', '더 쉽게', '모르겠어' 같은 이해 실패 반응이 두 번 이어지면 이 스킬을 사용합니다. 단순 사실 조회, 결함 리뷰, 제품 구현, 일반 글 교정, 제품 비교 시제품에는 사용하지 않습니다."
 disable-model-invocation: false
 argument-hint: "<topic, change target, or learner response> [audience] [output path]"
 metadata:
@@ -48,26 +48,20 @@ PR, 브랜치, commit 범위나 worktree에는 `change`를 선택하고 그 외�
 여러 팀이 논의할 문서에서는 [논의 상대에게 쓰는 설명](references/discussion-audience.md)을 읽고 본문의 상세 수준, 담당과 결정 근거를 정합니다.
 
 <a id="2-select-figures"></a>
-## 2. 그림 선택
+## 2. 표현 선택
 
-산출물 제작, 다른 표현 방식이나 전체 기법 목록을 요청받거나, 결과물에 불만족을 표하거나 기존 설명 페이지·studio의 수정 피드백을 받으면 [시각 출력 선택](references/visual-output.md)을 읽습니다. 기법·형식 선택을 위임받은 경우에도 적용합니다. 일반 대화에서는 이 분기를 생략합니다.
+일반 설명은 결론, 필요한 배경, 원리, 구체적인 예시와 근거를 연결해 대화에서 전달합니다. 별도 자료는 설명에 가장 적합한 매체 하나를 선택합니다. 기본 설명 페이지는 결론, 이해에 도움이 되는 그림 한 장, 짧은 부연, 보조 근거 순으로 구성합니다. 판단에 필요한 조건은 숨기지 않습니다. 기법 ID, 형식 카탈로그, 고정 개수의 대안이나 스타일 질문을 기본 절차에서 제외합니다. 사용자 요청에 실익이 있으면 도해, 비교, 시뮬레이션 등 필요한 기법을 직접 사용합니다.
 
 <a id="3-render"></a>
-## 3. 렌더링
+## 3. 제작
 
-### Open Artifact 우선 제작
+별도 자료는 Open Artifact를 기본 제작 백엔드로 사용합니다. [외부 제작 도구](../tk-artifacts/SKILL.md#external-production-tools)를 먼저 확인합니다. 문서 중심은 Docs, 구조·관계는 Whiteboard, 시간 변화는 Motion, 순차 교육은 Slides, 데이터는 Data/Sheets, 자유로운 상호작용과 HTML은 Page를 사용합니다. 지정한 매체를 존중하고 네이티브 타입을 우선합니다. 그림이 필요하면 baoyu-skills의 적합한 스킬을 활용하고 원본 사실과 그림의 텍스트를 대조합니다. 영상은 tk-video의 제작 기준을 적용합니다. Archify는 신규 제작과 설치 제안에서 제외합니다.
 
-별도 설명 자료의 기본 제작 백엔드는 [Open Artifact](https://github.com/JimLiu/open-artifact)입니다. 일반 대화 설명은 그대로 유지합니다. 사용자가 지정한 매체를 우선하며, 위임된 선택에서는 문서 중심 설명은 Docs, 구조·관계는 Whiteboard, 순차 교육은 Slides, 시간 변화는 Motion, 데이터는 Data/Sheets, UI 시안은 Design, 자유로운 상호작용·3D·설명 페이지는 Page를 선택합니다. Docs로 고정하거나 HTML을 단순 삽입하는 방식으로 다른 네이티브 타입을 흉내 내지 않습니다. 기존 콘텐츠·저작·설명 품질 기준은 유지합니다.
+Page는 `capabilities: {"comments": true}`를 선언합니다. 기존 선언을 변경할 때 필요한 다른 capability도 보존합니다. [공식 Page 명세](https://github.com/JimLiu/open-artifact/blob/main/artifact-types/page/artifact-type/reference/capabilities.md)의 comments API를 읽고 주요 설명 영역의 안정적인 앵커와 접근 가능한 피드백 입력 진입점을 제공합니다. `window.openArtifact.use('comments')`, `openComposer`, `anchorFor`, `customAnchors`의 설치 버전 계약을 따릅니다. API 부재 시 읽기와 본래 동작을 보존하고 피드백 불가를 밝힙니다. 자체 저장소나 studio를 새로 만들지 않고 comments.json을 직접 수정하지 않습니다.
 
-설치된 upstream open-artifact 스킬과 선택한 타입의 명세를 읽고 공식 도구 또는 CLI를 사용합니다. 설치나 외부 공유 권한은 자동으로 부여하지 않습니다. 필요한 기능이 없으면 차단 이유를 밝힙니다. Open Artifact 경로에는 아래의 레거시 HTML 빌더·archify·studio 전용 조립 및 전달 계약을 적용하지 않습니다. 정확성·독립 리뷰·실제 렌더링 검증은 유지하며 해당 타입의 공식 검사와 최종 산출물 근거를 사용합니다.
+대표 영역의 코멘트 입력, 앵커 식별, 저장·조회와 Send to agent 경로를 확인합니다. 승인된 테스트 아티팩트에서만 실제 전송을 검증하고 사용자 메시지를 위조하지 않습니다. 미실행 왕복 검사는 Unverifiable로 기록합니다. 피드백을 기다리느라 세션을 차단하지 않습니다. 기존 아티팩트의 수정은 최신 파일을 읽고 사용자 편집을 보존하며 ArtifactComments로 응답합니다. 필요하면 tk-rewrite로 보완합니다.
 
-Page(HTML)에서는 공식 publish 계약으로 `capabilities: {"comments": true}`를 선언합니다. 기존 capability를 수정하는 경우 필요한 기존 선언도 보존합니다. [Page capability 명세](https://github.com/JimLiu/open-artifact/blob/main/artifact-types/page/artifact-type/reference/capabilities.md)의 comments API를 읽고, 주요 문단·도식·상호작용에 안정적인 고유 앵커와 접근 가능한 피드백 입력 진입점을 제공합니다. `window.openArtifact.use('comments')`와 공식 `openComposer`, `anchorFor`, `customAnchors` 계약 중 해당 버전에서 지원하는 방식을 사용합니다. API 부재 시 읽기와 본래 동작을 유지하고 피드백 불가를 표시합니다. 자체 피드백 저장소·studio를 새로 만들거나 `comments.json`을 직접 수정하지 않습니다.
-
-전달 전에 대표 영역의 코멘트 입력, 앵커 식별, 저장·조회와 Send to agent 경로를 실행 가능한 범위에서 검증합니다. 실제 전송 검증은 승인된 테스트 아티팩트에서만 수행하고 사용자 메시지를 위조하지 않습니다. 확인하지 못한 왕복 동작은 Unverifiable로 기록합니다. 피드백을 기다리느라 제작 세션을 차단하지 않습니다. 피드백이 도착하면 기존 아티팩트와 변경된 파일을 다시 읽고 사용자 편집을 보존하며 공식 ArtifactComments로 해당 스레드에 답합니다. 필요하면 tk-rewrite로 표현을 보완한 후 최종본을 다시 검증합니다. 아티팩트 URL·선택 이유·검증 결과를 전달합니다.
-
-아래 레거시 제작 경로는 사용자가 독립 파일을 명시적으로 요청하거나 Open Artifact가 해당 형식을 지원하지 않아 별도 파일 제공이 필요한 경우에만 적용합니다.
-
-설명 페이지를 만들거나 수정할 때 [설명 페이지 작성과 검사](references/author-check.md)를 읽고 작성자 검사와 최종 정적 검사를 완료합니다. 보고서 프로필 페이지는 `build_page.py`로만 조립합니다. 하위 에이전트에 위임할 때도 원고 Markdown + 그림 조각 + `build_page.py` 조립을 인계 조건으로 명시하며 손으로 쓴 HTML은 보고서 프로필 통과로 인정하지 않습니다. 독자가 선택을 내려야 하는 보고서에는 [결정 보고서 프로필](../tk-writing/references/renderer-contract.md#decision-report-profile)을 먼저 적용하고 결정에 필요한 근거를 펼쳐 둡니다. 그 외 페이지 내부의 기법·고유 형식이 미지정이면 맨 위 결론, baoyu식 AI 일러스트레이션 한 장, 부연 2~4줄, 아래 접이식 근거를 기본으로 합니다. 한국어 설명은 [보고서 프로필](../tk-writing/references/renderer-contract.md#decision-report-profile)의 한 줄기 셸을 기본으로 하며 archify 보드는 구조 도해 중심일 때만 고릅니다. F3 래스터, 기본 페이지의 한 장 또는 문서의 AI 보조 삽화가 필요할 때만 [이미지 제작 위임](references/raster-illustration.md)을 읽고 `tk-illustrate`에 확정된 근거·독자·언어·목표·선택을 전달합니다. 이미지 제작·픽셀 검사는 `tk-illustrate`가, 설명·HTML 조립과 최종 정확성 리뷰는 이 스킬이 소유합니다. 도구 부재에는 같은 참조의 인계 패키지·임시 대체물 공개 분기를 적용합니다. 일반 대화·정밀 PNG·독립 SVG·애니메이션·동영상은 해당 형식의 기존 담당과 검사만 적용합니다. 4단계의 정확성 확인은 유지합니다.
+독립 파일을 명시적으로 요청했거나 설치를 거절한 경우에는 지원되는 일반 파일 형식을 사용하고 네이티브 편집·피드백의 한계를 알립니다. 기존 HTML은 보존하며 [HTML 출력](../tk-writing/references/html-output.md)과 해당 정적·브라우저 검사를 적용합니다. 신규 아티팩트에 레거시 HTML 조립기나 studio를 강제하지 않습니다.
 
 <a id="4-check-accuracy"></a>
 ## 4. 정확성 확인
@@ -78,7 +72,7 @@ Page(HTML)에서는 공식 publish 계약으로 `capabilities: {"comments": true
 
 무엇을 확인했는지와 독립 리뷰 수행·생략 여부를 밝힙니다. 대화의 독립 리뷰에는 최종 답변, 현재 맥락의 근거 스냅샷과 독자 제약을 제공하고 [리뷰 기준](references/review-rubric.md)의 해당 정확성 기준을 적용합니다. 이를 위해 더미 HTML·근거 파일·캡처를 만들지는 않습니다.
 요약 PNG나 래스터 일러스트레이션 리뷰에서는 새 리뷰어에게 최종 이미지, 소스 콘텐츠, `evidence.md`와 독자 제약을 제공합니다. 아래와 동일한 사실 수정·재검사 의무를 적용합니다.
-모든 설명 페이지 리뷰에서는 새 리뷰어에게 전체 [리뷰 기준](references/review-rubric.md), 정확히 저장된 HTML, `evidence.md`, 독자의 목표·제약, 추출한 텍스트와 장면·캡처 이미지를 제공합니다. `scripts/visible_text.py`를 사용합니다. 로컬 Chrome을 사용할 수 있으면 설치된 `tk-writing`의 [캡처 도우미](../tk-writing/scripts/capture-page.mjs)를 사용합니다. 캡처 누락은 공개해야 할 시각 근거 공백입니다. 중요한 그림을 검사할 수 없거나 필수 독립 리뷰를 확보할 수 없으면 `Pass`가 불가능합니다.
+모든 설명 페이지 리뷰에서는 새 리뷰어에게 전체 [리뷰 기준](references/review-rubric.md), 정확히 저장된 산출물, `evidence.md`, 독자의 목표·제약, 추출한 텍스트와 장면·캡처 이미지를 제공합니다. HTML에는 `scripts/visible_text.py`를 사용할 수 있습니다. 다른 형식은 해당 타입의 원본과 공식 검사 도구를 사용합니다. 로컬 Chrome을 사용할 수 있으면 설치된 `tk-writing`의 [캡처 도우미](../tk-writing/scripts/capture-page.mjs)를 사용합니다. 캡처 누락은 공개해야 할 시각 근거 공백입니다. 중요한 그림을 검사할 수 없거나 필수 독립 리뷰를 확보할 수 없으면 `Pass`가 불가능합니다.
 하위 에이전트를 호출하거나 재개하기 전에 [위임과 독립 평가](../tk-engineering/references/delegation.md)를 따릅니다. 능력 티어와 effort를 별도로 정하고 실제 호스트가 지원하는 설정만 명시합니다. 모델명·필드명·상속 동작을 보편 규칙으로 고정하지 않습니다.
 낮은 심각도를 포함하여 근거 있는 H/B/O/N/V 콘텐츠 오류를 모두 수정합니다. high/medium/suspect 수정 후에는 새 독립 리뷰어가 열린 발견 사항과 정확한 수정 범위, 직접 영향받는 경계를 검사하여 `ADDRESSED | NOT ADDRESSED`로 반환합니다. 기존 제작자를 재개해 수정하고, 공통 위임 계약의 재수정 한도와 조기 종료를 적용합니다. 마지막 전체 산출물 검사를 유지하며 메인 세션이 상세 검수를 다시 수행하지 않습니다. 영향받지 않는 제목, 레이블과 문체를 보존합니다. 레이블 자체가 잘못되었다면 최소한의 사실 수정을 할 수 있습니다. 렌더러 소유 P/R 한계는 콘텐츠 실패와 분리합니다.
 작성한 콘텐츠를 변경한 뒤에는 다시 생성하고 검사를 최종 바이트에 결합합니다.
@@ -98,8 +92,8 @@ Page(HTML)에서는 공식 publish 계약으로 `capabilities: {"comments": true
 
 요청된 파일 산출물에만 다음 절차를 적용합니다. 명시적 목적지, `artifacts.durableRoot`, `.tigerkit/explanations/<slug>.html` 또는 요약 이미지의 `<slug>.png` 순서로 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 사용해 결정합니다.
 덮어쓰기 권한을 보존하고 기본 경로가 사용 중이면 숫자 접미사를 선택합니다.
-페이지 원고와 작업 파일은 `.tigerkit/tmp/tk-explain/<run-id>/`에 유지합니다. `evidence.md`, 해당 receipt, 리뷰 기록과 캡처는 `.tigerkit/evidence/tk-explain/<run-id>/`에 유지합니다. 리뷰어와 같은 근거 스냅샷을 재사용합니다. PNG에는 HTML·archify 관문 대신 이미지 검사를 따릅니다. 원본 HTML은 외부 요청 없이 단독으로 열려야 합니다. 설명 페이지를 만들었을 때만 [공통 피드백 studio](../tk-writing/references/feedback-studio.md)에 따라 기본 피드백 주입본(명시적 제외 요청 시 제외본) `<stem>.html` 한 벌만 전달합니다. 기본 studio 전달은 `deliver_page.py` 또는 `add_feedback_studio.py` 이후 `check_page.py --require-feedback-studio`를 통과한 파일로만 합니다. 명시적 제외 요청 또는 공통 계약의 studio 실패 예외에는 `check_page.py --allow-no-feedback-studio`로 예외를 명시하고 사유를 기록합니다. 원본과 실제 검사 근거는 근거 폴더에 바이트 그대로 보존하고 원본과 실제 전달본의 검사 결과를 구분합니다. archify 원본에만 finalize receipt와 통과를 보고합니다. 페이지의 `evidence.md`에는 [근거](references/evidence.md#page-reproduction)의 실제 재생성 두 줄과 cwd·원고·출력·owner/source를 남깁니다. 확정한 전달 모드의 최종 바이트에도 정적 검사와 해당 상호작용 검사를 적용합니다. studio 생성 실패는 기존 유효 전달본을 유지하고 사유를 보고하며 공통 계약의 원본 한 벌 전달 예외를 따릅니다. 소스 링크는 시작 시 가져오지 않고 클릭 가능하게 둘 수 있습니다. 리뷰가 꺼져 있어도 내장 자산과 소스 결합을 확인합니다. 간결한 링크, 실제 검사와 중요한 한계를 반환합니다.
-추천안으로 제작한 산출물을 전달할 때는 고른 형식과 이유를 밝힙니다. 이름 붙은 기법을 선택했다면 ID와 이름도 씁니다. HTML에서 제작 전 형식 제안을 이미 마쳤으면 대안을 반복하지 않습니다. 그 외 추천 제작에는 성격이 다른 대안 두 개의 ID와 이름을 한 줄로 덧붙입니다. 이는 질문이나 추가 제작 약속이 아니며 답변을 기다리지 않습니다. 요청 전용 기법은 자동 대안에서 제외합니다.
+원고와 작업 파일은 `.tigerkit/tmp/tk-explain/<run-id>/`, 근거와 리뷰·캡처는 `.tigerkit/evidence/tk-explain/<run-id>/`에 보존합니다. Open Artifact에는 공식 저장 위치와 검사 계약을 적용하고 URL을 전달합니다. 독립 파일에는 실제 파일 경로와 적용되는 정적·화면·동작 검사 결과를 전달합니다. 수정 후 최종 산출물과 근거를 다시 대조합니다.
+추천 제작물은 선택한 매체와 이유를 짧게 밝힙니다. 기법 ID나 대안을 의무적으로 나열하지 않습니다.
 파일 산출물의 `Pass`에는 저장된 산출물, 적용되는 렌더러·정적 관문 통과와 필수 리뷰가 필요합니다. 대화 완료에는 근거에 맞는 완결된 설명과 적용되는 정확성 확인이 필요하며, 요청하지 않은 HTML 미생성은 실패가 아닙니다. 누락된 근거나 미해결 콘텐츠 발견 사항을 성공으로 바꾸지 않습니다.
 생성은 commit, 발행, 설치나 무관한 편집을 허용하지 않습니다.
 

@@ -49,6 +49,11 @@ metadata:
 4. 고정된 설치기와 출처를 확인한 뒤 별도로 승인된 설치만 호스트·사용자가 수행할 수 있습니다. 실행 직전에 대상 상태를 다시 확인하고 대화형 덮어쓰기 보호를 유지합니다. 출력된 argv는 허가가 아닙니다. 지침 파일, 호스트 설정, 자격 증명이나 무관한 설치본을 편집하지 않습니다. setup을 성공시키려고 승인·거부 경계를 넓히지 않습니다.
 5. 승인된 설치 후 `check --installed-root <exact sibling skill directory> --skill <IDs>`를 실행합니다. 완료하려면 선택한 모든 패키지와 전이 의존성의 정확한 식별 정보가 일치하고 선언이 유효하며, 누락되거나 symlink인 의존성이 없어야 합니다. 그렇지 않으면 영향받는 행동을 중단하고 정확한 누락·무효 ID를 보고합니다. 계획 성공만으로 설치 상태를 주장하지 않습니다.
 
+<a id="external-production-setup"></a>
+## 외부 제작 도구 설정
+
+Open Artifact와 baoyu-skills의 설치 요청은 [외부 제작 도구 기준](../tk-artifacts/SKILL.md#external-production-tools)을 따릅니다. TigerKit 내부 의존성 planner에 외부 패키지를 넣지 않습니다. 공식 호스트별 설치법, 출처, 버전, 대상과 범위를 확인한 뒤 별도 승인된 설치만 수행하고 실제 로딩 및 필요한 기능을 검증합니다. 설치 완료 후 원래 업무를 재개할 수 있도록 결과를 전달합니다.
+
 <a id="user-guidance-install"></a>
 ## 사용자 레벨 공통 지침 설정
 
