@@ -1,7 +1,7 @@
 ---
 name: tk-experience-review
-description: "[user/auto] 사용자 불만, 불편한 UI/UX, 사용성 점검, 제품 체험과 개선·신규 기능 일감 발굴 요청에 사용합니다. 실제 경험과 외부 상용·선도 제품 레퍼런스, 설치된 UI 스킬·기술을 조사하여 개선 후보를 구체화합니다. 명시된 SWE 기능 구현·수정이나 코드·명세 준수 리뷰에는 사용하지 않습니다."
-disable-model-invocation: false
+description: "[user] 사용자 불만, 불편한 UI/UX, 사용성 점검, 제품 체험과 개선·신규 기능 일감 발굴 요청에 사용합니다. 실제 경험과 외부 상용·선도 제품 레퍼런스, 설치된 UI 스킬·기술을 조사하여 개선 후보를 구체화합니다. 명시된 SWE 기능 구현·수정이나 코드·명세 준수 리뷰에는 사용하지 않습니다."
+disable-model-invocation: true
 argument-hint: "[사용자 불만 | 화면/URL | 제품 사용성 점검 | 개선 기회 탐색]"
 metadata:
   tigerkit:
@@ -17,7 +17,9 @@ metadata:
 
 
 <a id="experience-review"></a>
-# 사용자 경험으로부터 일감 발굴
+# 사용자 경험으로부터 일감 발굴 (레거시 참조)
+
+신규 자동 선택에서 제외합니다. UI 패턴 탐색은 tk-ui-pattern을 사용합니다. 이 문서는 기존 호출 및 과거 작업의 호환을 위해 유지합니다.
 
 <a id="shared-contract"></a>
 ## 공통 계약

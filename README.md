@@ -18,7 +18,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 공통 기준·HTML 자원과 도우미는 `tk-writing` 등 참조 전용 소유 스킬에, 검증 registry·설정 도우미는 `tk-verification-guidance`에 한 번 둡니다. 선택한 스킬의 `dependencies.json` 전체 closure를 같은 설치 컬렉션에 준비해야 하며, 업무 패키지 하나만 복사하면 충분하다고 가정하지 않습니다. 소유자가 없으면 해당 단계를 중단하고 setup을 안내하며, 출력·임시 파일은 호출한 업무가 설치 패키지 밖에서 관리합니다.
 
-`tk-explain`은 별도 설명 자료에 Open Artifact를 우선하고 필요한 그림에 baoyu-skills를 사용합니다. 외부 도구가 없으면 설치를 제안하고 별도 승인 후 설치합니다. 기존 선택 설치도 setup으로 이 의존성을 함께 갱신합니다. `tk-illustrate`와 `tk-comic`은 각각 직접 호출할 수 있습니다.
+`tk-explain`은 별도 설명 자료에 Open Artifact를 우선하고 필요한 그림에 baoyu-skills를 사용합니다. 외부 도구가 없으면 설치를 제안하고 별도 승인 후 설치합니다. 기존 선택 설치도 setup으로 이 의존성을 함께 갱신합니다. `tk-comic`은 직접 호출할 수 있습니다. 기존 tk-illustrate와 tk-experience-review는 명시적 호환 호출만 유지합니다.
 
 ## 시작하기
 
@@ -30,7 +30,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 | 오류 원인 조사와 수정 | [tk-prep](skills/tk-prep/SKILL.md) |
 | 아이디어와 결정 구체화 | [tk-grill](skills/tk-grill/SKILL.md) |
 | 신규 UI 패턴 설계 및 컴포넌트 교체 | [tk-ui-pattern](skills/tk-ui-pattern/SKILL.md) |
-| 사용성 개선 및 신규 기능 발굴 | [tk-experience-review](skills/tk-experience-review/SKILL.md) |
+
 | 장기 목표·마일스톤과 /goal용 실행 장부 작성·점검 | [tk-ralplan](skills/tk-ralplan/SKILL.md) |
 | 현재 작업을 파일로 인계하거나 재개 | [tk-handoff](skills/tk-handoff/SKILL.md) |
 | AI의 설명·판단이 이상할 때 교정안 제안받기 | [tk-sowhat](skills/tk-sowhat/SKILL.md) |
@@ -96,7 +96,7 @@ using tk-ralplan check docs/plans/feature.md
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술 일감을 읽기 전용으로 감사합니다. |
 | [tk-ui-pattern](skills/tk-ui-pattern/SKILL.md) | `hybrid` | 미결 UI 패턴을 탐색하고 기존 UX 가이드와 선례를 보존하며 필요 시 연구·시제품을 연결합니다. |
 | [tk-prototype](skills/tk-prototype/SKILL.md) | `hybrid` | UI·로직 대안을 비교하는 시제품을 만듭니다. |
-| [tk-experience-review](skills/tk-experience-review/SKILL.md) | `hybrid` | 사용자 경험과 외부 레퍼런스에서 개선·신규 기능 일감을 발굴합니다. |
+
 | [tk-domain](skills/tk-domain/SKILL.md) | `hybrid` | 저장소 용어와 지속할 결정을 정리합니다. |
 | [tk-merge-conflict](skills/tk-merge-conflict/SKILL.md) | `hybrid` | 활성 Git 충돌의 의도를 복원하고 해결합니다. |
 
@@ -128,7 +128,7 @@ using tk-ralplan check docs/plans/feature.md
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | 개념·코드 변경을 설명하고 후속 수업과 기존 설명 페이지의 피드백 반영을 지원합니다. |
-| [tk-illustrate](skills/tk-illustrate/SKILL.md) | `hybrid` | 단일 그림·문서 삽화·인포그래픽을 제작하며, 이미지 도구가 없으면 MOSS 로컬 폴백·분리 식질 또는 콘티·프롬프트 전달을 선택합니다. |
+
 | [tk-comic](skills/tk-comic/SKILL.md) | `hybrid` | 교육용 만화를 제작하고 부분 제작·페이지 복구를 지원하며, 도구가 없으면 MOSS 로컬 폴백·분리 식질 또는 외부 인계를 선택합니다. |
 | [tk-atlas](skills/tk-atlas/SKILL.md) | `hybrid` | 기술 개념과 UI 패턴을 반복 모션, 테마, 순차 설명을 갖춘 반응형 HTML 도감으로 제작합니다. |
 | [tk-video](skills/tk-video/SKILL.md) | `hybrid` | 소프트웨어와 개념을 설명하는 MP4·GIF 영상을 만듭니다. |
