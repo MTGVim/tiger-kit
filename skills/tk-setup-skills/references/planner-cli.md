@@ -44,7 +44,9 @@ python3 scripts/skill_dependencies.py retire --target /absolute/project --agent 
 python3 scripts/skill_dependencies.py retire --target /absolute/project --agent codex --scope project --skill tk-video tk-browser-verify --backup /absolute/project/.tigerkit/archived-skills
 ```
 
-갱신 후 `retire`에서 [폐기 목록](retired-skills.json)에 있는 정확한 ID를 지정합니다. 목록의 revision과 파일 지문은 비교 기준입니다. 기본은 미리보기이며 `eligible`과 `preserved`를 보여 줍니다. 같은 컬렉션의 현행 스킬과 사용자·타사 스킬에서 의존성 선언과 구 사본 참조를 확인합니다. 의존성이나 참조를 읽거나 판정할 수 없는 경우 관련 사본을 보존합니다. 사용자 수정과 링크 경계도 보존 사유에 포함합니다. 다른 범위에서 구 경로를 직접 링크하는 소비자도 이동 전에 확인합니다. 승인된 ID와 호스트·범위·대상에 한해 `--backup`을 붙입니다. 스킬 탐색 범위 밖이면서 같은 파일시스템의 기존 안전한 부모 아래 새 경로를 지정합니다. 프로젝트 내부의 보관 경로에는 먼저 Git 제외를 확인합니다. 이동은 스킬 디렉터리에 적용하며 기존 설치기의 잠금 메타데이터와 호스트 설정은 보존합니다. 보존한 사본 때문에 적용이 일부만 완료되면 종료 코드 1과 `archived`·`preserved`를 확인합니다. 백업의 사본을 삭제하지 않습니다.
+갱신 후 `retire`에서 [폐기 목록](retired-skills.json)에 있는 정확한 ID를 지정합니다. 목록의 revision과 파일 지문은 비교 기준입니다. 기본은 미리보기이며 `eligible`과 `preserved`를 보여 줍니다. 같은 컬렉션의 스킬과 하위 참조에서 의존성 선언과 직접 링크를 확인합니다. 사용자·타사 사본과 현행 스킬 이름을 가진 수정본에도 같은 링크 검사를 적용합니다. 일반 컬렉션 메타데이터 파일은 그대로 둡니다. 의존성을 확인할 수 없는 경우, 순환 참조가 있는 경우와 순환 참조 스킬이 사용하는 사본은 보존합니다. 다른 범위에서 구 경로를 직접 링크하는 소비자도 이동 전에 확인합니다.
+
+승인된 ID와 호스트·범위·대상에 한해 `--backup`을 붙입니다. 같은 파일시스템에서 스킬 탐색 범위 밖에 있는 안전한 기존 부모 아래 새 경로를 지정합니다. 프로젝트 내부의 보관 경로에는 먼저 Git 제외를 확인합니다. 보관은 소비자부터 진행합니다. 이동에 실패하면 그 시점에서 멈추고 종료 코드 1과 `archived`·`preserved`에 이미 옮긴 사본과 남은 사본을 보고합니다. 실패 원인을 해결한 뒤 남은 사본을 다시 확인하고, 재시도에는 새 백업 경로를 지정합니다. 이전 백업, 설치기의 잠금 메타데이터와 호스트 설정은 보존합니다.
 
 <a id="maintainer-only-catalog-generation"></a>
 ## 유지보수자 전용 카탈로그 생성

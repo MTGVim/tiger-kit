@@ -272,16 +272,15 @@ def installation_plan(graph, selected, source, target, agent, scope, upgrade_roo
             'executed': False}
 
 
-def consumer_requirements(collection, consumer, candidates, bundled):
+def consumer_requirements(collection, consumer, candidates, pristine_retired):
     """Inspect the actual collection, including nested and undeclared consumers."""
-    if bundled and not safe_path(collection, consumer / 'dependencies.json').is_file():
-        raise DependencyError(f'missing dependency declaration: {consumer}')
     requires = set()
     ids = '|'.join(map(re.escape, candidates))
-    # Bundled history and migration examples can name an old ID without using it.
-    prefix = (r'(?:\.\./|<|' + re.escape(collection.as_posix() + '/') + r')'
-              if bundled else r'(?<![\w.-])')
-    reference = re.compile(prefix + rf'({ids})(?![\w.-])')
+    names = rf'({ids})(?![\w.-])'
+    prefix = (r'(?:\.\./|<|\]\(\s*|(?:\.agents|\.claude|\.codex|\.hermes)/skills/|'
+              + re.escape(collection.as_posix() + '/') + r'|(?<![\w./-])[/\$])')
+    reference = re.compile(prefix + names)
+    mention = re.compile(r'(?<![\w./-])' + names)
     pending = [consumer]
     while pending:
         entry = safe_path(collection, pending.pop())
@@ -297,6 +296,8 @@ def consumer_requirements(collection, consumer, candidates, bundled):
         if '\x00' in body:
             raise DependencyError(f'unsupported consumer content: {entry}')
         requires.update(reference.findall(body))
+        if entry.name.lower() == 'skill.md' and not pristine_retired:
+            requires.update(mention.findall(body))
     return requires
 
 
@@ -320,26 +321,52 @@ def retire(installed_root, selected, backup=None):
         except (DependencyError, OSError) as exc:
             preserved[name] = str(exc)
 
-    catalog = Path(__file__).absolute().parents[1] / 'references/install-catalog.json'
-    bundled = previous['fingerprints'].keys() | read_catalog(catalog).keys()
+    requirements = {}
+    unreadable = set()
+    candidates = set(eligible)
+    if candidates:
+        for package in sorted(installed_root.iterdir()):
+            if not (package.is_dir() or package.is_symlink() or package.suffix.lower() == '.md'):
+                continue
+            name = package.name
+            try:
+                requirements[name] = consumer_requirements(installed_root, package, candidates, name in candidates)
+                requirements[name].discard(name)
+            except (DependencyError, OSError, UnicodeError):
+                unreadable.add(name)
+                requirements[name] = candidates
+                if name in eligible:
+                    preserved[name] = f'cannot verify references of {name}'
+                    del eligible[name]
+
     # A candidate kept for one consumer can itself require another old package.
     while eligible:
         blocked = {}
-        for package in installed_root.iterdir():
-            if package.name in eligible:
-                continue
-            try:
-                requires = consumer_requirements(installed_root, package, eligible, package.name in bundled)
-            except (DependencyError, OSError, UnicodeError):
-                blocked.update(dict.fromkeys(eligible, f'cannot verify references of {package.name}'))
-                break
-            for name in eligible.keys() & requires:
-                blocked[name] = f'required by installed {package.name}'
+        for consumer in sorted(requirements.keys() - eligible.keys()):
+            for name in eligible.keys() & requirements[consumer]:
+                if consumer in unreadable:
+                    blocked[name] = f'cannot verify references of {consumer}'
+                else:
+                    blocked.setdefault(name, f'required by installed {consumer}')
         if not blocked:
             break
         preserved.update(blocked)
         for name in blocked:
             del eligible[name]
+
+    # Move consumers before their dependencies so a failed move cannot strand one.
+    order = []
+    remaining = set(eligible)
+    while remaining:
+        required = set().union(*(requirements[name] for name in remaining))
+        ready = sorted(remaining - required)
+        if not ready:
+            for name in sorted(remaining):
+                preserved[name] = 'retirement order blocked by a dependency cycle'
+                del eligible[name]
+            break
+        order.extend(ready)
+        remaining.difference_update(ready)
 
     archived = {}
     if backup is not None and eligible:
@@ -351,7 +378,8 @@ def retire(installed_root, selected, backup=None):
         if backup.parent.stat().st_dev != installed_root.stat().st_dev:
             raise DependencyError('backup must be on the same filesystem')
         backup.mkdir(mode=0o700, exist_ok=False)
-        for name, package in eligible.items():
+        for index, name in enumerate(order):
+            package = eligible[name]
             try:
                 if fingerprint(package) != previous['fingerprints'][name]:
                     raise DependencyError('copy changed after inspection')
@@ -359,6 +387,9 @@ def retire(installed_root, selected, backup=None):
                 archived[name] = str(backup / name)
             except (DependencyError, OSError) as exc:
                 preserved[name] = str(exc)
+                for pending in order[index + 1:]:
+                    preserved[pending] = f'archive stopped after failed move of {name}'
+                break
     return {'eligible': sorted(eligible), 'archived': archived, 'preserved': preserved,
             'installed_root': str(installed_root), 'baseline': previous['revision']}
 
