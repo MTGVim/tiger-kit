@@ -142,6 +142,8 @@ class RetirementTest(unittest.TestCase):
                 (instructions, '> [Open][guide]\n>\n> [guide]: tk-writing/SKILL.md'),
                 (instructions, '- [Open][guide]\n\n  [guide]:\n    tk-writing/SKILL.md'),
                 (instructions, '> - [Open][guide]\n>\n>   [guide]:\n>     <./tk-writing/SKILL.md>'),
+                (instructions, '> 1. [Open][guide]\n>\n>    [guide]:\n>      tk-writing/SKILL.md'),
+                (instructions, '> [Open][guide]\n>\n> [guide]: tk-writing'),
                 (guide, 'Before editing, explicitly invoke tk-writing.'),
                 (guide, '`tk-writing` 스킬을 먼저 호출합니다.'))):
             with self.subTest(source=source.name, text=text):

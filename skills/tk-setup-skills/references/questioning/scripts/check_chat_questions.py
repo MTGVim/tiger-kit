@@ -116,6 +116,11 @@ def selftest():
     for reply in ('Q99', '1a Q99', '1a Q2 Q2', '1a 1b Q2', '1a 2 2', '1a Q2a', 'Q1 Q2', '1a',
                   '1a, Q2는 2026 출시 여부와 Q99의 답을 적어 주세요.'):
         assert check(good.replace('1a 2 또는 승인으로 답해 주세요.', reply)), reply
+    year_question = (good.split('\n답:')[0] + '\n\n---\n\n❓ **Q2026 · 출시 연도**\n'
+                     '몇 년인가요?\n\n답: 1a, Q2는 비교할 연도 2026, 2027 중 하나를 적어 주세요.\n')
+    assert any('Q2026 항목이 없습니다' in message for _, message in check(year_question))
+    assert not check(year_question.replace(
+        '1a, Q2는 비교할 연도 2026, 2027 중 하나를 적어 주세요.', '1a 2 2026'))
     free = '❓ **Q1 · 주제**\n무엇을 다룰까요?\n\n---\n\n❓ **Q2 · 독자**\n누가 읽을까요?\n'
     assert not check(free)
     assert not check(free + '\n답: Q1은 주제, Q2는 독자를 알려 주세요.\n')
