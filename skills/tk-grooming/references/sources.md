@@ -49,7 +49,7 @@ upstream 시뮬레이션 재현은 `unverified`입니다. 이 자료로 보안 �
 현재 `tk-grooming/references/discovery.md`는 marketplace plugin의 버전·commit 최신성을 비교하지만
 일반 복사 설치본의 전체 파일 동일성과 로컬 변경을 구분하지 않습니다. `tk-setup-skills`는 식별·의존성
 호환성만 검증하고 내용 최신성을 보장하지 않습니다. `tk-skill-vet`는 고정된 snapshot과 변경 동작의
-정적 위험을 검토합니다. `tk-video/references/manim.md`는 이미 선택한 외부 스킬 tree의 경로·바이트를
+정적 위험을 검토합니다. [기준 릴리스의 Manim 절차](https://github.com/MTGVim/tiger-kit/blob/fc30d53ac8ace44d7703efa4e759a7ca822c1e91/skills/tk-video/references/manim.md)는 이미 선택한 외부 스킬 tree의 경로·바이트를
 비교하고 설치 commit이 없으면 `content_matches_revision`만 기록합니다.
 
 - `keep`: Manim 절차의 선택한 스킬 tree 비교, 불변 revision과 내용 동일성의 구별, 수정본 보존과 자동 설치 금지를 유지합니다. Manim 런타임의 중단·오프라인 수용 조건은 그 소유자에게 남깁니다.

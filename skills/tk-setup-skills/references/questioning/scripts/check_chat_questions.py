@@ -11,8 +11,25 @@ CHOICE = re.compile(r'^\s*-\s*\(([a-z])\)\s+')
 RECOMMEND = re.compile(r'^➡️')
 ANSWER = re.compile(r'^\s*답\s*[:：]\s*(.*)$')
 QUESTION_MARKER = re.compile(r'^❓')
-ANSWER_REF = re.compile(r'(?<!\w)(?:Q(\d+)([A-Za-z]?)(?![A-Za-z0-9])|'
-                        r'(\d+)([A-Za-z])(?![A-Za-z0-9])|(\d+)(?!\w))')
+EXPLICIT_ANSWER_REF = re.compile(r'(?<!\w)Q(\d+)([A-Za-z]?)(?![A-Za-z0-9])')
+LEADING_ANSWER_REF = re.compile(r'\s*(?:(\d+)([A-Za-z])(?![A-Za-z0-9])|(\d+)(?!\w))')
+
+
+def answer_references(text, question_numbers):
+    for number, letter in EXPLICIT_ANSWER_REF.findall(text):
+        yield int(number), letter, True
+
+    for item in re.split(r'[,;，；]', text.replace('\x60', '')):
+        # Read compact numbered items until their prose starts.
+        while match := LEADING_ANSWER_REF.match(item):
+            number, letter, bare = match.groups()
+            if bare:
+                if int(bare) not in question_numbers:
+                    break
+                yield int(bare), '', False
+            else:
+                yield int(number), letter, False
+            item = item[match.end():]
 
 
 def check(text):
@@ -50,11 +67,10 @@ def check(text):
         if answer:
             answer_lines.append(i + 1)
             seen = set()
-            for q_number, q_letter, number, letter, bare in ANSWER_REF.findall(answer.group(1)):
-                question_number = int(q_number or number or bare)
+            for question_number, letter, explicit in answer_references(answer.group(1), choices):
                 if question_number not in choices:
                     issues.append((i + 1, f'답 안내에 실제 질문과 일치하지 않는 Q{question_number} 번호가 있습니다'))
-                elif q_letter or (letter and letter not in choices[question_number]):
+                elif letter and (explicit or letter not in choices[question_number]):
                     issues.append((i + 1, f'답 안내의 Q{question_number} 선택지 표기가 유효하지 않습니다'))
                 elif choices[question_number] and not letter:
                     issues.append((i + 1, f'답 안내의 Q{question_number}에 선택지 라벨이 없습니다'))
@@ -92,7 +108,13 @@ def selftest():
     assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1c 2'))
     assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 3a'))
     assert not check(good.replace('1a 2 또는 승인으로 답해 주세요.', '1a, Q2는 의견을 적어 주세요.'))
-    for reply in ('Q99', '1a Q99', '1a Q2 Q2', '1a 1b Q2', '1a Q2a', 'Q1 Q2', '1a'):
+    for reply in ('1a, Q2는 2026 출시 여부를 적어 주세요.',
+                  '1a, Q2는 비교할 연도 2026, 2027 중 하나를 적어 주세요.',
+                  '1b; 2 2026 기획 여부를 적어 주세요.',
+                  '1a 2 2026 기획 여부를 적어 주세요.'):
+        assert not check(good.replace('1a 2 또는 승인으로 답해 주세요.', reply)), reply
+    for reply in ('Q99', '1a Q99', '1a Q2 Q2', '1a 1b Q2', '1a 2 2', '1a Q2a', 'Q1 Q2', '1a',
+                  '1a, Q2는 2026 출시 여부와 Q99의 답을 적어 주세요.'):
         assert check(good.replace('1a 2 또는 승인으로 답해 주세요.', reply)), reply
     free = '❓ **Q1 · 주제**\n무엇을 다룰까요?\n\n---\n\n❓ **Q2 · 독자**\n누가 읽을까요?\n'
     assert not check(free)

@@ -278,10 +278,12 @@ def consumer_requirements(collection, consumer, candidates, pristine_retired):
     requires = set()
     ids = '|'.join(map(re.escape, candidates))
     names = rf'({ids})(?![A-Za-z0-9_-]|\.[A-Za-z0-9_])'
-    prefix = (r'(?:\.\./|<|(?:\]\(|^[ \t]*\[[^\]\r\n]+\]:)\s*<?(?:\./)*|'
+    prefix = (r'(?:\.\./|<|(?:\]\(|\[[^\]\r\n]+\]:)\s*<?(?:\./)*|'
               r'(?:\.agents|\.claude|\.codex|\.hermes)/skills/|'
               + re.escape(collection.as_posix() + '/') + r'|(?<![\w./-])[/\$])')
-    reference = re.compile(prefix + names, re.MULTILINE)
+    reference = re.compile(prefix + names)
+    # A concrete local path can span Markdown container syntax we do not parse.
+    local_path = re.compile(r'(?<![\w./-])(?:\./)*' + names + r'(?=/)')
     invoke_before = re.compile(r'\b(?:use|invoke|call|load|run|require|read|follow|activate|apply|select|open)\s+'
                                r'(?:the\s+)?[\x60"\x27]?' + names, re.IGNORECASE)
     invoke_after = re.compile(r'(?<![\w./-])' + names
@@ -305,6 +307,7 @@ def consumer_requirements(collection, consumer, candidates, pristine_retired):
             raise DependencyError(f'unsupported consumer content: {entry}')
         requires.update(reference.findall(body))
         if not pristine_retired:
+            requires.update(local_path.findall(body))
             requires.update(name.lower() for name in invoke_before.findall(body))
             requires.update(invoke_after.findall(body))
             if entry.name.lower() == 'skill.md':
