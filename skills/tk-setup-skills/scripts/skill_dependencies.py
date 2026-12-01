@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Read-only dependency validation. Installation is never executed here."""
+"""Validate and plan skill installation, or explicitly archive retired copies."""
 import argparse
+import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
+from urllib.parse import unquote
 
 ID = re.compile(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*\Z')
+SHARED_RETIREMENT_GROUP = frozenset({'tk-questioning', 'tk-writing'})
 
 
 class DependencyError(ValueError):
@@ -23,6 +27,8 @@ def safe_path(base, path):
     """Reject symlinks at every boundary, including dangling links."""
     base = Path(base).absolute()
     path = Path(path).absolute()
+    if '..' in path.parts:
+        raise DependencyError(f'path must be normalized: {path}')
     try:
         path.relative_to(base)
     except ValueError:
@@ -64,10 +70,13 @@ def declaration(value, label):
     return sorted(requires)
 
 
-def read_package(base, name):
+def read_manifest(base, name):
+    """Read one package identity and declaration without requiring unused resources."""
     exact_id(name)
     package = safe_path(base, Path(base) / name)
     skill = safe_path(base, package / 'SKILL.md')
+    if not skill.is_file():
+        raise DependencyError(f'{name}: missing or nonregular SKILL.md')
     try:
         text = skill.read_text(encoding='utf-8')
     except OSError as exc:
@@ -114,11 +123,27 @@ def read_package(base, name):
     description = metadata.get('description')
     if not isinstance(description, str) or not description.strip() or len(description) > 1024:
         raise DependencyError(f'{name}: SKILL.md description must be non-empty and at most 1024 characters')
+    dep = safe_path(base, package / 'dependencies.json')
+    if not dep.is_file():
+        raise DependencyError(f'{name}: missing or nonregular dependencies.json')
+    return declaration(read_json(dep), dep)
+
+
+def read_package(base, name):
+    requires = read_manifest(base, name)
+    package = Path(base) / name
     for entry in package.rglob('*'):
         if entry.is_symlink():
             raise DependencyError(f'symlink boundary is not supported: {entry}')
-    dep = safe_path(base, package / 'dependencies.json')
-    return declaration(read_json(dep), dep)
+    if name == 'tk-setup-skills':
+        for group in ('engineering', 'questioning', 'writing', 'ui-evidence', 'pr', 'repository', 'verification'):
+            overview = safe_path(package, package / 'references' / group / 'overview.md')
+            if not overview.is_file():
+                raise DependencyError(f'missing shared reference: {overview}')
+        questions = package / 'references/questioning/references/questions.md'
+        if not safe_path(package, questions).is_file():
+            raise DependencyError(f'missing shared reference: {questions}')
+    return requires
 
 
 def read_source(root):
@@ -164,10 +189,7 @@ def closure(graph, selected):
     return sorted(seen)
 
 
-def installation_plan(graph, selected, source, target, agent, scope):
-    import os
-    if not source or source.startswith('-') or any(c in source for c in '\x00\r\n'):
-        raise DependencyError('source must be a nonempty literal, not an option or control text')
+def install_location(target, agent, scope):
     if not target.is_absolute():
         raise DependencyError('target must be an exact absolute directory')
     safe_path(target, target)
@@ -178,26 +200,267 @@ def installation_plan(graph, selected, source, target, agent, scope):
             raise DependencyError('global target must equal the current HOME; no alternate-home installation')
         if any(os.environ.get(key) for key in ('CLAUDE_CONFIG_DIR', 'HERMES_HOME', 'CODEX_HOME')):
             raise DependencyError('global environment overrides require manual host-specific guidance')
+    return safe_path(target, target / AGENTS[agent])
+
+
+def previous_release():
+    path = Path(__file__).absolute().parents[1] / 'references/retired-skills.json'
+    data = read_json(safe_path(path.parent, path))
+    if (not isinstance(data, dict) or set(data) != {'revision', 'packages', 'fingerprints'}
+            or not isinstance(data['revision'], str) or not re.fullmatch(r'[0-9a-f]{40}', data['revision'])
+            or not isinstance(data['packages'], list) or not isinstance(data['fingerprints'], dict)):
+        raise DependencyError('invalid retirement inventory')
+    retired = {exact_id(name) for name in data['packages']}
+    if len(retired) != len(data['packages']) or not retired <= data['fingerprints'].keys():
+        raise DependencyError('retirement inventory has duplicate IDs or missing fingerprints')
+    for name, digest in data['fingerprints'].items():
+        exact_id(name)
+        if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+            raise DependencyError(f'invalid retirement fingerprint: {name}')
+    return data
+
+
+def fingerprint(package):
+    """Match the complete copy, preserving paths, bytes and added local entries."""
+    safe_path(package, package)
+    records = []
+    for entry in package.rglob('*'):
+        safe_path(package, entry)
+        relative = entry.relative_to(package).as_posix()
+        if entry.is_file():
+            records.append((relative, hashlib.sha256(entry.read_bytes()).hexdigest()))
+        elif entry.is_dir():
+            records.append((relative, None))
+        else:
+            raise DependencyError(f'unsupported package entry: {entry}')
+    return hashlib.sha256(json.dumps(sorted(records)).encode()).hexdigest()
+
+
+def installation_plan(graph, selected, source, target, agent, scope, upgrade_root=None):
+    if not source or source.startswith('-') or any(c in source for c in '\x00\r\n'):
+        raise DependencyError('source must be a nonempty literal, not an option or control text')
     names = closure(graph, selected)
-    installed_root = safe_path(target, target / AGENTS[agent])
+    installed_root = install_location(target, agent, scope)
     missing = []
     present = []
+    upgrade = []
+    previous = previous_release()['fingerprints'] if upgrade_root else {}
     for name in names:
         package = safe_path(installed_root, installed_root / name)
         if package.exists():
-            if read_package(installed_root, name) != graph[name]:
+            if upgrade_root:
+                current = fingerprint(package)
+                if current == fingerprint(upgrade_root / 'skills' / name):
+                    present.append(name)
+                elif current == previous.get(name):
+                    upgrade.append(name)
+                else:
+                    raise DependencyError(f'{name}: installed copy differs from both trusted versions; preserve it')
+            elif read_package(installed_root, name) == graph[name]:
+                present.append(name)
+            else:
                 raise DependencyError(f'{name}: installed declaration differs from catalog; refuse overwrite')
-            present.append(name)
         else:
             missing.append(name)
-    argv = ['npx', '--yes', 'skills@1.7.4', 'add', source, '--skill', *missing,
-            '--agent', agent, '--copy'] if missing else []
+    changes = sorted(missing + upgrade)
+    argv = ['npx', '--yes', 'skills@1.7.4', 'add', source, '--skill', *changes,
+            '--agent', agent, '--copy'] if changes else []
     if argv and scope == 'global':
         argv.append('--global')
     return {'selected': sorted(set(selected)), 'closure': names, 'present': present,
-            'missing': missing, 'source': source, 'scope': scope, 'agent': agent,
+            'missing': missing, 'upgrade': upgrade, 'source': source, 'scope': scope, 'agent': agent,
             'cwd': str(target), 'installed_root': str(installed_root), 'argv': argv,
             'executed': False}
+
+
+def consumer_requirements(collection, consumer, candidates, pristine_retired):
+    """Inspect the actual collection, including nested and undeclared consumers."""
+    requires = set()
+    ids = '|'.join(map(re.escape, candidates))
+    names = rf'({ids})(?![A-Za-z0-9_-]|\.[A-Za-z0-9_])'
+    prefix = (r'(?:\.\./|<|(?:\]\(|\[[^\]\r\n]+\]:)\s*<?(?:\./)*|'
+              r'(?:\.agents|\.claude|\.codex|\.hermes)/skills/|'
+              + re.escape(collection.as_posix() + '/') + r'|(?<![\w./-])[/\$])')
+    reference = re.compile(prefix + names)
+    # A concrete local path can span Markdown container syntax we do not parse.
+    local_path = re.compile(r'(?<![\w./-])(?:\./)*' + names + r'(?=/)')
+    invoke_before = re.compile(r'\b(?:use|invoke|call|load|run|require|read|follow|activate|apply|select|open)\s+'
+                               r'(?:the\s+)?[\x60"\x27]?' + names, re.IGNORECASE)
+    invoke_after = re.compile(r'(?<![\w./-])' + names
+                              + r'[\x60"\x27]?(?:[ \t]*스킬)?(?:을|를|으로|로)?[ \t]*'
+                              r'(?:(?:먼저|직접|명시적으로)[ \t]+)?'
+                              r'(?:호출|실행|사용|읽|불러|선택|참조|적용)')
+    mention = re.compile(r'(?<![\w./-])' + names)
+    pending = [consumer]
+    while pending:
+        entry = safe_path(collection, pending.pop())
+        if entry.is_dir():
+            pending.extend(entry.iterdir())
+            continue
+        if not entry.is_file():
+            raise DependencyError(f'unsupported consumer entry: {entry}')
+        if entry.name == 'dependencies.json':
+            requires.update(declaration(read_json(entry), entry))
+            continue
+        body = unquote(entry.read_text(encoding='utf-8')).replace('\\', '/')
+        if '\x00' in body:
+            raise DependencyError(f'unsupported consumer content: {entry}')
+        requires.update(reference.findall(body))
+        if not pristine_retired:
+            requires.update(local_path.findall(body))
+            requires.update(name.lower() for name in invoke_before.findall(body))
+            requires.update(invoke_after.findall(body))
+            if entry.name.lower() == 'skill.md':
+                requires.update(mention.findall(body))
+    return requires
+
+
+def collection_consumers(collection):
+    return (path for path in sorted(collection.iterdir())
+            if path.is_dir() or path.is_symlink() or path.suffix.lower() == '.md')
+
+
+def retire(installed_root, selected, backup=None):
+    previous = previous_release()
+    retired = set(previous['packages'])
+    selected = sorted({exact_id(name) for name in selected})
+    if set(selected) - retired:
+        raise DependencyError('retire accepts only explicitly selected retired package IDs')
+    preserved = {}
+    eligible = {}
+    for name in selected:
+        package = installed_root / name
+        try:
+            safe_path(installed_root, package)
+            if not package.exists():
+                continue
+            if not package.is_dir() or fingerprint(package) != previous['fingerprints'][name]:
+                raise DependencyError('copy differs from the pinned prior release')
+            eligible[name] = package
+        except (DependencyError, OSError) as exc:
+            preserved[name] = str(exc)
+
+    requirements = {}
+    unreadable = set()
+    candidates = set(eligible)
+    if SHARED_RETIREMENT_GROUP <= set(selected) and len(candidates & SHARED_RETIREMENT_GROUP) == 1:
+        present = next(iter(candidates & SHARED_RETIREMENT_GROUP))
+        missing = next(iter(SHARED_RETIREMENT_GROUP - {present}))
+        preserved[present] = f'{missing} must be a pristine installed copy before moving the retirement group'
+        del eligible[present]
+    if candidates:
+        for package in collection_consumers(installed_root):
+            name = package.name
+            try:
+                requirements[name] = consumer_requirements(installed_root, package, candidates, name in eligible)
+                requirements[name].discard(name)
+            except (DependencyError, OSError, UnicodeError):
+                unreadable.add(name)
+                requirements[name] = candidates
+                if name in eligible:
+                    preserved[name] = f'cannot verify references of {name}'
+                    del eligible[name]
+
+    # A candidate kept for one consumer can itself require another old package.
+    while eligible:
+        blocked = {}
+        for consumer in sorted(requirements.keys() - eligible.keys()):
+            for name in eligible.keys() & requirements[consumer]:
+                if consumer in unreadable:
+                    blocked[name] = f'cannot verify references of {consumer}'
+                else:
+                    blocked.setdefault(name, f'required by installed {consumer}')
+        if not blocked:
+            break
+        preserved.update(blocked)
+        for name in blocked:
+            package = eligible.pop(name)
+            # A planned retirement that stays installed is now an outside consumer.
+            try:
+                requirements[name] = consumer_requirements(installed_root, package, candidates, False) - {name}
+            except (DependencyError, OSError, UnicodeError):
+                unreadable.add(name)
+                requirements[name] = candidates
+
+    # Move consumers before their dependencies so a failed move cannot strand one.
+    order = []
+    remaining = set(eligible)
+    while remaining:
+        required = set().union(*(requirements[name] for name in remaining))
+        ready = sorted(remaining - required)
+        if (not ready and SHARED_RETIREMENT_GROUP <= remaining
+                and all(requirements[name] & SHARED_RETIREMENT_GROUP
+                        for name in SHARED_RETIREMENT_GROUP)
+                and not any(requirements[name] & SHARED_RETIREMENT_GROUP
+                            for name in remaining - SHARED_RETIREMENT_GROUP)):
+            order.append(sorted(SHARED_RETIREMENT_GROUP))
+            remaining.difference_update(SHARED_RETIREMENT_GROUP)
+            continue
+        if not ready:
+            for name in sorted(remaining):
+                preserved[name] = 'retirement order blocked by a dependency cycle'
+                del eligible[name]
+            if order:
+                # Replan before moving anything with the retained cycle as outside consumers.
+                result = retire(installed_root, set(selected) - remaining, backup)
+                result['preserved'].update(preserved)
+                return result
+            break
+        order.extend([name] for name in ready)
+        remaining.difference_update(ready)
+
+    archived = {}
+    if backup is not None and eligible:
+        if not backup.is_absolute() or not backup.parent.is_dir():
+            raise DependencyError('backup must be an absolute new directory with an existing parent')
+        backup = safe_path(backup.parent, backup)
+        if installed_root.is_relative_to(backup) or backup.is_relative_to(installed_root):
+            raise DependencyError('backup must be outside the skill collection')
+        if backup.parent.stat().st_dev != installed_root.stat().st_dev:
+            raise DependencyError('backup must be on the same filesystem')
+        backup.mkdir(mode=0o700, exist_ok=False)
+        for index, group in enumerate(order):
+            moved = []
+            name = group[0]
+            try:
+                if len(group) > 1:
+                    for consumer in collection_consumers(installed_root):
+                        if consumer.name in group:
+                            continue
+                        try:
+                            requires = consumer_requirements(installed_root, consumer, group, False)
+                        except (DependencyError, OSError, UnicodeError):
+                            raise DependencyError(f'cannot verify references of {consumer.name}') from None
+                        if requires & SHARED_RETIREMENT_GROUP:
+                            raise DependencyError(f'required by installed {consumer.name}')
+                for name in group:
+                    if fingerprint(eligible[name]) != previous['fingerprints'][name]:
+                        raise DependencyError(f'{name}: copy changed after inspection')
+                for name in group:
+                    eligible[name].rename(backup / name)
+                    moved.append(name)
+            except (DependencyError, OSError, UnicodeError, KeyboardInterrupt) as exc:
+                for member in group:
+                    preserved[member] = f'archive stopped at {name}: {exc or type(exc).__name__}'
+                for member in reversed(group):
+                    if not (backup / member).exists():
+                        continue
+                    try:
+                        source = safe_path(backup, backup / member)
+                        target = safe_path(installed_root, eligible[member])
+                        if target.exists() or fingerprint(source) != previous['fingerprints'][member]:
+                            raise DependencyError('restore path occupied or backup changed')
+                        source.rename(target)
+                    except (DependencyError, OSError, KeyboardInterrupt) as restore_error:
+                        archived[member] = str(backup / member)
+                        preserved[member] = f'restore {backup / member} to {eligible[member]}: {restore_error}'
+                for pending_group in order[index + 1:]:
+                    for pending in pending_group:
+                        preserved[pending] = f'archive stopped after failed move of {name}'
+                break
+            archived.update((member, str(backup / member)) for member in moved)
+    return {'eligible': sorted(eligible), 'archived': archived, 'preserved': preserved,
+            'installed_root': str(installed_root), 'baseline': previous['revision']}
 
 
 def catalog_value(graph):
@@ -255,6 +518,13 @@ def main(argv=None):
     plan.add_argument('--target', type=Path, required=True)
     plan.add_argument('--agent', choices=sorted(AGENTS), required=True)
     plan.add_argument('--scope', choices=['project', 'global'], required=True)
+    plan.add_argument('--upgrade', action='store_true', help='upgrade exact prior copies from a trusted local --root')
+    archive = sub.add_parser('retire', help='inspect or archive explicitly selected, unmodified retired copies')
+    archive.add_argument('--skill', nargs='+', required=True)
+    archive.add_argument('--target', type=Path, required=True)
+    archive.add_argument('--agent', choices=sorted(AGENTS), required=True)
+    archive.add_argument('--scope', choices=['project', 'global'], required=True)
+    archive.add_argument('--backup', type=Path, help='apply by moving eligible copies to this new directory')
     args = parser.parse_args(argv)
     try:
         if args.command == 'validate':
@@ -271,10 +541,24 @@ def main(argv=None):
         elif args.command == 'check':
             result = check_installed(args.installed_root, args.skill)
             errors = []
+        elif args.command == 'retire':
+            installed = install_location(args.target, args.agent, args.scope)
+            if args.backup is not None:
+                backup = safe_path(args.backup.parent, args.backup)
+                roots = [args.target / relative for relative in (*AGENTS.values(), '.codex/skills')]
+                if any(backup.is_relative_to(root) or root.is_relative_to(backup) for root in roots):
+                    raise DependencyError('backup must be outside all skill collections in this scope')
+            result = retire(installed, args.skill, args.backup)
+            errors = list(result['preserved']) if args.backup else []
         else:
+            upgrade_root = None
+            if args.upgrade:
+                if not args.root or Path(args.source) != args.root or not args.root.is_absolute():
+                    raise DependencyError('upgrade requires the same absolute trusted local checkout in --root and --source')
+                upgrade_root = args.root
             graph = read_source(args.root) if args.root else read_catalog(args.catalog)
             result = installation_plan(graph, args.skill, args.source,
-                                       args.target, args.agent, args.scope)
+                                       args.target, args.agent, args.scope, upgrade_root)
             errors = []
         print(json.dumps(result, indent=2, sort_keys=True))
         return 1 if errors else 0

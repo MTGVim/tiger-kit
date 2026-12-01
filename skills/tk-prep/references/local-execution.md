@@ -16,7 +16,7 @@
 연결된 worktree의 신호로 취급합니다. 기본 브랜치에서 실행을 시작하게 된다면, 최종 승인에는 새로 격리된
 작업 체크아웃을 만들거나 사용하는 일이 포함되어야 합니다.
 
-격리가 필요하면 기존 격리 여부를 먼저 확인합니다. 새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../../tk-pr-guidance/references/workspace-setup.md)를 읽습니다. 호스트 경로를 쓸 수 없으면 setup hook을 직접 실행하지 말고 공통 폴백의 결정을 받습니다. `EnterWorktree`, `WorktreeCreate`, `/worktree`, `--worktree`처럼
+격리가 필요하면 기존 격리 여부를 먼저 확인합니다. 새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../../tk-setup-skills/references/pr/references/workspace-setup.md)를 읽습니다. 호스트 경로를 쓸 수 없으면 setup hook을 직접 실행하지 말고 공통 폴백의 결정을 받습니다. `EnterWorktree`, `WorktreeCreate`, `/worktree`, `--worktree`처럼
 에이전트가 호출할 수 있는 사용 가능한 호스트 기본 기능을 우선한 다음, 그 경로, 브랜치나 detached 상태,
 HEAD를 새로 조회합니다. 정확한 계획과 격리 체크아웃에 대한 승인은 해당 호스트 기본 기능의 사용도 승인합니다.
 동일한 승인 범위 안에서는 도구 이름과 관계없이 기존 결정을 재사용합니다.
@@ -32,10 +32,10 @@ HEAD를 새로 조회합니다. 정확한 계획과 격리 체크아웃에 대�
 <a id="direct-execution-and-completion"></a>
 ## 직접 실행과 완료
 
-여러 작업 단위를 연속 수행하거나 컨텍스트 압력·일관성 저하가 확인되면 다음 작업의 안전한 경계에서 [컨텍스트 보호](../../tk-engineering/references/context-guard.md)를 적용합니다. 중단 조건에 해당하면 완료를 주장하지 않고 정해진 인계 절차를 따릅니다.
+여러 작업 단위를 연속 수행하거나 컨텍스트 압력·일관성 저하가 확인되면 다음 작업의 안전한 경계에서 [컨텍스트 보호](../../tk-setup-skills/references/engineering/references/context-guard.md)를 적용합니다. 중단 조건에 해당하면 완료를 주장하지 않고 정해진 인계 절차를 따릅니다.
 
 안전한 위임 기능이 있으면 하나의 일관된 direct 작업도 구현과 수정을 단일 worker에게 맡기는 것을 기본으로 합니다. direct는 작업 구조이지 메인 세션의 직접 편집을 강제하는 표시가 아닙니다. 컨트롤러는 사용자 의도·작업 분배·판정에 집중하며 직접 구현은 공통 위임 계약의 예외에서만 수행합니다.
-디스패치 전 [위임 권한](../../tk-engineering/references/delegation-permissions.md), [위임과 독립 평가](../../tk-engineering/references/delegation.md)과 [산출물 전달](../../tk-engineering/references/sdd-transport.md)을 읽습니다.
+디스패치 전 [위임 권한](../../tk-setup-skills/references/engineering/references/delegation-permissions.md), [위임과 독립 평가](../../tk-setup-skills/references/engineering/references/delegation.md)과 [산출물 전달](../../tk-setup-skills/references/engineering/references/sdd-transport.md)을 읽습니다.
 같은 시점의 작업 식별자·정확한 workspace·`BASE = git rev-parse HEAD`와 관련 미커밋 변경을 결합해 기록하고 브리프에 넘깁니다.
 컨트롤러는 승인된 목표·범위·AC·전역 제약과 이전 결정을 전달하고, worker에게 필요한 자료를 전달하고 구현 분석은 worker에게 맡깁니다.
 worker는 재위임 없는 리프이며 승인된 격리 checkout에서만 변경합니다. 구현자를 동시에 실행하지 않고 원격 발행 권한을 주지 않습니다.
@@ -43,7 +43,7 @@ worker는 재위임 없는 리프이며 승인된 격리 checkout에서만 변�
 중단 결과가 불명확하면 디스패치 때 결합한 작업·workspace·BASE, 실제 commit·미커밋 변경과 이전 worker의 쓰기 종료를 확인하기 전 재실행·교체하지 않습니다.
 결합이나 종료를 입증하지 못하면 `Blocked | Unverifiable`로 반환합니다. 단일 worker 위임만으로 Seed나 SDD 상세 문서를 읽지 않습니다.
 
-직접 변경은 [행동 우선 테스트](../../tk-engineering/references/testing.md)의 해당 경로를 따릅니다. 동작 변경은 RED → 실패 확인 → 최소
+직접 변경은 [행동 우선 테스트](../../tk-setup-skills/references/engineering/references/testing.md)의 해당 경로를 따릅니다. 동작 변경은 RED → 실패 확인 → 최소
 GREEN으로 진행하고, 동작 보존 리팩터링은 편집 전 GREEN → 동작 보존 리팩터링 → 대응하는 GREEN으로 진행합니다. 그런 다음 자체 단순화 →
 정확한 변경 범위의 읽기 전용 리뷰 → 범위 내 수정·재리뷰 → 최종 후보에 결부한 검증 → 커밋 순서로 진행합니다. 불필요한 간접 계층,
 추측에 기반한 유연성, 죽은 분기, 저장소 기본 도우미를 대신하는 자체 구현, 테스트만을 위해 추가된 프로덕션 API를 제거합니다.
@@ -61,7 +61,7 @@ JSDoc을 새로 쓰거나 고치면, 최종 리뷰 또는 수정 후 재리뷰 �
 질문 계약을 통해 이름 선택을 올립니다.
 
 승인된 런타임 검증 계획에서 후보가 렌더링 결과에 영향을 줄 수 있다고 판단했다면, 첫 제품 편집 전에
-계획된 검증자(`tk-browser-verify` 또는 `tk-app-verify`)를 호출해
+계획된 검증자(`tk-verify`)를 호출해
 계획된 변경 전 기준을 수집합니다. 변경 후 호출을 위해 정확한 원천과 재현 메타데이터를
 보존합니다. 기준 수집 호출이 `Blocked | Unverifiable`이면 승인된 제약 안에서만 계속하고,
 후보만의 인수 근거를 회귀가 없다는 주장으로 바꾸지 않습니다.
@@ -90,17 +90,17 @@ JSDoc을 새로 쓰거나 고치면, 최종 리뷰 또는 수정 후 재리뷰 �
 승인된 결정에서 벗어난 점과 이유, 새로 발견한 위험, 검증 관찰과 미해결
 제약을 기록한 구현 회고를 작성합니다. 이는 신뢰되지 않은 주장 묶음이며 리뷰의 증거가 아닙니다.
 
-정확한 변경 범위의 모든 리뷰에 [독립 리뷰 프로토콜](../../tk-engineering/references/review-protocol.md)과
-[발견 사항 품질](../../tk-engineering/references/finding-quality.md)을 적용합니다. 정확한 diff와 근거에 따라 정한 프로토콜의 위험 기반 직접 실행 리뷰어 수를
+정확한 변경 범위의 모든 리뷰에 [독립 리뷰 프로토콜](../../tk-setup-skills/references/engineering/references/review-protocol.md)과
+[발견 사항 품질](../../tk-setup-skills/references/engineering/references/finding-quality.md)을 적용합니다. 정확한 diff와 근거에 따라 정한 프로토콜의 위험 기반 직접 실행 리뷰어 수를
 사용합니다. 적격한 각 리뷰어는 `Spec/AC`와 `Quality/Standards` 판정을 기록하고 필수 검토 경로 두 가지를 모두 완료합니다. 각 리뷰어가 블라인드 검토를 기록할
 때까지 구현 회고를 제공하지 않습니다. 전체 발견 사항의 합집합을 모으고 보고 가능한 각 후보를 별도로 검증합니다.
 필요한 새 맥락을 확보할 수 없으면 누락된 독립 검토 범위를 `Unverifiable`로 밝힙니다. 하나의 맥락에서
-여러 번 순차 검토해도 이를 충족하지 않습니다. 리뷰 범위가 각 참조의 조건에 해당할 때만 [TypeScript](../../tk-engineering/references/typescript.md),
-[React](../../tk-engineering/references/react.md), [보안](../../tk-engineering/references/security.md)을 읽습니다. 이 관점들은
+여러 번 순차 검토해도 이를 충족하지 않습니다. 리뷰 범위가 각 참조의 조건에 해당할 때만 [TypeScript](../../tk-setup-skills/references/engineering/references/typescript.md),
+[React](../../tk-setup-skills/references/engineering/references/react.md), [보안](../../tk-setup-skills/references/engineering/references/security.md)을 읽습니다. 이 관점들은
 리뷰 판단을 바꾸지만, 대상·커밋·수정·권한 프로토콜은 바꾸지 않습니다.
 
 검증된 `Critical | Important` 발견 사항은 최대 다섯 차례의 수정 라운드로 처리합니다. 수정 diff를 요구하기 전에,
-리뷰한 대상이 바뀌지 않았고 구체적인 반증이 있으면 [근거만으로 응답](../../tk-engineering/references/review-protocol.md#evidence-only-response-to-a-reported-finding) 분기를
+리뷰한 대상이 바뀌지 않았고 구체적인 반증이 있으면 [근거만으로 응답](../../tk-setup-skills/references/engineering/references/review-protocol.md#evidence-only-response-to-a-reported-finding) 분기를
 적용합니다. 새로운 검증자만 해당 발견 사항을 반증할 수 있습니다. 매번 편집 후 광범위한 탐색을 다시 실행하지 말고 원래 미해결 발견 사항과
 정확한 수정 diff를 재확인합니다. 그 수정으로 생긴 새로운 적격 결함만
 받아들입니다. 다섯 번째 라운드 뒤에는 정확한 미해결 결과와 함께 중단합니다. 우연히 발견 사항이 없는
@@ -115,13 +115,12 @@ JSDoc을 새로 쓰거나 고치면, 최종 리뷰 또는 수정 후 재리뷰 �
 
 중첩 브라우저 검증자가 부모의 리뷰·수정 완료 전에 성공한 변경 후 근거를 반환하면,
 검증된 경로에 아직 커밋이 추가될 수 있음을 알리고 부모가 최종 HEAD를 확정할
-때까지만 재현 메타데이터를 보존합니다. 검증자는 각 수집 후 실행 소유의 브라우저·서버와 일회용 비밀 서버를 해제합니다. 보호된 worktree 로컬 비운영 인증 입력은 유지하고 tk-browser-verify의 인증 계약에 따라 지원되는 갱신을 사용합니다. 단계 정리와 접근 만료는 그 파일을 삭제하지 않습니다. 필수 최종 HEAD 재현 전에 인증이
+때까지만 재현 메타데이터를 보존합니다. 검증자는 각 수집 후 실행 소유의 브라우저·서버와 일회용 비밀 서버를 해제합니다. 보호된 worktree 로컬 비운영 인증 입력은 유지하고 [브라우저 검증 모듈의 헤드리스 인증 계약](../../tk-verify/references/browser/references/headless-auth.md)에 따라 지원되는 갱신을 사용합니다. 단계 정리와 접근 만료는 그 파일을 삭제하지 않습니다. 필수 최종 HEAD 재현 전에 인증이
 만료되면, 먼저 검증자가 지원하는 갱신 경로를 사용합니다. 자율 복구가 불가능하거나 새 로그인이 필요할 때만 누락된
 입력을 요청하고 구체적인 제약을 설명합니다.
 
 직접 실행과 SDD 실행 모두 범위와 UI 문자열을 보존하고, 정확한 리뷰 범위를 사용하며, 인수 리뷰를 실행하고,
-자동 회귀 보호를 유지하며, 승인된 로컬 커밋만 만듭니다. 적용되는 모든 런타임 AC에 계획된 검증자(`tk-browser-verify`
-또는 `tk-app-verify`)를 호출합니다. 그 근거는 자동 보호를 대체하지 않습니다. SDD의 전체 변경 최종 리뷰는 이미
+자동 회귀 보호를 유지하며, 승인된 로컬 커밋만 만듭니다. 적용되는 모든 런타임 AC에 계획된 검증자(`tk-verify`)를 호출합니다. 그 근거는 자동 보호를 대체하지 않습니다. SDD의 전체 변경 최종 리뷰는 이미
 광범위 리뷰 관문을 충족합니다.
 
 최종의 정확한 범위 리뷰 중에는 저장소가 정의한 문서 매핑, 범위가 제한된 검색과 검증

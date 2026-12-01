@@ -5,10 +5,10 @@
 TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow runner, plugin, scheduler, shared-state framework를 만들지 않습니다. `tk-ralplan`은 사용자 환경의 `/goal`에서 활용할 목표·계획·현재 상태·검증 근거 Markdown 장부만 준비·검사합니다. Ralphex 호환 Task 표기는 유지하되 외부 CLI·원샷 스크립트·장기 실행기를 소유하지 않습니다. 폐기된 `tk-goal`과 동등한 상주 오케스트레이터는 [ADR 0007](docs/adr/0007-retire-tk-goal-use-ralphex-plan.md)에 따라 재도입하지 않습니다. 별도 런타임, 세션 교체 컨트롤러, TUI, 전역 스케줄러와 승인 확대를 TigerKit에 추가하지 않습니다.
 
 - `skills/tk-*/SKILL.md`가 현재 동작·권한·완료 조건의 정본입니다. `references/`는 조건부 지식, `scripts/`는 실제 실행 도우미, `assets/`는 표현 자원입니다.
-- 공통 기준과 자원은 해당 참조 전용 스킬에 한 번 둡니다. HTML 공통 자원·도우미는 `tk-writing`, 검증 registry·설정 도우미는 `tk-verification-guidance`가 소유합니다. 업무 스킬은 필요한 조건에서만 읽고, 설치 의존성은 각 `dependencies.json`에 명시합니다. [ADR 0004](docs/adr/0004-shared-reference-skills.md)를 따릅니다.
+- 공통 기준과 자원은 tk-setup-skills의 references 아래 소유 영역별로 한 번 둡니다. 업무 스킬은 필요한 조건에서만 정확한 문서를 직접 읽고 설치 의존성을 dependencies.json에 명시합니다. [ADR 0004](docs/adr/0004-shared-reference-skills.md)의 공통 계약과 [ADR 0015](docs/adr/0015-consolidate-skill-entrypoints.md)의 배포 결정을 따릅니다.
 - 참조 읽기는 업무 실행·파일 변경·설치·비밀 접근·원격 발행 권한을 부여하지 않습니다. 소유 스킬이나 자원이 없거나 식별이 다르면 해당 단계만 중단하고 `tk-setup-skills`를 안내합니다. 기억, 다른 설치본, 저장소 전역 경로, 하드코딩한 홈이나 배포 심볼릭 링크로 우회하지 않습니다.
-- `tk-setup-skills`는 인자 없는 호출에서 호스트·설치 상태를 읽기 전용으로 확인하고 사용자에게 쉬운 설정 목적을 추천합니다. 질문은 `tk-questioning`을 따르며 확인 가능한 기술 입력은 스스로 조사합니다. 스킬 설치 계획·점검과 명시적으로 선택한 사용자 공통 지침 설정을 담당합니다. 사용자 지침 정본은 패키지의 `references/user-guidance.md`에 두며 개인 저장소에 의존하지 않습니다. 설치·업데이트 실행은 별도 승인이 필요하며, 스킬 설치기의 자동 의존성 해결을 가정하지 않습니다.
-- `tk-adhd`는 명시 호출 또는 상황 복구·다음 행동 판단 요청에서 현재 맥락과 판단을 읽기 전용으로 정리합니다. 기존 업무가 승인되어 있어도 이 호출 안에서는 실행·재개·Task/Worker 변경을 하지 않습니다. 필요한 결정은 `tk-questioning`을 따르고 사용자 선택 이후 원래 담당 흐름에서 실행합니다. 일반 결과 전달 기준은 `tk-writing`이 소유합니다.
+- `tk-setup-skills`는 인자 없는 호출에서 호스트·설치 상태를 읽기 전용으로 확인하고 사용자에게 쉬운 설정 목적을 추천합니다. 질문은 공통 질문 정본을 따르며 확인 가능한 기술 입력은 스스로 조사합니다. 스킬 설치 계획·점검과 명시적으로 선택한 사용자 공통 지침 설정을 담당합니다. 사용자 지침 정본은 패키지의 `references/user-guidance.md`에 두며 개인 저장소에 의존하지 않습니다. 설치·업데이트 실행은 별도 승인이 필요하며, 스킬 설치기의 자동 의존성 해결을 가정하지 않습니다.
+- `tk-adhd`는 명시 호출 또는 상황 복구·다음 행동 판단 요청에서 현재 맥락과 판단을 읽기 전용으로 정리합니다. 기존 업무가 승인되어 있어도 이 호출 안에서는 실행·재개·Task/Worker 변경을 하지 않습니다. 필요한 결정은 공통 질문 정본을 따르고 사용자 선택 이후 원래 담당 흐름에서 실행합니다. 일반 결과 전달에는 글쓰기 공통 참조를 적용합니다.
 - 공통 도우미를 실행해도 결과·임시 경로·승인·정리 책임은 호출한 업무에 있습니다. 공통 패키지 안에 실행 결과를 쓰지 않습니다.
 - 업무 스킬을 합치거나 삭제하려면 독립 호출·특별한 절차·완료 조건·소유 권한이 실제로 필요한지 확인합니다. 참조 전용 스킬은 좁은 읽기 조건과 독립적인 기준을 소유해야 합니다. 범용 `tk-common`이나 중앙 router를 만들지 않습니다.
 
@@ -19,7 +19,7 @@ TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow ru
 
 ## 조사와 지침 경제성
 
-- 스킬 본문과 참조의 행동 규칙은 금지 대상과 대신 할 행동을 함께 쓰거나 실행 조건을 긍정형으로 명시합니다. 권한 경계도 정확한 승인 후 실행처럼 표현합니다. 비밀 노출 금지처럼 대체 행동이 없는 순수 경계는 금지문으로 유지합니다. 변경한 본문은 `skills/tk-writing/scripts/prose_lint.py --profile skill <파일>`로 검사하고 경고를 문맥에 따라 검토합니다. 기존 권한과 실패 조건을 보존합니다.
+- 스킬 본문과 참조의 행동 규칙은 금지 대상과 대신 할 행동을 함께 쓰거나 실행 조건을 긍정형으로 명시합니다. 권한 경계도 정확한 승인 후 실행처럼 표현합니다. 비밀 노출 금지처럼 대체 행동이 없는 순수 경계는 금지문으로 유지합니다. 변경한 본문은 `skills/tk-setup-skills/references/writing/scripts/prose_lint.py --profile skill <파일>`로 검사하고 경고를 문맥에 따라 검토합니다. 기존 권한과 실패 조건을 보존합니다.
 
 - skill·SDD·review 품질에 영향을 주는 변경은 먼저 최신 upstream을 고정 revision으로 조사합니다. SDD는 `obra/superpowers`를 primary upstream으로 삼습니다. 현재 구현·설계 근거·관련 검증을 함께 확인하고 읽지 못한 것은 `unverified`로 남깁니다.
 - TigerKit의 구체적인 차이와 `keep | adapt | omit` 판단을 기록합니다. 행동 계약과 실패 조건만 증류하고 제공자·모델 선택, 실행 framework, workspace나 전역 상태를 복사하지 않습니다. 차이가 입증되지 않으면 더 단순한 기존 계약을 유지합니다.
@@ -28,13 +28,13 @@ TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow ru
 - 사용자용 문서와 사람이 검수하는 `SKILL.md` 및 패키지 참조의 자연어 제목·실행 지침은 한국어를 기본으로 작성합니다. exact ID/path/status/command, 기계 판독 문자열, 코드, 외부 인용과 라이선스 고지는 원문을 유지합니다. 지침 작성 언어와 결과물의 출력 언어는 별개이며, 기존 출력 언어 계약을 바꾸지 않습니다. 전환 원칙과 예외는 [ADR 0005](docs/adr/0005-korean-skill-instructions.md)를 따릅니다.
 - 사용자 스킬 호출의 명령·선택 옵션은 `foo` 형태의 키워드로 통일합니다. 사용자 호출에는 `--foo` 표기나 호환 별칭을 제공하지 않습니다. 실제 셸·Python·외부 CLI의 플래그와 보호된 리터럴은 기존 문법을 유지합니다. 사용자 호출의 argument-hint, 본문, 예시와 관련 참조는 같은 문법을 사용합니다. 자유 텍스트 속 일반 단어를 옵션으로 오인하지 않으며 기존 권한·승인 경계를 유지합니다.
 - 공개 동작·명령·경로·설치 계약을 바꾸면 그 사실을 소유한 기존 문서만 같은 변경에서 갱신합니다. 의례적인 변경 문서·상태표·새 lifecycle을 만들지 않습니다.
-- 대화 형식과 결과 전달 기준은 `tk-writing`, 질문·승인 기준은 `tk-questioning`이 소유합니다. 일반 답변을 포함해 결정이나 승인을 묻는 채팅에서는 [마지막 질문 블록](skills/tk-writing/references/delivery.md#results)을 적용합니다. 실제 업무의 더 구체적인 미리보기·출력 계약이 우선합니다.
+- 대화 형식과 결과 전달에는 글쓰기 공통 참조를, 질문·승인에는 공통 질문 정본을 적용합니다. 일반 답변을 포함해 결정이나 승인을 묻는 채팅에서는 [마지막 질문 블록](skills/tk-setup-skills/references/writing/references/delivery.md#results)을 적용합니다. 실제 업무의 더 구체적인 미리보기·출력 계약이 우선합니다.
 
 ## 실행·승인 경계
 
 - `tk-prep`은 오류 원인만 묻는 읽기 전용 진단과 대화형 구현 준비, 승인된 격리 로컬 구현·검증·commit을 담당합니다. 독립 `tk-debug`는 흡수하고 진단 절차는 `tk-prep/references/debug.md`에서 조건부로 읽습니다. `tk-roadmap`의 필요한 전략 기준은 `tk-ralplan/references/strategy-planning.md`로 옮깁니다. [ADR 0011](docs/adr/0011-consolidate-debug-and-roadmap.md)을 따릅니다. `direct/no-Seed | Ready Seed direct | SDD | handoff`는 실제 작업 구조에 맞게 선택합니다. `direct/no-Seed`에서는 SDD 상세 문서를 읽지 않습니다.
 - Ready Seed는 실제 지속 맥락이 필요할 때만 `.tigerkit/seed.md`에 만듭니다. 최종 승인 전 기존 Ready Seed를 보존합니다. 대화 없이 목표·근거·범위·확정 결정·AC/검증·함정·실행 방향을 복원할 수 있어야 하며, transcript·progress ledger·secret store로 쓰지 않습니다.
-- SDD 행동 정본은 `tk-engineering`이 소유합니다. 실제 자식 기능은 현재 호스트에서 확인합니다. 업무 실행 중 provider/model/effort routing, durable worker cursor, `.tigerkit/session.md`를 제품에 추가하지 않습니다.
+- SDD 행동 정본은 엔지니어링 공통 참조에 둡니다. 실제 자식 기능은 현재 호스트에서 확인합니다. 업무 실행 중 provider/model/effort routing, durable worker cursor, `.tigerkit/session.md`를 제품에 추가하지 않습니다.
 - 승인은 같은 작업의 필요한 후속 단계까지 보존하되 새 범위·보안·권한·발행을 추론하지 않습니다. 근거가 승인된 계약을 깨면 임의로 재해석하지 않고 준비·재승인으로 돌아갑니다.
 - 로컬 구현 승인은 push·PR·merge·publish·release 승인이 아닙니다. 원격 변경은 정확한 대상·행동의 사용자 승인과 해당 담당 절차를 거칩니다. 강제 push나 보호 규칙 우회를 가정하지 않습니다. 새 tag나 별도 release는 발행하지 않습니다.
 - PR 상태의 정본은 필요한 시점에 다시 읽은 GitHub state입니다. Markdown snapshot으로 PR/head/thread/check/identity를 대신하지 않습니다.
@@ -64,4 +64,4 @@ TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow ru
 
 ## 위임 역할과 독립 평가
 
-Subagent-driven 실행의 정본은 `skills/tk-engineering/references/delegation.md`입니다. 메인 컨트롤러는 사용자 의도·작업 분배·판정을 맡고 구현·수정과 상세 검수는 분리합니다. 역할별 능력 티어와 effort는 독립적인 요청 축이며 공급자 모델 ID를 소유하는 라우터나 전역 상태를 추가하는 정책이 아닙니다. 호스트가 실제 지원하는 설정만 사용하고 필수 독립 리뷰를 자체 재독으로 대체하지 않습니다.
+Subagent-driven 실행의 정본은 [위임과 독립 평가](skills/tk-setup-skills/references/engineering/references/delegation.md)입니다. 메인 컨트롤러는 사용자 의도·작업 분배·판정을 맡고 구현·수정과 상세 검수는 분리합니다. 역할별 능력 티어와 effort는 독립적인 요청 축이며 공급자 모델 ID를 소유하는 라우터나 전역 상태를 추가하는 정책이 아닙니다. 호스트가 실제 지원하는 설정만 사용하고 필수 독립 리뷰를 자체 재독으로 대체하지 않습니다.

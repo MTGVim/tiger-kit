@@ -1,7 +1,11 @@
 {
   "version": 1,
   "requires": [
-    "tk-questioning",
-    "tk-writing"
+    "tk-explain",
+    "tk-handoff",
+    "tk-pr-media",
+    "tk-setup-skills",
+    "tk-verify",
+    "tk-wizard"
   ]
 }

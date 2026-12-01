@@ -154,7 +154,7 @@ def inventory(data: dict) -> str:
     )
     if gap_count:
         parts.append('<section class="verification-gap-section"><h2>자동 검증 필요 (' + str(gap_count) + ')</h2>')
-        parts.append('<p>자동화 가능한 미실행 행입니다. `/tk-browser-verify`를 인자 없이 실행한 뒤 시트를 다시 생성하세요.</p>')
+        parts.append('<p>자동화 가능한 미실행 행입니다. `/tk-verify`를 인자 없이 실행한 뒤 시트를 다시 생성하세요.</p>')
         for group in data['groups']:
             items = ''.join(render_item(item, True) for item in group['items'])
             if items:
