@@ -130,6 +130,44 @@ class RetirementTest(unittest.TestCase):
         self.assertEqual(set(result['preserved']), set(self.previous['packages']))
         self.assertFalse(result['archived'])
 
+    def test_reference_definition_and_nested_call_block_apply(self):
+        self.shared_group()
+        third_party = self.package('third-party')
+        guide = third_party / 'references/deep/guide.md'
+        guide.parent.mkdir(parents=True)
+        instructions = self.collection / 'instructions.md'
+        for index, (source, text) in enumerate((
+                (instructions, '[Open][guide]\n\n[guide]: tk-writing/SKILL.md'),
+                (instructions, '[Open][guide]\n\n[guide]:\n  <./tk-writing/SKILL.md>'),
+                (guide, 'Before editing, explicitly invoke tk-writing.'),
+                (guide, '`tk-writing` 스킬을 먼저 호출합니다.'))):
+            with self.subTest(source=source.name, text=text):
+                source.write_text(text, encoding='utf-8')
+                backup = self.root / f'{index}-backup'
+                for selected in (self.previous['packages'], ['tk-writing']):
+                    result = deps.retire(self.collection, selected, backup)
+                    self.assertIn('tk-writing', result['preserved'])
+                    self.assertFalse(result['archived'])
+                    self.assertFalse(backup.exists())
+                    self.assertEqual(source.read_text(encoding='utf-8'), text)
+                source.unlink()
+
+    def test_retirement_candidate_kept_by_user_is_rechecked_as_consumer(self):
+        self.shared_group()
+        self.package('tk-video', retired=True, body='Before editing, explicitly invoke tk-writing.')
+        self.package('third-party', ['tk-video'])
+        result = deps.retire(self.collection, self.previous['packages'], self.root / 'backup')
+        self.assertEqual(set(result['preserved']), set(self.previous['packages']))
+        self.assertFalse(result['archived'])
+
+    def test_retained_cycle_is_rechecked_as_a_consumer(self):
+        self.package('tk-atlas', retired=True)
+        self.package('tk-video', ['tk-tts'], retired=True, body='Before editing, invoke tk-atlas.')
+        self.package('tk-tts', ['tk-video'], retired=True)
+        result = deps.retire(self.collection, self.previous['packages'], self.root / 'backup')
+        self.assertEqual(result['preserved']['tk-atlas'], 'required by installed tk-video')
+        self.assertEqual(set(result['archived']), {'tk-writing'})
+
     def test_shared_group_stays_when_member_is_modified(self):
         questioning = self.shared_group()
         (questioning / 'SKILL.md').write_text('# Local notes\n', encoding='utf-8')

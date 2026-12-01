@@ -277,10 +277,17 @@ def consumer_requirements(collection, consumer, candidates, pristine_retired):
     """Inspect the actual collection, including nested and undeclared consumers."""
     requires = set()
     ids = '|'.join(map(re.escape, candidates))
-    names = rf'({ids})(?![\w.-])'
-    prefix = (r'(?:\.\./|<|\]\(\s*|(?:\.agents|\.claude|\.codex|\.hermes)/skills/|'
+    names = rf'({ids})(?![A-Za-z0-9_-]|\.[A-Za-z0-9_])'
+    prefix = (r'(?:\.\./|<|(?:\]\(|^[ \t]*\[[^\]\r\n]+\]:)\s*<?(?:\./)*|'
+              r'(?:\.agents|\.claude|\.codex|\.hermes)/skills/|'
               + re.escape(collection.as_posix() + '/') + r'|(?<![\w./-])[/\$])')
-    reference = re.compile(prefix + names)
+    reference = re.compile(prefix + names, re.MULTILINE)
+    invoke_before = re.compile(r'\b(?:use|invoke|call|load|run|require|read|follow|activate|apply|select|open)\s+'
+                               r'(?:the\s+)?[\x60"\x27]?' + names, re.IGNORECASE)
+    invoke_after = re.compile(r'(?<![\w./-])' + names
+                              + r'[\x60"\x27]?(?:[ \t]*스킬)?(?:을|를|으로|로)?[ \t]*'
+                              r'(?:(?:먼저|직접|명시적으로)[ \t]+)?'
+                              r'(?:호출|실행|사용|읽|불러|선택|참조|적용)')
     mention = re.compile(r'(?<![\w./-])' + names)
     pending = [consumer]
     while pending:
@@ -297,8 +304,11 @@ def consumer_requirements(collection, consumer, candidates, pristine_retired):
         if '\x00' in body:
             raise DependencyError(f'unsupported consumer content: {entry}')
         requires.update(reference.findall(body))
-        if entry.name.lower() == 'skill.md' and not pristine_retired:
-            requires.update(mention.findall(body))
+        if not pristine_retired:
+            requires.update(name.lower() for name in invoke_before.findall(body))
+            requires.update(invoke_after.findall(body))
+            if entry.name.lower() == 'skill.md':
+                requires.update(mention.findall(body))
     return requires
 
 
@@ -339,7 +349,7 @@ def retire(installed_root, selected, backup=None):
         for package in collection_consumers(installed_root):
             name = package.name
             try:
-                requirements[name] = consumer_requirements(installed_root, package, candidates, name in candidates)
+                requirements[name] = consumer_requirements(installed_root, package, candidates, name in eligible)
                 requirements[name].discard(name)
             except (DependencyError, OSError, UnicodeError):
                 unreadable.add(name)
@@ -361,7 +371,13 @@ def retire(installed_root, selected, backup=None):
             break
         preserved.update(blocked)
         for name in blocked:
-            del eligible[name]
+            package = eligible.pop(name)
+            # A planned retirement that stays installed is now an outside consumer.
+            try:
+                requirements[name] = consumer_requirements(installed_root, package, candidates, False) - {name}
+            except (DependencyError, OSError, UnicodeError):
+                unreadable.add(name)
+                requirements[name] = candidates
 
     # Move consumers before their dependencies so a failed move cannot strand one.
     order = []
@@ -381,6 +397,11 @@ def retire(installed_root, selected, backup=None):
             for name in sorted(remaining):
                 preserved[name] = 'retirement order blocked by a dependency cycle'
                 del eligible[name]
+            if order:
+                # Replan before moving anything with the retained cycle as outside consumers.
+                result = retire(installed_root, set(selected) - remaining, backup)
+                result['preserved'].update(preserved)
+                return result
             break
         order.extend([name] for name in ready)
         remaining.difference_update(ready)

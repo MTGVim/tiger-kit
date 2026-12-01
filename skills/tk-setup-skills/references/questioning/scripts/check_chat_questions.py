@@ -11,7 +11,9 @@ CHOICE = re.compile(r'^\s*-\s*\(([a-z])\)\s+')
 RECOMMEND = re.compile(r'^➡️')
 ANSWER = re.compile(r'^\s*답\s*[:：]\s*(.*)$')
 QUESTION_MARKER = re.compile(r'^❓')
-ANSWER_CHOICE = re.compile(r'(?<![0-9A-Za-z])(\d+)([a-z])(?![0-9A-Za-z])')
+ANSWER_REF = re.compile(r'(?<!\w)(?:Q(\d+)([A-Za-z]?)(?![A-Za-z0-9])|'
+                        r'(\d+)([A-Za-z])(?![A-Za-z0-9])|(\d+)(?!\w))')
+
 
 def check(text):
     lines = text.splitlines()
@@ -35,6 +37,7 @@ def check(text):
                 if option.group(1) in choices[current_question]:
                     issues.append((len_seen, 'Q{} 선택지 라벨 ({})가 중복되었습니다'.format(current_question, option.group(1))))
                 choices[current_question].add(option.group(1))
+    answer_lines = []
     for i, line in enumerate(lines):
         if len(OPTION.findall(line)) > 1:
             issues.append((i + 1, '선택지를 한 줄에 여러 개 배치했습니다'))
@@ -45,22 +48,30 @@ def check(text):
                 issues.append((i + 1, '질문·선택지와 추천 사이에 빈 줄이 없습니다'))
         answer = ANSWER.match(line)
         if answer:
-            for number, letter in ANSWER_CHOICE.findall(answer.group(1)):
-                question_number = int(number)
+            answer_lines.append(i + 1)
+            seen = set()
+            for q_number, q_letter, number, letter, bare in ANSWER_REF.findall(answer.group(1)):
+                question_number = int(q_number or number or bare)
                 if question_number not in choices:
-                    issues.append((i + 1, '답 안내의 {}{}에 대응하는 Q{}가 없습니다'.format(number, letter, number)))
-                elif not choices[question_number]:
-                    issues.append((i + 1, '선택지가 없는 Q{}를 {}{}로 안내했습니다'.format(number, number, letter)))
-                elif letter not in choices[question_number]:
-                    issues.append((i + 1, '답 안내의 {}{}에 대응하는 Q{} 선택지가 없습니다'.format(number, letter, number)))
+                    issues.append((i + 1, f'답 안내에 실제 질문과 일치하지 않는 Q{question_number} 번호가 있습니다'))
+                elif q_letter or (letter and letter not in choices[question_number]):
+                    issues.append((i + 1, f'답 안내의 Q{question_number} 선택지 표기가 유효하지 않습니다'))
+                elif choices[question_number] and not letter:
+                    issues.append((i + 1, f'답 안내의 Q{question_number}에 선택지 라벨이 없습니다'))
+                if question_number in seen:
+                    issues.append((i + 1, f'답 안내에 Q{question_number} 번호가 중복되었습니다'))
+                seen.add(question_number)
+            if len(question_lines) > 1:
+                for missing in sorted(choices.keys() - seen):
+                    issues.append((i + 1, f'답 안내에 Q{missing} 항목이 없습니다'))
     for i in question_lines[1:]:
         before = lines[max(0, i - 3):i]
         if len(before) < 3 or before != ['', '---', '']:
             issues.append((i + 1, '다음 질문 전에 빈 줄·수평선·빈 줄을 넣으세요'))
-    if len(question_lines) > 1:
-        answer = ANSWER.fullmatch(text.rstrip().splitlines()[-1].strip())
-        if not answer or not answer.group(1):
-            issues.append((len(lines), '여러 질문의 답변 형식은 끝의 답: 한 줄에 안내하세요'))
+    if len(question_lines) > 1 and (any(choices.values()) or answer_lines):
+        last_line = len(text.rstrip().splitlines())
+        if answer_lines != [last_line]:
+            issues.append((last_line, '답변 형식은 끝의 답: 한 줄에 안내하세요'))
     return issues
 
 def selftest():
@@ -68,7 +79,7 @@ def selftest():
             '\n---\n\n❓ **Q2 · 승인 질문**\n승인하시겠습니까?\n\n➡️ 승인 권고\n'
             '\n답: 1a 2 또는 승인으로 답해 주세요.\n')
     assert not check(good)
-    assert not check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 승인'))
+    assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 승인'))
     assert not check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1b 2'))
     assert check(good.replace('\n\n---\n\n', '\n\n'))
     assert check(good.split('\n답:')[0])
@@ -80,6 +91,12 @@ def selftest():
     assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 2a처럼 주세요.'))
     assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1c 2'))
     assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 3a'))
+    assert not check(good.replace('1a 2 또는 승인으로 답해 주세요.', '1a, Q2는 의견을 적어 주세요.'))
+    for reply in ('Q99', '1a Q99', '1a Q2 Q2', '1a 1b Q2', '1a Q2a', 'Q1 Q2', '1a'):
+        assert check(good.replace('1a 2 또는 승인으로 답해 주세요.', reply)), reply
+    free = '❓ **Q1 · 주제**\n무엇을 다룰까요?\n\n---\n\n❓ **Q2 · 독자**\n누가 읽을까요?\n'
+    assert not check(free)
+    assert not check(free + '\n답: Q1은 주제, Q2는 독자를 알려 주세요.\n')
     with_two_choices = good.replace('승인하시겠습니까?\n\n➡️', '승인하시겠습니까?\n- (a) 승인\n- (b) 보류\n\n➡️')
     assert not check(with_two_choices.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 2b처럼 주세요.'))
     assert check(good.replace('❓ **Q2 · 승인 질문**', '❓ 승인 질문'))
