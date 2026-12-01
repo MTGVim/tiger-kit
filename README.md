@@ -18,7 +18,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 공통 기준·HTML 자원과 도우미는 `tk-writing` 등 참조 전용 소유 스킬에, 검증 registry·설정 도우미는 `tk-verification-guidance`에 한 번 둡니다. 선택한 스킬의 `dependencies.json` 전체 closure를 같은 설치 컬렉션에 준비해야 하며, 업무 패키지 하나만 복사하면 충분하다고 가정하지 않습니다. 소유자가 없으면 해당 단계를 중단하고 setup을 안내하며, 출력·임시 파일은 호출한 업무가 설치 패키지 밖에서 관리합니다.
 
-`tk-explain`의 이미지 제작 분기에는 `tk-illustrate`가 필요합니다. 기존 선택 설치도 setup으로 이 의존성을 함께 갱신합니다. `tk-illustrate`와 `tk-comic`은 각각 직접 호출할 수 있습니다.
+`tk-explain`은 별도 설명 자료에 Open Artifact를 우선하고 필요한 그림에 baoyu-skills를 사용합니다. 외부 도구가 없으면 설치를 제안하고 별도 승인 후 설치합니다. 기존 선택 설치도 setup으로 이 의존성을 함께 갱신합니다. `tk-illustrate`와 `tk-comic`은 각각 직접 호출할 수 있습니다.
 
 ## 시작하기
 

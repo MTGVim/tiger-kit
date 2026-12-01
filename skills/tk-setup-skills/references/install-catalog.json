@@ -99,7 +99,6 @@
       "requires": [
         "tk-artifacts",
         "tk-engineering",
-        "tk-illustrate",
         "tk-questioning",
         "tk-writing"
       ]
