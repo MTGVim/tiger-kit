@@ -18,7 +18,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 공통 기준·HTML 자원과 도우미는 `tk-writing` 등 참조 전용 소유 스킬에, 검증 registry·설정 도우미는 `tk-verification-guidance`에 한 번 둡니다. 선택한 스킬의 `dependencies.json` 전체 closure를 같은 설치 컬렉션에 준비해야 하며, 업무 패키지 하나만 복사하면 충분하다고 가정하지 않습니다. 소유자가 없으면 해당 단계를 중단하고 setup을 안내하며, 출력·임시 파일은 호출한 업무가 설치 패키지 밖에서 관리합니다.
 
-`tk-explain`은 별도 설명 자료에 Open Artifact를 우선하고 필요한 그림에 baoyu-skills를 사용합니다. 외부 도구가 없으면 설치를 제안하고 별도 승인 후 설치합니다. 기존 선택 설치도 setup으로 이 의존성을 함께 갱신합니다. `tk-comic`은 직접 호출할 수 있습니다. 기존 tk-illustrate와 tk-experience-review는 명시적 호환 호출만 유지합니다.
+`tk-explain`은 별도 설명 자료에 Open Artifact를 우선하고 필요한 그림에 baoyu-skills를 사용합니다. 외부 도구가 없으면 설치를 제안하고 별도 승인 후 설치합니다. 외부 도구의 설치와 갱신은 `tk-setup-skills`에서 안내합니다. `tk-comic`은 직접 호출할 수 있습니다. `tk-illustrate`와 `tk-experience-review`는 기존 작업의 명시적 호환 호출만 지원합니다.
 
 ## 시작하기
 
@@ -30,7 +30,6 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 | 오류 원인 조사와 수정 | [tk-prep](skills/tk-prep/SKILL.md) |
 | 아이디어와 결정 구체화 | [tk-grill](skills/tk-grill/SKILL.md) |
 | 신규 UI 패턴 설계 및 컴포넌트 교체 | [tk-ui-pattern](skills/tk-ui-pattern/SKILL.md) |
-
 | 장기 목표·마일스톤과 /goal용 실행 장부 작성·점검 | [tk-ralplan](skills/tk-ralplan/SKILL.md) |
 | 현재 작업을 파일로 인계하거나 재개 | [tk-handoff](skills/tk-handoff/SKILL.md) |
 | AI의 설명·판단이 이상할 때 교정안 제안받기 | [tk-sowhat](skills/tk-sowhat/SKILL.md) |
@@ -93,10 +92,9 @@ using tk-ralplan check docs/plans/feature.md
 | --- | --- | --- |
 | [tk-prep](skills/tk-prep/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
 | [tk-ralplan](skills/tk-ralplan/SKILL.md) | `user` | /goal용 목표·작업·현재 상태·검증 장부를 작성합니다. Task 형식은 Ralphex 호환입니다. |
-| [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술 일감을 읽기 전용으로 감사합니다. |
+| [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술적 개선 사항을 읽기 전용으로 조사합니다. |
 | [tk-ui-pattern](skills/tk-ui-pattern/SKILL.md) | `hybrid` | 미결 UI 패턴을 탐색하고 기존 UX 가이드와 선례를 보존하며 필요 시 연구·시제품을 연결합니다. |
-| [tk-prototype](skills/tk-prototype/SKILL.md) | `hybrid` | UI·로직 대안을 비교하는 시제품을 만듭니다. |
-
+| [tk-prototype](skills/tk-prototype/SKILL.md) | `hybrid` | Open Artifact Design 또는 실행 harness로 UI·로직 대안을 비교합니다. |
 | [tk-domain](skills/tk-domain/SKILL.md) | `hybrid` | 저장소 용어와 지속할 결정을 정리합니다. |
 | [tk-merge-conflict](skills/tk-merge-conflict/SKILL.md) | `hybrid` | 활성 Git 충돌의 의도를 복원하고 해결합니다. |
 
@@ -106,7 +104,7 @@ using tk-ralplan check docs/plans/feature.md
 | --- | --- | --- |
 | [tk-review](skills/tk-review/SKILL.md) | `hybrid` | 지정한 변경을 명세와 품질 기준으로 검토합니다. |
 | [tk-browser-verify](skills/tk-browser-verify/SKILL.md) | `hybrid` | Playwright CLI 기본 화면·동작 검증, 명시적 접근성 결함 탐색과 데모 캡처를 담당합니다. |
-| [tk-app-verify](skills/tk-app-verify/SKILL.md) | `hybrid` | 데스크톱 앱의 동작·화면·접근성을 검증합니다. |
+| [tk-app-verify](skills/tk-app-verify/SKILL.md) | `hybrid` | 데스크톱 앱의 동작·화면·접근성을 검증하고 요청된 데모 캡처를 제공합니다. |
 | [tk-blind-comparison](skills/tk-blind-comparison/SKILL.md) | `hybrid` | 정체를 가린 후보의 점수와 메모를 로컬 갤러리에서 비교합니다. |
 | [tk-qa-sheet](skills/tk-qa-sheet/SKILL.md) | `user` | 수동 점검을 기록하는 HTML 시트를 만듭니다. |
 
@@ -122,16 +120,15 @@ using tk-ralplan check docs/plans/feature.md
 
 ### 이해·연구·학습
 
-개념·상황·코드 변경 설명과 실제 답변에 맞춘 후속 수업은 `tk-explain`을 사용합니다. 두 스킬은 일반 질문에 필요한 배경·근거·한계까지 대화로 설명합니다. `tk-explain`은 파일을 요청하거나 표현 선택을 위임하면 자료를 제작하고, `tk-research`는 별도 산출물을 요청한 경우에 제작합니다.
+개념·상황·코드 변경 설명과 실제 답변에 맞춘 후속 수업은 `tk-explain`을 사용합니다. 일반 질문에는 필요한 배경과 근거, 한계를 대화로 설명합니다. `tk-explain`은 파일을 요청하거나 표현 선택을 위임하면 자료를 제작하고, `tk-research`는 별도 산출물을 요청한 경우에 제작합니다.
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | 개념·코드 변경을 설명하고 후속 수업과 기존 설명 페이지의 피드백 반영을 지원합니다. |
-
-| [tk-comic](skills/tk-comic/SKILL.md) | `hybrid` | 교육용 만화를 제작하고 부분 제작·페이지 복구를 지원하며, 도구가 없으면 MOSS 로컬 폴백·분리 식질 또는 외부 인계를 선택합니다. |
+| [tk-comic](skills/tk-comic/SKILL.md) | `hybrid` | baoyu-comic을 우선 활용해 교육용 만화를 제작하고 부분 제작·페이지 복구를 지원합니다. |
 | [tk-atlas](skills/tk-atlas/SKILL.md) | `hybrid` | 기술 개념과 UI 패턴을 반복 모션, 테마, 순차 설명을 갖춘 반응형 HTML 도감으로 제작합니다. |
-| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | 소프트웨어와 개념을 설명하는 MP4·GIF 영상을 만듭니다. |
+| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Open Artifact Motion을 우선 활용해 설명·데모 영상을 만듭니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거를 조사하고 접근법을 비교합니다. |
 | [tk-tts](skills/tk-tts/SKILL.md) | `hybrid` | 한국어 원고에서 검수 가능한 로컬 음원을 생성합니다. |
 
@@ -162,7 +159,7 @@ using tk-ralplan check docs/plans/feature.md
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-questioning](skills/tk-questioning/SKILL.md) | `hybrid` | 질문·승인 라운드와 시각적 질문 기준을 제공합니다. |
-| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 파일 경로·비밀 입력·인증 보존 기준을 제공합니다. |
+| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 파일 경로, 비밀 입력, 인증 보존 및 외부 제작 도구 연계 기준을 제공합니다. |
 | [tk-ui-evidence](skills/tk-ui-evidence/SKILL.md) | `hybrid` | UI 문구와 진입 경로의 근거 기준을 제공합니다. |
 | [tk-writing](skills/tk-writing/SKILL.md) | `hybrid` | 글쓰기·설명·HTML 기준과 공통 자원·도우미를 제공합니다. |
 | [tk-engineering](skills/tk-engineering/SKILL.md) | `hybrid` | 테스트·진단·리뷰·SDD 기준을 제공합니다. |
