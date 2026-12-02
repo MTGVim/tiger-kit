@@ -20,6 +20,8 @@
 <a id="conditional-references"></a>
 ## 조건부 참조
 
+- [전략 수립](references/project-planning/strategy-planning.md): 장기 목표의 우선순위·대안·성과 마일스톤을 정할 때 읽습니다.
+
 - [UI 패턴](references/ui-pattern.md): 기능별 가이드와 동일 목적·계층·맥락의 선례로 패턴을 정할 수 없거나 구조적 대안이 요청됐을 때 읽습니다.
 - [과업 기반 사용성 검토](references/usability/workflow.md): 제품 불편을 재현하거나 사용자 과업의 개선 기회를 읽기 전용으로 조사할 때 읽습니다.
 

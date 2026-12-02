@@ -30,7 +30,6 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 | 오류 원인 조사와 수정 | [tk-prep](skills/tk-prep/SKILL.md) |
 | 아이디어·기능 방향·계획 탐색 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
 | 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
-| 장기 목표·마일스톤과 /goal용 실행 장부 작성·점검 | [tk-ralplan](skills/tk-ralplan/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
 | 코드·개념의 배경과 원리 설명 | [tk-explain](skills/tk-explain/SKILL.md) |
 | 독립 파일·그림·페이지·영상·음원 제작 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
@@ -46,7 +45,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 using tk-prep, 검색 화면에 필터 기능을 추가해 주세요.
 using tk-prep, 결제 버튼을 누르면 오류가 발생하는 원인만 조사해 주세요.
 using tk-brainstorm, 사이드 프로젝트 후보를 비교하고 방향을 함께 정해 주세요.
-using tk-ralplan, 다음 분기의 개선 목표와 마일스톤을 /goal 계획으로 정리해 주세요.
+using tk-brainstorm, 다음 분기 목표와 성과 마일스톤의 대안을 함께 검토해 주세요.
 using tk-handoff, 현재 작업을 다음 세션에 인계해 주세요.
 using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 ```
@@ -71,17 +70,6 @@ using tk-doctor, user-guidance를 세 에이전트에 적용할 변경을 먼저
 과거 `.tigerkit/handoff.md` 역시 재개 후보에 포함됩니다.
 현황만 채팅에 보여주는 분기는 없으며, worktree 삭제 전 필요한 인계 파일은 따로 보존해야 합니다.
 
-### Ralph 반복 작업용 계획 준비
-
-`tk-ralplan`은 인터뷰와 저장소 조사를 통해 목표·전체 성공 기준·Task·현재 상태·결정·검증 근거를 한 Markdown 장부로 준비하고 점검합니다. `### Task N:`와 체크박스는 Ralphex 호환 표기를 유지하지만 외부 Ralphex CLI, 모델 옵션, 원샷 스크립트는 사용하지 않습니다. 실행은 사용자가 지원을 확인한 Claude Code·Codex·Hermes의 `/goal`에 장부를 전달해 수행합니다.
-
-```text
-using tk-ralplan, 현재 작업의 목표와 검증 기준을 /goal용 장부로 준비해 주세요.
-using tk-ralplan check docs/plans/feature.md
-```
-
-계획 장부는 기본적으로 `.tigerkit/ralph/<slug>.md`에 작성합니다. 준비된 장부를 호스트에서 `/goal <plan-path>`로 전달하며 인수 지원은 호스트에서 확인합니다. `tk-ralplan`은 외부 실행기·시작 스크립트를 만들거나 목표 실행을 직접 담당하지 않습니다. 과거 `tk-goal` 제거 및 새 방향은 [ADR 0007](docs/adr/0007-retire-tk-goal-use-ralphex-plan.md)을 따릅니다.
-
 ### 위임 모드
 
 `tk-route-mode`는 인자 없이 상태를 확인합니다. `tk-route-mode standard`와 `tk-route-mode economy`는 승인된 프로필과 위임 규칙을 함께 적용·검증하며, `tk-route-mode update`는 최신 벤치마크와 공식 모델 지원 수명주기를 비교한 뒤 승인받아 갱신합니다. 신규 기본값의 OpenAI top은 GPT-6.2 Sol medium이며 기존 사용자 설정은 자동 변경하지 않습니다. Hermes는 [프로필별 advanced-delegation 설정·검증 안내](skills/tk-route-mode/references/hermes-setup.md)를 사용합니다. Terra 6.1의 Effort 고정 시범 재채용 경위는 [ADR 0009](docs/adr/0009-route-mode-terra-retrial.md)에 기록했습니다.
@@ -95,7 +83,6 @@ using tk-ralplan check docs/plans/feature.md
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-prep](skills/tk-prep/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
-| [tk-ralplan](skills/tk-ralplan/SKILL.md) | `user` | /goal용 목표·작업·현재 상태·검증 장부를 작성합니다. Task 형식은 Ralphex 호환입니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술적 문제와 제품 사용성 개선 기회를 읽기 전용으로 조사합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-prototype](skills/tk-prototype/SKILL.md) | `hybrid` | Open Artifact Design 또는 실행 harness로 UI·로직 대안을 비교합니다. |

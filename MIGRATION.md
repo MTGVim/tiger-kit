@@ -18,6 +18,12 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 기존 `tk-grill` 선택은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)으로 바꿉니다. 기존 `tk-ui-pattern` 사용 중 아이디어와 UX 대안 논의는 tk-brainstorm, 제품 과업의 사용성 감사에는 [tk-audit](skills/tk-audit/SKILL.md), 승인된 구현 준비에는 [tk-prep](skills/tk-prep/SKILL.md)을 선택합니다. 실제 시제품은 [tk-prototype](skills/tk-prototype/SKILL.md)의 승인 및 제작 절차를 따릅니다. [UI 패턴](skills/tk-doctor/references/engineering/references/ui-pattern.md)과 사용성 자료는 tk-doctor와 함께 설치합니다. 교체할 선택과 의존성을 기존 호스트·범위에서 확인합니다. 현재 폐기 목록으로 식별할 수 없는 구 설치본은 보존합니다.
 
+## 목표 장부 진입점 제거
+
+`tk-ralplan`은 활성 설치 선택에서 빠졌습니다. 장기 목표의 방향·대안·성과 마일스톤은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)과 [공통 전략 기준](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)을 사용합니다. `/goal` 실행은 이를 지원하는 호스트 자체의 기능입니다.
+
+기존 `.tigerkit/ralph/` 장부, 과거 `.tigerkit/goal/` 기록 및 사용자 계획 문서는 원래 위치에 보존합니다. 설치와 갱신 과정에서 장부를 새로 생성하거나 검사·이전·실행·삭제하는 절차는 없습니다. 현재 폐기 목록이 자동 보관을 지원하지 않는 구 설치본은 보존합니다.
+
 ## 기존 설치 이전
 
 <a id="entrypoint-consolidation"></a>
@@ -68,20 +74,20 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 독립 `tk-debug`는 `tk-prep`의 읽기 전용 진단 분기로 통합했습니다. 오류 원인 조사만 요청하면 `tk-prep/references/debug.md`를 읽어 코드·설정·Git을 수정하지 않고 보고합니다. 수정 요청에는 기존 `tk-prep` 승인·검증 절차를 적용합니다.
 
-독립 `tk-roadmap`은 제거했습니다. `tk-ralplan`이 사용하던 전략·우선순위·마일스톤 기준은 `tk-ralplan/references/strategy-planning.md`로 이전하고 출처·라이선스 고지도 보존했습니다. 기존 `.tigerkit/roadmap.md` 또는 사용자 문서는 자동 삭제·이관하지 않습니다. [ADR 0011](docs/adr/0011-consolidate-debug-and-roadmap.md)을 참고합니다.
+독립 `tk-roadmap`은 제거했습니다. 당시 `tk-ralplan`으로 옮긴 전략·우선순위·마일스톤 기준과 출처·고지는 현재 [공통 전략 참조](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)에서 제공합니다. 기존 `.tigerkit/roadmap.md` 또는 사용자 문서는 자동 삭제·이관하지 않습니다. [ADR 0011](docs/adr/0011-consolidate-debug-and-roadmap.md)을 참고합니다.
 
-설치본에서 새 `tk-prep`·`tk-ralplan`과 필요한 의존성의 설치·정상 로드를 확인한 **뒤에만** 예전 스킬을 같은 설치 범위에서 제거하고, 기존 명시 호출·자동화·사용자 지침의 이름을 바꿉니다. 전역 설치 예시이며 프로젝트 설치는 대상과 범위를 맞춥니다.
+당시에는 대체 스킬과 의존성이 로드된 뒤 같은 범위의 구 설치를 정리했습니다. 아래는 당시의 전역 예시입니다. 현재 보관은 위 기존 설치 이전 절차를 따릅니다.
 
 ```bash
 npx skills list --global
 npx skills remove tk-debug tk-roadmap --global --agent claude-code codex hermes-agent
 ```
 
-## `tk-goal` 제거와 `/goal`용 `tk-ralplan` 장부 도입
+## 과거 `tk-goal` 제거와 `tk-ralplan` 장부 도입
 
 `tk-mission`에서 `tk-goal`로 전환했던 과거 절차는 더 이상 유효하지 않습니다. `tk-goal`은 장기 메인 LLM 세션에 위임과 목표 반복의 제어권을 두던 방식의 한계 때문에 제거했습니다. 해당 이름의 호출·`status`·`resume`·`pause`·`stop`은 더 이상 제공하지 않습니다. 제거 배경과 재도입 전 심사 기준은 [ADR 0007](docs/adr/0007-retire-tk-goal-use-ralphex-plan.md)을 참조합니다.
 
-새 `tk-ralplan`은 사용자가 지원을 확인한 Claude Code·Codex·Hermes의 `/goal`에 전달할 단일 Markdown 목표 장부를 작성·수정·정적으로 검사합니다. Ralphex 호환 Task·체크박스는 유지하고 Current State·Decisions·Verification Evidence를 추가합니다. 외부 Ralphex 설치, 모델 옵션 및 실행 스크립트는 제거했습니다. `tk-doctor`로 필요한 스킬 의존성을 준비하되 외부 CLI를 자동 설치하지 않습니다. 이전 `tk-goal` 설치본은 사용자가 소유권과 실행 중인 작업의 종료를 확인한 후 별도로 정리하며 자동 대체하지 않습니다.
+당시 `tk-ralplan`은 호스트 `/goal`에 인계할 Markdown 장부와 정적 검사를 담당했습니다. 이 진입점은 현재 제거됐으며 기존 장부는 사용자 자료로 보존합니다. 이전 `tk-goal` 설치본은 사용자가 소유권과 실행 중인 작업의 종료를 확인한 후 별도로 정리하며 자동 대체하지 않습니다.
 
 `.tigerkit/goal/<run-id>/`에 남은 과거 승인·전략·단계·근거 파일은 지우거나 자동 변환하지 않습니다. 실행 중이었다면 이전 쓰기·자식 프로세스의 종료 여부와 Git 상태를 확인해야 합니다. 새로운 범용 계획은 기존 기록을 근거로 별도로 준비할 수 있지만, 이전 권한·승인·진척이나 자동 재개를 승계하지 않습니다. 선택한 외부 실행기의 설치, 실행, 자동 커밋과 원격 발행에는 각각 별도의 범위와 승인을 적용합니다.
 

@@ -428,10 +428,10 @@ TigerKit 평가는 배경 누락, 전체 문서의 조건 보존, 결정 권한,
 커밋 `8607e3b077817f89bf4a9b623246219734ac3be0`에서 확인하여 성과 중심 기획과 대안 비교를 증류했습니다.
 `mattpocock/skills`의 `wayfinder`는 커밋 `c55ee46073ed923f86ce59a5eb3b6d895095d1b7`에서 확인하여
 미정 사항과 제외 범위를 구분하는 원칙만 보완했습니다. 독립 `tk-roadmap`은 폐기했으며,
-재사용하는 전략 기준은 `tk-ralplan`의 [전략 참조](skills/tk-ralplan/references/strategy-planning.md)에 통합했습니다.
+전략 기준은 이전 `tk-ralplan`을 거쳐 현재 [공통 전략 참조](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)에 있습니다.
 이 출처는 역사적 provenance이며, 세부 `keep | adapt | omit` 판단은
-[출처 기록](skills/tk-ralplan/references/strategy-sources.md), 원본 MIT 고지는
-[고지 파일](skills/tk-ralplan/UPSTREAM-LICENSES.txt)에 보존합니다.
+[출처 기록](skills/tk-doctor/references/engineering/references/project-planning/strategy-sources.md), 원본 MIT 고지는
+[고지 파일](skills/tk-doctor/references/engineering/references/project-planning/UPSTREAM-LICENSES.txt)에 보존합니다.
 
 ## tk-rewrite: 편집 정당성과 요청 범위 (#372)
 

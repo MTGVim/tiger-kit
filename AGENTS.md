@@ -2,7 +2,7 @@
 
 ## 제품과 소유권
 
-TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow runner, plugin, scheduler, shared-state framework를 만들지 않습니다. `tk-ralplan`은 사용자 환경의 `/goal`에서 활용할 목표·계획·현재 상태·검증 근거 Markdown 장부만 준비·검사합니다. Ralphex 호환 Task 표기는 유지하되 외부 CLI·원샷 스크립트·장기 실행기를 소유하지 않습니다. 폐기된 `tk-goal`과 동등한 상주 오케스트레이터는 [ADR 0007](docs/adr/0007-retire-tk-goal-use-ralphex-plan.md)에 따라 재도입하지 않습니다. 별도 런타임, 세션 교체 컨트롤러, TUI, 전역 스케줄러와 승인 확대를 TigerKit에 추가하지 않습니다.
+TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow runner, plugin, scheduler, shared-state framework를 만들지 않습니다. 지원되는 호스트의 `/goal`은 해당 호스트가 담당합니다. 폐기된 `tk-goal`과 동등한 상주 오케스트레이터는 [ADR 0007](docs/adr/0007-retire-tk-goal-use-ralphex-plan.md)에 따라 재도입하지 않습니다. 별도 런타임, 세션 교체 컨트롤러, TUI, 전역 스케줄러와 승인 확대를 TigerKit에 추가하지 않습니다.
 
 - `skills/tk-*/SKILL.md`가 현재 동작·권한·완료 조건의 정본입니다. `references/`는 조건부 지식, `scripts/`는 실제 실행 도우미, `assets/`는 표현 자원입니다.
 - 공통 기준과 자원은 tk-doctor의 references 아래 소유 영역별로 한 번 둡니다. 업무 스킬은 필요한 조건에서만 정확한 문서를 직접 읽고 설치 의존성을 dependencies.json에 명시합니다. [ADR 0004](docs/adr/0004-shared-reference-skills.md)의 공통 계약과 [ADR 0015](docs/adr/0015-consolidate-skill-entrypoints.md)의 배포 결정을 따릅니다.
@@ -32,7 +32,7 @@ TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow ru
 
 ## 실행·승인 경계
 
-- `tk-prep`은 오류 원인만 묻는 읽기 전용 진단과 대화형 구현 준비, 승인된 격리 로컬 구현·검증·commit을 담당합니다. 독립 `tk-debug`는 흡수하고 진단 절차는 `tk-prep/references/debug.md`에서 조건부로 읽습니다. `tk-roadmap`의 필요한 전략 기준은 `tk-ralplan/references/strategy-planning.md`로 옮깁니다. [ADR 0011](docs/adr/0011-consolidate-debug-and-roadmap.md)을 따릅니다. `direct/no-Seed | Ready Seed direct | SDD | handoff`는 실제 작업 구조에 맞게 선택합니다. `direct/no-Seed`에서는 SDD 상세 문서를 읽지 않습니다.
+- `tk-prep`은 오류 원인만 묻는 읽기 전용 진단과 대화형 구현 준비, 승인된 격리 로컬 구현·검증·commit을 담당합니다. 독립 `tk-debug`는 흡수하고 진단 절차는 `tk-prep/references/debug.md`에서 조건부로 읽습니다. 장기 목표의 방향 논의는 `tk-brainstorm`에서 [공통 전략 기준](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)을 필요할 때 읽습니다. `direct/no-Seed | Ready Seed direct | SDD | handoff`는 실제 작업 구조에 맞게 선택합니다. `direct/no-Seed`에서는 SDD 상세 문서를 읽지 않습니다.
 - Ready Seed는 실제 지속 맥락이 필요할 때만 `.tigerkit/seed.md`에 만듭니다. 최종 승인 전 기존 Ready Seed를 보존합니다. 대화 없이 목표·근거·범위·확정 결정·AC/검증·함정·실행 방향을 복원할 수 있어야 하며, transcript·progress ledger·secret store로 쓰지 않습니다.
 - SDD 행동 정본은 엔지니어링 공통 참조에 둡니다. 실제 자식 기능은 현재 호스트에서 확인합니다. 업무 실행 중 provider/model/effort routing, durable worker cursor, `.tigerkit/session.md`를 제품에 추가하지 않습니다.
 - 승인은 같은 작업의 필요한 후속 단계까지 보존하되 새 범위·보안·권한·발행을 추론하지 않습니다. 근거가 승인된 계약을 깨면 임의로 재해석하지 않고 준비·재승인으로 돌아갑니다.
@@ -42,7 +42,7 @@ TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow ru
 
 ## 산출물과 비밀
 
-- 폐기된 `tk-goal`의 기존 실행 기록은 [과거 Goal 기록](skills/tk-artifacts/references/artifact-paths.md#goal-state)에 남겨 두며 자동 삭제하거나 실행 권한으로 취급하지 않습니다. 새 `tk-ralplan`의 계획 Markdown은 /goal용 단일 장부로 기능하되, 기존 Goal Runner의 별도 실행 장부와 자동 재시작 기능은 만들지 않습니다.
+- 기존 목표 장부와 폐기된 실행 기록은 [과거 목표와 실행 기록](skills/tk-artifacts/references/artifact-paths.md#goal-state)에 따라 원래 위치에 보존합니다. 기존 파일은 새 실행 권한을 부여하지 않습니다.
 - 저장소 귀속 임시 실행 파일은 `.tigerkit/tmp/<skill>/<run-id>/`, 검증 근거는 `.tigerkit/evidence/<skill>/<run-id>/`에 둡니다. 설명과 조사는 해당 소유 스킬의 durable-root/default 정책을 따르며 기존 학습 공간과 명시한 최종 목적지를 보존합니다.
 - 쓰기 전 저장소·소유권·nonsymlink 경계와 Git 제외를 확인합니다. `git ls-files -- .tigerkit/`에 추적 파일이 없어야 하며 `git check-ignore -q -- .tigerkit/`가 성공해야 합니다. Git의 최종 판정이 정본이며 전역 exclude도 유효합니다.
 - 제외가 없을 때만 안전한 루트 `.gitignore`에 기존 바이트/줄바꿈을 보존해 `/.tigerkit/`를 추가하고 재확인합니다. 실패·추적 파일·안전하지 않은 경로는 파일 분기만 중단하며 자동 untrack이나 다른 임시 경로로 우회하지 않습니다. 설정만을 위한 stage/commit은 하지 않습니다.

@@ -130,14 +130,6 @@
         "tk-doctor"
       ]
     },
-    "tk-ralplan": {
-      "requires": [
-        "tk-artifacts",
-        "tk-brainstorm",
-        "tk-doctor",
-        "tk-research"
-      ]
-    },
     "tk-research": {
       "requires": [
         "tk-artifacts",
