@@ -35,14 +35,14 @@
         "tk-doctor"
       ]
     },
-    "tk-doctor": {
-      "requires": []
-    },
-    "tk-domain": {
+    "tk-docs": {
       "requires": [
         "tk-artifacts",
         "tk-doctor"
       ]
+    },
+    "tk-doctor": {
+      "requires": []
     },
     "tk-explain": {
       "requires": [

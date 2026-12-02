@@ -9,6 +9,11 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 명령은 세 호스트의 전역 설치 예시입니다. 기존 호스트와 프로젝트 또는 전역 범위를 확인하고 그 범위로 명령을 조정합니다. 승인된 설치를 마친 뒤 `tk-doctor`로 기존 선택과 전이 의존성의 [업그레이드 계획과 설치 검증](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 진행합니다. 소유권·출처·전체 패키지 바이트가 확인되지 않은 사본은 보존합니다. 현재 [폐기 목록](skills/tk-doctor/references/retired-skills.json)이 지원하는 기준으로만 기존 `retire`를 사용합니다. 통합 전 세 패키지의 사본은 지원 목록과 외부 소비자, 사용자 승인을 확인할 수 있을 때까지 보존합니다.
 
+<a id="docs-migration"></a>
+## 프로젝트 문서 관리를 tk-docs로 확장
+
+기존 `tk-domain` 선택은 [tk-docs](skills/tk-docs/SKILL.md)로 바꿉니다. `tk-doctor`에서 이전과 같은 호스트·범위로 `tk-docs`와 필요한 의존성을 계획하고, 승인된 설치 후 설치본의 선택과 전체 의존성을 확인합니다. 기존 `CONTEXT.md`, `CONTEXT-MAP.md`와 ADR은 저장소의 현재 경로와 관례대로 계속 사용합니다. 구 설치본의 출처·내용·소비자를 확인하고, 현재 폐기 목록에서 지원되는 사본만 승인된 [기존 설치 이전 절차](#entrypoint-consolidation)에 따라 보관합니다. 비교나 지원 범위를 확인하지 못한 사본은 보존합니다.
+
 ## UI 패턴 탐색 스킬 추가 (2026-11-30)
 
 ## 기존 설치 이전

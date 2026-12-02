@@ -31,8 +31,9 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 | 아이디어와 결정 구체화 | [tk-grill](skills/tk-grill/SKILL.md) |
 | UI 패턴 설계·교체와 사용성 개선점 탐색 | [tk-ui-pattern](skills/tk-ui-pattern/SKILL.md) |
 | 장기 목표·마일스톤과 /goal용 실행 장부 작성·점검 | [tk-ralplan](skills/tk-ralplan/SKILL.md) |
+| 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
 | 코드·개념의 배경과 원리 설명 | [tk-explain](skills/tk-explain/SKILL.md) |
-| 문서·그림·페이지·영상·음원 제작 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
+| 독립 파일·그림·페이지·영상·음원 제작 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
 | 웹·데스크톱 앱 확인 | [tk-verify](skills/tk-verify/SKILL.md) |
 | 현재 작업을 파일로 인계하거나 재개 | [tk-handoff](skills/tk-handoff/SKILL.md) |
 | 현재 상황을 복구하고 다음 행동 결정하기 | [tk-adhd](skills/tk-adhd/SKILL.md) |
@@ -99,7 +100,7 @@ using tk-ralplan check docs/plans/feature.md
 | [tk-ui-pattern](skills/tk-ui-pattern/SKILL.md) | `hybrid` | 미결 UI 패턴을 탐색하고 기존 UX 가이드와 선례를 보존하며 필요 시 연구·시제품을 연결합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-prototype](skills/tk-prototype/SKILL.md) | `hybrid` | Open Artifact Design 또는 실행 harness로 UI·로직 대안을 비교합니다. |
-| [tk-domain](skills/tk-domain/SKILL.md) | `hybrid` | 저장소 용어와 지속할 결정을 정리합니다. |
+| [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
 | [tk-merge-conflict](skills/tk-merge-conflict/SKILL.md) | `hybrid` | 활성 Git 충돌의 의도를 복원하고 해결합니다. |
 
 ### 검토·검증

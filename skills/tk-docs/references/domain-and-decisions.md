@@ -1,46 +1,7 @@
----
-name: tk-domain
-description: "[user/auto] 저장소 고유 용어를 정립하거나 되돌리기 어렵고 맥락 없이 의외이며 실제 절충이 있는 결정을 sparse ADR로 남깁니다. 일반 구현 설명에는 사용하지 않습니다."
-disable-model-invocation: false
-argument-hint: "<domain term, durable decision, evidence, or context scope>"
-metadata:
-  tigerkit:
-    kind: hybrid
-    origin: tigerkit
-    relationship: native
----
-<!-- tigerkit:universal-authoring-gate -->
-## 공통 저작 품질 관문
-
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
-<!-- /tigerkit:universal-authoring-gate -->
-
-
 <a id="repository-domain-context"></a>
-# 저장소 도메인 맥락
+# 저장소 용어와 지속적 결정
 
-<a id="shared-references"></a>
-## 공통 참조
-
-분기 조건에 해당하는 기준은 현재 설치된 소유 스킬에서 읽습니다. 소유자나 자원이 없거나 일치하지
-않으면 해당 행동을 차단합니다. 기억, 다른 설치본이나 승인되지 않은 설치 대신 `tk-doctor`를
-사용합니다. 참조는 지식으로 사용하고 업무 실행과 변경은 기존 승인 범위에서만 수행합니다.
-
-- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
-- 사용자에게 완료 보고, 산출물 경로 인계 또는 여러 속성을 비교하는 채팅 답변을 하기 전에 [채팅 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
-
-<a id="approval-continuity"></a>
-## 승인 연속성
-
-활성 상태인 같은 작업의 승인은 여러 턴과 자식 단계(baseline/after 포함)에 걸쳐 재사용하며,
-기존 담당자를 통해 승인된 작업만 계속합니다. 자식/baseline 근거를 반환하고 승인된 담당 작업을
-재개합니다. 실제 산출물과 검증 결과로 완료를 판정합니다. 새로운 중대한 결정, 범위/권한 변경 또는 누락된 사용자
-전용 입력이 있을 때만 질문합니다. 호출과 복구한 산출물은 권한을 부여하지 않습니다. 원격 및
-파괴적 행동에는 명시적인 행동/대상 승인이 필요하며, 로컬 승인에서 추론하지 않습니다.
-
-이 스킬은 저장소 소유의 보편 언어와 드문 지속적 결정 맥락을 만들거나 다듬을 때만 사용합니다.
-용어집 항목과 ADR은 별도 산출물로 유지합니다. 범용 메모리 저장소, 규칙 corpus, 아키텍처 문서,
-구현 안내나 문제 해결 아카이브로 사용하지 않습니다.
+저장소 고유 용어를 정립하거나 지속적 결정을 기록할 때 적용합니다. 용어집과 ADR은 각각 목적에 맞는 경로에 둡니다. 문제 해결 기록과 구현 안내는 해당 프로젝트 문서에 둡니다.
 
 <a id="evidence"></a>
 ## 근거
@@ -123,19 +84,3 @@ _Avoid_: <misleading synonym>, <unwanted translation>
 또는 ADR이 근거, 결정, 이유와 기존 근거와의 관계를 보존하는지 검증합니다. 제외 대상인 구현/규칙
 내용이 어느 산출물에도 들어가지 않았는지 확인합니다. 중앙 TigerKit 상태, 호스트별 메모리,
 학습 corpus 또는 자동 저장소 탐색을 만들지 않습니다.
-
-변경 경로, 표준 용어나 결정, 근거 기반, 검증과 실제 상태 하나를 반환합니다.
-`Pass | Blocked | Unverifiable | Fail`.
-
-요청한 다음 단계가 사용자 전용 스킬이면 `/<skill>`을 담은 한 줄을 제공하고 현재 대화가 이어진다고
-말합니다. 다른 세션에만 전체 인계 프롬프트를 제공합니다. `disable-model-invocation`을 존중하며
-호출하거나 모의 실행하지 않습니다.
-
-<a id="artifact-paths"></a>
-## 산출물 경로
-
-승인된 산출물 쓰기, checkout/전송/제외 설정 또는 임시 입력 사용 전에
-[산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽습니다. 저장소 임시 파일에는 안전한 소유
-nonsymlink 경로와 입증된 Git 제외를 사용합니다. 검사 실패는 해당 파일 분기를 중단합니다.
-명시적인 최종 목적지와 소유자별 기본값을 보존합니다. 미리 채운 입력은 완료된 입력이 아닙니다.
-정리는 cwd 상대 경로나 glob 대신 기록된 리터럴 형태의 해석된 절대 실행 소유 경로만 대상으로 합니다.
