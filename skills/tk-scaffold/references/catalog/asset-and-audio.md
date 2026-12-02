@@ -8,6 +8,7 @@
 
 README의 Codex 로그인 기반 image_gen과 선택 API, Python 처리 도구를 확인했습니다. 설치 스크립트 host/dest, 백업과 수정을 vet합니다. 이 프로젝트의 구독 생성 실행은 미검증입니다.
 
+- **대체재와 선택 조건** [Codex 이미지 대안](#codex-image-route) 또는 기존 승인된 스프라이트. 정적 2D 에셋만 필요하면 승인된 호스트 이미지 도구와 기존 가공 절차를 비교합니다. 영상이나 시트 자동 변환의 동등 대체는 미확인입니다.
 - [공식 문서](https://github.com/0x0funky/agent-sprite-forge/blob/539cdd6646ffd77355a2a2c9ce2fe78326561489/README.md) · [기준 commit](https://github.com/0x0funky/agent-sprite-forge/commit/539cdd6646ffd77355a2a2c9ce2fe78326561489) · 라이선스 [MIT](https://github.com/0x0funky/agent-sprite-forge/blob/539cdd6646ffd77355a2a2c9ce2fe78326561489/LICENSE).
 - star/fork 6,318/644. HEAD 활동 2026-12-02 · docs: Antigravity (local CLI) in the five READMEs.
 - **설치·위치·호스트** 고정 checkout에서 Python requirements의 대상 환경을 확인하고 공식 `tools/install_skills.py --apply --host codex`를 검토합니다. 설치 소스의 Codex 기본은 사용자 수준 `$CODEX_HOME/skills` 또는 `~/.codex/skills`입니다. 프로젝트에 한정하려면 해당 호스트가 읽는 위치를 확인해 `--dest <경로> --skills <선택>`를 따로 승인받습니다. Claude Code plugin과 Grok 경로는 별개입니다. [공식 설치 소스](https://github.com/0x0funky/agent-sprite-forge/blob/539cdd6646ffd77355a2a2c9ce2fe78326561489/tools/install_skills.py).
@@ -18,6 +19,7 @@ README의 Codex 로그인 기반 image_gen과 선택 API, Python 처리 도구�
 
 코드 기반 3D 모델. README는 Codex·Hermes·Claude Code·OpenCode의 native vision/browser와 Node/Git/Python을 설명합니다. 기본 install은 여러 호스트에 링크하므로 범위를 한정할 수 있는지 확인할 때까지 보류합니다.
 
+- **대체재와 선택 조건** 기존 모델링 경로 또는 승인된 모델 재사용. 자동 설치가 호스트 범위를 넘거나 모델 요구가 단순하면 기존 모델·도구를 사용합니다. 이미지에서 3D로 변환하는 동등한 대체는 미확인입니다.
 - [공식 문서](https://github.com/img2threejs/img2threejs/blob/0c0c49bc168e648dbaf9c8c080474de0b3a941b6/README.md) · [기준 commit](https://github.com/img2threejs/img2threejs/commit/0c0c49bc168e648dbaf9c8c080474de0b3a941b6) · 라이선스 [Apache-2.0](https://github.com/img2threejs/img2threejs/blob/0c0c49bc168e648dbaf9c8c080474de0b3a941b6/LICENSE).
 - star/fork 22,445/1,906. HEAD 활동 2026-11-05 · Merge pull request #187 from img2threejs/release/skill-2.0.1.
 - **설치·위치·호스트** README의 npx img2threejs install은 발견한 여러 호스트에 링크합니다. Codex·Hermes·Claude Code·OpenCode와 Node/Git/Python 조건이 안내돼 있습니다. 프로젝트만 쓰는 좁은 설치 명령과 경로는 미확인이어서 보류합니다.
@@ -28,6 +30,7 @@ README의 Codex 로그인 기반 image_gen과 선택 API, Python 처리 도구�
 
 README의 로컬 효과음 툴·스킬 설치 경로를 확인했습니다. 선택 Gemini critique는 제외합니다. Python, 모델·가중치 라이선스, CPU/GPU 의존성과 MCP 범위를 별도 확인합니다.
 
+- **대체재와 선택 조건** 프로젝트의 기존 로컬 오디오 도구 또는 재사용이 허용된 효과음. 프로젝트 Python을 사용할 수 없거나 새 합성이 필요하지 않으면 기존 가공·소재를 확인합니다. 동일한 키 없는 합성·MCP를 제공하는 대체는 미확인입니다.
 - [공식 문서](https://github.com/Leonxlnx/earshot/blob/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97/README.md) · [기준 commit](https://github.com/Leonxlnx/earshot/commit/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97) · 라이선스 [MIT](https://github.com/Leonxlnx/earshot/blob/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97/LICENSE).
 - star/fork 6,303/459. HEAD 활동 2026-11-20 · release: 1.0.0 (#51).
 - **설치·위치·호스트** 공식 README의 pip 설치 경로를 위 commit에 고정한 `pip install 'earshot @ git+https://github.com/Leonxlnx/earshot@7a7f7c5c70d4a763a1eca4b3666af7c77e313f97'`로 프로젝트 Python 환경에 CLI/Python 도구를 넣습니다. 스킬 배포는 npx skills add 또는 Claude의 사용자·프로젝트 skills이고, MCP는 mcp extra 후 등록합니다. README의 `claude mcp add earshot --scope user -e EARSHOT_THREADS=3 -- earshot mcp`와 클라이언트 `.mcp.json` 예시는 각각 다른 쓰기 범위입니다. Codex MCP의 정확한 등록 경로는 미확인입니다.
