@@ -122,5 +122,5 @@ CSS, Motion, Anime.js, React Spring은 시간에 따른 화면 전환과 움직�
 | [`@react-three/rapier@1.5.0`](https://registry.npmjs.org/@react-three%2Frapier/1.5.0) | React `>=18.0.0`, Fiber `>=8.9.0`, Three `>=0.139.0` | React 18 / Fiber 8 | `@dimforge/rapier3d-compat@0.14.0` |
 
 - **설치·위치·호스트** 공식 조합에 맞춰 기존 React·Fiber·Three 및 React DOM의 peer를 대조하고, 어댑터와 전이 Rapier 버전을 lockfile에서 확인합니다. 어댑터의 `<Physics>`는 Rapier를 지연 초기화하므로 공식 사용 예시의 `<Suspense>` 경계를 확인합니다.
-- **기능·비용·인증·권한** 공개 MIT 어댑터의 브라우저 물리에는 유료 서비스, 계정, API 키가 필요 없습니다. 번들을 배포할 때 어댑터 MIT 고지와 전이 Rapier의 Apache-2.0 고지 조건을 적용합니다.
+- **기능·비용·인증·권한** 공개 MIT 어댑터의 브라우저 물리에는 유료 서비스, 계정, API 키가 필요 없습니다. 번들을 배포할 때 어댑터의 버전별 MIT 고지와 [전이 Rapier의 Apache-2.0 고지 조건](#rapier)을 적용합니다. `@dimforge/rapier3d-compat@0.14.0`은 npm 배포에 포함된 `LICENSE`를 사용합니다. `0.19.2` npm 배포에는 `LICENSE`와 `NOTICE` 파일이 없으므로, npm `gitHead`에 고정된 [공식 Apache-2.0 원문](https://github.com/dimforge/rapier.js/blob/f072e6efa75f4f61a290bd0b58b61c443685ec01/LICENSE)의 사본을 배포에 포함합니다.
 - **확인 수준** 고정 공식 소스·배포 메타데이터와 설치된 의존성을 대조했습니다. Vite 8.4.1과 Chrome 150에서 React·React DOM 18.3.1 / Fiber 8.18.0 / 어댑터 1.5.0 및 React·React DOM 19.3.1 / Fiber 9.8.2 / 어댑터 2.2.0 조합을 검증했습니다. 두 조합 모두 Three 0.187.0을 사용했고, 개발·production에서 충돌 이벤트가 발생하고 렌더 위치가 강체 위치를 따라가는 것을 확인했습니다. 다른 조합과 대상 모바일은 미검증입니다.
