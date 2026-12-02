@@ -34,8 +34,6 @@ HEAD를 새로 조회합니다. 정확한 계획과 격리 체크아웃에 대�
 
 승인 후 화면을 바꾸는 각 커밋 전에 실제 브라우저 또는 앱 런타임에서 변경 후보를 캡처하고 라벨 가림·레이아웃·룩앤필을 눈으로 확인합니다. 확인이 차단되면 해당 UI 커밋을 보류합니다.
 
-여러 작업 단위를 연속 수행하거나 컨텍스트 압력·일관성 저하가 확인되면 다음 작업의 안전한 경계에서 [컨텍스트 보호](../../tk-setup-skills/references/engineering/references/context-guard.md)를 적용합니다. 중단 조건에 해당하면 완료를 주장하지 않고 정해진 인계 절차를 따릅니다.
-
 direct 실행 형태와 구현자 선택은 [실행 형태 정본](execution-shape.md#adaptive-execution-shape)을 따릅니다. 작고 명확하며 메인이 필요한 맥락을 이미 가진 작업은 메인이 구현합니다. 안전한 위임 기능이 있고 긴 탐색·큰 출력의 격리 이점이 브리프 작성·디스패치·결과 대조 비용보다 클 때 단일 worker에 위임합니다. 승인된 실행자와 실제 실행을 일치시킵니다.
 worker에 위임하는 경우에만 디스패치 전 [위임 권한](../../tk-setup-skills/references/engineering/references/delegation-permissions.md), [위임과 독립 평가](../../tk-setup-skills/references/engineering/references/delegation.md)과 [산출물 전달](../../tk-setup-skills/references/engineering/references/sdd-transport.md)을 읽습니다.
 같은 시점의 작업 식별자·정확한 workspace·`BASE = git rev-parse HEAD`와 관련 미커밋 변경을 결합해 기록하고 브리프에 넘깁니다.
