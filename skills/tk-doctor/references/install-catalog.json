@@ -26,13 +26,15 @@
       "requires": [
         "tk-artifacts",
         "tk-doctor",
-        "tk-handoff"
+        "tk-handoff",
+        "tk-research"
       ]
     },
     "tk-brainstorm": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-research"
       ]
     },
     "tk-compound": {

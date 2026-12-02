@@ -1,6 +1,6 @@
 ---
 name: tk-prototype
-description: "[user/auto] 비교가 필요한 일회성 UI 또는 로직 prototype을 만들고 실행합니다. production 구현이나 대화형 아이디어 탐색에는 사용하지 않습니다."
+description: "[user/auto] 실행·비교할 일회성 UI 또는 로직 prototype을 별도로 요청받았을 때 사용합니다. 승인된 시제품 범위에서 제작하고 실행합니다. production 구현이나 대화형 아이디어 탐색에는 사용하지 않습니다."
 disable-model-invocation: false
 argument-hint: "<idea, screenshot, spec, ticket, code, or design reference>"
 metadata:

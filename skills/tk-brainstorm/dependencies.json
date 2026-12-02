@@ -2,6 +2,7 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
-    "tk-doctor"
+    "tk-doctor",
+    "tk-research"
   ]
 }
