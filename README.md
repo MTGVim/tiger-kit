@@ -26,6 +26,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 | 하고 싶은 일 | 권장 시작 스킬 |
 | --- | --- |
+| 새 프로젝트 초기화와 개발 환경 구성 | [tk-scaffold](skills/tk-scaffold/SKILL.md) |
 | 기능 개발, 수정 또는 리팩터링 | [tk-prep](skills/tk-prep/SKILL.md) |
 | 오류 원인 조사와 수정 | [tk-prep](skills/tk-prep/SKILL.md) |
 | 아이디어·기능 방향·계획 탐색 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
@@ -42,6 +43,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 ### 대표 사용 예시
 
 ```text
+using tk-scaffold, 기존 프로젝트에 오프라인 개발·검증 기반을 구성해 주세요.
 using tk-prep, 검색 화면에 필터 기능을 추가해 주세요.
 using tk-prep, 결제 버튼을 누르면 오류가 발생하는 원인만 조사해 주세요.
 using tk-brainstorm, 사이드 프로젝트 후보를 비교하고 방향을 함께 정해 주세요.
@@ -82,6 +84,7 @@ using tk-doctor, user-guidance를 세 에이전트에 적용할 변경을 먼저
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
+| [tk-scaffold](skills/tk-scaffold/SKILL.md) | `hybrid` | 개발 기반의 초기화·도입·전환과 프로젝트별 전문 도구 구성을 담당합니다. |
 | [tk-prep](skills/tk-prep/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술적 문제와 제품 사용성 개선 기회를 읽기 전용으로 조사합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |

@@ -163,6 +163,16 @@
         "tk-handoff"
       ]
     },
+    "tk-scaffold": {
+      "requires": [
+        "tk-artifacts",
+        "tk-docs",
+        "tk-doctor",
+        "tk-prep",
+        "tk-verify",
+        "tk-wizard"
+      ]
+    },
     "tk-verify": {
       "requires": [
         "tk-artifacts",

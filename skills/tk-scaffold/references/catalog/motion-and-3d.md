@@ -1,0 +1,68 @@
+# 모션과 3D
+
+모션·3D 요구가 있을 때 읽습니다. 모션 없는 기존 프로젝트에는 필요한 다른 카탈로그만 읽습니다.
+
+2026-12-03 KST에 조회했습니다. 수치는 GitHub star/fork, 활동은 기본 브랜치 HEAD 시각(UTC)과 제목입니다. 공식 README·라이선스·해당 npm 배포 메타데이터를 확인했습니다. 개별 항목에서 확인한 조건 외에 실제 호스트 로드와 실행, 기능별 비용·권한·인증은 미검증입니다. 설치 대상은 [선택 기준](../selection-policy.md)에 따라 다시 고정합니다.
+
+## MengTo Skills
+
+README는 Codex에서 필요한 agent-skills 아래 SKILL.md를 쓰는 경로를 안내합니다. Aura 같은 외부 서비스 없이 실행 가능한 개별 스킬만 선택합니다.
+
+- [공식 문서](https://github.com/MengTo/Skills/blob/d84065d6b19f4a2cf69b550e342d651a82411840/README.md) · [기준 commit](https://github.com/MengTo/Skills/commit/d84065d6b19f4a2cf69b550e342d651a82411840) · 라이선스 [MIT](https://github.com/MengTo/Skills/blob/d84065d6b19f4a2cf69b550e342d651a82411840/LICENSE).
+- star/fork 8,919/1,019. HEAD 활동 2026-12-02 · sponsored-tutorial-film: drafts 8 and 9, round 6 and the latest workflow.
+
+## Motion
+
+무료 MIT 패키지만 선택합니다. Motion+·별도 MCP와 motion-ai 설치는 별개입니다.
+
+- [공식 문서](https://github.com/motiondivision/motion/blob/6390e6d2ddde40128258aaa0499587505f008f1e/README.md) · [기준 commit](https://github.com/motiondivision/motion/commit/6390e6d2ddde40128258aaa0499587505f008f1e) · 라이선스 [MIT](https://github.com/motiondivision/motion/blob/6390e6d2ddde40128258aaa0499587505f008f1e/LICENSE.md).
+- star/fork 36,007/1,666. HEAD 활동 2026-11-26 · Merge pull request #4135 from motiondivision/claude/project-thread-t28xnx.
+- [공식 npm 배포](https://registry.npmjs.org/motion/latest) `motion@14.14.0` (MIT). 설치는 현재 프로젝트 패키지 관리자에서 정확한 버전을 선택합니다.
+
+## Anime.js
+
+복합 타임라인의 대안입니다. HEAD 후원 변경을 기능 유지보수로 해석하지 않습니다.
+
+- [공식 문서](https://github.com/juliangarnier/anime/blob/7c07a1fe1c6d434164261cfc54ba78f809b9f9f5/README.md) · [기준 commit](https://github.com/juliangarnier/anime/commit/7c07a1fe1c6d434164261cfc54ba78f809b9f9f5) · 라이선스 [MIT](https://github.com/juliangarnier/anime/blob/7c07a1fe1c6d434164261cfc54ba78f809b9f9f5/LICENSE.md).
+- star/fork 75,420/5,142. HEAD 활동 2026-12-01 · Update FUNDING.yml.
+- [공식 npm 배포](https://registry.npmjs.org/animejs/latest) `animejs@5.0.0` (MIT). 설치는 현재 프로젝트 패키지 관리자에서 정확한 버전을 선택합니다.
+
+## React Spring
+
+물리 기반 모션. Web 배포와 peer를 확인합니다.
+
+- [공식 문서](https://github.com/pmndrs/react-spring/blob/f04909a395ef580b60bbc5601a356b99f48be23b/README.md) · [기준 commit](https://github.com/pmndrs/react-spring/commit/f04909a395ef580b60bbc5601a356b99f48be23b) · 라이선스 [MIT](https://github.com/pmndrs/react-spring/blob/f04909a395ef580b60bbc5601a356b99f48be23b/LICENSE).
+- star/fork 29,365/1,253. HEAD 활동 2026-12-01 · chore(deps): lock file maintenance (#2673).
+- [공식 npm 배포](https://registry.npmjs.org/@react-spring%2Fweb/latest) `@react-spring/web@10.1.2` (MIT). 설치는 현재 프로젝트 패키지 관리자에서 정확한 버전을 선택합니다.
+
+## Three.js
+
+3D 렌더러. 실제 기기와 기존 렌더링 계약을 확인합니다.
+
+- [공식 문서](https://github.com/mrdoob/three.js/blob/0992325457251e7935a427a0bd38a9773a7cb134/README.md) · [기준 commit](https://github.com/mrdoob/three.js/commit/0992325457251e7935a427a0bd38a9773a7cb134) · 라이선스 [MIT](https://github.com/mrdoob/three.js/blob/0992325457251e7935a427a0bd38a9773a7cb134/LICENSE).
+- star/fork 120,079/37,124. HEAD 활동 2026-12-02 · Bump cross-spawn from 7.0.6 to 7.1.2 (#35799).
+- [공식 npm 배포](https://registry.npmjs.org/three/latest) `three@0.187.0` (MIT). 설치는 현재 프로젝트 패키지 관리자에서 정확한 버전을 선택합니다.
+
+## React Three Fiber
+
+React용 Three.js 렌더러. React·Three peer를 대조합니다.
+
+- [공식 문서](https://github.com/pmndrs/react-three-fiber/blob/d74622ea8ed717f7212d7e19d65ff3e325508389/readme.md) · [기준 commit](https://github.com/pmndrs/react-three-fiber/commit/d74622ea8ed717f7212d7e19d65ff3e325508389) · 라이선스 [MIT](https://github.com/pmndrs/react-three-fiber/blob/d74622ea8ed717f7212d7e19d65ff3e325508389/LICENSE).
+- star/fork 34,099/2,161. HEAD 활동 2026-10-14 · fix(fiber): port the Portal leak fixes from v10 (#4030).
+- [공식 npm 배포](https://registry.npmjs.org/@react-three%2Ffiber/latest) `@react-three/fiber@9.8.2` (MIT). 설치는 현재 프로젝트 패키지 관리자에서 정확한 버전을 선택합니다.
+
+## Drei
+
+Fiber 헬퍼. 필요한 기능만 선택합니다.
+
+- [공식 문서](https://github.com/pmndrs/drei/blob/bf6f4addf47467d3885de272d94ca5127f6ef68f/README.md) · [기준 commit](https://github.com/pmndrs/drei/commit/bf6f4addf47467d3885de272d94ca5127f6ef68f) · 라이선스 [MIT](https://github.com/pmndrs/drei/blob/bf6f4addf47467d3885de272d94ca5127f6ef68f/LICENSE).
+- star/fork 10,224/884. HEAD 활동 2026-09-30 · docs: explicit Badges instead of shields.io tags (#2864).
+- [공식 npm 배포](https://registry.npmjs.org/@react-three%2Fdrei/latest) `@react-three/drei@10.7.9` (MIT). 설치는 현재 프로젝트 패키지 관리자에서 정확한 버전을 선택합니다.
+
+## React Three Rapier
+
+실제 충돌·물리 요구가 있을 때만 검토합니다. 오래된 기본 HEAD와 현재 배포의 호환성을 대조합니다.
+
+- [공식 문서](https://github.com/pmndrs/react-three-rapier/blob/ae5c3fede5ca489fd7eaa8271e9d9c5eabc88e98/readme.md) · [기준 commit](https://github.com/pmndrs/react-three-rapier/commit/ae5c3fede5ca489fd7eaa8271e9d9c5eabc88e98) · 라이선스 [MIT](https://github.com/pmndrs/react-three-rapier/blob/ae5c3fede5ca489fd7eaa8271e9d9c5eabc88e98/LICENSE).
+- star/fork 1,856/138. HEAD 활동 2025-11-03 · Merge pull request #775 from pmndrs/changeset-release/main.
+- [공식 npm 배포](https://registry.npmjs.org/@react-three%2Frapier/latest) `@react-three/rapier@2.2.0` (메타데이터 미확인). 설치는 현재 프로젝트 패키지 관리자에서 정확한 버전을 선택합니다.
