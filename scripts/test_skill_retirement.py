@@ -63,11 +63,20 @@ class RetirementTest(unittest.TestCase):
         sibling = self.root / '.claude/skills'
         consumer = sibling / 'vendor'
         consumer.mkdir(parents=True)
-        (consumer / 'SKILL.md').write_text('[Guide](../../.agents/skills/tk-writing/SKILL.md)', encoding='utf-8')
+        (consumer / 'SKILL.md').write_text('[Guide](../../../.agents/skills/tk-writing/SKILL.md)', encoding='utf-8')
         result = deps.retire(self.collection, ['tk-writing'], self.root / 'backup', [sibling])
         self.assertIn(str(consumer), result['preserved']['tk-writing'])
         self.assertTrue(self.writing.is_dir())
         self.assertFalse((self.root / 'backup').exists())
+
+    def test_sibling_identity_and_local_link_do_not_block_target(self):
+        sibling = self.root / '.claude/skills'
+        other = sibling / 'tk-writing'
+        other.mkdir(parents=True)
+        (other / 'SKILL.md').write_text(
+            '---\nname: tk-writing\n---\n[Guide](../tk-writing/SKILL.md)\n', encoding='utf-8')
+        result = deps.retire(self.collection, ['tk-writing'], other_roots=[sibling])
+        self.assertEqual(result['eligible'], ['tk-writing'])
 
     def test_root_metadata_does_not_block_retirement(self):
         metadata = self.collection / '.DS_Store'

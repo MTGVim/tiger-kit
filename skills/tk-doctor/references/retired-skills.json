@@ -112,5 +112,77 @@
         "tk-wizard": "f6b63f3247a035d72ac53bd7f9b7f1bbcca0b6a5d8fc502d0ee5d300446a69e3"
       }
     }
-  ]
+  ],
+  "replacements": {
+    "tk-app-verify": [
+      "tk-verify"
+    ],
+    "tk-atlas": [
+      "tk-artifacts"
+    ],
+    "tk-blind-comparison": [
+      "tk-artifacts"
+    ],
+    "tk-browser-verify": [
+      "tk-verify"
+    ],
+    "tk-comic": [
+      "tk-artifacts"
+    ],
+    "tk-domain": [
+      "tk-docs"
+    ],
+    "tk-engineering": [
+      "tk-doctor"
+    ],
+    "tk-experience-review": [
+      "tk-audit"
+    ],
+    "tk-grill": [
+      "tk-brainstorm"
+    ],
+    "tk-grooming": [
+      "tk-doctor"
+    ],
+    "tk-illustrate": [
+      "tk-artifacts"
+    ],
+    "tk-pr-guidance": [
+      "tk-doctor"
+    ],
+    "tk-questioning": [
+      "tk-doctor"
+    ],
+    "tk-ralplan": [],
+    "tk-repository-guidance": [
+      "tk-doctor"
+    ],
+    "tk-setup-skills": [
+      "tk-doctor"
+    ],
+    "tk-skill-vet": [
+      "tk-doctor"
+    ],
+    "tk-tts": [
+      "tk-artifacts"
+    ],
+    "tk-ui-evidence": [
+      "tk-doctor"
+    ],
+    "tk-ui-pattern": [
+      "tk-audit",
+      "tk-brainstorm",
+      "tk-prep",
+      "tk-prototype"
+    ],
+    "tk-verification-guidance": [
+      "tk-doctor"
+    ],
+    "tk-video": [
+      "tk-artifacts"
+    ],
+    "tk-writing": [
+      "tk-doctor"
+    ]
+  }
 }
