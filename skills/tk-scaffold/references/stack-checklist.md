@@ -14,8 +14,9 @@
 | 다국어와 날짜 | i18next, date-fns |
 | 개발 검증 | MSW, Storybook, axe-core, Vitest, Testing Library, Playwright |
 | 2D | DOM/CSS 먼저, Phaser와 PixiJS는 실제 엔진 요구에 비교 |
-| 3D | Three.js, React Three Fiber, Drei, 물리가 필요하면 React Three Rapier |
+| 3D | Three.js, React Three Fiber, Drei |
 | 모션 | Motion 무료 영역, Anime.js, React Spring |
+| 물리 | 중력을 받는 강체, 복합 충돌, 조인트나 센서 등 실제 시뮬레이션 요구와 기존 물리 구현을 확인하고, [물리 선택](catalog/motion-and-3d.md#physics-selection)에서 렌더링과 별도로 검토 |
 | 서버·저장·배포 | 요구와 기존 서비스에 맞춰 평가, 서버가 불필요하면 로컬 구성 |
 | 접근 | localhost부터 확인, 비공개 공유에 Tailscale Serve 검토, Funnel은 공개 승인 때만 |
 

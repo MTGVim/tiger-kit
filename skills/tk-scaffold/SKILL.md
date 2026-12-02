@@ -17,7 +17,7 @@ metadata:
 현재 설치 컬렉션의 소유자와 필요한 자원을 확인합니다. 누락되거나 일치하지 않으면 해당 분기를 중단하고 `tk-doctor`를 안내합니다. 질문 전에는 [공통 질문 정본](../tk-doctor/references/questioning/references/questions.md)을, 산문 작성 전에는 [저작 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를, 완료 보고 전에 [대화 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 사본이나 checkout으로 필수 참조를 대신하지 않습니다.
 
 1. 읽기 전용으로 대상 루트, 새 디렉터리인지 여부, 기존 Git 상태·lockfile·도구·문서·디자인 선례를 확인합니다. 사용자 과업, 기기, 온라인·오프라인, 데이터·렌더링·테스트 요구와 제약을 확인합니다. 확인 가능한 사실부터 조사하고 결과를 바꾸는 사용자 결정만 질문합니다.
-2. 초기화나 기술 변경이면 [프로젝트 구성](references/project-setup.md)과 [스택 검토](references/stack-checklist.md)를, 후보 선정이면 [선택 기준](references/selection-policy.md)과 해당 역할의 카탈로그만 읽습니다. 기존 도구와 프로젝트 관례를 우선합니다.
+2. 초기화나 기술 변경이면 [프로젝트 구성](references/project-setup.md)과 [스택 검토](references/stack-checklist.md)를, 후보 선정이면 [선택 기준](references/selection-policy.md)과 해당 역할의 카탈로그만 읽습니다. 2D 물리 엔진을 선정·구성할 때는 게임이나 3D 요구가 없어도 [물리 선택](references/catalog/motion-and-3d.md#physics-selection)을 읽습니다. 기존 도구와 프로젝트 관례를 우선합니다.
 3. 외부 전문 역량의 구성에는 [에이전트 환경](references/agent-setup.md), 개발 주소와 공유가 범위에 있을 때는 [개발 환경 접근](references/development-access.md)을 읽습니다. 외부 스킬은 정확한 설치본을 정적으로 검토한 뒤 선택하고, 라이브러리·CLI는 자체 공급망을 확인합니다.
 4. 채택·미채택과 이유, 실제 설정·문서 변경, 대상·출처·revision·설치 위치·호스트·비용·권한, 기존 동작 보존과 검증·복구를 제시합니다. 기술 결정과 설치·파일 변경·공개 승인 범위는 각각 확인합니다. 같은 대상과 행동의 유효한 승인을 재사용합니다.
 5. 승인된 변경만 수행합니다. 기존 제품 코드의 대규모 전환은 [tk-prep](../tk-prep/SKILL.md)의 구현·검토·검증 계약으로 이어갑니다. 프로젝트 문서와 전문 도구 이용 경로는 [tk-docs](../tk-docs/SKILL.md)의 정본·승인 기준을 따릅니다.
