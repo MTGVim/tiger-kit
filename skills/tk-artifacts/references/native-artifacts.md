@@ -6,7 +6,7 @@
 
 적합한 자료는 Open Artifact를 기본 제작 백엔드로 사용합니다. [외부 제작 도구](../SKILL.md#external-production-tools)를 먼저 확인합니다. 문서 중심은 Docs, 구조·관계는 Whiteboard, 시간 변화는 Motion, 순차 교육은 Slides, 데이터는 Data/Sheets, 자유로운 상호작용과 HTML은 Page를 사용합니다. 지정한 매체를 존중하고 네이티브 타입을 우선합니다. 그림이 필요하면 baoyu-skills의 적합한 스킬을 활용하고 원본 사실과 그림의 텍스트를 대조합니다. 영상은 [영상 모듈](video/workflow.md)의 제작 기준을 적용합니다. Archify는 신규 제작과 설치 제안에서 제외합니다.
 
-Page는 `capabilities: {"comments": true}`를 선언합니다. 기존 선언을 변경할 때 필요한 다른 capability도 보존합니다. [공식 Page 명세](https://github.com/JimLiu/open-artifact/blob/main/artifact-types/page/artifact-type/reference/capabilities.md)의 comments API를 읽고 주요 설명 영역의 안정적인 앵커와 접근 가능한 피드백 입력 진입점을 제공합니다. `window.openArtifact.use('comments')`, `openComposer`, `anchorFor`, `customAnchors`의 설치 버전 계약을 따릅니다. API 부재 시 읽기와 본래 동작을 보존하고 피드백 불가를 밝힙니다. 자체 저장소나 studio를 새로 만들지 않고 comments.json을 직접 수정하지 않습니다.
+Page는 `capabilities: {"comments": true}`를 선언합니다. 기존 선언을 변경할 때 필요한 다른 capability도 보존합니다. [공식 Page 명세](https://github.com/JimLiu/open-artifact/blob/main/artifact-types/page/artifact-type/reference/capabilities.md)의 comments API를 읽고 Open Artifact 상단 바의 기본 코멘트 모드(요소 hover 하이라이트와 클릭 앵커)를 사용합니다. 페이지에 별도 코멘트 버튼을 만들지 않습니다. 별도 진입점이 꼭 필요한 경우에만 실제 대상 DOM 요소를 전달하는 `openComposer({ element })`를 사용합니다. `{ anchor, label }`을 넘기지 않습니다. 대표 설명 영역이 페이지 전체가 아닌 의도한 요소에 앵커링되는지 확인합니다. API 부재 시 읽기와 본래 동작을 보존하고 피드백 불가를 밝힙니다. 자체 저장소나 studio를 새로 만들지 않고 comments.json을 직접 수정하지 않습니다.
 
 대표 영역의 코멘트 입력, 앵커 식별, 저장·조회와 Send to agent 경로를 확인합니다. 승인된 테스트 아티팩트에서만 실제 전송을 검증하고 사용자 메시지를 위조하지 않습니다. 미실행 왕복 검사는 Unverifiable로 기록합니다. 피드백을 기다리느라 세션을 차단하지 않습니다. 기존 아티팩트의 수정은 최신 파일을 읽고 사용자 편집을 보존하며 ArtifactComments로 응답합니다. 필요하면 tk-rewrite로 보완합니다.
 
