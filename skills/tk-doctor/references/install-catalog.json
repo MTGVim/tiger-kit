@@ -29,6 +29,12 @@
         "tk-handoff"
       ]
     },
+    "tk-brainstorm": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
     "tk-compound": {
       "requires": [
         "tk-artifacts",
@@ -49,12 +55,6 @@
         "tk-artifacts",
         "tk-doctor",
         "tk-handoff"
-      ]
-    },
-    "tk-grill": {
-      "requires": [
-        "tk-artifacts",
-        "tk-doctor"
       ]
     },
     "tk-handoff": {
@@ -111,7 +111,8 @@
         "tk-artifacts",
         "tk-doctor",
         "tk-handoff",
-        "tk-ui-pattern"
+        "tk-prototype",
+        "tk-research"
       ]
     },
     "tk-prototype": {
@@ -130,8 +131,8 @@
     "tk-ralplan": {
       "requires": [
         "tk-artifacts",
+        "tk-brainstorm",
         "tk-doctor",
-        "tk-grill",
         "tk-research"
       ]
     },
@@ -166,15 +167,6 @@
         "tk-artifacts",
         "tk-doctor",
         "tk-handoff"
-      ]
-    },
-    "tk-ui-pattern": {
-      "requires": [
-        "tk-artifacts",
-        "tk-doctor",
-        "tk-prototype",
-        "tk-research",
-        "tk-verify"
       ]
     },
     "tk-verify": {

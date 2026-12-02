@@ -2,7 +2,7 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
-    "tk-grill",
+    "tk-brainstorm",
     "tk-research",
     "tk-doctor"
   ]

@@ -147,7 +147,7 @@ Markdown 표식이나 별도의 채팅 질문 사본을 도구 UI에 강요하�
 
 - **keep:** [`mattpocock/skills`의 grilling, `4ae2317ddb22b046e26455e4f9c9b3aaaf62212d`](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/grilling/SKILL.md)의 선행 조건별 질문 집합, 번호·추천, 사실 조사와 결정의 구분을 유지합니다.
 - **adapt:** 포콕식 질문은 채팅 대체 형식으로 유지하고, 네이티브 UI와 도구의 묶음 제한에 맞춥니다. [Superpowers writing-skills, `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b`](https://github.com/obra/superpowers/blob/2ce8aa15d05bd57213e6f746f953aafb7ded7a8b/skills/writing-skills/SKILL.md)의 조건별 참조 진입과 실제 출력 확인을 적용합니다.
-- **omit:** 필수 하위 에이전트·실행 framework, 일반 업무에 새 상호 이해 확인 관문을 추가하는 동작과 상시 eval 모음은 도입하지 않습니다. `tk-grill` 고유의 확인 관문은 유지합니다.
+- **omit:** 필수 하위 에이전트·실행 framework, 일반 업무에 새 상호 이해 확인 관문을 추가하는 동작과 상시 eval 모음은 도입하지 않습니다. `tk-brainstorm` 고유의 확인 관문은 유지합니다.
 - 도구명·제약: [Claude Code 공식 사용자 입력 문서](https://code.claude.com/docs/en/agent-sdk/user-input), [Codex Default 계약, `a09812981de703f18f38015cd5d500ab373f616c`](https://github.com/openai/codex/blob/a09812981de703f18f38015cd5d500ab373f616c/codex-rs/collaboration-mode-templates/templates/default.md), [Codex 입력 처리](https://github.com/openai/codex/blob/a09812981de703f18f38015cd5d500ab373f616c/codex-rs/core/src/tools/handlers/request_user_input.rs), [Hermes 도구](https://hermes-agent.nousresearch.com/docs/reference/tools-reference), [Hermes 배포별 도구](https://hermes-agent.nousresearch.com/docs/reference/toolsets-reference)를 확인했습니다. 실제 세 호스트에서의 UI 호출 검증은 수행하지 않았습니다.
 
 원본 MIT 고지는 호출 패키지의 `LICENSE.txt`에 있습니다.

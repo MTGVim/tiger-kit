@@ -63,7 +63,7 @@ Screenshot: <absolute path | N/A>; actual inspection: yes | no | N/A
 6. 비교가 후속 구현에 영향을 주면 [선택된 prototype 인계](../tk-doctor/references/engineering/references/selection-handoff.md)를 읽고 해당 선택 기록을 기존 결과에 반환합니다.
 7. `terminal summary`: 아래 출력 계약에 해당하는 절을 표시합니다. 별도의 출처·상태 블록을 추가하지 않습니다.
 
-미해결 UI 비교에서는 결정에 관련된 차원만 바꿉니다. 색상, 대비 또는 상태 식별이 질문인 경우 색상만 다른 대안도 유효하며 해당 비교에서 레이아웃과 동작은 유지합니다. 아키텍처, 흐름 또는 탐색은 그것이 실제 질문일 때만 바꿉니다. 로직에는 예시 입력/출력과 최소 어댑터를 사용하는 작은 순수 harness를 우선합니다.
+승인된 UI 시제품의 대안을 비교할 때 [UI 패턴 비교와 인계](../tk-doctor/references/engineering/references/ui-pattern.md#ui-pattern-comparison)의 비교 기준을 적용합니다. 미해결 UI 비교에서는 결정에 관련된 차원만 바꿉니다. 색상, 대비 또는 상태 식별이 질문인 경우 색상만 다른 대안도 유효하며 해당 비교에서 레이아웃과 동작은 유지합니다. 아키텍처, 흐름 또는 탐색은 그것이 실제 질문일 때만 바꿉니다. 로직에는 예시 입력/출력과 최소 어댑터를 사용하는 작은 순수 harness를 우선합니다.
 
 웹 prototype에서 저장소를 사용할 때는 저장소 실행 명령, 설치된 UI 스택, 구성 요소와 디자인 토큰을 확인합니다. 의존성을 추가하거나 manifest/lockfile을 바꾸지 않고 안전하게 격리된 route/harness를 재사용합니다. 호스트 인라인 전달만 사용할 때는 해당 호스트 출력 계약과 독립 HTML의 렌더링 제약을 확인합니다. 저장소·참조 디자인 토큰이 없는 독립 HTML에는 공통 테마 자산과 가독성·렌더링 요구사항을 위해 [HTML 출력](../tk-doctor/references/writing/references/html-output.md)을 읽습니다. 비교별 디자인 토큰과 prototype 탐색 예외를 유지합니다. 독립 UI 비교 시제품은 [외부 제작 도구](../tk-artifacts/SKILL.md#external-production-tools)를 확인하고 Open Artifact Design을 기본으로 사용합니다. 동일 콘텐츠·상태·비교 기준을 유지하고 네이티브 코멘트와 실제 조작을 검증합니다. 설치를 거절하거나 독립 HTML을 명시하면 일반 HTML을 사용하고 기능 한계를 밝힙니다. 제품 UI를 검증하기 위한 격리된 실행 harness는 기존 route/harness 정책을 따릅니다.
 

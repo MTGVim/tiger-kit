@@ -1,0 +1,6 @@
+interface:
+  short_description: "[user/auto] 아이디어와 대안을 구체화하고 계획의 가정과 절충을 검토합니다."
+  default_prompt: "`tk-brainstorm`으로 목적과 제약을 살펴 실질적인 대안을 제시하세요. 현재 결정에 필요한 질문에 추천과 이유를 붙이고, 합의한 방향과 열린 위험을 대화로 정리하세요."
+
+policy:
+  allow_implicit_invocation: true

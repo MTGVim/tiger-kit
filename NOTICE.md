@@ -47,7 +47,7 @@ TigerKit에는 `mattpocock/skills`에서 파생한 동작이 포함되어 있습
 배포되는 경우 TigerKit은 상위 원본 스킬 이름에 `tk-` 접두사를 유지하고, 동작은 현재
 TigerKit 사양에 맞게 다시 작성합니다.
 
-`tk-grill`은 `mattpocock/skills` 스냅샷
+현재 `tk-brainstorm`의 결정 검토는 이전 `tk-grill`을 계승합니다. `tk-grill`은 `mattpocock/skills` 스냅샷
 `6654f6b60cd9d5be8b54c6fafe44346dabeb3b76`의
 `skills/productivity/grilling/SKILL.md`에서 의사결정 `tree`, 선행 조건을 반영한
 `frontier`, 한 차례의 독립 질문 묶음, 사실과 사용자 소유 결정의 분리, 추천 및
@@ -631,8 +631,7 @@ PR 본문의 압박 평가 방법과 결과를 확인했습니다. 원시 실행
 고지는 새 패키지의 `UPSTREAM-LICENSES.txt`에 보존했습니다. 판단은 패키지의 `references/sources.md`에 있습니다.
 
 일반 질문은 같은 `Matt Pocock` 고정 버전의 `grilling`과 기존 `tk-grill`에서 현재 독립적으로 답할 수 있는
-질문을 함께 묻는 방식과 표시 형식을 증류했습니다. 공통 정본은 `tk-grill/references/questions.md`이고
-설치 패키지에는 동일한 사본을 포함합니다. 전체 인터뷰나 확인 관문을 다른 스킬에 이식하지 않았습니다.
+질문을 함께 묻는 방식과 표시 형식을 증류했습니다. 당시 공통 정본은 `tk-grill/references/questions.md`였습니다. 현재 [질문 정본](skills/tk-doctor/references/questioning/references/questions.md)은 tk-doctor가 배포합니다. 전체 인터뷰나 확인 관문을 다른 스킬에 이식하지 않았습니다.
 
 `tk-study`의 실행 연습문제 검증은 `matlab/agent-skills-playground`의
 `7b14a7756bf2765a31840699bc27c8d7240083ac`에서 정답 통과와 그럴듯한 오답 실패를 확인하는
@@ -1010,4 +1009,6 @@ tk-artifacts 영상 모듈의 기존 선택형 `Manim` 경로는 MIT 라이선�
 - `devswha/patina@9ad44bcf45c675914c254c1839eaf4d3acf49f7e`의 한국어 평탄화 실험에서 비의도적 말투 변경과 명시적 문체 통일을 구분하는 대조 원리는 **`adapt`**합니다. 기존 `tk-rewrite` 의미·`voice` 보존 계약은 **`keep`**하고 `runtime` `detector`, 종결형 비율·길이 강제와 상류 수치 일반화는 **`omit`**합니다. 원문·출력은 자체 작성 평가이며 `MIT` 고지는 `tk-rewrite/LICENSE.txt`에 보존합니다.
 
 
-tk-ui-pattern의 사용성 분기는 [Hermes adversarial-ux-test](https://github.com/NousResearch/hermes-agent/blob/main/optional-skills/dogfood/adversarial-ux-test/SKILL.md)의 핵심 과업 중심 사용자 페르소나와 불만 필터링 접근법, [jakubkrehel/skills](https://github.com/jakubkrehel/skills)의 UI 영역별 전문 스킬 활용 방식을 조사하여 TigerKit의 기존 질문·검증·프로토타입·구현 책임에 맞춰 작성한 기존 검토 기준을 사용합니다. 상류의 지침 원문·실행 코드·라이브러리는 복제하거나 번들에 포함하지 않았으며, 외부 스킬 설치나 자동 구현·발행도 추가하지 않았습니다.
+현재 [공통 엔지니어링의 사용성 기준](skills/tk-doctor/references/engineering/references/usability/workflow.md)은 이전 `tk-ui-pattern`의 사용성 분기를 옮겼습니다. 이 기준은 [Hermes adversarial-ux-test](https://github.com/NousResearch/hermes-agent/blob/main/optional-skills/dogfood/adversarial-ux-test/SKILL.md)의 핵심 과업 중심 사용자 페르소나와 불만 필터링 접근법, [jakubkrehel/skills](https://github.com/jakubkrehel/skills)의 UI 영역별 전문 스킬 활용 방식을 조사하여 TigerKit의 기존 질문·검증·프로토타입·구현 책임에 맞춰 작성한 기존 검토 기준을 사용합니다. 상류의 지침 원문·실행 코드·라이브러리는 복제하거나 번들에 포함하지 않았으며, 외부 스킬 설치나 자동 구현·발행도 추가하지 않았습니다.
+
+아이디어 탐색에서는 [Superpowers brainstorming 고정본](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/brainstorming/SKILL.md)의 목적 탐색·제약 확인·실질적인 대안 비교를 참고했습니다. TigerKit의 대화 중심 질문·승인 경계를 유지하고 상류의 필수 설계 문서와 시각 서버는 적용하지 않습니다. [MIT 고지](skills/tk-brainstorm/UPSTREAM-LICENSES.txt)를 설치 패키지에 보존합니다.

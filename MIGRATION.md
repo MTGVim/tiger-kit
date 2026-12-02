@@ -14,15 +14,17 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 기존 `tk-domain` 선택은 [tk-docs](skills/tk-docs/SKILL.md)로 바꿉니다. `tk-doctor`에서 이전과 같은 호스트·범위로 `tk-docs`와 필요한 의존성을 계획하고, 승인된 설치 후 설치본의 선택과 전체 의존성을 확인합니다. 기존 `CONTEXT.md`, `CONTEXT-MAP.md`와 ADR은 저장소의 현재 경로와 관례대로 계속 사용합니다. 구 설치본의 출처·내용·소비자를 확인하고, 현재 폐기 목록에서 지원되는 사본만 승인된 [기존 설치 이전 절차](#entrypoint-consolidation)에 따라 보관합니다. 비교나 지원 범위를 확인하지 못한 사본은 보존합니다.
 
-## UI 패턴 탐색 스킬 추가 (2026-11-30)
+## 아이디어 탐색 및 UI 패턴 이전
+
+기존 `tk-grill` 선택은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)으로 바꿉니다. 기존 `tk-ui-pattern` 사용 중 아이디어와 UX 대안 논의는 tk-brainstorm, 제품 과업의 사용성 감사에는 [tk-audit](skills/tk-audit/SKILL.md), 승인된 구현 준비에는 [tk-prep](skills/tk-prep/SKILL.md)을 선택합니다. 실제 시제품은 [tk-prototype](skills/tk-prototype/SKILL.md)의 승인 및 제작 절차를 따릅니다. [UI 패턴](skills/tk-doctor/references/engineering/references/ui-pattern.md)과 사용성 자료는 tk-doctor와 함께 설치합니다. 교체할 선택과 의존성을 기존 호스트·범위에서 확인합니다. 현재 폐기 목록으로 식별할 수 없는 구 설치본은 보존합니다.
 
 ## 기존 설치 이전
 
 <a id="entrypoint-consolidation"></a>
 
-이전 설치와 같은 호스트·범위에서 갱신합니다. `tk-artifacts`는 제작, `tk-explain`은 채팅 설명, `tk-verify`는 브라우저·데스크톱 검증, `tk-ui-pattern`은 UI 패턴 및 사용성 탐색을 담당합니다. 공통 참조 7개는 `tk-doctor`와 함께 일반 파일로 설치합니다.
+이전 설치와 같은 호스트·범위에서 갱신합니다. `tk-artifacts`는 제작, `tk-explain`은 채팅 설명, `tk-verify`는 브라우저·데스크톱 검증, `tk-audit`는 읽기 전용 제품 사용성 검토를 담당합니다. 공통 참조 7개는 `tk-doctor`와 함께 일반 파일로 설치합니다.
 
-1. 현재 범위와 기존 선택을 조회합니다. 폐기된 제작 스킬은 tk-artifacts, 브라우저·앱 검증은 tk-verify, 사용성 검토는 tk-ui-pattern으로 선택을 옮깁니다. 참조 전용 스킬은 업무 스킬의 설치 의존성으로 가져옵니다. 전체를 설치했던 경우에는 새 카탈로그의 전체 ID를 선택합니다.
+1. 현재 범위와 기존 선택을 조회합니다. 폐기된 제작 스킬은 tk-artifacts, 브라우저·앱 검증은 tk-verify, 사용성 검토는 tk-audit로 선택을 옮깁니다. 참조 전용 스킬은 업무 스킬의 설치 의존성으로 가져옵니다. 전체를 설치했던 경우에는 새 카탈로그의 전체 ID를 선택합니다.
 2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
 3. 호스트·범위·출처·덮어쓰기 대상을 확인해 승인받은 뒤 계획대로 복사 설치합니다. 설치된 새 도우미의 `check`로 선택한 스킬과 전이 의존성을 확인합니다.
 4. [폐기 목록](skills/tk-doctor/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 정확한 대상·백업 경로 승인을 받아 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
@@ -30,7 +32,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 아래 이후 기록은 각 변경 당시의 안내입니다.
 
-`tk-ui-pattern`을 추가했습니다. 신규 UI 또는 컴포넌트 교체 시 기능별 디자인 가이드와 동일 목적·계층·맥락의 선례를 우선 확인하고, 미결 패턴은 자동으로 탐색합니다. 필요한 경우 `tk-research`와 `tk-prototype`을 조합하며 제품 구현은 `tk-prep`이 계속 담당합니다. 기존 `tk-prep` 선택 설치도 `tk-doctor`로 새 의존성 전체를 함께 갱신하세요. 사용자 환경을 자동으로 변경하지 않습니다.
+2026-11-30에 `tk-ui-pattern`을 추가했습니다. 현재는 공통 참조로 옮겼습니다. 신규 UI 또는 컴포넌트 교체 시 기능별 디자인 가이드와 동일 목적·계층·맥락의 선례를 우선 확인하고, 미결 패턴은 자동으로 탐색합니다. 필요한 경우 `tk-research`와 `tk-prototype`을 조합하며 제품 구현은 `tk-prep`이 계속 담당합니다. 기존 `tk-prep` 선택 설치도 `tk-doctor`로 새 의존성 전체를 함께 갱신하세요. 사용자 환경을 자동으로 변경하지 않습니다.
 
 ## `tk-tasks` 폐기 및 호스트 작업 관리로 복귀 (2026-11-25)
 

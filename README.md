@@ -28,8 +28,8 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 | --- | --- |
 | 기능 개발, 수정 또는 리팩터링 | [tk-prep](skills/tk-prep/SKILL.md) |
 | 오류 원인 조사와 수정 | [tk-prep](skills/tk-prep/SKILL.md) |
-| 아이디어와 결정 구체화 | [tk-grill](skills/tk-grill/SKILL.md) |
-| UI 패턴 설계·교체와 사용성 개선점 탐색 | [tk-ui-pattern](skills/tk-ui-pattern/SKILL.md) |
+| 아이디어·기능 방향·계획 탐색 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
+| 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
 | 장기 목표·마일스톤과 /goal용 실행 장부 작성·점검 | [tk-ralplan](skills/tk-ralplan/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
 | 코드·개념의 배경과 원리 설명 | [tk-explain](skills/tk-explain/SKILL.md) |
@@ -45,7 +45,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 ```text
 using tk-prep, 검색 화면에 필터 기능을 추가해 주세요.
 using tk-prep, 결제 버튼을 누르면 오류가 발생하는 원인만 조사해 주세요.
-using tk-grill, 새 기능의 요구사항을 함께 구체화해 주세요.
+using tk-brainstorm, 사이드 프로젝트 후보를 비교하고 방향을 함께 정해 주세요.
 using tk-ralplan, 다음 분기의 개선 목표와 마일스톤을 /goal 계획으로 정리해 주세요.
 using tk-handoff, 현재 작업을 다음 세션에 인계해 주세요.
 using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
@@ -96,8 +96,7 @@ using tk-ralplan check docs/plans/feature.md
 | --- | --- | --- |
 | [tk-prep](skills/tk-prep/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
 | [tk-ralplan](skills/tk-ralplan/SKILL.md) | `user` | /goal용 목표·작업·현재 상태·검증 장부를 작성합니다. Task 형식은 Ralphex 호환입니다. |
-| [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술적 개선 사항을 읽기 전용으로 조사합니다. |
-| [tk-ui-pattern](skills/tk-ui-pattern/SKILL.md) | `hybrid` | 미결 UI 패턴을 탐색하고 기존 UX 가이드와 선례를 보존하며 필요 시 연구·시제품을 연결합니다. |
+| [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술적 문제와 제품 사용성 개선 기회를 읽기 전용으로 조사합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-prototype](skills/tk-prototype/SKILL.md) | `hybrid` | Open Artifact Design 또는 실행 harness로 UI·로직 대안을 비교합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
@@ -135,7 +134,7 @@ using tk-ralplan check docs/plans/feature.md
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-grill](skills/tk-grill/SKILL.md) | `hybrid` | 아이디어와 결정을 질문으로 구체화합니다. |
+| [tk-brainstorm](skills/tk-brainstorm/SKILL.md) | `hybrid` | 아이디어와 대안을 탐색하고 계획의 가정과 절충을 검토합니다. |
 | [tk-inquiry](skills/tk-inquiry/SKILL.md) | `hybrid` | 다른 담당자에게 보낼 질문 초안을 작성합니다. |
 | [tk-adhd](skills/tk-adhd/SKILL.md) | `hybrid` | 현재 맥락을 복구하고 사용자·에이전트의 다음 행동을 구분하며 잘못된 판단도 읽기 전용으로 교정합니다. |
 | [tk-rewrite](skills/tk-rewrite/SKILL.md) | `hybrid` | 기존 글의 어조·뉘앙스·독자 맥락을 요청에 맞춰 다듬습니다. |

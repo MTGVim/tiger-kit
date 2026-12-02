@@ -20,6 +20,9 @@
 <a id="conditional-references"></a>
 ## 조건부 참조
 
+- [UI 패턴](references/ui-pattern.md): 기능별 가이드와 동일 목적·계층·맥락의 선례로 패턴을 정할 수 없거나 구조적 대안이 요청됐을 때 읽습니다.
+- [과업 기반 사용성 검토](references/usability/workflow.md): 제품 불편을 재현하거나 사용자 과업의 개선 기회를 읽기 전용으로 조사할 때 읽습니다.
+
 - [진단](references/diagnosis.md): 어렵거나 간헐적이거나 성능과 관련된 버그를 진단해야 하거나 최초 재현에 실패했을 때 읽습니다.
 - [발견 사항 품질](references/finding-quality.md): 정확한 범위의 리뷰 발견 사항을 걸러내고 근거를 뒷받침할 때 읽습니다.
 - [프로젝트 규칙](references/project-rules.md): 저장소나 작업이 규칙 묶음을 지정하거나 선별한 기여 규칙의 작업 과정 근거를 판정할 때 읽습니다.
