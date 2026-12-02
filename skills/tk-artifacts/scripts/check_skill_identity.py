@@ -28,7 +28,7 @@ def check_identity(path, expected_name):
 
     try:
         metadata = yaml.load(frontmatter[1], Loader=IdentityLoader)
-    except (yaml.YAMLError, ValueError, TypeError, RecursionError):
+    except (yaml.YAMLError, ValueError, TypeError, AttributeError, RecursionError):
         raise ValueError(f"{expected_name}: SKILL.md identity mismatch (invalid YAML frontmatter)") from None
     if not isinstance(metadata, dict) or metadata.get("name") != expected_name:
         raise ValueError(f"{expected_name}: SKILL.md identity mismatch (exact name required)")
