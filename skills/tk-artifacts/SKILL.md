@@ -1,6 +1,6 @@
 ---
 name: tk-artifacts
-description: "[user/auto] 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·만화·영상·음원·지식 도감·블라인드 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때 사용합니다. 파일 경로와 인증 안전 기준은 해당 참조를 직접 읽습니다."
+description: "[user/auto] 독립 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·만화·영상·음원·지식 도감·블라인드 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때 사용합니다. 저장소가 계속 관리하는 README·AGENTS·docs의 작성과 갱신은 tk-docs가 담당합니다."
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -18,7 +18,9 @@ metadata:
 
 # 산출물 제작
 
-요청된 결과 형식과 목적, 독자, 출처와 인계 제약을 확인합니다. 사용자가 제작 방식을 위임했다면 목표에 맞는 매체를 선택해 진행합니다. 현재 형식과 승인된 경계에 맞는 실행 참조만 읽습니다. 명령 예시의 모듈 경로는 해당 workflow.md가 있는 디렉터리입니다. 별도 제작을 요청하지 않은 텍스트 설명은 [tk-explain](../tk-explain/SKILL.md)에서 다룹니다.
+요청된 결과 형식과 목적, 독자, 출처와 인계 제약을 확인합니다. 독립 문서나 자료의 제작 방식이 위임되면 목표에 맞는 매체를 선택합니다. 저장소가 관리할 README.md·AGENTS.md·docs의 작성·갱신은 `tk-docs`를 안내합니다. 승인된 구현에 필요한 문서 갱신은 `tk-prep` 등 기존 구현 담당자의 범위에 둡니다. 채팅 설명은 [tk-explain](../tk-explain/SKILL.md)에서 다룹니다.
+
+현재 형식과 승인된 경계에 맞는 실행 참조만 읽습니다. 명령 예시의 모듈 경로는 해당 workflow.md가 있는 디렉터리입니다.
 
 ## 질문과 권한
 
@@ -28,7 +30,7 @@ metadata:
 
 ## 형식과 실행 참조
 
-- Docs, Slides, Whiteboard, Data/Sheets, Page, 네이티브 Motion은 [Open Artifact 제작과 피드백](references/native-artifacts.md)을 읽습니다.
+- 독립 문서(Docs), Slides, Whiteboard, Data/Sheets, Page, 네이티브 Motion에는 [Open Artifact 제작과 피드백](references/native-artifacts.md)을 읽습니다.
 - 데모·설명 영상, MP4/GIF 및 원본 캡처 조립은 [영상](references/video/workflow.md)을 읽습니다.
 - 로컬 음성 합성, 지원 엔진·화자 확인은 [음성](references/tts/workflow.md)을 읽습니다.
 - 그림·삽화·인포그래픽과 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
