@@ -233,10 +233,18 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
     validator = DOCTOR / 'scripts/skill_dependencies.py'
     if not validator.is_file() or any(p.is_symlink() for p in (validator, *validator.parents)):
         raise SharedOwnerError('tk-doctor validator unavailable or unsafe; use tk-doctor')
+    identity = COLLECTION / 'tk-artifacts/scripts/check_skill_identity.py'
+    if not identity.is_file() or any(p.is_symlink() for p in (identity, *identity.parents)):
+        raise SharedOwnerError('tk-artifacts identity checker unavailable or unsafe; check tk-artifacts installation')
     try:
+        check_identity = runpy.run_path(str(identity))['check_identity']
+        check_identity(DOCTOR / 'SKILL.md', 'tk-doctor')
+        check_identity(COLLECTION / 'tk-artifacts/SKILL.md', 'tk-artifacts')
         metadata = runpy.run_path(str(validator), run_name='tk_doctor_metadata')
-        metadata['read_manifest'](COLLECTION, 'tk-doctor')
-        metadata['read_manifest'](COLLECTION, 'tk-artifacts')
+        read_manifest = metadata['read_manifest']
+        for owner in ('tk-doctor', 'tk-artifacts'):
+            if not isinstance(read_manifest(COLLECTION, owner), list):
+                raise TypeError('invalid dependency manifest result')
         resources = [WRITING / 'assets' / name for name in ('html-theme.css', 'html-theme.js')]
         resources.extend(PACKAGE / 'assets' / name for name in
                          ('gallery.html', 'versus.js' if mode == 'versus' else 'gallery.js'))
@@ -250,7 +258,7 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
         for resource in resources:
             if not metadata['safe_path'](COLLECTION, resource).is_file():
                 raise FileNotFoundError(resource)
-    except (KeyError, OSError, ValueError):
+    except (KeyError, OSError, ValueError, RuntimeError, SyntaxError, TypeError, AttributeError, ImportError):
         raise SharedOwnerError('Shared owner validation failed; use tk-doctor with an approved Python/PyYAML environment') from None
     sections = []
     for number, item in enumerate(public["items"], 1):

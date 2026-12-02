@@ -67,17 +67,18 @@ def load_controls(root):
     root = Path(root).absolute()
     collection = Path(__file__).absolute().parents[4]
     doctor = collection / 'tk-doctor'
-    validator = doctor / 'scripts/skill_dependencies.py'
+    identity = collection / 'tk-artifacts/scripts/check_skill_identity.py'
     controls = root / 'scripts/html_controls.py'
     editor_path = root / 'scripts/feedback-editor.js'
-    resources = (validator, controls, editor_path, root / 'assets/html-theme.css', root / 'assets/html-theme.js')
+    resources = (controls, editor_path, root / 'assets/html-theme.css', root / 'assets/html-theme.js')
     if (root != doctor / 'references/writing'
             or any(path.resolve() != path or not path.is_file() for path in resources)):
         raise ValueError('shared writing resources are unavailable or unsafe; use tk-doctor')
-    metadata = runpy.run_path(str(validator))
+    if identity.resolve() != identity or not identity.is_file():
+        raise ValueError('tk-artifacts identity checker unavailable or unsafe; check tk-artifacts installation')
     try:
-        metadata['read_manifest'](collection, 'tk-doctor')
-    except (OSError, ValueError, RuntimeError) as error:
+        runpy.run_path(str(identity))['check_identity'](doctor / 'SKILL.md', 'tk-doctor')
+    except (KeyError, OSError, ValueError, RuntimeError, SyntaxError, TypeError, ImportError) as error:
         raise ValueError(f'shared writing owner validation failed; use tk-doctor: {error}') from None
     spec = importlib.util.spec_from_file_location('tigerkit_html_controls', controls)
     module = importlib.util.module_from_spec(spec)
