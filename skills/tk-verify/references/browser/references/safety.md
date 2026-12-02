@@ -6,7 +6,7 @@
 저장이나 결제보다 저장소 근거에 기반한 정확한 응답 mock을 우선합니다.
 
 로컬 사용자 공유 상태도 보호합니다. 클립보드, 파일 또는 알림에 쓰기 전에
-[사용자 공유 상태 안전 기준](../../../../tk-setup-skills/references/verification/references/verification.md#user-shared-state)을 적용합니다.
+[사용자 공유 상태 안전 기준](../../../../tk-doctor/references/verification/references/verification.md#user-shared-state)을 적용합니다.
 기본 진단에는 상태 변경을 일으키지 않는 컨트롤을 사용합니다. 클립보드 변경이 필요하면 실행 전에 완전한
 보호 백업을 만들고, 실행 후 복원과 독립 검증을 수행하며, 지원하지 않는 유형의 범위를 공개해야 합니다.
 

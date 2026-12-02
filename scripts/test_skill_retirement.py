@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'skills/tk-setup-skills/scripts/skill_dependencies.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'skills/tk-doctor/scripts/skill_dependencies.py'
 SPEC = importlib.util.spec_from_file_location('tigerkit_dependencies', SCRIPT)
 deps = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(deps)
@@ -46,6 +46,53 @@ class RetirementTest(unittest.TestCase):
         self.assertFalse(backup.exists())
         self.assertTrue((self.writing / 'SKILL.md').is_file())
         self.assertEqual(deps.fingerprint(consumer), before)
+
+    def test_retire_recognizes_the_same_id_in_a_second_baseline(self):
+        package = self.package('tk-video', retired=True)
+        (package / 'SKILL.md').write_text('# Second baseline', encoding='utf-8')
+        new_digest = deps.fingerprint(package)
+        self.previous['additional'] = [
+            {'revision': '1' * 40, 'packages': [], 'fingerprints': {package.name: new_digest}},
+        ]
+        backup = self.root / 'backup'
+        result = deps.retire(self.collection, [package.name], backup)
+        self.assertEqual(result['matched_revisions'][package.name], ['1' * 40])
+        self.assertEqual(deps.fingerprint(backup / package.name), new_digest)
+
+    def test_sibling_collection_consumer_preserves_legacy_copy(self):
+        sibling = self.root / '.claude/skills'
+        consumer = sibling / 'vendor'
+        consumer.mkdir(parents=True)
+        (consumer / 'SKILL.md').write_text('[Guide](../../../.agents/skills/tk-writing/SKILL.md)', encoding='utf-8')
+        result = deps.retire(self.collection, ['tk-writing'], self.root / 'backup', [sibling])
+        self.assertIn(str(consumer), result['preserved']['tk-writing'])
+        self.assertTrue(self.writing.is_dir())
+        self.assertFalse((self.root / 'backup').exists())
+
+    def test_sibling_identity_and_local_link_do_not_block_target(self):
+        sibling = self.root / '.claude/skills'
+        other = sibling / 'tk-writing'
+        other.mkdir(parents=True)
+        (other / 'SKILL.md').write_text(
+            '---\nname: tk-writing\n---\n[Guide](../tk-writing/SKILL.md)\n', encoding='utf-8')
+        result = deps.retire(self.collection, ['tk-writing'], other_roots=[sibling])
+        self.assertEqual(result['eligible'], ['tk-writing'])
+
+    def test_sibling_declaration_requires_a_verified_local_closure(self):
+        sibling = self.root / '.claude/skills'
+        local = sibling / self.writing.name
+        vendor = sibling / 'vendor'
+        local.mkdir(parents=True)
+        vendor.mkdir()
+        declaration = {'version': 1, 'requires': [self.writing.name]}
+        (vendor / 'dependencies.json').write_text(json.dumps(declaration), encoding='utf-8')
+        (local / 'dependencies.json').write_text(json.dumps({'version': 1, 'requires': []}), encoding='utf-8')
+        skill = local / 'SKILL.md'
+        for name, eligible in [('tk-different-owner', []), (self.writing.name, [self.writing.name])]:
+            with self.subTest(name=name):
+                skill.write_text(f'---\nname: {name}\ndescription: Local copy\n---\n', encoding='utf-8')
+                result = deps.retire(self.collection, [self.writing.name], other_roots=[sibling])
+                self.assertEqual(result['eligible'], eligible)
 
     def test_root_metadata_does_not_block_retirement(self):
         metadata = self.collection / '.DS_Store'
@@ -220,11 +267,11 @@ class RetirementTest(unittest.TestCase):
         original_rename = Path.rename
 
         def rename(path, destination):
-            if path in (self.writing, backup / questioning.name):
-                raise OSError('injected move and rollback failure')
+            if path == self.writing:
+                raise OSError('injected move failure')
             return original_rename(path, destination)
 
-        with patch.object(Path, 'rename', rename):
+        with patch.object(Path, 'rename', rename), patch.object(deps, 'restore_directory', side_effect=OSError('injected rollback failure')):
             result = deps.retire(self.collection, self.previous['packages'], backup)
         self.assertEqual(result['archived'][questioning.name], str(backup / questioning.name))
         self.assertEqual(deps.fingerprint(backup / questioning.name), self.previous['fingerprints'][questioning.name])
@@ -233,6 +280,23 @@ class RetirementTest(unittest.TestCase):
         (backup / questioning.name).rename(questioning)
         restored = deps.retire(self.collection, self.previous['packages'], self.root / 'restored')
         self.assertEqual(set(restored['archived']), set(self.previous['packages']))
+
+    def test_late_edit_and_consumer_restore_the_changed_copy(self):
+        skill = self.writing / 'SKILL.md'
+        updated = skill.read_bytes() + b'\nNew local notes\n'
+        original_rename = Path.rename
+
+        def rename(path, destination):
+            if path == self.writing:
+                skill.write_bytes(updated)
+                self.package('vendor', body='[Guide](../tk-writing/SKILL.md)')
+            return original_rename(path, destination)
+
+        with patch.object(Path, 'rename', rename):
+            result = deps.retire(self.collection, [self.writing.name], self.root / 'backup')
+        self.assertIn('required by installed vendor', result['preserved'][self.writing.name])
+        self.assertFalse(result['archived'])
+        self.assertEqual(skill.read_bytes(), updated)
 
 
 if __name__ == '__main__':

@@ -22,8 +22,8 @@ class SharedOwnerError(ValueError):
 
 PACKAGE = Path(__file__).absolute().parents[1]
 COLLECTION = PACKAGE.parents[2]
-SETUP = COLLECTION / 'tk-setup-skills'
-WRITING = SETUP / 'references/writing'
+DOCTOR = COLLECTION / 'tk-doctor'
+WRITING = DOCTOR / 'references/writing'
 MIME = {"audio": {".wav": "audio/wav", ".mp3": "audio/mpeg"},
         "image": {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"},
         "video": {".mp4": "video/mp4", ".webm": "video/webm"}}
@@ -230,13 +230,21 @@ def safe_json(value):
 
 
 def render(public, key, theme, mode="gallery", external_key=False, *, feedback_studio=True):
-    validator = SETUP / 'scripts/skill_dependencies.py'
+    validator = DOCTOR / 'scripts/skill_dependencies.py'
     if not validator.is_file() or any(p.is_symlink() for p in (validator, *validator.parents)):
-        raise SharedOwnerError('tk-setup-skills validator unavailable or unsafe; use tk-setup-skills')
+        raise SharedOwnerError('tk-doctor validator unavailable or unsafe; use tk-doctor')
+    identity = COLLECTION / 'tk-artifacts/scripts/check_skill_identity.py'
+    if not identity.is_file() or any(p.is_symlink() for p in (identity, *identity.parents)):
+        raise SharedOwnerError('tk-artifacts identity checker unavailable or unsafe; check tk-artifacts installation')
     try:
-        metadata = runpy.run_path(str(validator), run_name='tk_setup_metadata')
-        metadata['read_manifest'](COLLECTION, 'tk-setup-skills')
-        metadata['read_manifest'](COLLECTION, 'tk-artifacts')
+        check_identity = runpy.run_path(str(identity))['check_identity']
+        check_identity(DOCTOR / 'SKILL.md', 'tk-doctor')
+        check_identity(COLLECTION / 'tk-artifacts/SKILL.md', 'tk-artifacts')
+        metadata = runpy.run_path(str(validator), run_name='tk_doctor_metadata')
+        read_manifest = metadata['read_manifest']
+        for owner in ('tk-doctor', 'tk-artifacts'):
+            if not isinstance(read_manifest(COLLECTION, owner), list):
+                raise TypeError('invalid dependency manifest result')
         resources = [WRITING / 'assets' / name for name in ('html-theme.css', 'html-theme.js')]
         resources.extend(PACKAGE / 'assets' / name for name in
                          ('gallery.html', 'versus.js' if mode == 'versus' else 'gallery.js'))
@@ -250,8 +258,8 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
         for resource in resources:
             if not metadata['safe_path'](COLLECTION, resource).is_file():
                 raise FileNotFoundError(resource)
-    except (KeyError, OSError, ValueError):
-        raise SharedOwnerError('Shared owner validation failed; use tk-setup-skills with an approved Python/PyYAML environment') from None
+    except (KeyError, OSError, ValueError, RuntimeError, SyntaxError, TypeError, AttributeError, ImportError):
+        raise SharedOwnerError('Shared owner validation failed; use tk-doctor with an approved Python/PyYAML environment') from None
     sections = []
     for number, item in enumerate(public["items"], 1):
         cards = []
@@ -397,7 +405,7 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
                                  '--owner-skill', 'tk-artifacts', '--theme', theme],
                                 capture_output=True, text=True)
         if studio.returncode:
-            raise SharedOwnerError('Shared studio generation failed; raw gallery preserved in evidence; check tk-setup-skills installation')
+            raise SharedOwnerError('Shared studio generation failed; raw gallery preserved in evidence; check tk-doctor installation')
     else:
         (dest / page_name).write_bytes(original.read_bytes())
     if delivery == "split":

@@ -1,6 +1,6 @@
 ---
 name: tk-artifacts
-description: "[user/auto] 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·만화·영상·음원·지식 도감·블라인드 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때 사용합니다. 파일 경로와 인증 안전 기준은 해당 참조를 직접 읽습니다."
+description: "[user/auto] 독립 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·만화·영상·음원·지식 도감·블라인드 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때 사용합니다. 저장소가 계속 관리하는 README·AGENTS·docs의 작성과 갱신은 tk-docs가 담당합니다."
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -12,23 +12,25 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
 # 산출물 제작
 
-요청된 결과 형식과 목적, 독자, 출처와 인계 제약을 확인합니다. 사용자가 제작 방식을 위임했다면 목표에 맞는 매체를 선택해 진행합니다. 현재 형식과 승인된 경계에 맞는 실행 참조만 읽습니다. 명령 예시의 모듈 경로는 해당 workflow.md가 있는 디렉터리입니다. 별도 제작을 요청하지 않은 텍스트 설명은 [tk-explain](../tk-explain/SKILL.md)에서 다룹니다.
+요청된 결과 형식과 목적, 독자, 출처와 인계 제약을 확인합니다. 독립 문서나 자료의 제작 방식이 위임되면 목표에 맞는 매체를 선택합니다. 저장소가 관리할 README.md·AGENTS.md·docs의 작성·갱신은 `tk-docs`를 안내합니다. 승인된 구현에 필요한 문서 갱신은 `tk-prep` 등 기존 구현 담당자의 범위에 둡니다. 채팅 설명은 [tk-explain](../tk-explain/SKILL.md)에서 다룹니다.
+
+현재 형식과 승인된 경계에 맞는 실행 참조만 읽습니다. 명령 예시의 모듈 경로는 해당 workflow.md가 있는 디렉터리입니다.
 
 ## 질문과 권한
 
-사용자 결정, 승인 또는 미충족 선행 조건을 묻기 **직전에** 같은 설치 컬렉션의 [공통 질문 정본](../tk-setup-skills/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 외부 제작 도구에 인계할 때도 TigerKit이 소유한 질문에는 이 정본을 적용합니다. 이미 답했거나 위임한 매체·스타일·옵션과 기존 유효 승인을 재사용합니다. 버전·설치·경로 등 조사할 수 있는 사실은 먼저 확인합니다. 선택과 설치·외부 전송·발행 등 권한 승인은 별개입니다. 정본이나 소유자가 누락되면 영향을 받는 분기를 중단하고 tk-setup-skills를 안내합니다.
+사용자 결정, 승인 또는 미충족 선행 조건을 묻기 **직전에** 같은 설치 컬렉션의 [공통 질문 정본](../tk-doctor/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 외부 제작 도구에 인계할 때도 TigerKit이 소유한 질문에는 이 정본을 적용합니다. 이미 답했거나 위임한 매체·스타일·옵션과 기존 유효 승인을 재사용합니다. 버전·설치·경로 등 조사할 수 있는 사실은 먼저 확인합니다. 선택과 설치·외부 전송·발행 등 권한 승인은 별개입니다. 정본이나 소유자가 누락되면 영향을 받는 분기를 중단하고 tk-doctor를 안내합니다.
 
-채팅 질문을 보내기 직전에 [공통 형식 검사](../tk-setup-skills/references/questioning/references/questions.md#채팅-대체-경로의-포콕식-형식)를 최종 질문 전체에 적용합니다. 마지막 답변 안내까지 검사한 본문을 보냅니다.
+채팅 질문을 보내기 직전에 [공통 형식 검사](../tk-doctor/references/questioning/references/questions.md#채팅-대체-경로의-포콕식-형식)를 최종 질문 전체에 적용합니다. 마지막 답변 안내까지 검사한 본문을 보냅니다.
 
 ## 형식과 실행 참조
 
-- Docs, Slides, Whiteboard, Data/Sheets, Page, 네이티브 Motion은 [Open Artifact 제작과 피드백](references/native-artifacts.md)을 읽습니다.
+- 독립 문서(Docs), Slides, Whiteboard, Data/Sheets, Page, 네이티브 Motion에는 [Open Artifact 제작과 피드백](references/native-artifacts.md)을 읽습니다.
 - 데모·설명 영상, MP4/GIF 및 원본 캡처 조립은 [영상](references/video/workflow.md)을 읽습니다.
 - 로컬 음성 합성, 지원 엔진·화자 확인은 [음성](references/tts/workflow.md)을 읽습니다.
 - 그림·삽화·인포그래픽과 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
@@ -37,9 +39,9 @@ metadata:
 
 쓰기 전에 [산출물 경로](references/artifact-paths.md)를, 비밀이나 인증이 필요한 분기에서는 [설정 조회 중 비밀 보호](references/artifact-paths.md#secret-safe-inspection) 및 [인증](references/authentication.md)을 읽습니다. 사용자가 직접 자격 증명을 입력해야 하면 승인된 앱과 경계를 확인하고 tk-wizard에 인계합니다. 제작 중 안전 규칙만 필요한 다른 업무는 해당 참조를 직접 읽습니다.
 
-최종 파일 또는 URL, 적용한 실제 정적·화면·동작 검사, 차단 또는 미검증 범위를 전달합니다. 설치된 [채팅 전달 기준](../tk-setup-skills/references/writing/references/delivery.md)을 따릅니다. 외부 전송이나 발행은 별도로 승인된 범위에서 수행합니다.
+최종 파일 또는 URL, 적용한 실제 정적·화면·동작 검사, 차단 또는 미검증 범위를 전달합니다. 설치된 [채팅 전달 기준](../tk-doctor/references/writing/references/delivery.md)을 따릅니다. 외부 전송이나 발행은 별도로 승인된 범위에서 수행합니다.
 
 <a id="external-production-tools"></a>
 ## 외부 제작 도구
 
-Open Artifact와 baoyu-skills를 사용하거나 설치를 제안하기 전에 [외부 제작 도구의 설치 확인과 권한](../tk-setup-skills/references/external-production.md)을 읽습니다.
+Open Artifact와 baoyu-skills를 사용하거나 설치를 제안하기 전에 [외부 제작 도구의 설치 확인과 권한](../tk-doctor/references/external-production.md)을 읽습니다.

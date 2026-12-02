@@ -97,7 +97,7 @@ Soft MP4에는 강제 표시되지 않는 `mov_text` track과 SRT/WebVTT sidecar
 <a id="optional-captions-callouts-and-zoom"></a>
 ## 선택적 자막, 콜아웃과 확대
 
-제작 전에 [미디어 선택](../../../../tk-setup-skills/references/writing/references/media-preferences.md)으로 이 필드를 확정합니다. 저장된 선택을 재사용하고 기본값 저장 승인은 정확한 값 확정 뒤 별도 질문으로 처리합니다. 선택한 표현 처리에만 사용합니다. 관찰 캡처·카드 대체값은 기존 `band`와 변환하지 않은 frame을 유지하고, Manim hard 자막의 대체값은 `overlay-rounded`입니다. 현재 명시적·저장된 style은 대체값보다 우선합니다. 평가자 한 명의 변형 선호는 해당 제작자의 선택을 뒷받침하며 보편적 기본값이나 학습 개선의 근거가 아닙니다.
+제작 전에 [미디어 선택](../../../../tk-doctor/references/writing/references/media-preferences.md)으로 이 필드를 확정합니다. 저장된 선택을 재사용하고 기본값 저장 승인은 정확한 값 확정 뒤 별도 질문으로 처리합니다. 선택한 표현 처리에만 사용합니다. 관찰 캡처·카드 대체값은 기존 `band`와 변환하지 않은 frame을 유지하고, Manim hard 자막의 대체값은 `overlay-rounded`입니다. 현재 명시적·저장된 style은 대체값보다 우선합니다. 평가자 한 명의 변형 선호는 해당 제작자의 선택을 뒷받침하며 보편적 기본값이나 학습 개선의 근거가 아닙니다.
 
 ```json
 {
@@ -167,13 +167,13 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 ## 피드백 플레이어
 
 페이지와 영상의 stem이 같아 HTML 이름이 충돌하면 `--output`으로 다른 이름을 지정합니다. 기존 파일은 기본 거부하며, `--replace`는 승인된 실행 소유 플레이어에만 사용합니다.
-MP4와 SRT sidecar를 만든 뒤 다음 명령으로 영상 옆의 `<stem>.html`을 만듭니다.
+설치된 doctor의 정확한 frontmatter를 검사하려면 플레이어를 실행하는 승인된 Python 환경에 PyYAML이 필요합니다. 파서가 없으면 이 부가 HTML 분기를 중단하고 필요한 선행 조건을 안내합니다. MP4와 SRT sidecar를 만든 뒤 다음 명령으로 영상 옆의 `<stem>.html`을 만듭니다.
 
 ```sh
-python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --writing-root <tk-setup-skills>/references/writing --poster <stem>.poster.jpg
+python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --writing-root <tk-doctor>/references/writing --poster <stem>.poster.jpg
 ```
 
-기본은 기존 출력을 거부합니다. 같은 작업의 전달 폴더에서는 고정 파일명을 쓰고, 실행 소유 교체가 승인된 경우 `--replace`로 갱신합니다. `<tk-setup-skills>/references/writing`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. HTML과 MP4는 함께 전달하며 영상은 상대 경로로만
+기본은 기존 출력을 거부합니다. 같은 작업의 전달 폴더에서는 고정 파일명을 쓰고, 실행 소유 교체가 승인된 경우 `--replace`로 갱신합니다. `<tk-doctor>/references/writing`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. HTML과 MP4는 함께 전달하며 영상은 상대 경로로만
 참조하고 내장하거나 업로드하지 않습니다. GIF·자막 없음·sidecar 없는 soft 자막은 생략합니다.
 생성 실패는 사유와 함께 보고하며 완성 영상 전달은 계속합니다.
 플레이어는 대본 클릭 이동·현재 cue 강조·대본 상자 안에서만 따라가기, 현재 자막과 배속(0.75×–2×),

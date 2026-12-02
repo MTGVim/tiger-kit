@@ -1,6 +1,6 @@
 ---
 name: tk-inquiry
-description: "[user/auto] 사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 현재 사용자와 결정을 확정하는 tk-grill, 메시지 전송, 이슈 수정은 담당하지 않습니다."
+description: "[user/auto] 사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 현재 사용자와 결정을 확정하는 tk-brainstorm, 메시지 전송, 이슈 수정은 담당하지 않습니다."
 disable-model-invocation: false
 argument-hint: "<recipient and answer needed> [slack|github|jira|email|markdown] [save <path>]"
 metadata:
@@ -12,7 +12,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
@@ -24,13 +24,13 @@ metadata:
 
 현재 설치된 소유 스킬에서 해당 분기 조건에 따른 기준을 읽습니다. 소유 스킬이나 자원이 없거나
 일치하지 않으면 해당 행동을 중단합니다. 기억, 다른 설치본이나 승인받지 않은 설치를 이용하지 말고
-`tk-setup-skills`를 사용합니다. workflow 실행과 변경은 기존 승인 범위에서만 수행합니다.
+`tk-doctor`를 사용합니다. workflow 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-setup-skills/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
-- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 채팅 응답을 전달하기 전에 [채팅 전달](../tk-setup-skills/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
+- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
+- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 채팅 응답을 전달하기 전에 [채팅 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
 
 현재 부족한 정보를 알고 있는 다른 사람이나 팀에 보낼 **바로 전송할 수 있는 질문 초안**을 만듭니다.
-그 수신자만 알 수 있는 답을 현재 사용자에게 캐묻지 않습니다. `tk-grill`은 현재 자리에 있는 결정
+그 수신자만 알 수 있는 답을 현재 사용자에게 캐묻지 않습니다. `tk-brainstorm`은 현재 자리에 있는 결정
 소유자에게 질문하고, 이 스킬은 자리에 없는 사람에게 정보를 요청합니다. 발행, Slack 전송,
 Jira 수정, 이메일 전송이나 스레드 답글 게시는 이 스킬의 소관이 아닙니다.
 

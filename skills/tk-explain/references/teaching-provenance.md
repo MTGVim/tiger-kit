@@ -92,7 +92,7 @@ mission 우선 수업, 근거에 따라 작성하는 학습 기록, 인출, 적�
 - **adapt:** 정본 `tk-explain` HTML 참조를 통해 장 anchor와 키보드로 접근 가능한 정답 공개가 있는 오프라인 HTML 산출물 하나로 적응하고, 각 설치 패키지에 동기화합니다.
 - **omit:** 제공자 pipeline, 스타일 planner, 고정 지식 단위 수, 서버·런타임과 외부 renderer 의존성을 제외합니다. upstream 코드나 템플릿은 가져와 포함하지 않습니다.
 
-기존 `tk-grill`의 질문 frontier는 선수 지식을 고려한 범위 설정에만 활용합니다. 별도의 공유 이해
+현재 `tk-brainstorm`에 계승된 질문 frontier는 선수 지식을 고려한 범위 설정에만 활용합니다. 별도의 공유 이해
 관문과 제품 의사결정 workflow는 가져오지 않습니다. `tk-explain`의 초점은 유지합니다.
 `tk-explain` 변경 모드는 HTML 관례를 공유하면서 정확한 비교 근거를 유지합니다.
 

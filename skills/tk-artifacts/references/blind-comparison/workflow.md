@@ -1,7 +1,7 @@
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../../../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../../../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../../../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../../../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
@@ -11,18 +11,18 @@
 <a id="shared-references"></a>
 ## 공통 참조
 
-현재 설치된 소유 스킬에서 해당 분기의 조건에 따른 기준을 읽습니다. 소유 스킬이나 자원이 없거나 식별이 다르면 해당 행동을 중단하고 `tk-setup-skills`를 사용합니다. 기억이나 다른 설치본 대신 현재 설치된 소유 스킬을 사용하고, 필요한 설치는 별도 승인을 받은 뒤에 수행합니다. 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
+현재 설치된 소유 스킬에서 해당 분기의 조건에 따른 기준을 읽습니다. 소유 스킬이나 자원이 없거나 식별이 다르면 해당 행동을 중단하고 `tk-doctor`를 사용합니다. 기억이나 다른 설치본 대신 현재 설치된 소유 스킬을 사용하고, 필요한 설치는 별도 승인을 받은 뒤에 수행합니다. 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../tk-setup-skills/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 정본이나 소유자를 확인하지 못하면 해당 분기를 중단하고 tk-setup-skills를 안내합니다.
-- 사용자에게 완료 보고, 산출물 경로 인계 또는 여러 속성을 비교하는 채팅 답변을 전달하기 전에 [채팅 전달](../../../tk-setup-skills/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
+- 사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../tk-doctor/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 정본이나 소유자를 확인하지 못하면 해당 분기를 중단하고 tk-doctor를 안내합니다.
+- 사용자에게 완료 보고, 산출물 경로 인계 또는 여러 속성을 비교하는 채팅 답변을 전달하기 전에 [채팅 전달](../../../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
 
-기존 후보에 대한 사람의 비교를 담당하며 후보 생성이나 에이전트의 품질 판정을 담당하지 않습니다. 사용자가 블라인드 비교를 요청하면 만듭니다. 단지 주관적인 대안들이 있는 상황이라면 후보를 선택하거나 파일을 만들지 말고 블라인드 갤러리를 제안한 뒤 수락을 기다립니다. 단일 변경 점검은 `tk-qa-sheet`, 절충을 공개하는 질문은 `tk-grill`, 후보 생성은 `tk-prototype`, tk-artifacts 음성 모듈 또는 관련 제작자가 담당합니다.
+기존 후보에 대한 사람의 비교를 담당하며 후보 생성이나 에이전트의 품질 판정을 담당하지 않습니다. 사용자가 블라인드 비교를 요청하면 만듭니다. 단지 주관적인 대안들이 있는 상황이라면 후보를 선택하거나 파일을 만들지 말고 블라인드 갤러리를 제안한 뒤 수락을 기다립니다. 단일 변경 점검은 `tk-qa-sheet`, 절충을 공개하는 질문은 `tk-brainstorm`, 후보 생성은 `tk-prototype`, tk-artifacts 음성 모듈 또는 관련 제작자가 담당합니다.
 
 1. 이용 가능한 근거로 공통 비교 질문, 후보, 항목과 동등한 원본 입력을 확인합니다. 최소 두 후보가 필요하며 실패한 출력도 보존합니다.
    [manifest와 명령](references/manifest.md)을 읽습니다. 원본을 불변으로 유지하고 콘텐츠 revision을 기록합니다. 변경된 출력에는 새 평가가 필요하며 변경되지 않은 출력은 평가를 유지합니다.
    갤러리 점수 평가를 기본값으로 유지합니다. 명시적인 일대일 비교 요청에서는 [versus 비교](references/versus.md)를 읽습니다. 동률에서 단일 우승자를 강제하지 않습니다.
 2. 쓰기 전에 산출물 경로 기준을 적용합니다. HTML, 표시용 사본과 별도 정답 키는 `.tigerkit/tmp/tk-blind-comparison/<run-id>/`에 두고, 반환된 평가와 요약은 `.tigerkit/evidence/tk-blind-comparison/<run-id>/`에 둡니다.
-   명시적인 목적지를 존중합니다. [HTML 출력](../../../tk-setup-skills/references/writing/references/html-output.md)을 읽고 설치된 글쓰기 공통 참조 theme 자원을 인라인으로 포함합니다. 문서 탐색 기능을 추가하지 않고 갤러리 interface를 유지합니다.
+   명시적인 목적지를 존중합니다. [HTML 출력](../../../tk-doctor/references/writing/references/html-output.md)을 읽고 설치된 글쓰기 공통 참조 theme 자원을 인라인으로 포함합니다. 문서 탐색 기능을 추가하지 않고 갤러리 interface를 유지합니다.
 3. 신원 단서가 없는 표시용 사본을 준비합니다. 해당하는 [오디오](references/audio.md), [이미지와 UI 캡처](references/images.md), [텍스트](references/text.md) 또는 [동영상](references/video.md) 참조만 읽습니다. versus HTML은 manifest 미리보기 계약에 따라 신원 단서가 없는 자체 완결 사본을 준비합니다.
    manifest 계약에 따라 선택적인 중립 원본/mobile 링크와 공개 주석을 포함합니다.
    비교하는 특성을 지우지 않으면서 표면의 식별자와 메타데이터를 제거합니다.
@@ -46,4 +46,4 @@
 승인된 산출물 쓰기, checkout/전송/제외 설정 또는 임시 입력 소비 전에 [산출물 경로](../artifact-paths.md)를 읽습니다. 저장소 임시 자원에는 안전한 소유 경로로서 symlink가 아닌 경로와 입증된 Git 제외를 사용합니다. 점검에 실패하면 해당 파일 분기를 중단합니다. 명시적인 최종 목적지와 소유자별 기본값을 보존합니다. 미리 채워진 입력은 완성된 입력이 아닙니다.
 정리는 cwd 상대 경로나 glob 대신 기록된 literal로서 해석이 완료된 실행 소유 절대 경로만 대상으로 합니다.
 
-갤러리 builder에 별도 `--evidence-dir`을 넘겨 원본을 보존하고 기본 피드백 주입본을 생성하며 split ZIP에 포함하므로 이를 다시 중복 주입하지 않습니다. 명시적 제외 요청에만 `--no-feedback-studio`를 넘겨 공통 studio 없는 갤러리를 전달합니다. 비교의 선택·채점·메모·결과 복사 인터페이스는 보존합니다. 기본 링크는 single의 `gallery.html`, split의 `index.html`이며 정답 키를 별도 보존합니다. HTML을 사람에게 전달할 때는 현재 설치된 글쓰기 공통 참조의 [공통 피드백 후처리](../../../tk-setup-skills/references/writing/references/feedback-studio.md)를 적용하고 확정한 전달 모드의 `<stem>.html` 한 벌을 열람본으로 안내합니다. 원본·receipt는 근거 폴더에 보존하고, 기존 전용 인터페이스·검증 의무와 두 검증 상태의 구분을 유지합니다.
+갤러리 builder에 별도 `--evidence-dir`을 넘겨 원본을 보존하고 기본 피드백 주입본을 생성하며 split ZIP에 포함하므로 이를 다시 중복 주입하지 않습니다. 명시적 제외 요청에만 `--no-feedback-studio`를 넘겨 공통 studio 없는 갤러리를 전달합니다. 비교의 선택·채점·메모·결과 복사 인터페이스는 보존합니다. 기본 링크는 single의 `gallery.html`, split의 `index.html`이며 정답 키를 별도 보존합니다. HTML을 사람에게 전달할 때는 현재 설치된 글쓰기 공통 참조의 [공통 피드백 후처리](../../../tk-doctor/references/writing/references/feedback-studio.md)를 적용하고 확정한 전달 모드의 `<stem>.html` 한 벌을 열람본으로 안내합니다. 원본·receipt는 근거 폴더에 보존하고, 기존 전용 인터페이스·검증 의무와 두 검증 상태의 구분을 유지합니다.

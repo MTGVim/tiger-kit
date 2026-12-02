@@ -1,0 +1,191 @@
+{
+  "packages": {
+    "tk-adhd": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-artifacts": {
+      "requires": [
+        "tk-doctor",
+        "tk-explain",
+        "tk-handoff",
+        "tk-pr-media",
+        "tk-verify",
+        "tk-wizard"
+      ]
+    },
+    "tk-ask-repo": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-audit": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-handoff",
+        "tk-research"
+      ]
+    },
+    "tk-brainstorm": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-research"
+      ]
+    },
+    "tk-compound": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-docs": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-doctor": {
+      "requires": []
+    },
+    "tk-explain": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-handoff"
+      ]
+    },
+    "tk-handoff": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-inquiry": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-merge-conflict": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-pr-media": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-pr-open": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-pr-rebase": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-pr-respond": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-handoff"
+      ]
+    },
+    "tk-pr-sweep": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-prep": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-handoff",
+        "tk-prototype",
+        "tk-research"
+      ]
+    },
+    "tk-prototype": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-handoff"
+      ]
+    },
+    "tk-qa-sheet": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-research": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-handoff"
+      ]
+    },
+    "tk-retro": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-review": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-handoff"
+      ]
+    },
+    "tk-rewrite": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-route-mode": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-handoff"
+      ]
+    },
+    "tk-scaffold": {
+      "requires": [
+        "tk-artifacts",
+        "tk-docs",
+        "tk-doctor",
+        "tk-prep",
+        "tk-verify",
+        "tk-wizard"
+      ]
+    },
+    "tk-verify": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-wizard"
+      ]
+    },
+    "tk-wizard": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    }
+  },
+  "version": 1
+}

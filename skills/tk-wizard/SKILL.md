@@ -12,7 +12,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
@@ -25,16 +25,16 @@ metadata:
 ## 공통 참조
 
 분기 조건에 해당하는 기준을 현재 설치된 소유 스킬에서 읽습니다. 소유 스킬이나 자원이 없거나 일치하지 않으면 해당 행동을 중단합니다.
-기억, 다른 설치본이나 승인하지 않은 설치로 대체하지 말고 `tk-setup-skills`를 사용합니다. 참조는 지식으로 사용하고 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
+기억, 다른 설치본이나 승인하지 않은 설치로 대체하지 말고 `tk-doctor`를 사용합니다. 참조는 지식으로 사용하고 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-setup-skills/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
-- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 채팅을 전달하기 전에 [채팅 전달](../tk-setup-skills/references/writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
+- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
+- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 채팅을 전달하기 전에 [채팅 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
 
 <a id="ui-evidence"></a>
 ## UI 근거
 
 기존 UI 문구는 언어·대소문자·문장부호·공백을 보존하고 제안 문구와 구분합니다. 확인된 근거가 있는 탐색 경로만 안내합니다.
-UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-setup-skills/references/ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
+UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-doctor/references/ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
 전달만 하는 분기는 이미 수집한 근거만 전달하고, 새 수집은 담당자의 기존 조사 권한 안에서만 수행합니다. UI와 관련된 분기에서만 이 참조를 읽습니다.
 
 기본은 사용자가 직접 수행해야 하는 짧은 `host-session` 대화 안내입니다. 복잡하거나 반복 가능한 사람 수행 절차에서
@@ -86,7 +86,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-setup-skill
 알 수 없는 UI, 버튼, URL이나 명령을 만들지 않습니다. 근거를 이용할 수 없는 지점만 `Unverifiable`로 설명합니다.
 
 여정이 버전에 민감한 외부 API, OAuth/SSO 제공자나 제공자 대시보드에 의존하고 저장소 근거로 이를 확립할 수 없으면
-[외부 계약 근거](../tk-setup-skills/references/repository/references/external-contracts.md)를 읽습니다. 설치된/로컬 계약 근거가 일반적인 최신 문서보다 우선합니다.
+[외부 계약 근거](../tk-doctor/references/repository/references/external-contracts.md)를 읽습니다. 설치된/로컬 계약 근거가 일반적인 최신 문서보다 우선합니다.
 
 제공자 대시보드 탐색을 포함하여 사용자에게 하는 모든 지시에 UI 근거 기준을 적용합니다.
 

@@ -1,20 +1,52 @@
-## UI 패턴 탐색 스킬 추가 (2026-11-30)
+<a id="doctor-migration"></a>
+## #584 설치 전환과 보관
+
+기존 설치가 사용하던 호스트와 범위를 먼저 확인합니다. 과거 선택 설치를 시작할 때는 당시의 신뢰 checkout에서 `skills@1.7.4 add <과거 checkout> --skill tk-setup-skills --agent <호스트> --copy`를 사용했습니다. 새 활성 설치는 아래 tk-doctor 명령으로 시작합니다. Codex의 탐색 위치는 .agents/skills, Claude Code는 .claude/skills, Hermes Agent는 .hermes/skills입니다. 프로젝트 범위는 대상 프로젝트 아래, 전역 범위는 실제 사용자 홈 아래입니다. 다른 경로를 사용하는 환경은 현재 호스트의 지원 경로를 확인합니다.
+
+승인된 신뢰 checkout에서 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 만듭니다. 지원하는 이전 기준은 fc30d53ac8ace44d7703efa4e759a7ca822c1e91와 f3bc54e3334d3efeafda025831bf3a056f8544ea입니다. 유지 ID가 어느 기준의 정확한 설치 사본인지와 지원하지 않는 변경본을 구별합니다. 전체 선택은 새 카탈로그 전체를 사용하며 이전 선택은 아래 새 담당 역할에 맞춰 복원합니다.
+
+새 선택과 전이 의존성을 설치하고 확인한 뒤 별도 승인으로만 구 사본을 보관합니다. `retire` 미리보기의 보존 결과와 다른 범위·호스트의 소비자를 확인합니다. 사용자나 vendor의 수정본, 출처·소유가 불명확하거나 사용 중인 사본은 원래 위치에 둡니다. 역할에 맞는 새 선택의 `--replacement`와 탐색 범위 밖의 `--backup`을 지정해 검증된 `--preview`를 실행합니다. 같은 지문·범위를 승인받은 경우에만 `--approval`로 적용합니다. 직접 대체가 없는 tk-ralplan 단독 보관은 기존 자료 보존을 확인하고 대체 선택 없이 검증된 미리보기를 승인받습니다. 같은 파일시스템을 사용하며 보고된 경로에서 빈 원래 위치로 승인받아 복구할 수 있습니다. 사용자 문서·이전 작업 기록은 설치 보관 대상과 구분합니다.
+
+## 에이전트 환경 스킬을 tk-doctor로 통합
+
+`tk-setup-skills`, `tk-grooming`, `tk-skill-vet`의 역할은 [tk-doctor](skills/tk-doctor/SKILL.md)가 담당합니다. 기존에 설치한 스킬의 목적과 범위는 유지하면서 세 구 이름을 `tk-doctor`로 선택합니다. 현재 스킬과 공통 참조 7개는 같은 설치 컬렉션에 일반 파일로 설치합니다.
+
+```bash
+npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill tk-doctor --copy
+```
+
+명령은 세 호스트의 전역 설치 예시입니다. 기존 호스트와 프로젝트 또는 전역 범위를 확인하고 그 범위로 명령을 조정합니다. 승인된 설치를 마친 뒤 `tk-doctor`로 기존 선택과 전이 의존성의 [업그레이드 계획과 설치 검증](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 진행합니다. 소유권·출처·전체 패키지 바이트가 확인되지 않은 사본은 보존합니다. 현재 [폐기 목록](skills/tk-doctor/references/retired-skills.json)이 지원하는 기준으로만 기존 `retire`를 사용합니다. 통합 전 세 패키지의 사본은 지원 목록과 외부 소비자, 사용자 승인을 확인할 수 있을 때까지 보존합니다.
+
+<a id="docs-migration"></a>
+## 프로젝트 문서 관리를 tk-docs로 확장
+
+기존 `tk-domain` 선택은 [tk-docs](skills/tk-docs/SKILL.md)로 바꿉니다. `tk-doctor`에서 이전과 같은 호스트·범위로 `tk-docs`와 필요한 의존성을 계획하고, 승인된 설치 후 설치본의 선택과 전체 의존성을 확인합니다. 기존 `CONTEXT.md`, `CONTEXT-MAP.md`와 ADR은 저장소의 현재 경로와 관례대로 계속 사용합니다. 구 설치본의 출처·내용·소비자를 확인하고, 현재 폐기 목록에서 지원되는 사본만 승인된 [기존 설치 이전 절차](#entrypoint-consolidation)에 따라 보관합니다. 비교나 지원 범위를 확인하지 못한 사본은 보존합니다.
+
+## 아이디어 탐색 및 UI 패턴 이전
+
+기존 `tk-grill` 선택은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)으로 바꿉니다. 기존 `tk-ui-pattern` 사용 중 아이디어와 UX 대안 논의는 tk-brainstorm, 제품 과업의 사용성 감사에는 [tk-audit](skills/tk-audit/SKILL.md), 승인된 구현 준비에는 [tk-prep](skills/tk-prep/SKILL.md)을 선택합니다. 실제 시제품은 [tk-prototype](skills/tk-prototype/SKILL.md)의 승인 및 제작 절차를 따릅니다. [UI 패턴](skills/tk-doctor/references/engineering/references/ui-pattern.md)과 사용성 자료는 tk-doctor와 함께 설치합니다. 교체할 선택과 의존성을 기존 호스트·범위에서 확인합니다. 현재 폐기 목록으로 식별할 수 없는 구 설치본은 보존합니다.
+
+## 목표 장부 진입점 제거
+
+`tk-ralplan`은 활성 설치 선택에서 빠졌습니다. 장기 목표의 방향·대안·성과 마일스톤은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)과 [공통 전략 기준](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)을 사용합니다. `/goal` 실행은 이를 지원하는 호스트 자체의 기능입니다.
+
+기존 `.tigerkit/ralph/` 장부, 과거 `.tigerkit/goal/` 기록 및 사용자 계획 문서는 원래 위치에 보존합니다. 설치와 갱신 과정에서 장부를 새로 생성하거나 검사·이전·실행·삭제하는 절차는 없습니다. 현재 폐기 목록이 자동 보관을 지원하지 않는 구 설치본은 보존합니다.
 
 ## 기존 설치 이전
 
 <a id="entrypoint-consolidation"></a>
 
-이전 설치와 같은 호스트·범위에서 갱신합니다. `tk-artifacts`는 제작, `tk-explain`은 채팅 설명, `tk-verify`는 브라우저·데스크톱 검증, `tk-ui-pattern`은 UI 패턴 및 사용성 탐색을 담당합니다. 공통 참조 7개는 `tk-setup-skills`와 함께 일반 파일로 설치합니다.
+이전 설치와 같은 호스트·범위에서 갱신합니다. `tk-artifacts`는 제작, `tk-explain`은 채팅 설명, `tk-verify`는 브라우저·데스크톱 검증, `tk-audit`는 읽기 전용 제품 사용성 검토를 담당합니다. 공통 참조 7개는 `tk-doctor`와 함께 일반 파일로 설치합니다.
 
-1. 현재 범위와 기존 선택을 조회합니다. 폐기된 제작 스킬은 tk-artifacts, 브라우저·앱 검증은 tk-verify, 사용성 검토는 tk-ui-pattern으로 선택을 옮깁니다. 참조 전용 스킬은 업무 스킬의 설치 의존성으로 가져옵니다. 전체를 설치했던 경우에는 새 카탈로그의 전체 ID를 선택합니다.
-2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](skills/tk-setup-skills/references/planner-cli.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
+1. 현재 범위와 기존 선택을 조회합니다. 폐기된 제작 스킬은 tk-artifacts, 브라우저·앱 검증은 tk-verify, 사용성 검토는 tk-audit로 선택을 옮깁니다. 참조 전용 스킬은 업무 스킬의 설치 의존성으로 가져옵니다. 전체를 설치했던 경우에는 새 카탈로그의 전체 ID를 선택합니다.
+2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
 3. 호스트·범위·출처·덮어쓰기 대상을 확인해 승인받은 뒤 계획대로 복사 설치합니다. 설치된 새 도우미의 `check`로 선택한 스킬과 전이 의존성을 확인합니다.
-4. [폐기 목록](skills/tk-setup-skills/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 정확한 대상·백업 경로 승인을 받아 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
+4. [폐기 목록](skills/tk-doctor/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 검증된 미리보기의 지문·대상·백업 경로를 승인받고 `--approval`로 확인한 뒤 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
 5. 새 세션에서 보관한 구 진입점이 사라지고 필요한 기능이 새 스킬에 보이는지 확인합니다. 기준 릴리스의 `tk-writing`과 `tk-questioning`은 원본 바이트와 외부 소비자가 없음을 모두 확인한 경우 같은 백업에 보관합니다. `preserved`에 남은 사본은 계속 표시될 수 있습니다. 이전 설정·산출물은 기존 소유자가 확인한 경로에서 계속 사용합니다.
 
 아래 이후 기록은 각 변경 당시의 안내입니다.
 
-`tk-ui-pattern`을 추가했습니다. 신규 UI 또는 컴포넌트 교체 시 기능별 디자인 가이드와 동일 목적·계층·맥락의 선례를 우선 확인하고, 미결 패턴은 자동으로 탐색합니다. 필요한 경우 `tk-research`와 `tk-prototype`을 조합하며 제품 구현은 `tk-prep`이 계속 담당합니다. 기존 `tk-prep` 선택 설치도 `tk-setup-skills`로 새 의존성 전체를 함께 갱신하세요. 사용자 환경을 자동으로 변경하지 않습니다.
+2026-11-30에 `tk-ui-pattern`을 추가했습니다. 현재는 공통 참조로 옮겼습니다. 신규 UI 또는 컴포넌트 교체 시 기능별 디자인 가이드와 동일 목적·계층·맥락의 선례를 우선 확인하고, 미결 패턴은 자동으로 탐색합니다. 필요한 경우 `tk-research`와 `tk-prototype`을 조합하며 제품 구현은 `tk-prep`이 계속 담당합니다. 기존 `tk-prep` 선택 설치도 `tk-doctor`로 새 의존성 전체를 함께 갱신하세요. 사용자 환경을 자동으로 변경하지 않습니다.
 
 ## `tk-tasks` 폐기 및 호스트 작업 관리로 복귀 (2026-11-25)
 
@@ -40,30 +72,30 @@
 
 `tk-sowhat`을 명시 호출 전용으로 추가했습니다. 직전 답변의 판단·책임·미완료를 검토하고 `tk-questioning`으로 후속 행동의 사용자 결정을 받습니다. **호출만으로 기존 Task·Worker를 재개하거나 코드·Git·상태를 변경하지 않습니다.** 승인 이후의 실행은 원래 담당 스킬과 기존 작업에서 수행합니다.
 
-`tk-adhd`의 출력 구조화·선택적 후속 제안 기준은 `tk-writing/references/authoring-gate.md`로 흡수하고 독립 패키지는 제거했습니다. 기존 `tk-adhd` 설치본은 setup 업데이트만으로 자동 삭제되지 않으므로, 소유자와 다른 스킬의 참조를 확인한 뒤 별도로 정리하세요. 새로운 `tk-sowhat`은 `tk-questioning`, `tk-writing` 의존성을 함께 설치해야 합니다. `tk-setup-skills`의 사용자 공통 지침은 목표 달성 판단·책임과 실행 상태 구분을 보강했으며, 승인된 `user-guidance` 재설치 후 새 세션부터 적용됩니다.
+`tk-adhd`의 출력 구조화·선택적 후속 제안 기준은 `tk-writing/references/authoring-gate.md`로 흡수하고 독립 패키지는 제거했습니다. 기존 `tk-adhd` 설치본은 setup 업데이트만으로 자동 삭제되지 않으므로, 소유자와 다른 스킬의 참조를 확인한 뒤 별도로 정리하세요. 새로운 `tk-sowhat`은 `tk-questioning`, `tk-writing` 의존성을 함께 설치해야 합니다. 당시 `tk-setup-skills`의 사용자 공통 지침은 목표 달성 판단·책임과 실행 상태 구분을 보강했으며, 승인된 `user-guidance` 재설치 후 새 세션부터 적용됩니다.
 
 ## 호스트 Task 연동 스킬 추가 (2026-11-24)
 
-`tk-tasks`를 추가했습니다. Orca Bot Chat의 Items와 필요 시 Orchestration을 먼저 활용하며, 일반 Claude Code·Codex·Hermes 세션에서는 실제로 제공되는 Todo/Task 도구만 사용합니다. 자체 Task 장부나 CLI는 설치하지 않습니다. 기존 `tk-prep` 등 업무 스킬은 설치된 `tk-tasks`의 공통 생명주기를 참조해 업무 시작과 상태·결과를 연결합니다. 선택 설치를 쓰고 있다면 `tk-setup-skills`로 변경된 의존성 폐쇄와 최신 패키지를 확인·갱신하세요. 설치 상태를 확인하지 않은 채 기존 사용자 환경에 적용되었다고 주장하지 않습니다.
+`tk-tasks`를 추가했습니다. Orca Bot Chat의 Items와 필요 시 Orchestration을 먼저 활용하며, 일반 Claude Code·Codex·Hermes 세션에서는 실제로 제공되는 Todo/Task 도구만 사용합니다. 자체 Task 장부나 CLI는 설치하지 않습니다. 기존 `tk-prep` 등 업무 스킬은 설치된 `tk-tasks`의 공통 생명주기를 참조해 업무 시작과 상태·결과를 연결합니다. 선택 설치를 쓰고 있다면 `tk-doctor`로 변경된 의존성 폐쇄와 최신 패키지를 확인·갱신하세요. 설치 상태를 확인하지 않은 채 기존 사용자 환경에 적용되었다고 주장하지 않습니다.
 
 ## 진단 통합 및 로드맵 스킬 제거 (2026-11-24)
 
 독립 `tk-debug`는 `tk-prep`의 읽기 전용 진단 분기로 통합했습니다. 오류 원인 조사만 요청하면 `tk-prep/references/debug.md`를 읽어 코드·설정·Git을 수정하지 않고 보고합니다. 수정 요청에는 기존 `tk-prep` 승인·검증 절차를 적용합니다.
 
-독립 `tk-roadmap`은 제거했습니다. `tk-ralplan`이 사용하던 전략·우선순위·마일스톤 기준은 `tk-ralplan/references/strategy-planning.md`로 이전하고 출처·라이선스 고지도 보존했습니다. 기존 `.tigerkit/roadmap.md` 또는 사용자 문서는 자동 삭제·이관하지 않습니다. [ADR 0011](docs/adr/0011-consolidate-debug-and-roadmap.md)을 참고합니다.
+독립 `tk-roadmap`은 제거했습니다. 당시 `tk-ralplan`으로 옮긴 전략·우선순위·마일스톤 기준과 출처·고지는 현재 [공통 전략 참조](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)에서 제공합니다. 기존 `.tigerkit/roadmap.md` 또는 사용자 문서는 자동 삭제·이관하지 않습니다. [ADR 0011](docs/adr/0011-consolidate-debug-and-roadmap.md)을 참고합니다.
 
-설치본에서 새 `tk-prep`·`tk-ralplan`과 필요한 의존성의 설치·정상 로드를 확인한 **뒤에만** 예전 스킬을 같은 설치 범위에서 제거하고, 기존 명시 호출·자동화·사용자 지침의 이름을 바꿉니다. 전역 설치 예시이며 프로젝트 설치는 대상과 범위를 맞춥니다.
+당시에는 대체 스킬과 의존성이 로드된 뒤 같은 범위의 구 설치를 정리했습니다. 아래는 당시의 전역 예시입니다. 현재 보관은 위 기존 설치 이전 절차를 따릅니다.
 
 ```bash
 npx skills list --global
 npx skills remove tk-debug tk-roadmap --global --agent claude-code codex hermes-agent
 ```
 
-## `tk-goal` 제거와 `/goal`용 `tk-ralplan` 장부 도입
+## 과거 `tk-goal` 제거와 `tk-ralplan` 장부 도입
 
 `tk-mission`에서 `tk-goal`로 전환했던 과거 절차는 더 이상 유효하지 않습니다. `tk-goal`은 장기 메인 LLM 세션에 위임과 목표 반복의 제어권을 두던 방식의 한계 때문에 제거했습니다. 해당 이름의 호출·`status`·`resume`·`pause`·`stop`은 더 이상 제공하지 않습니다. 제거 배경과 재도입 전 심사 기준은 [ADR 0007](docs/adr/0007-retire-tk-goal-use-ralphex-plan.md)을 참조합니다.
 
-새 `tk-ralplan`은 사용자가 지원을 확인한 Claude Code·Codex·Hermes의 `/goal`에 전달할 단일 Markdown 목표 장부를 작성·수정·정적으로 검사합니다. Ralphex 호환 Task·체크박스는 유지하고 Current State·Decisions·Verification Evidence를 추가합니다. 외부 Ralphex 설치, 모델 옵션 및 실행 스크립트는 제거했습니다. `tk-setup-skills`로 필요한 스킬 의존성을 준비하되 외부 CLI를 자동 설치하지 않습니다. 이전 `tk-goal` 설치본은 사용자가 소유권과 실행 중인 작업의 종료를 확인한 후 별도로 정리하며 자동 대체하지 않습니다.
+당시 `tk-ralplan`은 호스트 `/goal`에 인계할 Markdown 장부와 정적 검사를 담당했습니다. 이 진입점은 현재 제거됐으며 기존 장부는 사용자 자료로 보존합니다. 이전 `tk-goal` 설치본은 사용자가 소유권과 실행 중인 작업의 종료를 확인한 후 별도로 정리하며 자동 대체하지 않습니다.
 
 `.tigerkit/goal/<run-id>/`에 남은 과거 승인·전략·단계·근거 파일은 지우거나 자동 변환하지 않습니다. 실행 중이었다면 이전 쓰기·자식 프로세스의 종료 여부와 Git 상태를 확인해야 합니다. 새로운 범용 계획은 기존 기록을 근거로 별도로 준비할 수 있지만, 이전 권한·승인·진척이나 자동 재개를 승계하지 않습니다. 선택한 외부 실행기의 설치, 실행, 자동 커밋과 원격 발행에는 각각 별도의 범위와 승인을 적용합니다.
 
@@ -72,15 +104,15 @@ npx skills remove tk-debug tk-roadmap --global --agent claude-code codex hermes-
 공통 문서의 패키지별 사본을 제거하고 참조 전용 스킬에 정본을 둡니다. 기존 업무 스킬의 이름과 권한은
 유지하며, 각 `dependencies.json`이 필요한 설치 의존성을 선언합니다. 참조 호출은 다른 업무의 실행을
 시작하거나 변경·비밀 접근·게시 권한을 부여하지 않습니다. 필요한 소유 스킬이 없으면 해당 단계만
-중단하고 `tk-setup-skills`로 안내합니다. 기억한 내용이나 구 사본을 대체 정본으로 사용하지 않습니다.
+중단하고 `tk-doctor`로 안내합니다. 기억한 내용이나 구 사본을 대체 정본으로 사용하지 않습니다.
 
-처음에는 전체 묶음을 설치하거나 `tk-setup-skills`를 먼저 설치합니다. 선택 설치는 이 스킬로 필요한
+처음에는 전체 묶음을 설치하거나 `tk-doctor`를 먼저 설치합니다. 선택 설치는 이 스킬로 필요한
 업무 스킬과 공통 의존성을 함께 계획합니다. `npx skills` 자체의 자동 의존성 해결을 전제하지 않습니다.
 지원하는 설치기는 `skills@1.7.4`이며 `add --copy`로 물리 사본을 설치합니다. 선택 설치를 시작할 때
-필요하면 다음 bootstrap만 명시적으로 승인해 실행한 뒤, 아래 이름 변경의 현재 ID를 setup에 전달합니다.
+필요하면 다음 bootstrap만 명시적으로 승인해 실행한 뒤, 아래 이름 변경의 현재 ID를 doctor에 전달합니다.
 
 ```bash
-npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill tk-setup-skills --copy
+npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill tk-doctor --copy
 ```
 
 선택한 ID와 전이 의존성 전체를 같은 컬렉션에 설치한 뒤 아래 확인·제거 절차를 진행합니다. 기존 symlink
@@ -108,7 +140,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 ## AI 삽화 제작을 `tk-illustrate`로 분리
 
 `tk-explain`은 설명·근거·HTML과 기존 F1~F9 형식 선택을 유지하고, AI 래스터 제작만
-`tk-illustrate`에 위임합니다. 기존에 `tk-explain`을 선택 설치했다면 `tk-setup-skills`로
+`tk-illustrate`에 위임합니다. 기존에 `tk-explain`을 선택 설치했다면 `tk-doctor`로
 `tk-illustrate`를 포함한 최신 dependency closure를 같은 컬렉션에 준비하세요. 자동 설치나 새로운
 선택적 의존성 스키마는 사용하지 않습니다. 일반 대화와 정밀 PNG·SVG는 제작 카탈로그를 읽지 않습니다.
 
@@ -128,7 +160,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 `tk-pr-image`는 GIF와 MP4 첨부를 지원하는 `tk-pr-media`로 바뀌었습니다. 이전 호출명 별칭은 없습니다. 새 패키지를 설치한 뒤 이전 패키지를 제거하고 문서·자동화의 호출명을 갱신합니다. 기존 이미지·비교 쌍과 선택된 게시 대상은 유지됩니다.
 
 ```bash
-# setup으로 tk-pr-media와 의존성의 설치를 완료한 뒤 확인합니다.
+# tk-doctor로 tk-pr-media와 의존성의 설치를 완료한 뒤 확인합니다.
 npx skills remove tk-pr-image --global --agent claude-code codex hermes-agent
 ```
 
@@ -156,7 +188,7 @@ npx skills remove tk-pr-image --global --agent claude-code codex hermes-agent
 전역 설치에서 새 이름을 확인한 뒤 이전 패키지를 제거합니다.
 
 ```bash
-# setup으로 tk-inquiry와 의존성의 설치를 완료한 뒤 확인합니다.
+# tk-doctor로 tk-inquiry와 의존성의 설치를 완료한 뒤 확인합니다.
 npx skills list --global
 npx skills remove tk-to-questionnaire --global --agent claude-code codex hermes-agent
 ```
@@ -191,7 +223,7 @@ README는 짧은 프로젝트 소개, 설치 방법, 사용자 진입점과 대�
 `tk-learn`과 `tk-skill-diagnose`를 `tk-retro` 하나로 통합했습니다. 세션 회고·스킬 장애 원인 조사·개선안 제안은 `tk-retro`가 맡고, 기존 `tk-learn`의 스킬 생성·수정/적용 권한은 폐기했습니다. 구현은 별도 승인된 변경 담당자가 수행합니다.
 
 ```bash
-# setup으로 tk-retro와 의존성의 설치를 완료한 뒤 확인합니다.
+# tk-doctor로 tk-retro와 의존성의 설치를 완료한 뒤 확인합니다.
 npx skills list --global
 npx skills remove tk-learn tk-skill-diagnose --global --agent claude-code codex hermes-agent
 ```
@@ -205,7 +237,7 @@ npx skills remove tk-learn tk-skill-diagnose --global --agent claude-code codex 
 전역 설치 예시는 다음과 같습니다. 프로젝트 설치는 기존과 같은 범위에서 처리합니다. 새 스킬이 발견되는지 확인한 뒤 구버전을 제거하세요.
 
 ```bash
-# setup으로 tk-research와 의존성의 설치를 완료한 뒤 확인합니다.
+# tk-doctor로 tk-research와 의존성의 설치를 완료한 뒤 확인합니다.
 npx skills list --global
 npx skills remove tk-autoresearch tk-discover --global --agent claude-code codex hermes-agent
 ```
@@ -241,7 +273,7 @@ npx --yes skills@1.7.4 add . --list
 남은 `tk-plain-writing`, `tk-humanizer-kr`, `tk-eli5` 설치를 제거합니다. 전역 설치 예시는 다음과 같습니다.
 
 ```bash
-# setup으로 tk-rewrite tk-explain과 의존성의 설치를 완료한 뒤 확인합니다.
+# tk-doctor로 tk-rewrite tk-explain과 의존성의 설치를 완료한 뒤 확인합니다.
 npx skills list --global
 npx skills remove tk-plain-writing tk-humanizer-kr tk-eli5 --global --agent claude-code codex hermes-agent
 ```

@@ -3,7 +3,7 @@
 
 데모 캡처를 요청했거나 현재 요청, 수락된 런타임 계획 요약 또는 승인된 선택에서 GIF/MP4 보충
 자료를 골랐을 때 읽습니다. 모든 `evidenceMedia` 필드 유형, 우선순위, 기본값과 잘못된 객체
-처리는 [미디어 선택](../../../../tk-setup-skills/references/writing/references/media-preferences.md)을 읽습니다. 확정된 형식/내레이션/음성과
+처리는 [미디어 선택](../../../../tk-doctor/references/writing/references/media-preferences.md)을 읽습니다. 확정된 형식/내레이션/음성과
 표현 값, 출처와 현재 선택/저장 처리를 tk-artifacts 영상 모듈에 전달합니다. 이 스킬은 제작 전에 아직 빠진
 표현 선택을 확정합니다. 선호 설정은 설치나 발행 권한을 부여하지 않으며, 동영상이 없어도 검증을
 차단하지 않습니다.

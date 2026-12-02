@@ -1,6 +1,6 @@
 # 설명 자료 제작과 정확성
 
-독자, 이해할 관계, 확정된 사실과 사례, 기존 자료, 형식·경로 등 사용자가 제시하거나 위임한 제약을 재사용합니다. [설명 표현](references/visual-output.md)을 읽고 목적에 필요한 매체만 선택합니다. 기본 설명 페이지는 결론, 이해에 도움이 되는 그림 한 장, 부연, 근거 순으로 구성합니다. 사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../tk-setup-skills/references/questioning/references/questions.md)을 실제로 읽습니다. 정본을 확인하지 못하면 해당 분기를 중단하고 tk-setup-skills를 안내합니다.
+독자, 이해할 관계, 확정된 사실과 사례, 기존 자료, 형식·경로 등 사용자가 제시하거나 위임한 제약을 재사용합니다. [설명 표현](references/visual-output.md)을 읽고 목적에 필요한 매체만 선택합니다. 기본 설명 페이지는 결론, 이해에 도움이 되는 그림 한 장, 부연, 근거 순으로 구성합니다. 사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../tk-doctor/references/questioning/references/questions.md)을 실제로 읽습니다. 정본을 확인하지 못하면 해당 분기를 중단하고 tk-doctor를 안내합니다.
 
 - [선택 기준](references/explanation-selection.md)은 이해를 돕는 표현이 아직 정해지지 않았을 때 읽습니다.
 - [설명 페이지 작성·검사](references/author-check.md)는 페이지를 만들거나 고칠 때, [기술 스택 맵](references/stack-map.md)은 해당 도식을 요청받았을 때 읽습니다.
@@ -15,10 +15,10 @@ Open Artifact로 만든 설명 자료는 Open Artifact가 정한 산출물 폴�
 `change`에는 요약 PNG와 래스터 일러스트레이션을 포함해 독립 리뷰가 기본으로 활성화됩니다. 장면 그림이 있는 페이지, 설명 기법의 실시간 상호작용을 포함한 페이지와 명시적 리뷰 요청에도 독립 리뷰를 적용합니다. 그 외 `concept`는 소스를 확인하고, 파일이 있으면 해당 정적 검사를 사용합니다.
 
 요약 PNG나 래스터 일러스트레이션 리뷰에서는 새 리뷰어에게 최종 이미지, 소스 콘텐츠, `evidence.md`와 독자 제약을 제공합니다. 아래와 동일한 사실 수정·재검사 의무를 적용합니다.
-모든 설명 페이지 리뷰에서는 새 리뷰어에게 전체 [리뷰 기준](../../../tk-explain/references/review-rubric.md), 정확히 저장된 산출물, `evidence.md`, 독자의 목표·제약, 추출한 텍스트와 장면·캡처 이미지를 제공합니다. HTML에는 `scripts/visible_text.py`를 사용할 수 있습니다. 다른 형식은 해당 타입의 원본과 공식 검사 도구를 사용합니다. 로컬 Chrome을 사용할 수 있으면 설치된 글쓰기 공통 참조의 [캡처 도우미](../../../tk-setup-skills/references/writing/scripts/capture-page.mjs)를 사용합니다. 캡처 누락은 공개해야 할 시각 근거 공백입니다. 중요한 그림을 검사할 수 없거나 필수 독립 리뷰를 확보할 수 없으면 `Pass`가 불가능합니다.
-하위 에이전트를 호출하거나 재개하기 전에 [위임과 독립 평가](../../../tk-setup-skills/references/engineering/references/delegation.md)를 따릅니다. 능력 티어와 effort를 별도로 정하고 실제 호스트가 지원하는 설정만 명시합니다. 모델명·필드명·상속 동작을 보편 규칙으로 고정하지 않습니다.
+모든 설명 페이지 리뷰에서는 새 리뷰어에게 전체 [리뷰 기준](../../../tk-explain/references/review-rubric.md), 정확히 저장된 산출물, `evidence.md`, 독자의 목표·제약, 추출한 텍스트와 장면·캡처 이미지를 제공합니다. HTML에는 `scripts/visible_text.py`를 사용할 수 있습니다. 다른 형식은 해당 타입의 원본과 공식 검사 도구를 사용합니다. 로컬 Chrome을 사용할 수 있으면 설치된 글쓰기 공통 참조의 [캡처 도우미](../../../tk-doctor/references/writing/scripts/capture-page.mjs)를 사용합니다. 캡처 누락은 공개해야 할 시각 근거 공백입니다. 중요한 그림을 검사할 수 없거나 필수 독립 리뷰를 확보할 수 없으면 `Pass`가 불가능합니다.
+하위 에이전트를 호출하거나 재개하기 전에 [위임과 독립 평가](../../../tk-doctor/references/engineering/references/delegation.md)를 따릅니다. 능력 티어와 effort를 별도로 정하고 실제 호스트가 지원하는 설정만 명시합니다. 모델명·필드명·상속 동작을 보편 규칙으로 고정하지 않습니다.
 낮은 심각도를 포함하여 근거 있는 H/B/O/N/V 콘텐츠 오류를 모두 수정합니다. high/medium/suspect 수정 후에는 새 독립 리뷰어가 열린 발견 사항과 정확한 수정 범위, 직접 영향받는 경계를 검사하여 `ADDRESSED | NOT ADDRESSED`로 반환합니다. 기존 제작자를 재개해 수정하고, 공통 위임 계약의 재수정 한도와 조기 종료를 적용합니다. 마지막 전체 산출물 검사를 유지하며 메인 세션이 상세 검수를 다시 수행하지 않습니다. 영향받지 않는 제목, 레이블과 문체를 보존합니다. 레이블 자체가 잘못되었다면 최소한의 사실 수정을 할 수 있습니다. 렌더러 소유 P/R 한계는 콘텐츠 실패와 분리합니다.
 작성한 콘텐츠를 변경한 뒤에는 다시 생성하고 검사를 최종 바이트에 결합합니다.
-렌더링한 HTML 전달에는 설치된 글쓰기 공통 참조의 [공통 작성자 검사](../../../tk-setup-skills/references/writing/references/html-render.md#responsive-author-checks)를 기본으로 적용합니다. 설명의 정확성 및 교육 품질과 독립 리뷰 기준은 이 제작 분기에서 검사합니다. 별도 요청이 필요한 확장 브라우저·기기 행렬과 기본 검사를 구분합니다. 독립 검수가 없으면 해당 관문은 `Unverifiable`로 남깁니다.
+렌더링한 HTML 전달에는 설치된 글쓰기 공통 참조의 [공통 작성자 검사](../../../tk-doctor/references/writing/references/html-render.md#responsive-author-checks)를 기본으로 적용합니다. 설명의 정확성 및 교육 품질과 독립 리뷰 기준은 이 제작 분기에서 검사합니다. 별도 요청이 필요한 확장 브라우저·기기 행렬과 기본 검사를 구분합니다. 독립 검수가 없으면 해당 관문은 `Unverifiable`로 남깁니다.
 
 [출처](references/sources.md)와 [라이선스](LICENSE.txt)를 보존합니다.

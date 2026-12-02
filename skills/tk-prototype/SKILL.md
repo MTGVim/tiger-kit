@@ -1,6 +1,6 @@
 ---
 name: tk-prototype
-description: "[user/auto] 비교가 필요한 일회성 UI 또는 로직 prototype을 만들고 실행합니다. production 구현이나 대화형 아이디어 탐색에는 사용하지 않습니다."
+description: "[user/auto] 실행·비교할 일회성 UI 또는 로직 prototype을 별도로 요청받았을 때 사용합니다. 승인된 시제품 범위에서 제작하고 실행합니다. production 구현이나 대화형 아이디어 탐색에는 사용하지 않습니다."
 disable-model-invocation: false
 argument-hint: "<idea, screenshot, spec, ticket, code, or design reference>"
 metadata:
@@ -12,7 +12,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
@@ -22,10 +22,10 @@ metadata:
 <a id="shared-references"></a>
 ## 공통 참조
 
-분기 조건에 해당하는 기준은 현재 설치된 소유자에게서 읽습니다. 소유자나 자원이 없거나 일치하지 않으면 해당 행동을 중단합니다. 기억, 다른 설치본이나 승인받지 않은 설치로 대신하지 말고 `tk-setup-skills`를 사용합니다. 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
+분기 조건에 해당하는 기준은 현재 설치된 소유자에게서 읽습니다. 소유자나 자원이 없거나 일치하지 않으면 해당 행동을 중단합니다. 기억, 다른 설치본이나 승인받지 않은 설치로 대신하지 말고 `tk-doctor`를 사용합니다. 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-setup-skills/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
-- 사용자에게 완료를 보고하거나 산출물 경로를 인계하거나 채팅에서 여러 속성을 비교하기 전에 [채팅 전달](../tk-setup-skills/references/writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
+- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
+- 사용자에게 완료를 보고하거나 산출물 경로를 인계하거나 채팅에서 여러 속성을 비교하기 전에 [채팅 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
 
 <a id="approval-continuity"></a>
 ## 승인 연속성
@@ -60,16 +60,16 @@ Screenshot: <absolute path | N/A>; actual inspection: yes | no | N/A
 기존 PNG/GIF와 직접 확인한 이미지 내용은 보존하며, 캡처·이미지 확인·미디어 생성과 웹 비교 검증의 완료를 구분합니다.
 
 5. `compare`: 근거를 기준에 대응시키고 검증된 차이, 미검증 항목과 다음 결정을 요약합니다. 상위 계약에 이미지 `PR evidence: required`가 기록되어 있고 비교가 `Pass`이며 직접 확인한 스크린샷이 이를 바로 입증하면, 실행 소유 절대 경로 `Screenshot: <path>`와 실제 이미지 확인 내용을 `## Tested` 아래에 보존하고 발행 측에서 소비하는 것과 같은 생성 주체에 종속되지 않는 manifest를 제공합니다. `evidence_required: true`, `evidence_kind: visual-change`, `verification_status: Pass`, 기준, 비교, 한계와 함께 역할, 절대 경로, origin이 없는 정확한 `display_route`, 상태/영역, viewport가 있는 직접 확인한 산출물을 포함합니다. `tk-verify`가 반환한 메타데이터를 사용하고 파일명, 원시 URL 또는 생성 주체의 식별 정보 대신 검증기가 반환한 정확한 메타데이터를 사용합니다. 이는 prototype 비교를 입증하며 공식 제품 런타임 인수 판정은 아닙니다. `Fail | Blocked | Unverifiable`이면 소유한 실패 산출물을 보존하고 실제 상태를 반환하되 `verification_status: Pass` 발행 manifest를 내보내지 않습니다. 필수 이미지 발행을 충족할 수 없으면 해당 발행 요구사항을 차단 또는 검증 불가로 보고합니다.
-6. 비교가 후속 구현에 영향을 주면 [선택된 prototype 인계](../tk-setup-skills/references/engineering/references/selection-handoff.md)를 읽고 해당 선택 기록을 기존 결과에 반환합니다.
+6. 비교가 후속 구현에 영향을 주면 [선택된 prototype 인계](../tk-doctor/references/engineering/references/selection-handoff.md)를 읽고 해당 선택 기록을 기존 결과에 반환합니다.
 7. `terminal summary`: 아래 출력 계약에 해당하는 절을 표시합니다. 별도의 출처·상태 블록을 추가하지 않습니다.
 
-미해결 UI 비교에서는 결정에 관련된 차원만 바꿉니다. 색상, 대비 또는 상태 식별이 질문인 경우 색상만 다른 대안도 유효하며 해당 비교에서 레이아웃과 동작은 유지합니다. 아키텍처, 흐름 또는 탐색은 그것이 실제 질문일 때만 바꿉니다. 로직에는 예시 입력/출력과 최소 어댑터를 사용하는 작은 순수 harness를 우선합니다.
+승인된 UI 시제품의 대안을 비교할 때 [UI 패턴 비교와 인계](../tk-doctor/references/engineering/references/ui-pattern.md#ui-pattern-comparison)의 비교 기준을 적용합니다. 미해결 UI 비교에서는 결정에 관련된 차원만 바꿉니다. 색상, 대비 또는 상태 식별이 질문인 경우 색상만 다른 대안도 유효하며 해당 비교에서 레이아웃과 동작은 유지합니다. 아키텍처, 흐름 또는 탐색은 그것이 실제 질문일 때만 바꿉니다. 로직에는 예시 입력/출력과 최소 어댑터를 사용하는 작은 순수 harness를 우선합니다.
 
-웹 prototype에서 저장소를 사용할 때는 저장소 실행 명령, 설치된 UI 스택, 구성 요소와 디자인 토큰을 확인합니다. 의존성을 추가하거나 manifest/lockfile을 바꾸지 않고 안전하게 격리된 route/harness를 재사용합니다. 호스트 인라인 전달만 사용할 때는 해당 호스트 출력 계약과 독립 HTML의 렌더링 제약을 확인합니다. 저장소·참조 디자인 토큰이 없는 독립 HTML에는 공통 테마 자산과 가독성·렌더링 요구사항을 위해 [HTML 출력](../tk-setup-skills/references/writing/references/html-output.md)을 읽습니다. 비교별 디자인 토큰과 prototype 탐색 예외를 유지합니다. 독립 UI 비교 시제품은 [외부 제작 도구](../tk-artifacts/SKILL.md#external-production-tools)를 확인하고 Open Artifact Design을 기본으로 사용합니다. 동일 콘텐츠·상태·비교 기준을 유지하고 네이티브 코멘트와 실제 조작을 검증합니다. 설치를 거절하거나 독립 HTML을 명시하면 일반 HTML을 사용하고 기능 한계를 밝힙니다. 제품 UI를 검증하기 위한 격리된 실행 harness는 기존 route/harness 정책을 따릅니다.
+웹 prototype에서 저장소를 사용할 때는 저장소 실행 명령, 설치된 UI 스택, 구성 요소와 디자인 토큰을 확인합니다. 의존성을 추가하거나 manifest/lockfile을 바꾸지 않고 안전하게 격리된 route/harness를 재사용합니다. 호스트 인라인 전달만 사용할 때는 해당 호스트 출력 계약과 독립 HTML의 렌더링 제약을 확인합니다. 저장소·참조 디자인 토큰이 없는 독립 HTML에는 공통 테마 자산과 가독성·렌더링 요구사항을 위해 [HTML 출력](../tk-doctor/references/writing/references/html-output.md)을 읽습니다. 비교별 디자인 토큰과 prototype 탐색 예외를 유지합니다. 독립 UI 비교 시제품은 [외부 제작 도구](../tk-artifacts/SKILL.md#external-production-tools)를 확인하고 Open Artifact Design을 기본으로 사용합니다. 동일 콘텐츠·상태·비교 기준을 유지하고 네이티브 코멘트와 실제 조작을 검증합니다. 설치를 거절하거나 독립 HTML을 명시하면 일반 HTML을 사용하고 기능 한계를 밝힙니다. 제품 UI를 검증하기 위한 격리된 실행 harness는 기존 route/harness 정책을 따릅니다.
 
 콘텐츠, 데이터와 상호작용 상태를 동일하게 유지하면서 결정에 관련된 개념 2–3개를 비교합니다. 기본적으로 넓은 화면에서는 2–3개 열을 나란히 배치하고 좁은 화면에서는 세로로 쌓습니다. 동시 렌더링이 개념이나 최소 가독성을 해칠 때만 명시적인 A/B 또는 A/B/C 전환을 사용합니다. 세 번째 선택지가 독립적인 가치를 더하지 않으면 A/B에서 멈춥니다. 저장소 근거가 이미 결정을 해결하면 prototype을 만들지 않습니다.
 
-새 웹 UI의 시각 방향 자체가 미결이고 적용 가능한 디자인 가이드나 구현 선례가 없을 때만 [신규 웹 UI 디자인](../tk-setup-skills/references/engineering/references/frontend-design.md)을 읽고 비교 기준에 반영합니다. 동일 콘텐츠·상태·비교 차원과 기존 검증 계약은 유지합니다.
+새 웹 UI의 시각 방향 자체가 미결이고 적용 가능한 디자인 가이드나 구현 선례가 없을 때만 [신규 웹 UI 디자인](../tk-doctor/references/engineering/references/frontend-design.md)을 읽고 비교 기준에 반영합니다. 동일 콘텐츠·상태·비교 차원과 기존 검증 계약은 유지합니다.
 
 전환 보기를 사용하면 변형 ID와 재현에 필요한 비밀이 아닌 시나리오 ID를 URL의 `?variant=B&scenario=empty`
 또는 파일용 fragment에 보존합니다. 새로고침·직접 열기에서도 같은 변형과 초기 상태를 복원하고,
@@ -134,4 +134,4 @@ Screenshot: <absolute path | N/A>; actual inspection: yes | no | N/A
 <a id="host-inline-delivery"></a>
 채팅 안에서 직접 조작하는 독립 HTML 시제품이 목적이고, 호스트의 인라인 렌더링 스킬이 활성화되어 있으며 호스트가 지정한 출력 경로의 쓰기 가능성과 소유권을 확인했다면, 채팅 전용 단일 HTML은 해당 호스트의 출력 계약에 따라 인라인 전달을 우선합니다. 예를 들어 Orca에서는 `orca-native-chat:orca-chat-visuals`가 활성화되어 있고 `ORCA_CHAT_SCRATCH_DIR`에 쓸 수 있을 때만 해당 스킬의 계약에 따라 HTML을 저장하고 답변에 삽입합니다. 환경변수 이름만으로 호스트 계약이나 경로 안전성을 추정하지 않습니다. 이 예외는 제품 route, 실제 데이터나 네트워크 연동, 사용자가 명시한 파일 전달, 저장소 산출물 또는 피드백 보존이 필요한 요청에 적용하지 않습니다. 조건을 충족하지 못하면 아래의 기존 HTML 파일 전달 경로를 따릅니다. 어느 경로에서든 모의 동작과 실제 통합을 구분하고, `tk-verify`의 브라우저 검증 및 제품 반영에 필요한 별도 승인을 유지합니다. 호스트 인라인 경로가 사용되더라도 저장소에 작성하는 다른 파일에는 기존 Git 제외 및 안전 경로 점검을 적용합니다.
 
-Open Artifact 시제품에는 공식 URL과 피드백을 제공하며 기존 studio를 주입하지 않습니다. 독립 HTML 파일 전달본을 사람에게 전달할 때는 현재 설치된 글쓰기 공통 참조의 [공통 피드백 후처리](../tk-setup-skills/references/writing/references/feedback-studio.md)를 적용합니다. `.tigerkit/prototypes/<slug>/`에는 기본 피드백 편집기 포함 전달본(명시적 제외 요청 시 제외본) 한 벌과 필요한 공개 자원을 두고, 사용자에게는 이 HTML 경로만 안내합니다. 원본·receipt는 공통 계약의 근거 폴더에 보존하며 상대 자원은 최종 전달 위치에서 검사합니다. 기존 전용 인터페이스·검증 의무를 유지합니다.
+Open Artifact 시제품에는 공식 URL과 피드백을 제공하며 기존 studio를 주입하지 않습니다. 독립 HTML 파일 전달본을 사람에게 전달할 때는 현재 설치된 글쓰기 공통 참조의 [공통 피드백 후처리](../tk-doctor/references/writing/references/feedback-studio.md)를 적용합니다. `.tigerkit/prototypes/<slug>/`에는 기본 피드백 편집기 포함 전달본(명시적 제외 요청 시 제외본) 한 벌과 필요한 공개 자원을 두고, 사용자에게는 이 HTML 경로만 안내합니다. 원본·receipt는 공통 계약의 근거 폴더에 보존하며 상대 자원은 최종 전달 위치에서 검사합니다. 기존 전용 인터페이스·검증 의무를 유지합니다.

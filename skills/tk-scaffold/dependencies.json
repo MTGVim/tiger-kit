@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requires": [
+    "tk-artifacts",
+    "tk-docs",
+    "tk-doctor",
+    "tk-prep",
+    "tk-verify",
+    "tk-wizard"
+  ]
+}

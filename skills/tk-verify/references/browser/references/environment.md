@@ -1,7 +1,7 @@
 <a id="headless-environment"></a>
 # Headless 환경
 
-[제공자 선택](../../../../tk-setup-skills/references/verification/references/provider-selection.md)에 따라 선택한 제공자를 사용합니다.
+[제공자 선택](../../../../tk-doctor/references/verification/references/provider-selection.md)에 따라 선택한 제공자를 사용합니다.
 명시적 선택이 없으면 설치된 `playwright-cli`를 기본으로 사용합니다. 공식 Skill이 없어도 도움말로
 실행하며, MCP와 직접 CLI/CDP를 포함한 다른 경로로 조용히 전환하지 않습니다. 필수 기능이 없으면 최종 질문의 현재 결정 경계에 부족한 기능과 선택 가능한
 대안을 제시합니다. 한 번의 실행에는 이미 설치되어 사용할 수 있는 브라우저 의존성만 사용합니다. 선택 경로를
@@ -79,9 +79,9 @@ Chromium 버전에 따라 같은 포트의 IPv6로 옮기거나 다른 빈 포�
 부재는 차단 사유가 아닙니다. CLI/브라우저가 없으면 설치 명령은 `tk-wizard`에서 안내하고 실행하지
 않습니다. 승인 없는 `npx` 다운로드나 라이브러리 내부 진입점 실행으로 누락을 숨기지 않습니다.
 공식 설치 명령과 호스트별 Skill 대상의 안내는 wizard 인계가 소유합니다. 소비자에서 해당 스킬의
-파일을 직접 읽거나 설치하지 않고, 사용할 수 없으면 기존 `tk-setup-skills` 안내로 부족한 담당자를 보고합니다.
+파일을 직접 읽거나 설치하지 않고, 사용할 수 없으면 기존 `tk-doctor` 안내로 부족한 담당자를 보고합니다.
 
-현재 설치된 CLI의 [연동 지식](../../../../tk-setup-skills/references/verification/references/provider-knowledge.md#playwright-cli)을
+현재 설치된 CLI의 [연동 지식](../../../../tk-doctor/references/verification/references/provider-knowledge.md#playwright-cli)을
 적용하여 실행 소유 세션·설정·출력 경로와 실제 headless 모드를 검증합니다. Chrome DevTools MCP의
 신규 등록을 기본값으로 만들지 않고, 기존 등록과 사용자 선택도 자동 수정하지 않습니다.
 

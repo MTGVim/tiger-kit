@@ -3,6 +3,7 @@
   "requires": [
     "tk-artifacts",
     "tk-handoff",
-    "tk-setup-skills"
+    "tk-doctor",
+    "tk-research"
   ]
 }

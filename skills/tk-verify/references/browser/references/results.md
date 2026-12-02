@@ -20,7 +20,7 @@
 `Unverifiable`로 반환합니다. 이후 단계의 화면이 달라지면 다음 캡처 전에 값을 갱신하고 변경
 사유를 색인에 남깁니다. 필수로 작성하는 제한된 범위의 `README.md`에는 각
 AC를 해당 스크린샷, 발행해도 안전한 정확한 `display_route`, 재실행 절차와 공개된 캡처 전용 또는
-비결정적 제외 사항에 대응시킵니다. 표현 형식과 인계 전 점검은 [근거 README 형식](../../../../tk-setup-skills/references/verification/references/verification.md#evidence-readme-format)을 따릅니다. 이는 근거 색인이지 수명 주기 기록부가 아닙니다.
+비결정적 제외 사항에 대응시킵니다. 표현 형식과 인계 전 점검은 [근거 README 형식](../../../../tk-doctor/references/verification/references/verification.md#evidence-readme-format)을 따릅니다. 이는 근거 색인이지 수명 주기 기록부가 아닙니다.
 그 디렉터리에는 지정된 Markdown 근거 파일만 둡니다.
 명시적으로 요청받은 [콘택트 시트](contact-sheet.md)는 파생 PNG와 타일에서 원본으로 가는 링크를
 같은 README에 추가할 수 있습니다. 생성 생략 사항은 검증 상태를 바꾸지 않고 그곳에 기록합니다.
@@ -83,7 +83,7 @@ AC를 해당 스크린샷, 발행해도 안전한 정확한 `display_route`, 재
 
 런타임 근거가 있으면 범위를 한정한 실행 소유 `README.md` 하나를 근거 색인과 전체 행 대응표의 정본으로 유지합니다. 각 행에 위의 모든 필드, 상세 사실, 캡처 대응 관계와 실행하지 않은 행의 세부 사항을 포함합니다. 독립 대화 결과에는 아래의 간결한 행 요약만 보여 주고 전체 대응표 대신 README의 완전한 절대 경로를 제시할 수 있습니다. 근거 디렉터리에 다른 Markdown 파일을 추가하지 않습니다.
 
-변경 전/후 비교에는 [근거 README 형식](../../../../tk-setup-skills/references/verification/references/verification.md#evidence-readme-format)의 결과 요약 표를 사용하고 장면마다 행 하나를 기록합니다. 관찰값은 캡처 시점의
+변경 전/후 비교에는 [근거 README 형식](../../../../tk-doctor/references/verification/references/verification.md#evidence-readme-format)의 결과 요약 표를 사용하고 장면마다 행 하나를 기록합니다. 관찰값은 캡처 시점의
 DOM/런타임에서 읽습니다. 해당 단계의 관찰값 문구를 정확히 그대로 캡처 레이블로 사용하고
 필수 가림 처리를 유지합니다. 근거가 있을 때만 `match`, `intended change`나 `pre-existing issue`를 사용합니다.
 예상하지 못한 변경이나 누락된 근거는 `regression` 또는 `unverifiable`로 보고합니다.
@@ -117,7 +117,7 @@ README 본문의 이미지 미리보기와 원본 링크는 필수입니다. HTM
 `replay_procedure`에 연결됩니다. 변경 전 기준만 있는 결과는 최종 판정을 충족하거나 그 자체로 제품 편집, 커밋이나 발행을 승인할 수 없습니다.
 
 검사한 이미지가 PR 발행에 필요하고 그 이미지가 나타내는 기준 항목이 `Pass`이면
-[발행 근거](../../../../tk-setup-skills/references/verification/references/publication-evidence.md)의 생성자 중립 매니페스트를 반환합니다. 업로드하지 않습니다.
+[발행 근거](../../../../tk-doctor/references/verification/references/publication-evidence.md)의 생성자 중립 매니페스트를 반환합니다. 업로드하지 않습니다.
 직접적인 추적, 접근성 트리, DOM/런타임과 요청/응답 근거는 일반 검증기 결과에 남기며
 이미지 업로더를 작동시키지 않습니다. 상위 작업이 기준 항목을 직접 입증할 수 없는 이미지를 구체적으로 요구해도
 형식적인 스크린샷을 만들지 않습니다. 이미지 발행 요구 사항을 `Blocked | Unverifiable`로 반환합니다.
