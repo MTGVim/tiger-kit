@@ -2,6 +2,8 @@
 
 게임 프로젝트에만 읽습니다. 기획·UI·밸런싱·플레이테스트·엔진 요구를 구별하고 2D는 DOM/CSS부터 검토합니다.
 
+Phaser나 PixiJS를 쓰는 프로젝트에 물리 시뮬레이션이 필요하면 [물리 선택](motion-and-3d.md#physics-selection)을 읽습니다.
+
 2026-12-03 KST에 조회했습니다. 수치는 GitHub star/fork, 활동은 기본 브랜치 HEAD 시각(UTC)과 제목입니다. 공식 README·라이선스·해당 npm 배포 메타데이터를 확인했습니다. 개별 항목에서 확인한 조건 외에 실제 호스트 로드와 실행, 기능별 비용·권한·인증은 미검증입니다. 설치 대상은 [선택 기준](../selection-policy.md)에 따라 다시 고정합니다.
 
 ## Awesome Gamedev Agent Skills
