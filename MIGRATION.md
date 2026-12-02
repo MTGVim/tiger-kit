@@ -1,4 +1,12 @@
 <a id="doctor-migration"></a>
+## #584 설치 전환과 보관
+
+기존 설치가 사용하던 호스트와 범위를 먼저 확인합니다. 과거 선택 설치를 시작할 때는 당시의 신뢰 checkout에서 `skills@1.7.4 add <과거 checkout> --skill tk-setup-skills --agent <호스트> --copy`를 사용했습니다. 새 활성 설치는 아래 tk-doctor 명령으로 시작합니다. Codex의 탐색 위치는 .agents/skills, Claude Code는 .claude/skills, Hermes Agent는 .hermes/skills입니다. 프로젝트 범위는 대상 프로젝트 아래, 전역 범위는 실제 사용자 홈 아래입니다. 다른 경로를 사용하는 환경은 현재 호스트의 지원 경로를 확인합니다.
+
+승인된 신뢰 checkout에서 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 만듭니다. 지원하는 이전 기준은 fc30d53ac8ace44d7703efa4e759a7ca822c1e91와 f3bc54e3334d3efeafda025831bf3a056f8544ea입니다. 유지 ID가 어느 기준의 정확한 설치 사본인지와 지원하지 않는 변경본을 구별합니다. 전체 선택은 새 카탈로그 전체를 사용하며 이전 선택은 아래 새 담당 역할에 맞춰 복원합니다.
+
+새 선택과 전이 의존성을 설치하고 확인한 뒤 별도 승인으로만 구 사본을 보관합니다. `retire` 미리보기의 보존 결과와 다른 범위·호스트의 소비자를 확인합니다. 사용자나 vendor의 수정본, 출처·소유가 불명확하거나 사용 중인 사본은 원래 위치에 둡니다. 실제 보관은 확인한 새 선택의 `--replacement`와 탐색 범위 밖의 `--backup`을 지정합니다. 같은 파일시스템을 사용하며 보고된 경로에서 빈 원래 위치로 승인받아 복구할 수 있습니다. 사용자 문서·이전 작업 기록은 설치 보관 대상과 구분합니다.
+
 ## 에이전트 환경 스킬을 tk-doctor로 통합
 
 `tk-setup-skills`, `tk-grooming`, `tk-skill-vet`의 역할은 [tk-doctor](skills/tk-doctor/SKILL.md)가 담당합니다. 기존에 설치한 스킬의 목적과 범위는 유지하면서 세 구 이름을 `tk-doctor`로 선택합니다. 현재 스킬과 공통 참조 7개는 같은 설치 컬렉션에 일반 파일로 설치합니다.
@@ -33,7 +41,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 1. 현재 범위와 기존 선택을 조회합니다. 폐기된 제작 스킬은 tk-artifacts, 브라우저·앱 검증은 tk-verify, 사용성 검토는 tk-audit로 선택을 옮깁니다. 참조 전용 스킬은 업무 스킬의 설치 의존성으로 가져옵니다. 전체를 설치했던 경우에는 새 카탈로그의 전체 ID를 선택합니다.
 2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
 3. 호스트·범위·출처·덮어쓰기 대상을 확인해 승인받은 뒤 계획대로 복사 설치합니다. 설치된 새 도우미의 `check`로 선택한 스킬과 전이 의존성을 확인합니다.
-4. [폐기 목록](skills/tk-doctor/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 정확한 대상·백업 경로 승인을 받아 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
+4. [폐기 목록](skills/tk-doctor/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 새 선택을 `--replacement`로 확인하고 정확한 대상·백업 경로 승인을 받아 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
 5. 새 세션에서 보관한 구 진입점이 사라지고 필요한 기능이 새 스킬에 보이는지 확인합니다. 기준 릴리스의 `tk-writing`과 `tk-questioning`은 원본 바이트와 외부 소비자가 없음을 모두 확인한 경우 같은 백업에 보관합니다. `preserved`에 남은 사본은 계속 표시될 수 있습니다. 이전 설정·산출물은 기존 소유자가 확인한 경로에서 계속 사용합니다.
 
 아래 이후 기록은 각 변경 당시의 안내입니다.

@@ -46,7 +46,7 @@ TigerKit의 구체적인 부족은 임의적인 출력 제한과 서로 다른 �
 코드는 MIT, 파생 데이터는 CC BY 4.0입니다. 코드·데이터는 가져오지 않았으며 논문의 정량 결과와
 upstream 시뮬레이션 재현은 `unverified`입니다. 이 자료로 보안 효과나 결함 확산 감소율을 주장하지 않습니다.
 
-조사 당시 `tk-grooming/references/discovery.md`는 marketplace plugin의 버전·commit 최신성을 비교하지만
+조사 당시 [복사 설치 탐색 기준](https://github.com/MTGVim/tiger-kit/blob/f3bc54e3334d3efeafda025831bf3a056f8544ea/skills/tk-grooming/references/discovery.md)은 marketplace plugin의 버전·commit 최신성을 비교하지만
 일반 복사 설치본의 전체 파일 동일성과 로컬 변경을 구분하지 않습니다. `tk-doctor`는 식별·의존성
 호환성만 검증하고 내용 최신성을 보장하지 않습니다. `tk-skill-vet`는 고정된 snapshot과 변경 동작의
 정적 위험을 검토합니다. [기준 릴리스의 Manim 절차](https://github.com/MTGVim/tiger-kit/blob/fc30d53ac8ace44d7703efa4e759a7ca822c1e91/skills/tk-video/references/manim.md)는 이미 선택한 외부 스킬 tree의 경로·바이트를

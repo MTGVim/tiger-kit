@@ -47,6 +47,28 @@ class RetirementTest(unittest.TestCase):
         self.assertTrue((self.writing / 'SKILL.md').is_file())
         self.assertEqual(deps.fingerprint(consumer), before)
 
+    def test_retire_recognizes_the_same_id_in_a_second_baseline(self):
+        package = self.package('tk-video', retired=True)
+        (package / 'SKILL.md').write_text('# Second baseline', encoding='utf-8')
+        new_digest = deps.fingerprint(package)
+        self.previous['additional'] = [
+            {'revision': '1' * 40, 'packages': [], 'fingerprints': {package.name: new_digest}},
+        ]
+        backup = self.root / 'backup'
+        result = deps.retire(self.collection, [package.name], backup)
+        self.assertEqual(result['matched_revisions'][package.name], ['1' * 40])
+        self.assertEqual(deps.fingerprint(backup / package.name), new_digest)
+
+    def test_sibling_collection_consumer_preserves_legacy_copy(self):
+        sibling = self.root / '.claude/skills'
+        consumer = sibling / 'vendor'
+        consumer.mkdir(parents=True)
+        (consumer / 'SKILL.md').write_text('[Guide](../../.agents/skills/tk-writing/SKILL.md)', encoding='utf-8')
+        result = deps.retire(self.collection, ['tk-writing'], self.root / 'backup', [sibling])
+        self.assertIn(str(consumer), result['preserved']['tk-writing'])
+        self.assertTrue(self.writing.is_dir())
+        self.assertFalse((self.root / 'backup').exists())
+
     def test_root_metadata_does_not_block_retirement(self):
         metadata = self.collection / '.DS_Store'
         metadata.write_bytes(b'\x00\xff')
