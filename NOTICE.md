@@ -17,7 +17,7 @@ tk-artifacts의 이미지·만화 제작 계약 및 선택형 스타일 자료�
 `shared/model-migration.md`를 비교했습니다. Apache-2.0 원본은 비교 자료로만 사용했으며,
 원본 지시문, 코드, 실행 체계 및 평가용 데이터는 복제하지 않았습니다. 대상 모델 근거와
 저장소 모순의 구분은 `keep`, 기존 GR 분류 및 승인 경계에 따른 적용은 `adapt`, API 요청
-코드 및 도구 정의 감사는 `omit`입니다. 별도 상류 행동 평가 결과는 `unverified`입니다.
+코드 및 도구 정의 감사는 `omit`입니다. 별도 상류 행동 평가 결과는 `unverified`입니다. 해당 감사의 완전 고지는 [doctor의 감사 고지](skills/tk-doctor/references/grooming/LICENSE.txt)에 보존합니다.
 각 설치 패키지의 질문 참조에서 사용하는 `mattpocock/skills` MIT 고지는 해당 패키지의
 `LICENSE.txt`에도 포함되며, 공유 정책 검사에서 고지의 누락을 확인합니다.
 
@@ -262,7 +262,7 @@ SOFTWARE.
 원본 평가는 정확성·자율 수행·실행 가능성·안전·간결성을 구분합니다. 해당 평가 기준은 확인했지만
 원본 실행 결과의 재현은 `unverified`입니다. TigerKit의 새 평가는 세션별 근거 구분, 기존 작업 승인에도 현황 안내 후 종료하기,
 접근하지 않은 세션 상태를 지어내지 않는 경계에 맞췄습니다. 적용 부분의 MIT 고지는 설치 패키지의
-당시에는 `skills/tk-adhd/LICENSE.txt`에 포함했으며, 2026-11-24 출력 규칙 통합 후에는 `skills/tk-setup-skills/references/writing/LICENSE.txt`에 관련 MIT 고지를 보존합니다.
+당시에는 `skills/tk-adhd/LICENSE.txt`에 포함했으며, 2026-11-24 출력 규칙 통합 후에는 `skills/tk-doctor/references/writing/LICENSE.txt`에 관련 MIT 고지를 보존합니다.
 
 2026-09-15에 `ayghri/i-have-adhd`의 최신 커밋
 `4092de07ce3ed88389d77c0d623b7af89b40ac0e`에서 원본 스킬, README와 평가 기준을 다시 확인했습니다.
@@ -308,7 +308,7 @@ TigerKit 평가는 배경 누락, 전체 문서의 조건 보존, 결정 권한,
 
 2026-10-07에 다음 고정 원본의 구현과 관련 설계·평가 기준을 확인했습니다.
 
-- `cathrynlavery/diagram-design@d1376371965f513d99cc9ec388835d255c5c88d5`: 독자의 질문에 맞는 표현 선택, 선·라벨 검증과 전후 대응을 증류했습니다. 당시 `tk-explain` 정본을 소비 패키지에 동기화했습니다. 현재는 `tk-writing`에 공통 참조를 두며 원본 MIT 고지를 보존합니다. 세부 `keep | adapt | omit` 판단은 [공통 참조](skills/tk-setup-skills/references/writing/references/visual-grammar.md#distillation-provenance)에 있습니다.
+- `cathrynlavery/diagram-design@d1376371965f513d99cc9ec388835d255c5c88d5`: 독자의 질문에 맞는 표현 선택, 선·라벨 검증과 전후 대응을 증류했습니다. 당시 `tk-explain` 정본을 소비 패키지에 동기화했습니다. 현재는 `tk-writing`에 공통 참조를 두며 원본 MIT 고지를 보존합니다. 세부 `keep | adapt | omit` 판단은 [공통 참조](skills/tk-doctor/references/writing/references/visual-grammar.md#distillation-provenance)에 있습니다.
 - `ayghri/i-have-adhd@723af7d9afaf43eb871dbcce6129e2bf80de90d5`: 본문·`README.md`·`evals/rubric.md`·라이선스를 읽었습니다. 출력 구조를 정리하는 `tk-adhd`의 역할을 복구하고 현황 확인 절차와 기존 회귀 평가는 `tk-handoff`로 옮깁니다. [당시 출처 기록](https://github.com/MTGVim/tiger-kit/blob/ca19819a7cfe240eb6d2038be47a03111afa5de0/skills/tk-adhd/references/distillation.md)이 이전의 현황 전용 해석을 대체했습니다. 2026-11-24부터 출력 기준은 `tk-writing`에 있으며, `tk-writing`과 `tk-handoff`에 관련 MIT 고지를 보존합니다.
 - `mattpocock/skills@6fd947921b935b7e1e69293a200400f0fdd5c15f`: `teach` 본문의 수업과 참조 자료 구분을 읽고, 반복 조회 가치가 있는 배운 내용만 기존 과정 안에 선택적으로 제공합니다. [출처 기록](https://github.com/MTGVim/tiger-kit/blob/cc53e4a490fc849af1785cb706b113293762ef4e/skills/tk-teach/references/distillation.md#optional-revisit-reference-artifacts-425)에 판단을 기록했습니다.
 
@@ -1006,7 +1006,7 @@ tk-artifacts 영상 모듈의 기존 선택형 `Manim` 경로는 MIT 라이선�
 ## 2026-10-30: 다중 PR 안전성·외부 스킬 검토·한국어 재작성 평가 (#487-#489)
 
 - `obra/superpowers@2ce8aa15d05bd57213e6f746f953aafb7ded7a8b`의 독립 검증 가능한 `Unit`과 `preflight`는 **`keep`**합니다. `EveryInc/compound-engineering-plugin@33e76fa8a5ac02c3bdc5d2ede2e3924a345ffdbe`의 `PR` #1948/#1950에서 공유 산출물 단일 생성 책임, 병합 직후 안전성, 독립 순서 검사와 그룹 인계는 **`adapt`**합니다. `TigerKit`의 `Unit` 문법·기존 `stack` 발행 경계를 유지하며 상류 `runtime`·`workspace` 자동화는 **`omit`**합니다. `Every`의 `MIT` 고지는 `tk-prep/LICENSE.txt`와 `tk-pr-open/LICENSE.txt`에 보존합니다.
-- `Agent-Threat-Rule/agent-threat-rules@28d0a198e843cbccf8b7446db3a798cfd27f5ec1`와 `OSSAfrica/skillguard@12a958cb426aac8163f7dc86e3a22af5fd1412eb`의 복합 위협 근거와 정상 대조는 **`keep`**하고, 실행 없는 `tk-skill-vet` 정적 검토로 **`adapt`**합니다. `regex/scoring` 엔진·자동 차단·설치·`hook`·클라우드 전송과 상류 성능 주장은 **`omit`**합니다. 두 `MIT` 고지는 `tk-skill-vet/LICENSE.txt`에 있습니다. 이름이 같은 다른 `SkillGuard` 구현과 혼동하지 않습니다.
+- `Agent-Threat-Rule/agent-threat-rules@28d0a198e843cbccf8b7446db3a798cfd27f5ec1`와 `OSSAfrica/skillguard@12a958cb426aac8163f7dc86e3a22af5fd1412eb`의 복합 위협 근거와 정상 대조는 **`keep`**하고, 실행 없는 `tk-skill-vet` 정적 검토로 **`adapt`**합니다. `regex/scoring` 엔진·자동 차단·설치·`hook`·클라우드 전송과 상류 성능 주장은 **`omit`**합니다. 두 `MIT` 고지는 [doctor의 vet 고지](skills/tk-doctor/references/vet/LICENSE.txt)에 보존합니다. 이름이 같은 다른 `SkillGuard` 구현과 혼동하지 않습니다.
 - `devswha/patina@9ad44bcf45c675914c254c1839eaf4d3acf49f7e`의 한국어 평탄화 실험에서 비의도적 말투 변경과 명시적 문체 통일을 구분하는 대조 원리는 **`adapt`**합니다. 기존 `tk-rewrite` 의미·`voice` 보존 계약은 **`keep`**하고 `runtime` `detector`, 종결형 비율·길이 강제와 상류 수치 일반화는 **`omit`**합니다. 원문·출력은 자체 작성 평가이며 `MIT` 고지는 `tk-rewrite/LICENSE.txt`에 보존합니다.
 
 

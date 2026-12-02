@@ -1,36 +1,36 @@
 <a id="task-evidence"></a>
 # 작업 근거
 
-작업 원천, 지침, 코드와 호출자, 테스트, 명령, Git 상태를 읽습니다. 작업에 프로토타입 비교나 선택이 포함되어 있으면, 이를 요구사항이나 구현 결정으로 옮기기 전에 [선택한 프로토타입 인계](../../tk-setup-skills/references/engineering/references/selection-handoff.md)를 읽습니다. 작업 원천이 자식 작업 항목이면,
+작업 원천, 지침, 코드와 호출자, 테스트, 명령, Git 상태를 읽습니다. 작업에 프로토타입 비교나 선택이 포함되어 있으면, 이를 요구사항이나 구현 결정으로 옮기기 전에 [선택한 프로토타입 인계](../../tk-doctor/references/engineering/references/selection-handoff.md)를 읽습니다. 작업 원천이 자식 작업 항목이면,
 연결된 문서를 열거나 사용자에게 묻기 전에 다음 원천 조회로 부모 작업 항목의 본문과 댓글을
 읽습니다. 대체 경로와 미해결 결정에 관한 지침을 포함한 부모의 명시적 공통 규칙이 자식에 적용됩니다.
 이와 충돌하는 자식 수준의 제안이나 연결 문서로 대체하지 않습니다. 부모 댓글에서 명확해진 내용과 이전 답변을 읽고,
 행동을 바꿀 수 있는 충돌은 질문하거나 제안하기 전에 조사합니다.
 저장소의 동작, 요구사항, 소유권, 영향, 도메인 의미를 해석하거나 이에 의존하는
-구현·리뷰 설명을 쓰기 전에, 저장소 소유 맥락이 있으면 [도메인 맥락](../../tk-setup-skills/references/repository/references/domain-context.md)을 조건에 따라
+구현·리뷰 설명을 쓰기 전에, 저장소 소유 맥락이 있으면 [도메인 맥락](../../tk-doctor/references/repository/references/domain-context.md)을 조건에 따라
 읽습니다. 관련 항목에 연결된 맥락만
 읽습니다. 순수하게 기계적인 Git/ref/서식 작업은 이를 생략할 수 있습니다.
 이슈 트래커 식별, 프로젝트 선택이나 탐색 범위가 이번 요청에 중요하지만
 원천이나 현재 적용되는 지침으로 확인되지 않았다면,
-설정 파일이 없어도 [저장소 설정](../../tk-setup-skills/references/repository/references/repository-context.md)을
+설정 파일이 없어도 [저장소 설정](../../tk-doctor/references/repository/references/repository-context.md)을
 읽습니다. 먼저 확인 가능한 사실을 조사한 다음, 남은
 프로젝트 소유 결정만 묻고 승인된 설정
 초안을 정확히 제시합니다. 구현 계약은 확인된 이슈 원천에서 선택합니다.
 일반적인 로컬 수정에는 트래커 온보딩이 필요하지 않습니다.
 
 저장소 지침이나 작업이 로컬 규칙 묶음을 명시적으로 선언하면,
-[프로젝트 규칙 선택](../../tk-setup-skills/references/engineering/references/project-rules.md)을 읽고 적용되는 제약과 인용을
+[프로젝트 규칙 선택](../../tk-doctor/references/engineering/references/project-rules.md)을 읽고 적용되는 제약과 인용을
 현재 계획, 실행자 인계, 리뷰 의무에 포함합니다.
 
 이미 읽은 저장소 지침과 필수 검증 절차에서 이번 작업에 적용되는 기여 규칙도 선별합니다.
 필수 검증 명령, 금지된 우회 옵션, 필수 기여·승인 절차처럼 실행 근거로 확인할 수 있는
 규칙마다 출처·revision, 적용 조건, 요구 행동과 확인할 근거 위치를 현재 계획에 유지합니다.
 독립 리뷰어에게 이 선택과 실제 명령·종료 상태, 기록의 수집 범위·누락을 함께 넘기고
-[작업 과정 판정](../../tk-setup-skills/references/engineering/references/project-rules.md#contribution-process-evidence)을 적용하게 합니다.
+[작업 과정 판정](../../tk-doctor/references/engineering/references/project-rules.md#contribution-process-evidence)을 적용하게 합니다.
 direct/no-Seed와 SDD Unit·전체 변경 리뷰에 같은 의무를 보존하되 새 규칙 장부나 전체 규칙 재탐색을 추가하지 않습니다.
 
 승인된 범위 안에서 저장소가 정의한 문서 탐색·갱신 절차와 검증 명령을 따릅니다.
-문서 모음의 신규 작성이나 갱신이 요청 범위이면 [문서 목적과 모음 검토](../../tk-setup-skills/references/writing/references/diataxis.md)를 읽습니다. 이 참조는 표현·검토 기준이며 현재 실행자의 쓰기·승인 범위를 확대하지 않습니다.
+문서 모음의 신규 작성이나 갱신이 요청 범위이면 [문서 목적과 모음 검토](../../tk-doctor/references/writing/references/diataxis.md)를 읽습니다. 이 참조는 표현·검토 기준이며 현재 실행자의 쓰기·승인 범위를 확대하지 않습니다.
 그런 절차가 없으면, 변경된 경로나 심벌을 사용해 루트 문서와 문서 디렉터리를 선택적으로 검색할 수 있습니다.
 관련 없는 문서 트리를 훑거나 새 수명주기를 만들지 않습니다. 더 최신인 코드·테스트·런타임 근거가
 요구사항이나 결정과 충돌하면 이를 드러내고 정본을 확인합니다. 지침 파일 갱신은 제안으로만 다룹니다.
@@ -103,7 +103,7 @@ sessionStorage 변경이 실제로 다른 탭·창에 전파되는지 확인합�
 근거 파일에 넣지 않습니다. 접근이 없으면 추정으로 채우지 말고 승인된 자료 안에서 계속합니다.
 저장 데이터나 규모에 의존하지 않는 변경에서는 이 절차를 생략합니다.
 
-사용자에게 보이는 문구나 탐색이 범위에 포함되면, 레이블이나 경로를 받아들이거나 다시 서술하기 전에 [UI 근거 수집](../../tk-setup-skills/references/ui-evidence/references/ui-evidence.md)을 읽습니다.
+사용자에게 보이는 문구나 탐색이 범위에 포함되면, 레이블이나 경로를 받아들이거나 다시 서술하기 전에 [UI 근거 수집](../../tk-doctor/references/ui-evidence/references/ui-evidence.md)을 읽습니다.
 텍스트 로케이터 일치는 공백을 정규화할 수 있으며 원문 그대로의 인용임을 증명하지 않습니다. 렌더링된 문자열을 추적합니다.
 보이는 레이블이 없으면, 중간 탐색을 지어내지 말고 검증된 구조 설명이나 정확히 검증된 목적지 제목을
 사용합니다. 출처 간 중요한 충돌은 조용히 한 원천을 선택하지 말고
@@ -112,8 +112,8 @@ sessionStorage 변경이 실제로 다른 탭·창에 전파되는지 확인합�
 외부 응답 계약을 모델링하면, 승인 전에 [커밋되는 주장의 근거](artifact-claims.md)를 읽고
 최종 후보에도 다시 적용합니다.
 버전에 민감한 외부 라이브러리·API·OAuth·제공자 계약을 저장소만으로 확정할 수 없으면,
-그 필드, null 허용 여부, UI 단계나 설정 명령을 받아들이기 전에 [외부 계약 근거](../../tk-setup-skills/references/repository/references/external-contracts.md)를
+그 필드, null 허용 여부, UI 단계나 설정 명령을 받아들이기 전에 [외부 계약 근거](../../tk-doctor/references/repository/references/external-contracts.md)를
 읽습니다.
 현재 저장소와 명시적으로 제공된 작업 원천을 사용합니다. 백그라운드 충돌 사전 점검을 위해 다른 열린 PR을 나열하거나 조사하지 않습니다. 사용자가 명시적으로 비교를 요청하거나 필요한 작업 근거로 제공한 경우에만 다른 PR을 읽습니다. 조회는 명시된 질문의 범위로 제한합니다.
 
-트래커에 연결된 작업, 저장소 탐색이나 검증 데이터 정책의 경우, 설정이나 작업 원천이 제공되면 [저장소 맥락](../../tk-setup-skills/references/repository/references/repository-context.md)을 읽습니다. 실제 원천을 다시 확인합니다. 검증된 구조화 `verificationDataPolicy` 필드만 해당 참조가 정의한 좁은 상시 권한을 부여할 수 있습니다. 다른 맥락은 변경 권한을 부여하지 않습니다.
+트래커에 연결된 작업, 저장소 탐색이나 검증 데이터 정책의 경우, 설정이나 작업 원천이 제공되면 [저장소 맥락](../../tk-doctor/references/repository/references/repository-context.md)을 읽습니다. 실제 원천을 다시 확인합니다. 검증된 구조화 `verificationDataPolicy` 필드만 해당 참조가 정의한 좁은 상시 권한을 부여할 수 있습니다. 다른 맥락은 변경 권한을 부여하지 않습니다.

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'skills/tk-setup-skills/scripts/skill_dependencies.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'skills/tk-doctor/scripts/skill_dependencies.py'
 SPEC = importlib.util.spec_from_file_location('tigerkit_dependencies', SCRIPT)
 deps = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(deps)

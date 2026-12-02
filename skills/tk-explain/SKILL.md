@@ -15,16 +15,16 @@ metadata:
 
 ## 설명과 후속 수업
 
-1. 명시 호출에 설명 대상이 없으면 이전 결정과 현재 대화로 확인합니다. 질문이 남으면 [공통 질문 정본](../tk-setup-skills/references/questioning/references/questions.md)을 질문 직전에 읽고 대상만 확인합니다.
-2. PR, 브랜치, 커밋이나 worktree에는 `change` 기준을, 나머지에는 `concept` 기준을 적용합니다. [근거](references/evidence.md)와 [문서 목적](../tk-setup-skills/references/writing/references/diataxis.md)을 읽습니다. 대상과 버전, 전후 차이, 출처, 관찰·추론·예시를 구별합니다. 이 작업에서 산문을 작성하기 전에 [공통 저작 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 읽습니다.
+1. 명시 호출에 설명 대상이 없으면 이전 결정과 현재 대화로 확인합니다. 질문이 남으면 [공통 질문 정본](../tk-doctor/references/questioning/references/questions.md)을 질문 직전에 읽고 대상만 확인합니다.
+2. PR, 브랜치, 커밋이나 worktree에는 `change` 기준을, 나머지에는 `concept` 기준을 적용합니다. [근거](references/evidence.md)와 [문서 목적](../tk-doctor/references/writing/references/diataxis.md)을 읽습니다. 대상과 버전, 전후 차이, 출처, 관찰·추론·예시를 구별합니다. 이 작업에서 산문을 작성하기 전에 [공통 저작 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 읽습니다.
 3. 결론을 먼저 말하고 이전에 공유한 배경을 재사용합니다. 이해 실패 신호나 실제 학습자 답변을 받으면 [후속 설명](references/follow-up.md)을 읽습니다. 설명과 정확성 검토는 채팅 텍스트로 끝냅니다.
 4. 이해 실패가 두 번 연속이면 이해가 끊긴 지점에 맞는 자료 하나와 도움이 되는 이유를 짧게 제안합니다. 질문이 필요한 경우에는 [후속 설명의 질문 계약](references/follow-up.md)을 적용합니다. 사용자가 수락하면 학습 목표, 근거, 막힌 지점, 확정 형식·제약과 위임 범위를 [tk-artifacts](../tk-artifacts/SKILL.md)에 전달합니다. 처음부터 제작을 요청하거나 위임한 경우에는 바로 인계합니다.
 
-현재 스킬과 같은 컬렉션의 참조를 읽습니다. 필수 참조를 찾을 수 없거나 소유자가 다르면 해당 분기를 중단하고 `tk-setup-skills`를 안내합니다.
+현재 스킬과 같은 컬렉션의 참조를 읽습니다. 필수 참조를 찾을 수 없거나 소유자가 다르면 해당 분기를 중단하고 `tk-doctor`를 안내합니다.
 
 ## 정확성 검토
 
-`change` 및 명시적 리뷰 요청에는 독립 검토를 적용합니다. 검토자에게 정확한 최종 텍스트, 확인한 출처와 독자 제약을 제공하고 [검토 기준](references/review-rubric.md)과 [위임과 독립 평가](../tk-setup-skills/references/engineering/references/delegation.md)의 해당 분기를 따릅니다. 리뷰 발견 사항을 수정한 뒤 정확한 최종 텍스트를 다시 확인합니다. 필수 독립 검토를 실행할 수 없으면 해당 검사를 `Unverifiable`로 기록합니다.
+`change` 및 명시적 리뷰 요청에는 독립 검토를 적용합니다. 검토자에게 정확한 최종 텍스트, 확인한 출처와 독자 제약을 제공하고 [검토 기준](references/review-rubric.md)과 [위임과 독립 평가](../tk-doctor/references/engineering/references/delegation.md)의 해당 분기를 따릅니다. 리뷰 발견 사항을 수정한 뒤 정확한 최종 텍스트를 다시 확인합니다. 필수 독립 검토를 실행할 수 없으면 해당 검사를 `Unverifiable`로 기록합니다.
 
 정확한 버전의 직접 근거로 모든 주장을 대조할 수 있는 좁은 동작 설명은 작성자가 확인할 수 있습니다. 새로운 추론·권고·복잡한 인과나 여러 경계의 영향, 보안·권한·영속 데이터·호환성 판단, 근거 충돌, 명시적인 리뷰 요청이나 더 엄격한 기준이 있으면 독립 검토를 적용합니다. 실제 확인과 그 한계를 밝힙니다.
 

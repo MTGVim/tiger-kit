@@ -1,6 +1,6 @@
 # 제작 전 주제와 조합 결정
 
-사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-setup-skills/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 tk-setup-skills를 안내합니다.
+사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-doctor/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 tk-doctor를 안내합니다.
 
 인자 없는 호출 또는 미확정 제작 선택이 있을 때만 읽습니다. 질문 직전에 현재 설치된 공통 질문 정본의 질문 라운드를 읽고 실제 도구 스키마를 확인합니다.
 

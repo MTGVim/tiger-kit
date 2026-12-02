@@ -1,7 +1,7 @@
 <a id="external-manim-dependency-and-rendering"></a>
 # 외부 Manim 의존성과 렌더링
 
-사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-setup-skills/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 tk-setup-skills를 안내합니다.
+사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-doctor/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 tk-doctor를 안내합니다.
 
 Manim 작업을 선택한 경우에만 읽습니다. `manim-composer`는 장면을 계획하고 `manimce-best-practices`는 Manim Community Edition 구현을 안내합니다. 둘 다 [adithya-s-k/manim_skill](https://github.com/adithya-s-k/manim_skill)의 외부 의존성입니다. 호스트가 지원하는 스킬 catalog/loader로 설치 경로를 찾고 원래 `SKILL.md`와 요청된 참조를 읽습니다. 변경 없이 유지합니다. TigerKit 사본, 다시 작성한 대체물, 자동 설치/업데이트나 필수 ManimGL 의존성은 두지 않습니다.
 

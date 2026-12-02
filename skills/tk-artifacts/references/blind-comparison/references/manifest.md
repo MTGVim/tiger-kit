@@ -1,7 +1,7 @@
 <a id="manifest-and-commands"></a>
 # manifest와 명령
 
-HTML build에는 같은 설치 스킬 모음의 `tk-setup-skills` validator와 PyYAML을 갖춘 Python 3.9+가 필요합니다. build helper를 호출하기 전에 해당 스킬의 [metadata API 계약](../../../../tk-setup-skills/references/planner-cli.md)을 읽습니다. 빌드는 설치된 소유 패키지의 식별·의존성 선언, 테마와 선택한 방식의 갤러리 자원을 확인합니다. 피드백을 넣을 때만 studio 자원도 확인합니다. 파서·소유자·필수 자원을 확인하지 못하면 build를 중단합니다. 별도로 적용되는 승인이 있을 때만 환경을 준비합니다. 채팅 전용 요약은 이 validator를 로드하지 않습니다.
+HTML build에는 같은 설치 스킬 모음의 `tk-doctor` validator와 PyYAML을 갖춘 Python 3.9+가 필요합니다. build helper를 호출하기 전에 해당 스킬의 [metadata API 계약](../../../../tk-doctor/references/planner-cli.md)을 읽습니다. 빌드는 설치된 소유 패키지의 식별·의존성 선언, 테마와 선택한 방식의 갤러리 자원을 확인합니다. 피드백을 넣을 때만 studio 자원도 확인합니다. 파서·소유자·필수 자원을 확인하지 못하면 build를 중단합니다. 별도로 적용되는 승인이 있을 때만 환경을 준비합니다. 채팅 전용 요약은 이 validator를 로드하지 않습니다.
 
 UTF-8 JSON을 사용합니다. 경로는 manifest를 기준으로 해석합니다. 제작자의 원본 HTML이 아니라 신원 단서가 없고 정규화된 사본으로 build합니다. 모든 항목/후보 쌍이 있어야 하며 누락/생성 실패를 명시적으로 표현합니다. study/item/candidate ID를 안정적으로 유지합니다.
 

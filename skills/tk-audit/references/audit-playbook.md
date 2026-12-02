@@ -9,7 +9,7 @@
 - **정확성 / 버그**: 오류 경로, 경계값, 상태 전이, 동시성, 자원 정리와 type 우회 수단을 점검합니다.
 - **보안**: 접근 가능한 인증 정보, interpreter/filesystem 경계, 인가, 검증, 의존성 보안 권고, 운영 설정과 민감한 로그를 점검합니다. 위치와 인증 정보 유형만 기록합니다.
   선택한 보안 범위의 의존성 보안 권고는 [의존성 근거](dependency-audit.md)를 읽습니다.
-  범위 내 코드가 브라우저 메시지, DOM 우회 수단, 브라우저 영속 저장 또는 model/retrieval/tool 실행을 다루면 [브라우저와 에이전트 경계](../../tk-setup-skills/references/engineering/references/security-boundaries.md)를 읽고 해당하는 분기만 적용합니다.
+  범위 내 코드가 브라우저 메시지, DOM 우회 수단, 브라우저 영속 저장 또는 model/retrieval/tool 실행을 다루면 [브라우저와 에이전트 경계](../../tk-doctor/references/engineering/references/security-boundaries.md)를 읽고 해당하는 분기만 적용합니다.
 - **성능**: N+1 작업, 반복 탐색, 제한 없는 payload, caching 공백, queue 경계와 느린 build/test 피드백을 점검합니다.
 - **테스트**: 의미 있는 검증 범위가 없는 핵심 경로, 자주 바뀌지만 테스트되지 않는 모듈, 약한 assertion, 불안정한 테스트와 누락된 검증 명령을 점검합니다.
 - **아키텍처 / 기술 부채**: 중복, 계층 위반, `dead code`, `god module`, 일관성 없는 패턴과 추상화 불일치를 다음 근거 판단 기준과 함께 점검합니다.

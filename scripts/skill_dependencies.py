@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Repository shim; the installed tk-setup-skills package owns implementation."""
+"""Repository shim; the installed tk-doctor package owns implementation."""
 import importlib.util
 from pathlib import Path
 import sys
 
-_IMPL = Path(__file__).resolve().parents[1] / 'skills/tk-setup-skills/scripts/skill_dependencies.py'
+_IMPL = Path(__file__).resolve().parents[1] / 'skills/tk-doctor/scripts/skill_dependencies.py'
 _SPEC = importlib.util.spec_from_file_location('_tk_skill_dependencies', _IMPL)
 assert _SPEC is not None and _SPEC.loader is not None
 _BYTECODE = sys.dont_write_bytecode

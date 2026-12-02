@@ -12,7 +12,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
@@ -22,16 +22,16 @@ metadata:
 <a id="shared-references"></a>
 ## 공통 참조
 
-현재 설치된 소유 스킬에서 해당 분기의 조건에 따른 기준을 읽습니다. 소유 스킬이나 자원이 없거나 식별이 다르면 해당 행동을 중단하고 `tk-setup-skills`를 사용합니다. 기억이나 다른 설치본 대신 현재 설치된 소유 스킬을 사용하고, 필요한 설치는 별도 승인을 받은 뒤에 수행합니다. 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
+현재 설치된 소유 스킬에서 해당 분기의 조건에 따른 기준을 읽습니다. 소유 스킬이나 자원이 없거나 식별이 다르면 해당 행동을 중단하고 `tk-doctor`를 사용합니다. 기억이나 다른 설치본 대신 현재 설치된 소유 스킬을 사용하고, 필요한 설치는 별도 승인을 받은 뒤에 수행합니다. 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-setup-skills/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
-- 사용자에게 완료 보고, 산출물 경로 인계 또는 여러 속성을 비교하는 채팅 답변을 전달하기 전에 [채팅 전달](../tk-setup-skills/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
+- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
+- 사용자에게 완료 보고, 산출물 경로 인계 또는 여러 속성을 비교하는 채팅 답변을 전달하기 전에 [채팅 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
 
 <a id="ui-evidence"></a>
 ## UI 근거
 
 기존 UI 문구는 언어·대소문자·문장부호·공백을 보존하고 제안 문구와 구분합니다. 확인된 근거가 있는 탐색 경로만 안내합니다.
-UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-setup-skills/references/ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
+UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-doctor/references/ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
 전달만 하는 분기는 이미 수집한 근거만 전달하고, 새 수집은 담당자의 기존 조사 권한 안에서만 수행합니다. UI와 관련된 분기에서만 이 참조를 읽습니다.
 
 <a id="retrieved-evidence-boundary"></a>
@@ -73,7 +73,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-setup-skill
 - 근거를 읽을 수 없다는 명시적인 한계가 있어야 합니다.
 - 판단이 필요한 설명은 `inference`임을 명확히 표시해야 합니다.
 
-저장소 동작, 요구사항, 소유권, 영향이나 도메인 의미를 해석하기 전에 저장소 소유 맥락이 있으면 [도메인 맥락](../tk-setup-skills/references/repository/references/domain-context.md)을 필요에 따라 읽습니다. 관련 대응 맥락만 읽고 정식 용어를 보존하며 검증된 UI literal을 덮어쓰지 않습니다. 최신 코드나 런타임 근거와의 충돌을 드러냅니다.
+저장소 동작, 요구사항, 소유권, 영향이나 도메인 의미를 해석하기 전에 저장소 소유 맥락이 있으면 [도메인 맥락](../tk-doctor/references/repository/references/domain-context.md)을 필요에 따라 읽습니다. 관련 대응 맥락만 읽고 정식 용어를 보존하며 검증된 UI literal을 덮어쓰지 않습니다. 최신 코드나 런타임 근거와의 충돌을 드러냅니다.
 
 지속적인 설계 선택에 관한 `why` 질문에서는 현재 코드 근거와 직접 관련된 ADR 설계 근거만 결합합니다.
 코드가 입증하는 내용과 ADR이 설명하는 내용을 구분하고 낡거나 변경된 전제를 보고하며 관련 없는 ADR이나 맥락 tree를 훑지 않습니다.

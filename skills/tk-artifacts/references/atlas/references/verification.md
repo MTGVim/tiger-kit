@@ -1,6 +1,6 @@
 # 도감 특화 검증
 
-최종 HTML 전달에는 설치된 글쓰기 공통 참조의 [공통 작성자 검사](../../../../tk-setup-skills/references/writing/references/html-render.md#responsive-author-checks)를 기본으로 적용합니다. 아래 기준을 추가로 검사합니다.
+최종 HTML 전달에는 설치된 글쓰기 공통 참조의 [공통 작성자 검사](../../../../tk-doctor/references/writing/references/html-render.md#responsive-author-checks)를 기본으로 적용합니다. 아래 기준을 추가로 검사합니다.
 
 ## 격자와 모션
 

@@ -1,6 +1,6 @@
 # 단일 대응표의 모델 추천 판단 기준
 
-모델 선정은 `derive()`나 점수표로 자동 실행하지 않습니다. 에이전트가 최신 원본을 조사하고 사용자가 선택한 관점(고성능 / 표준 / 절약)에 따라 공급자·`light`·`standard`·`top`별 후보를 제안합니다. 선택 관점은 저장하지 않습니다. 티어별 업무와 독립 리뷰 정의는 [위임 계약](../../tk-setup-skills/references/engineering/references/delegation.md)을 따릅니다.
+모델 선정은 `derive()`나 점수표로 자동 실행하지 않습니다. 에이전트가 최신 원본을 조사하고 사용자가 선택한 관점(고성능 / 표준 / 절약)에 따라 공급자·`light`·`standard`·`top`별 후보를 제안합니다. 선택 관점은 저장하지 않습니다. 티어별 업무와 독립 리뷰 정의는 [위임 계약](../../tk-doctor/references/engineering/references/delegation.md)을 따릅니다.
 
 ## 1. 비교 근거
 

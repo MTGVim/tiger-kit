@@ -3,7 +3,7 @@ name: Report renderer checks
 on:
   pull_request:
     paths:
-      - "skills/tk-setup-skills/references/writing/**"
+      - "skills/tk-doctor/references/writing/**"
       - ".github/workflows/report-renderer.yml"
   workflow_dispatch:
 
@@ -26,7 +26,7 @@ jobs:
           python -m pip install playwright
           python -m playwright install chromium
       - name: Run report regression checks and zoom screenshots
-        run: python -m unittest discover -s skills/tk-setup-skills/references/writing/scripts -p 'test_report_page.py' -v
+        run: python -m unittest discover -s skills/tk-doctor/references/writing/scripts -p 'test_report_page.py' -v
         env:
           REPORT_BROWSER_REQUIRED: "1"
       - uses: actions/upload-artifact@v4

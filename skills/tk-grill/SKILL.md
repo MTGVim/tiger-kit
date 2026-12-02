@@ -13,7 +13,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-setup-skills/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-setup-skills/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
@@ -25,10 +25,10 @@ metadata:
 
 현재 설치된 담당 스킬에서 분기 조건에 해당하는 기준을 읽습니다. 담당 스킬이나 자원이 없거나
 일치하지 않으면 해당 행동을 중단합니다. 기억, 다른 설치본이나 승인받지 않은 설치로
-우회하지 말고 `tk-setup-skills`를 사용합니다. 참조는 지식으로 사용하고 업무 실행과 변경은 기존 승인 범위에서만 수행합니다.
+우회하지 말고 `tk-doctor`를 사용합니다. 참조는 지식으로 사용하고 업무 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-setup-skills/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
-- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 채팅을 전달하기 전에 [채팅 전달](../tk-setup-skills/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
+- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
+- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 채팅을 전달하기 전에 [채팅 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
 
 `/tk-grill`, `$tk-grill`, 호스트의 스킬 선택 또는 아이디어·계획·결정의 허점과 숨은 가정까지 깊게 검토해 달라는 명확한 자연어 요청으로 시작합니다. 단순 의견, 일반적인 브레인스토밍, 저장소 설명, 구체적인 구현 요청이나 `tk-prep` 중 질문이 늘어난 상황만으로 자동 호출하지 않습니다. 실제 구현 준비는 `tk-prep`, 질문 방식의 공통 기준은 공통 질문 정본이 소유하며 같은 요청에서 중복 인터뷰를 시작하지 않습니다.
 
@@ -65,9 +65,9 @@ metadata:
    구분자만 있는 명령은 생략하며, 특히 zsh에서 `=`로 시작하는 단어를 따옴표 없이 사용하지 않습니다.
 3. 현재 질문 집합 전체를 한 라운드로 다루고 독립적인 질문만 묶습니다. 임의로 질문 수를 고정하지 않되,
    현재 질문 도구의 개수·선택지 제한을 넘으면 묶음을 나눕니다. 질문이나 도구 호출 직전에
-   [질문 라운드](../tk-setup-skills/references/questioning/references/questions.md)를 읽었는지 확인하고, 그 도구 우선순위와
+   [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 읽었는지 확인하고, 그 도구 우선순위와
    대체 형식을 모든 라운드에 적용합니다. 현재 질문 중 레이아웃, 계층, 밀도나 탐색 대안을 비교하는 질문이 하나라도 있으면
-   같은 라운드에 [시각 질문 보조 자료](../tk-setup-skills/references/questioning/references/visual-questions.md)를 첨부합니다.
+   같은 라운드에 [시각 질문 보조 자료](../tk-doctor/references/questioning/references/visual-questions.md)를 첨부합니다.
 4. 답이 미해결 선행 조건에 의존하는 질문은 미룹니다. 조사할 사실이 미해결이면
    그 사실에 의존하는 분기만 막히며, 나머지 현재 질문은 막히지 않습니다.
 5. 사용자가 답하면 트리를 갱신하고 모순이나 새롭게 드러난 가정을 찾아
@@ -86,7 +86,7 @@ metadata:
 <a id="visual-questions"></a>
 ## 시각 질문
 
-해결되지 않은 공간적 대안이 있으면 [시각 질문](../tk-setup-skills/references/questioning/references/visual-questions.md)을 읽고 공통 질문 계약에 따른 네이티브 질문 또는 채팅 라운드에 HTML 비교 자료 하나를 첨부합니다. 모든 결정은 질문 자체만으로도 완결되게 제시하며, 보조 자료에서도 같은 라운드의 비시각적 선택을 수집합니다. 경계 절에서는 이 질문 보조 자료와 정해진 산출물 설정만 허용합니다.
+해결되지 않은 공간적 대안이 있으면 [시각 질문](../tk-doctor/references/questioning/references/visual-questions.md)을 읽고 공통 질문 계약에 따른 네이티브 질문 또는 채팅 라운드에 HTML 비교 자료 하나를 첨부합니다. 모든 결정은 질문 자체만으로도 완결되게 제시하며, 보조 자료에서도 같은 라운드의 비시각적 선택을 수집합니다. 경계 절에서는 이 질문 보조 자료와 정해진 산출물 설정만 허용합니다.
 
 <a id="question-contract"></a>
 ## 질문 계약

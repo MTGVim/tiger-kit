@@ -43,8 +43,8 @@ Chrome DevTools MCP 등록·MCP 서버 추가·자동 attach를 기본 해결책
    명령과 시스템 의존성을 확인하여 별도 안내합니다. 자동 다운로드나 권한 확대를 하지 않습니다.
 5. 완료 신호는 설치된 CLI 식별/버전·도움말과, 소비자가 실행 소유 세션·명시적 headless 설정으로
    무해한 `open`을 수행하여 관찰한 실행 모드·소유권·종료입니다. 실제 검증은 소비자가 재개합니다.
-   현재 호스트의 [제공자 선택](../../tk-setup-skills/references/verification/references/provider-selection.md)과
-   [연동 지식](../../tk-setup-skills/references/verification/references/provider-knowledge.md#playwright-cli)을 적용합니다.
+   현재 호스트의 [제공자 선택](../../tk-doctor/references/verification/references/provider-selection.md)과
+   [연동 지식](../../tk-doctor/references/verification/references/provider-knowledge.md#playwright-cli)을 적용합니다.
 
 일반 새 설정에는 사용자 프로필, `--persistent`, `--profile`, CDP endpoint나 extension 연결을
 추가하지 않습니다. 기존 MCP 항목과 무관한 설정을 보존합니다. 명시적으로 선택된 다른 제공자는

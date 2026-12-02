@@ -8,7 +8,7 @@ Usage:
   python3 make_feedback_player.py --selftest
 
 Exit codes: 0 written / selftest passed, 2 bad input (missing file, existing output, unparsable SRT, video not beside output).
-Standard library only.
+The player CLI needs PyYAML to validate its installed writing-resource owner.
 """
 import argparse
 import importlib.util
@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import sys
 import tempfile
 from urllib.parse import quote
@@ -65,15 +66,19 @@ def parse_srt(text):
 def load_controls(root):
     root = Path(root).absolute()
     collection = Path(__file__).absolute().parents[4]
-    setup = collection / 'tk-setup-skills'
-    owner = setup / 'SKILL.md'
+    doctor = collection / 'tk-doctor'
+    validator = doctor / 'scripts/skill_dependencies.py'
     controls = root / 'scripts/html_controls.py'
     editor_path = root / 'scripts/feedback-editor.js'
-    resources = (owner, controls, editor_path, root / 'assets/html-theme.css', root / 'assets/html-theme.js')
-    if (root != setup / 'references/writing'
-            or any(path.resolve() != path or not path.is_file() for path in resources)
-            or not re.search(r'^name: [\"\']?tk-setup-skills[\"\']?$', owner.read_text(encoding='utf-8'), re.M)):
-        raise ValueError('shared writing resources are unavailable or unsafe; use tk-setup-skills')
+    resources = (validator, controls, editor_path, root / 'assets/html-theme.css', root / 'assets/html-theme.js')
+    if (root != doctor / 'references/writing'
+            or any(path.resolve() != path or not path.is_file() for path in resources)):
+        raise ValueError('shared writing resources are unavailable or unsafe; use tk-doctor')
+    metadata = runpy.run_path(str(validator))
+    try:
+        metadata['read_manifest'](collection, 'tk-doctor')
+    except (OSError, ValueError, RuntimeError) as error:
+        raise ValueError(f'shared writing owner validation failed; use tk-doctor: {error}') from None
     spec = importlib.util.spec_from_file_location('tigerkit_html_controls', controls)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -128,7 +133,7 @@ def main(argv=None):
     ap.add_argument("--poster", help="existing preview JPEG/PNG beside or below the player; no playback offset")
     ap.add_argument("--output", help="default: <video stem>.html beside the video")
     ap.add_argument("--title", help="default: video file stem")
-    ap.add_argument("--writing-root", help="installed tk-setup-skills/references/writing path")
+    ap.add_argument("--writing-root", help="installed tk-doctor/references/writing path")
     ap.add_argument("--theme", choices=['system', 'light', 'dark'], help="resolved generation default")
     ap.add_argument("--replace", action="store_true", help="replace an owned existing player delivery file")
     ap.add_argument("--selftest", action="store_true")

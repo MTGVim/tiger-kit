@@ -10,13 +10,13 @@
 npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
 ```
 
-기존 설치를 갱신할 때는 [31개 진입점 이전 절차](MIGRATION.md#entrypoint-consolidation)를 먼저 따릅니다. 지원 버전의 `skills update`는 복사 모드를 보존하지 않습니다. 선택 설치의 갱신은 기존 선택·호스트·범위를 유지하며 `tk-setup-skills`로 필요한 업무 스킬과 공통 의존성을 함께 준비합니다. 설치기는 의존성을 자동 해결하지 않습니다.
+기존 설치를 갱신할 때는 [기존 설치 이전 절차](MIGRATION.md#doctor-migration)를 먼저 따릅니다. 지원 버전의 `skills update`는 복사 모드를 보존하지 않습니다. 선택 설치의 갱신은 기존 선택·호스트·범위를 유지하며 `tk-doctor`로 필요한 업무 스킬과 공통 의존성을 함께 준비합니다. 설치기는 의존성을 자동 해결하지 않습니다.
 
-`Claude Code`·`Hermes`는 `/tk-setup-skills`, `Codex`는 `$tk-setup-skills`로 호출합니다. **인자 없이 실행해도** 설치 환경을 읽기 전용으로 점검하고 스킬 설치·업데이트, 공통 지침, 사용법 가운데 필요한 기능을 안내합니다. 하고 싶은 일을 설명하면 관련 스킬 ID와 의존성·설치 위치를 조사해 제안하므로, 기술 식별자를 미리 입력할 필요가 없습니다. 설치는 출처·revision·대상·범위를 제시한 뒤 별도로 승인받아 실행합니다. 소스·설치본 검사와 gallery·legacy report CLI의 소유자 검사에는 `Python 3.9+`·`PyYAML`이 필요하며, 파서가 없으면 자동 설치하지 않고 중단합니다. 빈 대상의 카탈로그 계획은 표준 라이브러리만 사용합니다.
+`Claude Code`·`Hermes`는 `/tk-doctor`, `Codex`는 `$tk-doctor`로 호출합니다. **인자 없이 실행해도** 설치 환경을 가볍게 읽기 전용으로 점검하고 필요한 조치만 제안합니다. 요청 범위에 따라 설치·갱신, 기존 스킬·규칙 감사, 외부 스킬 정적 검토를 지원합니다. 하고 싶은 일을 설명하면 관련 스킬 ID와 의존성·설치 위치를 조사해 제안하므로, 기술 식별자를 미리 입력할 필요가 없습니다. 설치는 출처·revision·대상·범위를 제시한 뒤 별도로 승인받아 실행합니다. 소스·설치본 검사와 갤러리·영상 피드백 플레이어 CLI의 소유자 검사에는 `Python 3.9+`·`PyYAML`이 필요하며, 파서가 없으면 자동 설치하지 않고 중단합니다. 빈 대상의 카탈로그 계획은 표준 라이브러리만 사용합니다.
 
-모든 TigerKit 저작(질문 초안·영상 대본/자막·HTML·Markdown·스킬 본문·설명·협업 메시지)은 생성 전과 인계 전에 [공통 저작 품질 관문](skills/tk-setup-skills/references/writing/references/authoring-gate.md)을 적용합니다. 기존 스킬이 범위·권한·출력 계약을 유지하며, 정확한 리터럴과 기계 출력은 보호하고 추가 에이전트·승인 라운드를 강제하지 않습니다.
+모든 TigerKit 저작(질문 초안·영상 대본/자막·HTML·Markdown·스킬 본문·설명·협업 메시지)은 생성 전과 인계 전에 [공통 저작 품질 관문](skills/tk-doctor/references/writing/references/authoring-gate.md)을 적용합니다. 기존 스킬이 범위·권한·출력 계약을 유지하며, 정확한 리터럴과 기계 출력은 보호하고 추가 에이전트·승인 라운드를 강제하지 않습니다.
 
-공통 참조 7개와 자원은 tk-setup-skills의 references 아래에 일반 파일로 배포합니다. 선택 설치는 같은 컬렉션에 의존성 전체를 준비합니다. 필요한 공통 문서가 없으면 해당 분기를 중단하고 setup을 안내합니다.
+공통 참조 7개와 자원은 tk-doctor의 references 아래에 일반 파일로 배포합니다. 선택 설치는 같은 컬렉션에 의존성 전체를 준비합니다. 필요한 공통 문서가 없으면 해당 분기를 중단하고 doctor를 안내합니다.
 
 설명은 tk-explain에서 채팅 텍스트로 제공합니다. 문서·시각 자료·영상·음원은 tk-artifacts에서 제작하며 적합한 형식에 Open Artifact와 baoyu-skills를 활용합니다. 외부 도구 설치는 별도로 승인받습니다.
 
@@ -52,13 +52,13 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 사용자 공통 한국어 지침 설치
 
-`tk-setup-skills`에는 Claude Code의 `~/.claude/CLAUDE.md`, Codex의 `~/.codex/AGENTS.md`, Hermes의 기존 `~/.hermes/SOUL.md`에 적용할 한국어 대화 지침이 포함되어 있습니다. 개인 저장소 없이도 설치할 수 있습니다.
+`tk-doctor`에는 Claude Code의 `~/.claude/CLAUDE.md`, Codex의 `~/.codex/AGENTS.md`, Hermes의 기존 `~/.hermes/SOUL.md`에 적용할 한국어 대화 지침이 포함되어 있습니다. 개인 저장소 없이도 설치할 수 있습니다.
 
 ```text
-using tk-setup-skills, user-guidance를 세 에이전트에 적용할 변경을 먼저 점검해 주세요.
+using tk-doctor, user-guidance를 세 에이전트에 적용할 변경을 먼저 점검해 주세요.
 ```
 
-사용자가 설치를 승인하면 해당 스킬의 `--apply` 절차로 백업 후 반영합니다. 예전 `fluent-korean` 관리 블록만 정리하고 사용자 작성 지침은 유지합니다. 자세한 내용은 [설치 절차](skills/tk-setup-skills/SKILL.md#user-guidance-install)를 참고합니다.
+사용자가 설치를 승인하면 해당 스킬의 `--apply` 절차로 백업 후 반영합니다. 예전 `fluent-korean` 관리 블록만 정리하고 사용자 작성 지침은 유지합니다. 자세한 내용은 [설치 절차](skills/tk-doctor/SKILL.md#user-guidance-install)를 참고합니다.
 
 ### 세션 인수인계
 
@@ -145,19 +145,17 @@ using tk-ralplan check docs/plans/feature.md
 | --- | --- | --- |
 | [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
-| [tk-grooming](skills/tk-grooming/SKILL.md) | `hybrid` | 스킬·지속 규칙을 감사하고 최근 7일의 관련 런타임 기록을 진단합니다. |
-| [tk-skill-vet](skills/tk-skill-vet/SKILL.md) | `hybrid` | 외부 스킬의 설치 전 보안 위험과 업데이트 동작을 정적으로 검토합니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
 | [tk-route-mode](skills/tk-route-mode/SKILL.md) | `user` | 위임 티어별 기본/절약 모드를 설정하고 승인된 호스트 설정을 적용, 검증 및 복원합니다. |
-| [tk-setup-skills](skills/tk-setup-skills/SKILL.md) | `user` | 필요한 스킬과 공통 의존성의 설치·설정을 지원합니다. |
+| [tk-doctor](skills/tk-doctor/SKILL.md) | `hybrid` | 에이전트 환경의 설치·갱신, 스킬·규칙·런타임 감사와 외부 스킬 정적 검토를 지원합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
 
 ### 공통 참조
 
-공통 기준은 필요한 시점에 직접 읽습니다. 선택 설치에서는 tk-setup-skills가 기준과 자원을 함께 배포합니다.
+공통 기준은 필요한 시점에 직접 읽습니다. 선택 설치에서는 tk-doctor가 기준과 자원을 함께 배포합니다.
 
-- [엔지니어링](skills/tk-setup-skills/references/engineering/overview.md) · [질문](skills/tk-setup-skills/references/questioning/overview.md) · [글쓰기](skills/tk-setup-skills/references/writing/overview.md) · [UI 근거](skills/tk-setup-skills/references/ui-evidence/overview.md)
-- [PR](skills/tk-setup-skills/references/pr/overview.md) · [저장소](skills/tk-setup-skills/references/repository/overview.md) · [검증](skills/tk-setup-skills/references/verification/overview.md)
+- [엔지니어링](skills/tk-doctor/references/engineering/overview.md) · [질문](skills/tk-doctor/references/questioning/overview.md) · [글쓰기](skills/tk-doctor/references/writing/overview.md) · [UI 근거](skills/tk-doctor/references/ui-evidence/overview.md)
+- [PR](skills/tk-doctor/references/pr/overview.md) · [저장소](skills/tk-doctor/references/repository/overview.md) · [검증](skills/tk-doctor/references/verification/overview.md)
 - [산출물 경로](skills/tk-artifacts/references/artifact-paths.md) · [인증](skills/tk-artifacts/references/authentication.md)
 
 ## 참고

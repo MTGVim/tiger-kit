@@ -2,7 +2,7 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
-    "tk-setup-skills",
+    "tk-doctor",
     "tk-wizard"
   ]
 }
