@@ -327,9 +327,15 @@ def consumer_requirements(collection, consumer, candidates, pristine_retired, de
             raise DependencyError(f'unsupported consumer entry: {entry}')
         if entry.name == 'dependencies.json':
             declared = declaration(read_json(entry), entry)
-            for name in declared:
-                if destination is None or not safe_path(collection, collection / name / 'SKILL.md').is_file():
-                    requires.add(name)
+            for name in set(declared).intersection(candidates):
+                if destination is not None:
+                    try:
+                        check_installed(collection, [name])
+                    except (DependencyError, OSError, UnicodeError):
+                        pass
+                    else:
+                        continue
+                requires.add(name)
             continue
         body = unquote(entry.read_text(encoding='utf-8')).replace('\\', '/')
         if '\x00' in body:
@@ -382,6 +388,31 @@ def outside_requirements(roots, candidates, destination):
                 yield str(consumer), consumer_requirements(root, consumer, candidates, False, destination)
         except (DependencyError, OSError, UnicodeError):
             raise DependencyError(f'cannot verify references in {root}') from None
+
+
+def restore_directory(source, target):
+    """Move the backup back without replacing even an empty destination."""
+    if os.name == 'nt':
+        os.rename(source, target)
+        return
+    import ctypes
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    old, new = os.fsencode(source), os.fsencode(target)
+    if sys.platform.startswith('linux') and hasattr(libc, 'renameat2'):
+        status = libc.renameat2(-100, old, -100, new, 1)  # AT_FDCWD, RENAME_NOREPLACE
+    elif sys.platform == 'darwin' and hasattr(libc, 'renamex_np'):
+        status = libc.renamex_np(old, new, 4)  # RENAME_EXCL
+    else:
+        raise DependencyError('exclusive restore is unavailable on this platform')
+    if status != 0:
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err), str(target))
+
+
+def directory_identity(path):
+    entry = path.lstat()
+    return entry.st_dev, entry.st_ino
 
 
 def retire(installed_root, selected, backup=None, other_roots=(), guard=None):
@@ -488,6 +519,21 @@ def retire(installed_root, selected, backup=None, other_roots=(), guard=None):
 
     archived = {}
     if backup is not None and eligible:
+        def check_consumers(group):
+            for consumer in collection_consumers(installed_root):
+                if consumer.name in group:
+                    continue
+                try:
+                    pristine = consumer.name in eligible and fingerprint(consumer) == matched[consumer.name]
+                    requires = consumer_requirements(installed_root, consumer, group, pristine)
+                except (DependencyError, OSError, UnicodeError):
+                    raise DependencyError(f'cannot verify references of {consumer.name}') from None
+                if requires.intersection(group):
+                    raise DependencyError(f'required by installed {consumer.name}')
+            for consumer, requires in outside_requirements(other_roots, group, installed_root):
+                if requires.intersection(group):
+                    raise DependencyError(f'required by installed {consumer}')
+
         if not backup.is_absolute() or not backup.parent.is_dir():
             raise DependencyError('backup must be an absolute new directory with an existing parent')
         backup = safe_path(backup.parent, backup)
@@ -497,50 +543,50 @@ def retire(installed_root, selected, backup=None, other_roots=(), guard=None):
             raise DependencyError('backup must be on the same filesystem')
         backup.mkdir(mode=0o700, exist_ok=False)
         for index, group in enumerate(order):
-            moved = []
+            identities = {}
             name = group[0]
             try:
-                for consumer in collection_consumers(installed_root):
-                    if consumer.name in group:
-                        continue
-                    try:
-                        requires = consumer_requirements(installed_root, consumer, group, consumer.name in eligible)
-                    except (DependencyError, OSError, UnicodeError):
-                        raise DependencyError(f'cannot verify references of {consumer.name}') from None
-                    if requires.intersection(group):
-                        raise DependencyError(f'required by installed {consumer.name}')
-                for consumer, requires in outside_requirements(other_roots, group, installed_root):
-                    if requires.intersection(group):
-                        raise DependencyError(f'required by installed {consumer}')
+                check_consumers(group)
                 for name in group:
                     if guard is not None:
                         guard(name, matched[name])
-                    if fingerprint(eligible[name]) != matched[name]:
+                    source = eligible[name]
+                    identities[name] = directory_identity(source)
+                    if fingerprint(source) != matched[name]:
                         raise DependencyError(f'{name}: copy changed after inspection')
-                    eligible[name].rename(backup / name)
-                    moved.append(name)
+                    source.rename(backup / name)
+                check_consumers(group)
+                for name in group:
+                    if safe_path(installed_root, eligible[name]).exists():
+                        raise DependencyError(f'{name}: original path is occupied after move')
+                    stored = safe_path(backup, backup / name)
+                    observed = fingerprint(stored)
+                    if directory_identity(stored) != identities[name] or observed != matched[name]:
+                        raise DependencyError(f'{name}: backup copy changed after inspection')
                     if guard is not None:
-                        guard(name, matched[name])
+                        guard(name, observed)
             except (DependencyError, OSError, UnicodeError, KeyboardInterrupt) as exc:
                 for member in group:
                     preserved[member] = f'archive stopped at {name}: {exc or type(exc).__name__}'
                 for member in reversed(group):
-                    if not (backup / member).exists():
+                    stored = backup / member
+                    if not (stored.exists() or stored.is_symlink()):
                         continue
                     try:
-                        source = safe_path(backup, backup / member)
+                        source = safe_path(backup, stored)
                         target = safe_path(installed_root, eligible[member])
-                        if target.exists() or fingerprint(source) != matched[member]:
-                            raise DependencyError('restore path occupied or backup changed')
-                        source.rename(target)
+                        if directory_identity(source) != identities.get(member):
+                            raise DependencyError('backup identity changed; verify its origin before restoring')
+                        restore_directory(source, target)
                     except (DependencyError, OSError, KeyboardInterrupt) as restore_error:
-                        archived[member] = str(backup / member)
-                        preserved[member] = f'restore {backup / member} to {eligible[member]}: {restore_error}'
+                        archived[member] = str(stored)
+                        preserved[member] += (f'; backup remains at {stored}; verify it and restore to '
+                                              f'{eligible[member]} only when vacant: {restore_error}')
                 for pending_group in order[index + 1:]:
                     for pending in pending_group:
                         preserved[pending] = f'archive stopped after failed move of {name}'
                 break
-            archived.update((member, str(backup / member)) for member in moved)
+            archived.update((member, str(backup / member)) for member in group)
     return {'eligible': sorted(eligible), 'archived': archived, 'preserved': preserved,
             'installed_root': str(installed_root), 'baseline': previous['revision'],
             'matched_revisions': matched_revisions, 'candidate_fingerprints': matched}
