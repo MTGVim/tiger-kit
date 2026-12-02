@@ -57,6 +57,8 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-setup-skill
 <a id="current-state"></a>
 ## 현재 상태
 
+발행 시작 전과 첫 원격 쓰기 직전에 [컨텍스트 보호](../tk-setup-skills/references/engineering/references/context-guard.md)를 적용합니다. 자동 인계 임계 또는 중단 조건이면 원격 쓰기 전에 tk-handoff로 승인·HEAD·미실행 단계·검증 근거를 저장하고 재독한 뒤 새 세션에서 재개하도록 안내합니다. 토큰 수를 추정하거나 승인으로 보호 조건을 우회하지 않습니다.
+
 먼저 다음을 확인합니다.
 
 - 저장소와 인증된 GitHub 계정을 확인합니다.

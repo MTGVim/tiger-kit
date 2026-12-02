@@ -168,13 +168,7 @@ Status: Pass | Fail | Pending | Blocked | Unverifiable
 <a id="result"></a>
 ## 결과
 
-결과 제목과 해당하는 업로드,
-검증·정리 제목에는 사용자의 응답 언어를 사용합니다. 한국어에서는 `## GitHub 미디어 업로드`,
-`## 업로드 결과`, `## 검증`, `## 정리`를 사용하고, 영어에서는 `## GitHub media upload`,
-`## Uploaded`, `## Verification`, `## Cleanup`을 사용합니다. 기계 판독 receipt 키와
-상태 줄은 그대로 유지합니다. 결과를 담당하는 섹션은 정확히
-하나의 `Status: Pass|Fail|Pending|Blocked|Unverifiable` 줄로 끝냅니다. 자산 URL은 안전할 때만 노출하고
-서명 매개변수는 마스킹합니다.
+업로드와 요청된 검증·정리가 모두 성공하면 채팅에는 사용자 언어로 한 줄만 보고합니다(예: PR #N 스크린샷 N장 첨부 성공). 기계 판독 receipt와 상태 줄은 근거 기록 및 상위 인계에만 보존합니다. 실패·차단·미검증 또는 미완료가 있으면 채팅에 해당 항목과 이유를 짧게 밝힙니다. 자산 URL은 안전할 때만 노출하고 서명 매개변수는 마스킹합니다.
 
 <a id="artifact-paths"></a>
 ## 산출물 경로

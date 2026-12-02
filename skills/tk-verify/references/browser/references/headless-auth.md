@@ -39,6 +39,8 @@
 <a id="worktree-local-authentication-reuse-and-renewal"></a>
 ## Worktree 로컬 인증 재사용과 갱신
 
+사용자 입력 양식에는 애플리케이션 인증 계약에서 누락된 키만 둡니다(예: access token, refresh token). 이미 확인된 호스트 URL·환경·주입 위치는 입력 필드나 토큰 값으로 넣지 않고 실행 메타데이터로 관리합니다. 값 없는 템플릿을 준비하고 실제 파일 변경 감시 시작을 반드시 시도·확인한 뒤 입력 경로를 안내합니다. 지원되는 감시 대안이 모두 실패했을 때만 수동 완료 메시지를 요청하며 감시와 수동 요청을 병행하지 않습니다.
+
 baseline 전에 준비 단계에서 준비 상태를 확립합니다. 공개 대상과 안전한 기존 세션에는 토큰
 입력이 필요하지 않습니다. 관련된 모든 소비자에 [worktree 로컬 인증](../../../../tk-artifacts/references/authentication.md)
 계약을 적용합니다.
