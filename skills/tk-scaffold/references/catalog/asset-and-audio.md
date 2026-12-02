@@ -10,6 +10,9 @@ README의 Codex 로그인 기반 image_gen과 선택 API, Python 처리 도구�
 
 - [공식 문서](https://github.com/0x0funky/agent-sprite-forge/blob/539cdd6646ffd77355a2a2c9ce2fe78326561489/README.md) · [기준 commit](https://github.com/0x0funky/agent-sprite-forge/commit/539cdd6646ffd77355a2a2c9ce2fe78326561489) · 라이선스 [MIT](https://github.com/0x0funky/agent-sprite-forge/blob/539cdd6646ffd77355a2a2c9ce2fe78326561489/LICENSE).
 - star/fork 6,318/644. HEAD 활동 2026-12-02 · docs: Antigravity (local CLI) in the five READMEs.
+- **설치·위치·호스트** 고정 checkout에서 Python requirements의 대상 환경을 확인하고 공식 `tools/install_skills.py --apply --host codex`를 검토합니다. 설치 소스의 Codex 기본은 사용자 수준 `$CODEX_HOME/skills` 또는 `~/.codex/skills`입니다. 프로젝트에 한정하려면 해당 호스트가 읽는 위치를 확인해 `--dest <경로> --skills <선택>`를 따로 승인받습니다. Claude Code plugin과 Grok 경로는 별개입니다. [공식 설치 소스](https://github.com/0x0funky/agent-sprite-forge/blob/539cdd6646ffd77355a2a2c9ce2fe78326561489/tools/install_skills.py).
+- **기능·비용·인증·권한** upstream 자동 선택은 설정된 API 키가 우선입니다. 키 없는 이미지 후보는 로그인한 Codex image_gen, Antigravity, Grok 순입니다. 키 없는 영상 경로는 로그인한 Grok ACP이고 FFmpeg가 필요합니다. 구독 사용량은 무료 보장이 아니며 Codex 로그인만으로 영상이 지원되지는 않습니다. API 전송·요금, 설치기의 백업·수정 권한과 선택 경로를 각각 승인받습니다.
+- **확인 수준** 고정 공식 문서 읽기 및 설치 스크립트 정적 확인. 이 고정 후보의 실제 설치·호스트 로드·실행은 미검증입니다.
 
 ## img2threejs
 
@@ -17,6 +20,9 @@ README의 Codex 로그인 기반 image_gen과 선택 API, Python 처리 도구�
 
 - [공식 문서](https://github.com/img2threejs/img2threejs/blob/0c0c49bc168e648dbaf9c8c080474de0b3a941b6/README.md) · [기준 commit](https://github.com/img2threejs/img2threejs/commit/0c0c49bc168e648dbaf9c8c080474de0b3a941b6) · 라이선스 [Apache-2.0](https://github.com/img2threejs/img2threejs/blob/0c0c49bc168e648dbaf9c8c080474de0b3a941b6/LICENSE).
 - star/fork 22,445/1,906. HEAD 활동 2026-11-05 · Merge pull request #187 from img2threejs/release/skill-2.0.1.
+- **설치·위치·호스트** README의 npx img2threejs install은 발견한 여러 호스트에 링크합니다. Codex·Hermes·Claude Code·OpenCode와 Node/Git/Python 조건이 안내돼 있습니다. 프로젝트만 쓰는 좁은 설치 명령과 경로는 미확인이어서 보류합니다.
+- **기능·비용·인증·권한** 기본 모델 변환은 사용하는 에이전트의 vision/browser와 로컬 파일 실행 권한이 필요합니다. 별도 img2 플러그인·서비스의 계정·키·비용은 선택 기능마다 재확인합니다.
+- **확인 수준** 고정 공식 문서 읽기. 이 고정 후보의 실제 설치·호스트 로드·실행은 미검증입니다.
 
 ## Earshot
 
@@ -24,6 +30,9 @@ README의 로컬 효과음 툴·스킬 설치 경로를 확인했습니다. 선�
 
 - [공식 문서](https://github.com/Leonxlnx/earshot/blob/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97/README.md) · [기준 commit](https://github.com/Leonxlnx/earshot/commit/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97) · 라이선스 [MIT](https://github.com/Leonxlnx/earshot/blob/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97/LICENSE).
 - star/fork 6,303/459. HEAD 활동 2026-11-20 · release: 1.0.0 (#51).
+- **설치·위치·호스트** 공식 README의 pip 설치 경로를 위 commit에 고정한 `pip install 'earshot @ git+https://github.com/Leonxlnx/earshot@7a7f7c5c70d4a763a1eca4b3666af7c77e313f97'`로 프로젝트 Python 환경에 CLI/Python 도구를 넣습니다. 스킬 배포는 npx skills add 또는 Claude의 사용자·프로젝트 skills이고, MCP는 mcp extra 후 등록합니다. README의 `claude mcp add earshot --scope user -e EARSHOT_THREADS=3 -- earshot mcp`와 클라이언트 `.mcp.json` 예시는 각각 다른 쓰기 범위입니다. Codex MCP의 정확한 등록 경로는 미확인입니다.
+- **기능·비용·인증·권한** 로컬 효과음 생성의 기본 절차는 별도 생성 API 키나 모델을 요구하지 않습니다. 선택 listen 모델과 그 조건은 별개입니다. MCP는 로컬 서버와 입력·출력 파일 접근 권한을 별도로 승인하고, 선택 Gemini critique는 키를 요구하므로 제외합니다. 모델 가중치 조건과 CPU/GPU 추가 비용은 실제 선택에서 확인합니다.
+- **확인 수준** 고정 공식 문서 읽기. 이 고정 후보의 실제 설치·호스트 로드·실행은 미검증입니다.
 
 <a id="codex-image-route"></a>
 ## Codex 이미지 생성 대안
