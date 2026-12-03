@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.parse import unquote
 
@@ -272,7 +273,14 @@ def installation_plan(graph, selected, source, target, agent, scope, upgrade_roo
     missing = []
     present = []
     upgrade = []
-    previous = release_records(previous_release(upgrade_root)) if upgrade_root else []
+    source_provenance = None
+    if upgrade_root is not None:
+        upgrade_root, source_graph, inventory, source_provenance = trusted_source(upgrade_root)
+        if graph != source_graph:
+            raise DependencyError('upgrade graph differs from the trusted source checkout')
+        previous = release_records(inventory)
+    else:
+        previous = []
     for name in names:
         package = safe_path(installed_root, installed_root / name)
         if package.exists():
@@ -295,10 +303,13 @@ def installation_plan(graph, selected, source, target, agent, scope, upgrade_roo
             '--agent', agent, '--copy'] if changes else []
     if argv and scope == 'global':
         argv.append('--global')
-    return {'selected': sorted(set(selected)), 'closure': names, 'present': present,
-            'missing': missing, 'upgrade': upgrade, 'source': source, 'scope': scope, 'agent': agent,
-            'cwd': str(target), 'installed_root': str(installed_root), 'argv': argv,
-            'executed': False}
+    result = {'selected': sorted(set(selected)), 'closure': names, 'present': present,
+              'missing': missing, 'upgrade': upgrade, 'source': source, 'scope': scope, 'agent': agent,
+              'cwd': str(target), 'installed_root': str(installed_root), 'argv': argv,
+              'executed': False}
+    if source_provenance is not None:
+        result['source_provenance'] = source_provenance
+    return result
 
 
 def consumer_requirements(collection, consumer, candidates, pristine_retired, destination=None):
@@ -621,17 +632,93 @@ def read_catalog(path):
     return graph
 
 
+def git_command(path, *args):
+    """Run a local Git query without inherited repository redirection variables."""
+    path = Path(path)
+    if not path.is_absolute():
+        raise DependencyError('trusted source root must be an exact absolute directory')
+    path = safe_path(path, path)
+    env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    try:
+        result = subprocess.run(['git', '-C', str(path), *args], capture_output=True,
+                                text=True, env=env)
+    except OSError:
+        raise DependencyError('Git is required to verify the trusted source checkout') from None
+    if result.returncode:
+        raise DependencyError(f'{path}: trusted Git checkout provenance is unavailable')
+    return result.stdout.strip()
+
+
+def git_checkout(path):
+    """Return the exact Git root and commit for a local directory."""
+    path = Path(path)
+    if not path.is_absolute():
+        raise DependencyError('trusted source root must be an exact absolute directory')
+    path = safe_path(path, path)
+    root = Path(git_command(path, 'rev-parse', '--show-toplevel')).absolute()
+    root = safe_path(root, root)
+    marker = root / '.git'
+    if marker.is_symlink() or not (marker.is_file() or marker.is_dir()):
+        raise DependencyError(f'{root}: trusted Git checkout provenance is unavailable')
+    head = git_command(root, 'rev-parse', '--verify', 'HEAD^{commit}')
+    git_dir = git_command(root, 'rev-parse', '--absolute-git-dir')
+    if not re.fullmatch(r'[0-9a-f]{40}', head) or not Path(git_dir).is_absolute():
+        raise DependencyError(f'{path}: invalid Git checkout identity')
+    return root, head, git_dir
+
+
+def tracked_source_file(root, path, label):
+    path = safe_path(root, Path(path).absolute())
+    if path.is_symlink() or not path.is_file():
+        raise DependencyError(f'{label} is not a regular source file in the trusted checkout')
+    relative = path.relative_to(root).as_posix()
+    try:
+        git_command(root, 'ls-files', '--error-unmatch', '--', relative)
+    except DependencyError:
+        raise DependencyError(f'{label} is not tracked in the trusted Git checkout') from None
+    return relative, hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def trusted_source(root):
-    """Validate a selected checkout and its generated catalog before byte comparisons."""
+    """Bind source policy and package bytes to the Git checkout running this helper."""
     root = Path(root)
     if not root.is_absolute():
         raise DependencyError('trusted source root must be an exact absolute directory')
     root = safe_path(root, root)
-    graph = read_source(root)
-    catalog = safe_path(root, root / 'skills/tk-doctor/references/install-catalog.json')
+    requested_root = root
+    source_root, source_head, source_git_dir = git_checkout(requested_root)
+    if not os.path.samefile(requested_root, source_root):
+        raise DependencyError('--root must be the exact Git checkout root')
+    helper_path = Path(__file__).absolute()
+    helper_root, helper_head, helper_git_dir = git_checkout(helper_path.parent)
+    if not os.path.samefile(source_root, helper_root):
+        raise DependencyError('trusted source root must be the Git checkout containing the running helper')
+    if source_head != helper_head or source_git_dir != helper_git_dir:
+        raise DependencyError('Git source identity changed while validating the checkout')
+    helper_relative, helper_hash = tracked_source_file(source_root, helper_path, 'running helper')
+    entrypoint_relative, entrypoint_hash = tracked_source_file(source_root, Path(sys.argv[0]).absolute(),
+                                                               'running CLI entrypoint')
+
+    graph = read_source(source_root)
+    catalog = safe_path(source_root, source_root / 'skills/tk-doctor/references/install-catalog.json')
+    policy = safe_path(source_root, source_root / 'skills/tk-doctor/references/retired-skills.json')
     if not catalog.is_file() or read_catalog(catalog) != graph:
         raise DependencyError(f'{catalog}: stale or missing installation catalog')
-    return root, graph
+    inventory = previous_release(source_root)
+    root_stat = source_root.stat()
+    provenance = {
+        'source_root': str(source_root),
+        'source_head': source_head,
+        'source_git_dir': source_git_dir,
+        'source_root_identity': [root_stat.st_dev, root_stat.st_ino],
+        'helper_path': helper_relative,
+        'helper_sha256': helper_hash,
+        'entrypoint_path': entrypoint_relative,
+        'entrypoint_sha256': entrypoint_hash,
+        'catalog_sha256': hashlib.sha256(catalog.read_bytes()).hexdigest(),
+        'retirement_policy_sha256': hashlib.sha256(policy.read_bytes()).hexdigest(),
+    }
+    return source_root, graph, inventory, provenance
 
 
 def check_installed(base, selected, source_root=None):
@@ -645,7 +732,7 @@ def check_installed(base, selected, source_root=None):
     result = {'closure': sorted(graph), 'errors': [],
               'verification': 'metadata-only' if source_root is None else 'full-source'}
     if source_root is not None:
-        source_root, source_graph = trusted_source(source_root)
+        source_root, source_graph, _, provenance = trusted_source(source_root)
         expected = closure(source_graph, selected)
         if result['closure'] != expected:
             raise DependencyError('installed dependency closure differs from the trusted source')
@@ -658,7 +745,8 @@ def check_installed(base, selected, source_root=None):
             if installed_fingerprint != expected_fingerprint:
                 raise DependencyError(f'{name}: installed package differs from the trusted source; preserve it')
             fingerprints[name] = installed_fingerprint
-        result.update({'source_root': str(source_root), 'fingerprints': fingerprints})
+        result.update({'source_root': str(source_root), 'source_provenance': provenance,
+                       'fingerprints': fingerprints})
     return result
 
 
@@ -720,8 +808,11 @@ def main(argv=None):
                 raise DependencyError('a verified preview or approval requires an explicit --backup path')
             if args.preview and args.approval:
                 raise DependencyError('--preview cannot use --approval')
-            source_root, graph = (trusted_source(args.root) if args.root is not None else (None, None))
-            inventory = previous_release(source_root)
+            if args.root is not None:
+                source_root, graph, inventory, source_provenance = trusted_source(args.root)
+            else:
+                source_root, graph, source_provenance = None, None, None
+                inventory = previous_release()
             result = retire(installed, args.skill, other_roots=siblings, inventory=inventory)
             retired_names = sorted(set(args.skill))
             needs_replacement = any(inventory['replacements'][name] for name in retired_names)
@@ -755,6 +846,20 @@ def main(argv=None):
                     }
 
                 def replacement_snapshot():
+                    if source_root is not None:
+                        current_root, current_graph, current_inventory, current_provenance = trusted_source(source_root)
+                        if (current_provenance != source_provenance or current_graph != graph
+                                or current_inventory != inventory):
+                            raise DependencyError('trusted source identity or retirement policy changed since preview')
+                        current_source_skills = safe_path(current_root, current_root / 'skills')
+                        current_fingerprints = {
+                            name: fingerprint(safe_path(current_source_skills, current_source_skills / name))
+                            for name in replacements
+                        }
+                    else:
+                        current_fingerprints = {}
+                    if current_fingerprints != source_fingerprints:
+                        raise DependencyError('replacement source changed since preview')
                     state = {}
                     for name in replacements:
                         if read_package(installed, name) != graph[name]:
@@ -776,6 +881,7 @@ def main(argv=None):
                 scope = {'backup': str(backup), 'agent': args.agent, 'scope': args.scope,
                          'selected': sorted(set(args.skill)), 'replacement': selection,
                          'source_root': str(source_root) if source_root is not None else None,
+                         'source_provenance': source_provenance,
                          'replacement_closure': replacements,
                          'source_fingerprints': source_fingerprints,
                          'replacement_fingerprints': replacement_state}
