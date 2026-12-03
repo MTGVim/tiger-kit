@@ -10,7 +10,6 @@
     "tk-experience-review",
     "tk-illustrate",
     "tk-pr-guidance",
-    "tk-questioning",
     "tk-repository-guidance",
     "tk-tts",
     "tk-ui-evidence",
@@ -148,9 +147,6 @@
       "tk-artifacts"
     ],
     "tk-pr-guidance": [
-      "tk-doctor"
-    ],
-    "tk-questioning": [
       "tk-doctor"
     ],
     "tk-ralplan": [],

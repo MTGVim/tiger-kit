@@ -130,6 +130,11 @@
         "tk-doctor"
       ]
     },
+    "tk-questioning": {
+      "requires": [
+        "tk-doctor"
+      ]
+    },
     "tk-research": {
       "requires": [
         "tk-artifacts",

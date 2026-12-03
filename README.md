@@ -125,6 +125,7 @@ using tk-doctor, user-guidance를 세 에이전트에 적용할 변경을 먼저
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) | `hybrid` | 아이디어와 대안을 탐색하고 계획의 가정과 절충을 검토합니다. |
+| [tk-questioning](skills/tk-questioning/SKILL.md) | `hybrid` | 일반 대화와 작업 중 필요한 사용자 결정·명확화·승인 질문에 공통 질문 규격을 적용합니다. |
 | [tk-inquiry](skills/tk-inquiry/SKILL.md) | `hybrid` | 다른 담당자에게 보낼 질문 초안을 작성합니다. |
 | [tk-adhd](skills/tk-adhd/SKILL.md) | `hybrid` | 현재 맥락을 복구하고 사용자·에이전트의 다음 행동을 구분하며 잘못된 판단도 읽기 전용으로 교정합니다. |
 | [tk-rewrite](skills/tk-rewrite/SKILL.md) | `hybrid` | 기존 글의 어조·뉘앙스·독자 맥락을 요청에 맞춰 다듬습니다. |
