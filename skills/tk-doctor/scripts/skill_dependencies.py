@@ -217,9 +217,15 @@ def validate_release(data):
             raise DependencyError(f'invalid retirement fingerprint: {name}')
 
 
-def previous_release():
-    path = Path(__file__).absolute().parents[1] / 'references/retired-skills.json'
-    data = read_json(safe_path(path.parent, path))
+def previous_release(root=None):
+    path = (Path(root) / 'skills/tk-doctor/references/retired-skills.json'
+            if root is not None else Path(__file__).absolute().parents[1] / 'references/retired-skills.json')
+    if root is not None:
+        safe_path(root, root)
+        path = safe_path(root, path)
+    else:
+        path = safe_path(path.parent, path)
+    data = read_json(path)
     if not isinstance(data, dict) or not isinstance(data.get('additional', []), list):
         raise DependencyError('invalid retirement inventory')
     releases = release_records(data)
@@ -266,7 +272,7 @@ def installation_plan(graph, selected, source, target, agent, scope, upgrade_roo
     missing = []
     present = []
     upgrade = []
-    previous = release_records(previous_release()) if upgrade_root else []
+    previous = release_records(previous_release(upgrade_root)) if upgrade_root else []
     for name in names:
         package = safe_path(installed_root, installed_root / name)
         if package.exists():
@@ -415,8 +421,8 @@ def directory_identity(path):
     return entry.st_dev, entry.st_ino
 
 
-def retire(installed_root, selected, backup=None, other_roots=(), guard=None):
-    previous = previous_release()
+def retire(installed_root, selected, backup=None, other_roots=(), guard=None, inventory=None):
+    previous = inventory if inventory is not None else previous_release()
     releases = release_records(previous)
     retired = set().union(*(release['packages'] for release in releases))
     selected = sorted({exact_id(name) for name in selected})
@@ -510,7 +516,8 @@ def retire(installed_root, selected, backup=None, other_roots=(), guard=None):
                 del eligible[name]
             if order:
                 # Replan before moving anything with the retained cycle as outside consumers.
-                result = retire(installed_root, set(selected) - remaining, backup, other_roots, guard)
+                result = retire(installed_root, set(selected) - remaining, backup, other_roots,
+                                guard, previous)
                 result['preserved'].update(preserved)
                 return result
             break
@@ -614,7 +621,20 @@ def read_catalog(path):
     return graph
 
 
-def check_installed(base, selected):
+def trusted_source(root):
+    """Validate a selected checkout and its generated catalog before byte comparisons."""
+    root = Path(root)
+    if not root.is_absolute():
+        raise DependencyError('trusted source root must be an exact absolute directory')
+    root = safe_path(root, root)
+    graph = read_source(root)
+    catalog = safe_path(root, root / 'skills/tk-doctor/references/install-catalog.json')
+    if not catalog.is_file() or read_catalog(catalog) != graph:
+        raise DependencyError(f'{catalog}: stale or missing installation catalog')
+    return root, graph
+
+
+def check_installed(base, selected, source_root=None):
     graph = {}
     pending = list(selected)
     while pending:
@@ -622,7 +642,24 @@ def check_installed(base, selected):
         if name not in graph:
             graph[name] = read_package(base, name)
             pending.extend(graph[name])
-    return {'closure': sorted(graph), 'errors': []}
+    result = {'closure': sorted(graph), 'errors': [],
+              'verification': 'metadata-only' if source_root is None else 'full-source'}
+    if source_root is not None:
+        source_root, source_graph = trusted_source(source_root)
+        expected = closure(source_graph, selected)
+        if result['closure'] != expected:
+            raise DependencyError('installed dependency closure differs from the trusted source')
+        fingerprints = {}
+        source_skills = safe_path(source_root, source_root / 'skills')
+        installed_root = safe_path(base, base)
+        for name in expected:
+            expected_fingerprint = fingerprint(safe_path(source_skills, source_skills / name))
+            installed_fingerprint = fingerprint(safe_path(installed_root, installed_root / name))
+            if installed_fingerprint != expected_fingerprint:
+                raise DependencyError(f'{name}: installed package differs from the trusted source; preserve it')
+            fingerprints[name] = installed_fingerprint
+        result.update({'source_root': str(source_root), 'fingerprints': fingerprints})
+    return result
 
 
 def main(argv=None):
@@ -634,8 +671,9 @@ def main(argv=None):
     build = sub.add_parser('build-catalog', help='generate metadata; writes only with explicit --output')
     build.add_argument('--root', type=Path, required=True)
     build.add_argument('--output', type=Path)
-    check = sub.add_parser('check', help='check only selected installed dependency closure')
+    check = sub.add_parser('check', help='check metadata or full package bytes against a trusted --root')
     check.add_argument('--installed-root', type=Path, required=True)
+    check.add_argument('--root', type=Path, help='trusted checkout; compare the full installed packages to this source')
     check.add_argument('--skill', nargs='+', required=True)
     plan = sub.add_parser('plan', help='emit literal installer argv, never execute')
     origin = plan.add_mutually_exclusive_group()
@@ -648,11 +686,12 @@ def main(argv=None):
     plan.add_argument('--agent', choices=sorted(AGENTS), required=True)
     plan.add_argument('--scope', choices=['project', 'global'], required=True)
     plan.add_argument('--upgrade', action='store_true', help='upgrade exact prior copies from a trusted local --root')
-    archive = sub.add_parser('retire', help='inspect or archive explicitly selected, unmodified retired copies')
+    archive = sub.add_parser('retire', help='inspect or archive retired copies; replacement checks need a trusted --root')
     archive.add_argument('--skill', nargs='+', required=True)
     archive.add_argument('--target', type=Path, required=True)
     archive.add_argument('--agent', choices=sorted(AGENTS), required=True)
     archive.add_argument('--scope', choices=['project', 'global'], required=True)
+    archive.add_argument('--root', type=Path, help='trusted source checkout for full replacement verification')
     archive.add_argument('--backup', type=Path, help='apply by moving eligible copies to this new directory')
     archive.add_argument('--replacement', nargs='+', help='installed current selection to verify before applying')
     archive.add_argument('--preview', action='store_true', help='show the exact backup selection for approval without moving')
@@ -671,7 +710,7 @@ def main(argv=None):
                 output.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n', encoding='utf-8')
             errors = []
         elif args.command == 'check':
-            result = check_installed(args.installed_root, args.skill)
+            result = check_installed(args.installed_root, args.skill, args.root)
             errors = []
         elif args.command == 'retire':
             installed = install_location(args.target, args.agent, args.scope)
@@ -681,27 +720,48 @@ def main(argv=None):
                 raise DependencyError('a verified preview or approval requires an explicit --backup path')
             if args.preview and args.approval:
                 raise DependencyError('--preview cannot use --approval')
-            result = retire(installed, args.skill, other_roots=siblings)
+            source_root, graph = (trusted_source(args.root) if args.root is not None else (None, None))
+            inventory = previous_release(source_root)
+            result = retire(installed, args.skill, other_roots=siblings, inventory=inventory)
+            retired_names = sorted(set(args.skill))
+            needs_replacement = any(inventory['replacements'][name] for name in retired_names)
+            if needs_replacement and (source_root is None or not args.replacement):
+                if args.backup is not None:
+                    raise DependencyError('--root and --replacement are required to verify a replacement closure')
+                reason = 'replacement closure is unverified; use --root and --replacement before preview or archive'
+                blocked = set(result['eligible']).intersection(
+                    name for name in retired_names if inventory['replacements'][name])
+                result['eligible'] = [name for name in result['eligible'] if name not in blocked]
+                result['preserved'].update((name, reason) for name in sorted(blocked))
             if args.backup is not None:
-                graph = read_catalog(Path(__file__).absolute().parents[1] / 'references/install-catalog.json')
                 selection = sorted(set(args.replacement or []))
+                if selection and source_root is None:
+                    raise DependencyError('--root trusted source is required to verify a replacement closure')
+                if graph is None:
+                    graph = {}
                 replacements = closure(graph, selection)
-                inventory = previous_release()
-                for name in sorted(set(args.skill)):
+                for name in retired_names:
                     choices = inventory['replacements'][name]
+                    if choices and not selection:
+                        raise DependencyError(f'{name}: --replacement and a trusted --root are required')
                     if choices and not set(choices).intersection(replacements):
                         raise DependencyError(f'{name}: --replacement closure must contain one of {", ".join(choices)}')
-                previous = release_records(inventory)
+                source_fingerprints = {}
+                if replacements:
+                    source_skills = safe_path(source_root, source_root / 'skills')
+                    source_fingerprints = {
+                        name: fingerprint(safe_path(source_skills, source_skills / name))
+                        for name in replacements
+                    }
 
                 def replacement_snapshot():
                     state = {}
                     for name in replacements:
                         if read_package(installed, name) != graph[name]:
                             raise DependencyError(f'{name}: replacement declaration differs from the current catalog')
-                        digest = fingerprint(installed / name)
-                        if any(name in release['packages'] and digest == release['fingerprints'].get(name)
-                               for release in previous):
-                            raise DependencyError(f'{name}: replacement is still a known prior copy')
+                        digest = fingerprint(safe_path(installed, installed / name))
+                        if digest != source_fingerprints[name]:
+                            raise DependencyError(f'{name}: installed package differs from the trusted source; preserve it')
                         state[name] = digest
                     return state
 
@@ -715,6 +775,9 @@ def main(argv=None):
                 replacement_state = replacement_snapshot()
                 scope = {'backup': str(backup), 'agent': args.agent, 'scope': args.scope,
                          'selected': sorted(set(args.skill)), 'replacement': selection,
+                         'source_root': str(source_root) if source_root is not None else None,
+                         'replacement_closure': replacements,
+                         'source_fingerprints': source_fingerprints,
                          'replacement_fingerprints': replacement_state}
                 approved = result['candidate_fingerprints']
                 eligible = set(result['eligible'])
@@ -732,8 +795,9 @@ def main(argv=None):
                         if replacement_snapshot() != replacement_state:
                             raise DependencyError('replacement closure changed since approved preview')
 
-                    result = retire(installed, args.skill, backup, siblings, guard)
-                result['replacement_closure'] = replacements
+                    result = retire(installed, args.skill, backup, siblings, guard, inventory)
+                result.update(scope)
+                result['approval'] = digest
             errors = list(result['preserved']) if args.backup and not args.preview else []
         else:
             upgrade_root = None

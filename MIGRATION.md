@@ -5,7 +5,7 @@
 
 승인된 신뢰 checkout에서 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 만듭니다. 지원하는 이전 기준은 fc30d53ac8ace44d7703efa4e759a7ca822c1e91와 f3bc54e3334d3efeafda025831bf3a056f8544ea입니다. 유지 ID가 어느 기준의 정확한 설치 사본인지와 지원하지 않는 변경본을 구별합니다. 전체 선택은 새 카탈로그 전체를 사용하며 이전 선택은 아래 새 담당 역할에 맞춰 복원합니다.
 
-새 선택과 전이 의존성을 설치하고 확인한 뒤 별도 승인으로만 구 사본을 보관합니다. `retire` 미리보기의 보존 결과와 다른 범위·호스트의 소비자를 확인합니다. 사용자나 vendor의 수정본, 출처·소유가 불명확하거나 사용 중인 사본은 원래 위치에 둡니다. 역할에 맞는 새 선택의 `--replacement`와 탐색 범위 밖의 `--backup`을 지정해 검증된 `--preview`를 실행합니다. 같은 지문·범위를 승인받은 경우에만 `--approval`로 적용합니다. 직접 대체가 없는 tk-ralplan 단독 보관은 기존 자료 보존을 확인하고 대체 선택 없이 검증된 미리보기를 승인받습니다. 같은 파일시스템을 사용하며 보고된 경로에서 빈 원래 위치로 승인받아 복구할 수 있습니다. 사용자 문서·이전 작업 기록은 설치 보관 대상과 구분합니다.
+새 선택과 전이 의존성을 설치하고 확인한 뒤 별도 승인으로만 구 사본을 보관합니다. `check --root`가 없는 결과는 ID와 dependency metadata만 확인하므로 전체 package content의 source 일치를 뜻하지 않습니다. replacement가 있는 `retire`의 preview·apply에는 현재 후보의 신뢰 checkout과 같은 helper의 `--root`를 지정하고, 전체 replacement closure가 검증된 결과만 승인합니다. `retire` 미리보기의 보존 결과와 다른 범위·호스트의 소비자를 확인합니다. 사용자나 vendor의 수정본, 출처·소유가 불명확하거나 사용 중인 사본은 원래 위치에 둡니다. 역할에 맞는 새 선택의 `--replacement`와 탐색 범위 밖의 `--backup`을 지정해 검증된 `--preview`를 실행합니다. 같은 지문·범위를 승인받은 경우에만 `--approval`로 적용합니다. 직접 대체가 없는 tk-ralplan 단독 보관은 기존 자료 보존을 확인하고 대체 선택 없이 검증된 미리보기를 승인받습니다. 같은 파일시스템을 사용하며 보고된 경로에서 빈 원래 위치로 승인받아 복구할 수 있습니다. 사용자 문서·이전 작업 기록은 설치 보관 대상과 구분합니다.
 
 ## 에이전트 환경 스킬을 tk-doctor로 통합
 
@@ -15,7 +15,7 @@
 npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill tk-doctor --copy
 ```
 
-명령은 세 호스트의 전역 설치 예시입니다. 기존 호스트와 프로젝트 또는 전역 범위를 확인하고 그 범위로 명령을 조정합니다. 승인된 설치를 마친 뒤 `tk-doctor`로 기존 선택과 전이 의존성의 [업그레이드 계획과 설치 검증](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 진행합니다. 소유권·출처·전체 패키지 바이트가 확인되지 않은 사본은 보존합니다. 현재 [폐기 목록](skills/tk-doctor/references/retired-skills.json)이 지원하는 기준으로만 기존 `retire`를 사용합니다. 통합 전 세 패키지의 사본은 지원 목록과 외부 소비자, 사용자 승인을 확인할 수 있을 때까지 보존합니다.
+명령은 세 호스트의 전역 설치 예시입니다. 기존 호스트와 프로젝트 또는 전역 범위를 확인하고 그 범위로 명령을 조정합니다. 승인된 설치를 마친 뒤 신뢰 checkout의 같은 helper와 `--root`를 사용하는 `check --root`로 전체 선택·전이 closure의 설치 사본을 source와 바이트 단위로 비교합니다. `check --root`가 없는 호출은 ID와 dependency metadata만 확인하며 package content의 최신성이나 무결성을 증명하지 않습니다. 소유권·출처·전체 패키지 바이트가 확인되지 않은 사본은 보존합니다. 현재 [폐기 목록](skills/tk-doctor/references/retired-skills.json)이 지원하는 기준으로만 기존 `retire`를 사용합니다. 통합 전 세 패키지의 사본은 지원 목록과 외부 소비자, 사용자 승인을 확인할 수 있을 때까지 보존합니다.
 
 <a id="docs-migration"></a>
 ## 프로젝트 문서 관리를 tk-docs로 확장
@@ -406,10 +406,11 @@ session.md routing
 ```sh
 python3 scripts/skill_dependencies.py plan --upgrade --root /absolute/new-tiger-kit --source /absolute/new-tiger-kit --target /absolute/project --agent codex --scope project --skill tk-brainstorm tk-design tk-develop
 python3 scripts/skill_dependencies.py plan --root /absolute/new-tiger-kit --source /absolute/new-tiger-kit --target /absolute/project --agent codex --scope project --skill tk-brainstorm tk-design tk-develop
-python3 scripts/skill_dependencies.py retire --target /absolute/project --agent codex --scope project --skill tk-prototype tk-prep --replacement tk-design tk-develop --backup /absolute/project/.tigerkit/archived-skills --preview
+python3 scripts/skill_dependencies.py check --root /absolute/new-tiger-kit --installed-root /absolute/project/.agents/skills --skill tk-brainstorm tk-design tk-develop
+python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --target /absolute/project --agent codex --scope project --skill tk-prototype tk-prep --replacement tk-design tk-develop --backup /absolute/project/.tigerkit/archived-skills --preview
 ```
 
-미리보기에서 설치 경로, 구 사본별 `matched_revisions`, 실제 지문, 외부 소비자, 보존·이동 후보와 대체 의존성 폐쇄를 확인합니다. 수정 사본, 타사 링크, 사용자 파일, 신뢰되지 않은 버전과 불명확한 소유권은 덮어쓰거나 삭제하지 않고 보존합니다. `tk-brainstorm`은 새 catalog의 활성 스킬이므로 preview 선택·archive 대상에 넣지 않습니다. `tk-prototype` pristine 사본은 `tk-design`, `tk-prep` pristine 사본은 `tk-develop`으로 각각 대응합니다. 기존 `.tigerkit/prototypes/<slug>/`의 artifact와 receipt는 원래 경로·소유권·승인을 유지하며 `.tigerkit/designs/<slug>/`로 옮기지 않습니다. 이동은 승인된 미리보기의 지문을 별도 사용자 승인으로 확인한 후에만 수행합니다. #587의 035 inventory는 기준 catalog의 모든 패키지 지문을 보존하되 `packages`와 replacement mapping에는 실제 바뀐 `tk-prototype`·`tk-prep`만 넣습니다. `tk-brainstorm`의 035 지문은 동일 ID로 유지·업데이트할 기존 active package를 식별하며 퇴역 대상으로 만들지 않습니다. 이전 `tk-grill → tk-brainstorm` 안내는 그 당시 유효한 별도 migration 기록입니다.
+`check --root`는 선택한 전체 closure의 설치 사본과 지정한 trusted source의 모든 package file bytes를 대조합니다. Replacement를 포함한 `retire --preview`도 같은 `--root`를 요구하고, 각 replacement package와 전체 transitive closure가 해당 source와 일치할 때만 구 사본을 eligible로 표시합니다. 미리보기에서 source path·closure·fingerprints·설치 경로·구 사본별 `matched_revisions`·외부 소비자·보존 및 이동 후보를 확인합니다. 일부 파일만 있는 패키지, 수정 사본, 타사 링크, 사용자 파일, symlink, 다른 source의 active dependency와 불명확한 소유권은 기존 복사본을 eligible로 만들지 않으며 보존합니다. `tk-brainstorm`은 새 catalog의 활성 스킬이므로 preview 선택·archive 대상에 넣지 않습니다. `tk-prototype` pristine 사본은 `tk-design`, `tk-prep` pristine 사본은 `tk-develop`으로 각각 대응합니다. 기존 `.tigerkit/prototypes/<slug>/`의 artifact와 receipt는 원래 경로·소유권·승인을 유지하며 `.tigerkit/designs/<slug>/`로 옮기지 않습니다. Source path·closure·fingerprint·scope 중 하나라도 바뀌면 preview approval을 다시 받습니다. 이동은 승인된 미리보기의 정확한 지문을 별도 사용자 승인으로 확인한 후에만 수행합니다. #587의 035 inventory는 기준 catalog의 모든 패키지 지문을 보존하되 `packages`와 replacement mapping에는 실제 바뀐 `tk-prototype`·`tk-prep`만 넣습니다. `tk-brainstorm`의 035 지문은 동일 ID로 유지·업데이트할 기존 active package를 식별하며 퇴역 대상으로 만들지 않습니다. 이전 `tk-grill → tk-brainstorm` 안내는 그 당시 유효한 별도 migration 기록입니다.
 
 새 Ready Seed의 정본은 `.tigerkit/SEED.md`입니다. 기존 `.tigerkit/seed.md`는 승인된 Seed 작업에서만 읽습니다. 모든 협조 가능한 같은-checkout Seed writer는 `.tigerkit/.seed-write.lock`의 같은 배타 잠금을 공유하고 최종 identity/hash/task/owner/approval 재확인부터 publish와 legacy cleanup까지 보유합니다. 잠금과 재확인을 보장할 수 없으면 덮어쓰지 않고 `Blocked`로 끝냅니다. 파일 ID와 소유권을 확인하고, 두 경로가 서로 다른 실제 파일이면 둘 다 보존해 차단합니다. 두 경로가 같은 파일 identity(`samefile`)로 확인되면 하나의 사본으로 취급합니다. 기존 Seed를 대문자 경로로 옮기는 일은 승인된 원자적 갱신에만 포함됩니다. 이 변경은 package-local `skills/tk-develop/references/seed.md` 문서명에는 적용하지 않습니다. `direct/no-Seed`와 진단 전용 흐름은 두 Seed 경로와 writer lock 모두에 접근하지 않습니다. 소비자별 상세 조건은 공통 [Seed 경로 계약](skills/tk-doctor/references/engineering/references/seed-files.md)과 각 소유 스킬의 현재 문서를 따릅니다.
 

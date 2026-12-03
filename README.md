@@ -29,8 +29,8 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 | 새 프로젝트 초기화와 개발 환경 구성 | [tk-scaffold](skills/tk-scaffold/SKILL.md) |
 | 기능 개발, 수정 또는 리팩터링 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 오류 원인 조사와 수정 | [tk-develop](skills/tk-develop/SKILL.md) |
-| 아이디어·목표·기능 방향과 대안 탐색 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
-| 제품 설계와 일회성 UI·로직 시제품 비교 | [tk-design](skills/tk-design/SKILL.md) |
+| 프로젝트 아이디어·목표·방향과 일반 계획 검토 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
+| 제품 기능·규칙·UI·반응형 설계와 일회성 UI·로직 시제품 비교 | [tk-design](skills/tk-design/SKILL.md) |
 | 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
 | 코드·개념의 배경과 원리 설명 | [tk-explain](skills/tk-explain/SKILL.md) |
