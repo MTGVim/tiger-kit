@@ -24,11 +24,11 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 ## 아이디어 탐색 및 UI 패턴 이전
 
-기존 `tk-grill` 선택은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)으로 바꿉니다. 기존 `tk-ui-pattern` 사용 중 아이디어와 UX 대안 논의는 tk-brainstorm, 제품 과업의 사용성 감사에는 [tk-audit](skills/tk-audit/SKILL.md), 승인된 구현 준비에는 [tk-prep](skills/tk-prep/SKILL.md)을 선택합니다. 실제 시제품은 [tk-prototype](skills/tk-prototype/SKILL.md)의 승인 및 제작 절차를 따릅니다. [UI 패턴](skills/tk-doctor/references/engineering/references/ui-pattern.md)과 사용성 자료는 tk-doctor와 함께 설치합니다. 교체할 선택과 의존성을 기존 호스트·범위에서 확인합니다. 현재 폐기 목록으로 식별할 수 없는 구 설치본은 보존합니다.
+기존 `tk-grill` 선택은 [tk-design](skills/tk-design/SKILL.md)으로 바꿉니다. 기존 `tk-ui-pattern` 사용 중 아이디어와 UX 대안 논의도 `tk-design`이 담당합니다. 제품 과업의 사용성 감사에는 [tk-audit](skills/tk-audit/SKILL.md), 승인된 구현 준비에는 [tk-develop](skills/tk-develop/SKILL.md)을 선택합니다. 실제 시제품은 [tk-prototype](skills/tk-prototype/SKILL.md)의 승인 및 제작 절차를 따릅니다. [UI 패턴](skills/tk-doctor/references/engineering/references/ui-pattern.md)과 사용성 자료는 tk-doctor와 함께 설치합니다. 교체할 선택과 의존성을 기존 호스트·범위에서 확인합니다. 현재 폐기 목록으로 식별할 수 없는 구 설치본은 보존합니다.
 
 ## 목표 장부 진입점 제거
 
-`tk-ralplan`은 활성 설치 선택에서 빠졌습니다. 장기 목표의 방향·대안·성과 마일스톤은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)과 [공통 전략 기준](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)을 사용합니다. `/goal` 실행은 이를 지원하는 호스트 자체의 기능입니다.
+`tk-ralplan`은 활성 설치 선택에서 빠졌습니다. 장기 목표의 방향·대안·성과 마일스톤은 [tk-design](skills/tk-design/SKILL.md)과 [공통 전략 기준](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)을 사용합니다. `/goal` 실행은 이를 지원하는 호스트 자체의 기능입니다.
 
 기존 `.tigerkit/ralph/` 장부, 과거 `.tigerkit/goal/` 기록 및 사용자 계획 문서는 원래 위치에 보존합니다. 설치와 갱신 과정에서 장부를 새로 생성하거나 검사·이전·실행·삭제하는 절차는 없습니다. 현재 폐기 목록이 자동 보관을 지원하지 않는 구 설치본은 보존합니다.
 
@@ -80,7 +80,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 ## 진단 통합 및 로드맵 스킬 제거 (2026-11-24)
 
-독립 `tk-debug`는 `tk-prep`의 읽기 전용 진단 분기로 통합했습니다. 오류 원인 조사만 요청하면 `tk-prep/references/debug.md`를 읽어 코드·설정·Git을 수정하지 않고 보고합니다. 수정 요청에는 기존 `tk-prep` 승인·검증 절차를 적용합니다.
+독립 `tk-debug`는 `tk-prep`의 읽기 전용 진단 분기로 통합했습니다. 오류 원인 조사만 요청하면 `tk-develop/references/debug.md`를 읽어 코드·설정·Git을 수정하지 않고 보고합니다. 수정 요청에는 기존 `tk-prep` 승인·검증 절차를 적용합니다.
 
 독립 `tk-roadmap`은 제거했습니다. 당시 `tk-ralplan`으로 옮긴 전략·우선순위·마일스톤 기준과 출처·고지는 현재 [공통 전략 참조](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)에서 제공합니다. 기존 `.tigerkit/roadmap.md` 또는 사용자 문서는 자동 삭제·이관하지 않습니다. [ADR 0011](docs/adr/0011-consolidate-debug-and-roadmap.md)을 참고합니다.
 
@@ -398,3 +398,19 @@ session.md routing
 ## tk-questioning 재활성화 (2026-12-03)
 
 일반 대화에서 사용자에게 질문해야 할 때도 자동 선택되는 hybrid 스킬을 복원했습니다. 기존 질문 정본과 검사기는 tk-doctor에 유지합니다. 선택 설치에서는 tk-questioning과 tk-doctor를 함께 준비하고 새 세션에서 확인합니다. 기존 user-guidance를 쓰는 경우 승인된 갱신으로 자동 선택 지침도 반영합니다. tk-questioning은 폐기 대상으로 선택하지 않습니다.
+
+## `tk-design`·`tk-develop` 및 Ready Seed 경로 (2026-12-03, #587)
+
+설계 진입점은 `tk-design`, 오류 진단·SWE 구현 진입점은 `tk-develop`입니다. 기존 이름은 호환 alias로 설치하지 않습니다. 최신 dependency closure는 설치 카탈로그에서 읽고, 새 설치에는 새 이름을 선택합니다. 구 설치는 사용자가 현재 선택·범위·대상을 확인한 뒤 격리 복사본에서 아래 순서로 진행합니다.
+
+```sh
+python3 scripts/skill_dependencies.py plan --upgrade --root /absolute/new-tiger-kit --source /absolute/new-tiger-kit --target /absolute/project --agent codex --scope project --skill tk-design tk-develop
+python3 scripts/skill_dependencies.py plan --root /absolute/new-tiger-kit --source /absolute/new-tiger-kit --target /absolute/project --agent codex --scope project --skill tk-design tk-develop
+python3 scripts/skill_dependencies.py retire --target /absolute/project --agent codex --scope project --skill tk-brainstorm tk-prep --replacement tk-design tk-develop --backup /absolute/project/.tigerkit/archived-skills --preview
+```
+
+미리보기에서 설치 경로, 구 사본별 `matched_revisions`, 실제 지문, 외부 소비자, 보존·이동 후보와 대체 의존성 폐쇄를 확인합니다. 수정 사본, 타사 링크, 사용자 파일, 신뢰되지 않은 버전과 불명확한 소유권은 덮어쓰거나 삭제하지 않고 보존합니다. 이동은 승인된 미리보기의 지문을 별도 사용자 승인으로 확인한 후에만 수행합니다. 마이그레이션 자료는 `skills/tk-doctor/references/retired-skills.json`의 기준 revision과 정확한 전체 패키지 지문을 사용합니다.
+
+새 Ready Seed의 정본은 `.tigerkit/SEED.md`입니다. 기존 `.tigerkit/seed.md`는 승인된 Seed 작업에서만 읽습니다. 파일 ID와 소유권을 확인하고, 두 경로가 서로 다른 실제 파일이면 둘 다 보존해 차단합니다. 두 경로가 같은 파일 identity(`samefile`)로 확인되면 하나의 사본으로 취급합니다. 기존 Seed를 대문자 경로로 옮기는 일은 승인된 원자적 갱신에만 포함됩니다. 이 변경은 package-local `skills/tk-develop/references/seed.md` 문서명에는 적용하지 않습니다. `direct/no-Seed`와 진단 전용 흐름은 두 Seed 경로 모두에 접근하지 않습니다. 소비자별 상세 조건은 공통 [Seed 경로 계약](skills/tk-doctor/references/engineering/references/seed-files.md)과 각 소유 스킬의 현재 문서를 따릅니다.
+
+설계 산출물은 승인된 경우 `.tigerkit/designs/<slug>/SPEC.md`에 둡니다. 기존 프로젝트 디자인 시스템을 적용하고, 시각 언어를 새로 정의할 때만 `DESIGN.md`를 추가합니다. 두 파일은 Git 제외 작업 근거이며 자동 제품 구현·문서화 권한을 주지 않습니다. 장기 보존은 `tk-docs`의 명시적 승인과 기존 추적 문서 경로를 사용합니다.

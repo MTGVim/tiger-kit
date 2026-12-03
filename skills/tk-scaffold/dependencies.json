@@ -4,7 +4,7 @@
     "tk-artifacts",
     "tk-docs",
     "tk-doctor",
-    "tk-prep",
+    "tk-develop",
     "tk-verify",
     "tk-wizard"
   ]

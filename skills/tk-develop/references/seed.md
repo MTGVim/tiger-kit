@@ -3,7 +3,7 @@
 
 지속 맥락이 `seed`이거나, 실행이 `sdd`이거나, 승인된 결과가 `handoff`일 때만 이 참조를 읽습니다.
 
-승인 후에만 `.tigerkit/seed.md`만 원자적으로 쓰고 다시 읽습니다. 모든 새 Seed는 `<!-- tigerkit:seed -->`로 시작하고 결정적인 현재 작업 식별 정보를 명시하며 `Status: Ready` 상태여야 합니다. 새로 시작하는 역량이 더 낮은 실행자가 독립적으로 이해할 수 있어야 하며 다음을 보존해야 합니다.
+승인 후에만 정본 `.tigerkit/SEED.md`를 원자적으로 쓰고 다시 읽습니다. 기존 `.tigerkit/seed.md`는 [`Ready Seed 파일 이름과 충돌 처리`](../../tk-doctor/references/engineering/references/seed-files.md)에 따라 읽고 안전하게 이관할 수 있습니다. 모든 새 Seed는 `<!-- tigerkit:seed -->`로 시작하고 결정적인 현재 작업 식별 정보를 명시하며 `Status: Ready` 상태여야 합니다. 새로 시작하는 역량이 더 낮은 실행자가 독립적으로 이해할 수 있어야 하며 다음을 보존해야 합니다.
 
 - 출처, 목표/배경, 정확한 checkout 또는 PR head, 현재 근거/진입점을 보존합니다.
 - 범위, 제외 사항, 변경 금지 제약과 승인된 중요 결정 및 이유를 보존합니다.

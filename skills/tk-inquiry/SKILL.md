@@ -1,6 +1,6 @@
 ---
 name: tk-inquiry
-description: "[user/auto] 사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 현재 사용자와 결정을 확정하는 tk-brainstorm, 메시지 전송, 이슈 수정은 담당하지 않습니다."
+description: "[user/auto] 사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 현재 사용자와 결정을 확정하는 tk-design, 메시지 전송, 이슈 수정은 담당하지 않습니다."
 disable-model-invocation: false
 argument-hint: "<recipient and answer needed> [slack|github|jira|email|markdown] [save <path>]"
 metadata:
@@ -30,7 +30,7 @@ metadata:
 - 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 채팅 응답을 전달하기 전에 [채팅 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
 
 현재 부족한 정보를 알고 있는 다른 사람이나 팀에 보낼 **바로 전송할 수 있는 질문 초안**을 만듭니다.
-그 수신자만 알 수 있는 답을 현재 사용자에게 캐묻지 않습니다. `tk-brainstorm`은 현재 자리에 있는 결정
+그 수신자만 알 수 있는 답을 현재 사용자에게 캐묻지 않습니다. `tk-design`은 현재 자리에 있는 결정
 소유자에게 질문하고, 이 스킬은 자리에 없는 사람에게 정보를 요청합니다. 발행, Slack 전송,
 Jira 수정, 이메일 전송이나 스레드 답글 게시는 이 스킬의 소관이 아닙니다.
 

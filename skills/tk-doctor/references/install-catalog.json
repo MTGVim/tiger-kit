@@ -30,17 +30,30 @@
         "tk-research"
       ]
     },
-    "tk-brainstorm": {
-      "requires": [
-        "tk-artifacts",
-        "tk-doctor",
-        "tk-research"
-      ]
-    },
     "tk-compound": {
       "requires": [
         "tk-artifacts",
         "tk-doctor"
+      ]
+    },
+    "tk-design": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-prototype",
+        "tk-research",
+        "tk-verify"
+      ]
+    },
+    "tk-develop": {
+      "requires": [
+        "tk-artifacts",
+        "tk-design",
+        "tk-doctor",
+        "tk-handoff",
+        "tk-prototype",
+        "tk-research",
+        "tk-verify"
       ]
     },
     "tk-docs": {
@@ -108,15 +121,6 @@
         "tk-doctor"
       ]
     },
-    "tk-prep": {
-      "requires": [
-        "tk-artifacts",
-        "tk-doctor",
-        "tk-handoff",
-        "tk-prototype",
-        "tk-research"
-      ]
-    },
     "tk-prototype": {
       "requires": [
         "tk-artifacts",
@@ -171,9 +175,9 @@
     "tk-scaffold": {
       "requires": [
         "tk-artifacts",
+        "tk-develop",
         "tk-docs",
         "tk-doctor",
-        "tk-prep",
         "tk-verify",
         "tk-wizard"
       ]

@@ -47,7 +47,7 @@ TigerKit에는 `mattpocock/skills`에서 파생한 동작이 포함되어 있습
 배포되는 경우 TigerKit은 상위 원본 스킬 이름에 `tk-` 접두사를 유지하고, 동작은 현재
 TigerKit 사양에 맞게 다시 작성합니다.
 
-현재 `tk-brainstorm`의 결정 검토는 이전 `tk-grill`을 계승합니다. `tk-grill`은 `mattpocock/skills` 스냅샷
+현재 `tk-design`의 결정 검토는 이전 `tk-grill`을 계승합니다. `tk-grill`은 `mattpocock/skills` 스냅샷
 `6654f6b60cd9d5be8b54c6fafe44346dabeb3b76`의
 `skills/productivity/grilling/SKILL.md`에서 의사결정 `tree`, 선행 조건을 반영한
 `frontier`, 한 차례의 독립 질문 묶음, 사실과 사용자 소유 결정의 분리, 추천 및
@@ -55,7 +55,7 @@ TigerKit 사양에 맞게 다시 작성합니다.
 `runtime`, `grill-me`/`grill-with-docs` `wrapper`, 자동 구현 전이와 영구 상태를 적용하지
 않습니다. 아래 `mattpocock/skills` MIT 라이선스가 이 적용에도 적용됩니다.
 
-`tk-prep`, `tk-pr-respond`, 공유 테스트/SDD와 `tk-audit`의 조건부 엔지니어링 규율은
+`tk-develop`, `tk-pr-respond`, 공유 테스트/SDD와 `tk-audit`의 조건부 엔지니어링 규율은
 `mattpocock/skills` 스냅샷 `5b15a47f2d7150f545fbcacbfe381787fc0230dc`에서 다음 원천을 검토해
 TigerKit의 기존 소유자와 비공개 참조에 재서술했습니다.
 
@@ -94,7 +94,7 @@ TigerKit은 반복 0의 설명/본문 일관성, 고정 중앙값·대조군·�
 `Darwin` 방식의 광범위한 최적화를 대체하지 않습니다. 관계 메타데이터:
 `relationship: adapted`.
 
-`tk-prep`과 `tk-pr-respond`의 공유 SDD/TDD 절차는 `obra/superpowers` v6.3.0의
+`tk-develop`과 `tk-pr-respond`의 공유 SDD/TDD 절차는 `obra/superpowers` v6.3.0의
 다음 행동을 TigerKit의 적응형 준비, 패키지 로컬 참조, 최소 복구 경계로 적용했습니다.
 원본 스냅샷은 `b36e0829c6d0140e93cfef2ca599b1b07d4a7797`입니다.
 
@@ -104,7 +104,7 @@ TigerKit은 반복 0의 설명/본문 일관성, 고정 중앙값·대조군·�
 
 적용 범위는 행동 우선 RED/GREEN, 좋은 테스트와 변이 규율, 정확한 작업/수정 범위, 말단 역할,
 5회 수정 차단기, 증거 우선 검토, Codex `model`+`reasoning_effort` 짝입니다. TigerKit은 원본의
-공개 스킬, 실행 체계, 작업공간 계층을 복사하지 않고, `tk-prep`/`tk-pr-respond`의 자체 완결 패키지와
+공개 스킬, 실행 체계, 작업공간 계층을 복사하지 않고, `tk-develop`/`tk-pr-respond`의 자체 완결 패키지와
 기존 원격 권한 경계를 유지합니다. 관계 메타데이터: `origin: tigerkit`, `relationship: adapted`.
 
 2026-09-14에 현재 기본 브랜치의 위 스냅샷과 미병합
@@ -644,7 +644,7 @@ PR 본문의 압박 평가 방법과 결과를 확인했습니다. 원시 실행
 ## 질문 관문과 익명 초안 우선 변경
 
 사용자가 제공한 재현 흐름과 명시적인 재사용 계약을 근거로 공용 질문 블록에 최소 형식을 넣고
-`tk-prep`의 질문·승인 지점에 참조 읽기를 연결했습니다. `mattpocock/skills`의 기존 고정 버전
+`tk-develop`의 질문·승인 지점에 참조 읽기를 연결했습니다. `mattpocock/skills`의 기존 고정 버전
 `d81f3a183412e71a5b1e84ca21bc1a35eea03a60`에서 현재 질문 범위와 표시 형식을 다시 확인했습니다.
 `keep`: 사실 조사, 독립 질문 묶음과 기존 승인 유지. `adapt`: 설치 본문의 최소 형식과 마지막 질문
 블록 및 별도 승인 `Q`. `omit`: 인터뷰 반복 실행과 자동 하위 에이전트 지시. 이번 누락 보강과
@@ -776,13 +776,13 @@ PR 재실행에서는 `EveryInc/compound-engineering-plugin@7fe624d36a5a12253165
 집중 검사를 실행하는 원칙과 원본 평가 결과를 보고합니다. 원본 평가 실행 결과의 재현은 `unverified`입니다.
 
 - `keep`: `context`가 분리된 독립 리뷰와 정확한 대상의 테스트 근거를 먼저 읽는 원칙을 유지합니다.
-- `adapt`: `tk-review` 정본과 `tk-prep`·`tk-pr-respond` 생성 사본에서 모든 `leaf`에 테스트·빌드·실행 근거를
+- `adapt`: `tk-review` 정본과 `tk-develop`·`tk-pr-respond` 생성 사본에서 모든 `leaf`에 테스트·빌드·실행 근거를
   전달하고 공유 실행은 `controller`가 직렬로 조율하도록 합니다. 대기 보고는 실제 프로세스 상태를 확인하고,
   멈춘 리뷰 소유 프로세스만 정리합니다. `CPU` 0%만으로 중단을 판정하지 않습니다.
 - `omit`: 호스트별 잠금 도구, 실행 체계와 `Jest` 정지 원인에 대한 추정은 가져오지 않습니다.
 
 19분 정지와 빌드 동시 실행 사례는 사용자 제공 근거이며 이 작업에서 실제 프로젝트의 `Jest` 증상을
-재현하지 않았습니다. `tk-prep/references/testing.md`의 기존 근거 우선 원칙을 공유 리뷰 계약에 적용합니다.
+재현하지 않았습니다. `tk-develop/references/testing.md`의 기존 근거 우선 원칙을 공유 리뷰 계약에 적용합니다.
 
 ## 런타임 검증 라우팅과 익명 초안 최소화
 
@@ -1004,11 +1004,19 @@ tk-artifacts 영상 모듈의 기존 선택형 `Manim` 경로는 MIT 라이선�
 
 ## 2026-10-30: 다중 PR 안전성·외부 스킬 검토·한국어 재작성 평가 (#487-#489)
 
-- `obra/superpowers@2ce8aa15d05bd57213e6f746f953aafb7ded7a8b`의 독립 검증 가능한 `Unit`과 `preflight`는 **`keep`**합니다. `EveryInc/compound-engineering-plugin@33e76fa8a5ac02c3bdc5d2ede2e3924a345ffdbe`의 `PR` #1948/#1950에서 공유 산출물 단일 생성 책임, 병합 직후 안전성, 독립 순서 검사와 그룹 인계는 **`adapt`**합니다. `TigerKit`의 `Unit` 문법·기존 `stack` 발행 경계를 유지하며 상류 `runtime`·`workspace` 자동화는 **`omit`**합니다. `Every`의 `MIT` 고지는 `tk-prep/LICENSE.txt`와 `tk-pr-open/LICENSE.txt`에 보존합니다.
+- `obra/superpowers@2ce8aa15d05bd57213e6f746f953aafb7ded7a8b`의 독립 검증 가능한 `Unit`과 `preflight`는 **`keep`**합니다. `EveryInc/compound-engineering-plugin@33e76fa8a5ac02c3bdc5d2ede2e3924a345ffdbe`의 `PR` #1948/#1950에서 공유 산출물 단일 생성 책임, 병합 직후 안전성, 독립 순서 검사와 그룹 인계는 **`adapt`**합니다. `TigerKit`의 `Unit` 문법·기존 `stack` 발행 경계를 유지하며 상류 `runtime`·`workspace` 자동화는 **`omit`**합니다. `Every`의 `MIT` 고지는 `tk-develop/LICENSE.txt`와 `tk-pr-open/LICENSE.txt`에 보존합니다.
 - `Agent-Threat-Rule/agent-threat-rules@28d0a198e843cbccf8b7446db3a798cfd27f5ec1`와 `OSSAfrica/skillguard@12a958cb426aac8163f7dc86e3a22af5fd1412eb`의 복합 위협 근거와 정상 대조는 **`keep`**하고, 실행 없는 `tk-skill-vet` 정적 검토로 **`adapt`**합니다. `regex/scoring` 엔진·자동 차단·설치·`hook`·클라우드 전송과 상류 성능 주장은 **`omit`**합니다. 두 `MIT` 고지는 [doctor의 vet 고지](skills/tk-doctor/references/vet/LICENSE.txt)에 보존합니다. 이름이 같은 다른 `SkillGuard` 구현과 혼동하지 않습니다.
 - `devswha/patina@9ad44bcf45c675914c254c1839eaf4d3acf49f7e`의 한국어 평탄화 실험에서 비의도적 말투 변경과 명시적 문체 통일을 구분하는 대조 원리는 **`adapt`**합니다. 기존 `tk-rewrite` 의미·`voice` 보존 계약은 **`keep`**하고 `runtime` `detector`, 종결형 비율·길이 강제와 상류 수치 일반화는 **`omit`**합니다. 원문·출력은 자체 작성 평가이며 `MIT` 고지는 `tk-rewrite/LICENSE.txt`에 보존합니다.
 
 
 현재 [공통 엔지니어링의 사용성 기준](skills/tk-doctor/references/engineering/references/usability/workflow.md)은 이전 `tk-ui-pattern`의 사용성 분기를 옮겼습니다. 이 기준은 [Hermes adversarial-ux-test](https://github.com/NousResearch/hermes-agent/blob/main/optional-skills/dogfood/adversarial-ux-test/SKILL.md)의 핵심 과업 중심 사용자 페르소나와 불만 필터링 접근법, [jakubkrehel/skills](https://github.com/jakubkrehel/skills)의 UI 영역별 전문 스킬 활용 방식을 조사하여 TigerKit의 기존 질문·검증·프로토타입·구현 책임에 맞춰 작성한 기존 검토 기준을 사용합니다. 상류의 지침 원문·실행 코드·라이브러리는 복제하거나 번들에 포함하지 않았으며, 외부 스킬 설치나 자동 구현·발행도 추가하지 않았습니다.
 
-아이디어 탐색에서는 [Superpowers brainstorming 고정본](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/brainstorming/SKILL.md)의 목적 탐색·제약 확인·실질적인 대안 비교를 참고했습니다. TigerKit의 대화 중심 질문·승인 경계를 유지하고 상류의 필수 설계 문서와 시각 서버는 적용하지 않습니다. [MIT 고지](skills/tk-brainstorm/UPSTREAM-LICENSES.txt)를 설치 패키지에 보존합니다.
+아이디어 탐색에서는 [Superpowers brainstorming 고정본](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/brainstorming/SKILL.md)의 목적 탐색·제약 확인·실질적인 대안 비교를 참고했습니다. TigerKit의 대화 중심 질문·승인 경계를 유지하고 상류의 필수 설계 문서와 시각 서버는 적용하지 않습니다. [MIT 고지](skills/tk-design/UPSTREAM-LICENSES.txt)를 설치 패키지에 보존합니다.
+
+## 2026-12-03: 점진적 제품 설계와 시각 명세 (#587)
+
+`tk-design`은 [mattpocock/skills prototype](https://github.com/mattpocock/skills/tree/793bb190af8077b579b3d0e1b6dcfc5f41c21f6f)의 질문 중심 prototype 경계와 [obra/superpowers brainstorming](https://github.com/obra/superpowers/tree/22f0b463e7a5e579904dd6211a520321035526f7/skills/brainstorming)의 목적·제약 탐색을 TigerKit의 기존 승인·prototype·검증·receipt 절차로 조정합니다. 상류의 필수 문서 체인, 실행기와 workspace를 도입하지 않습니다. 두 저장소의 MIT 고지는 해당 패키지의 `LICENSE.txt` 및 `UPSTREAM-LICENSES.txt`에 보존합니다.
+
+시각 언어 명세가 필요한 경우에만 [Google `DESIGN.md`](https://github.com/google-labs-code/design.md/tree/db977b3c1d1f309269f43d5d17ae828d54bd6ae3)의 alpha 형식과 Apache-2.0 `LICENSE`를 참조합니다. 문서의 고정 commit 트리에는 별도 `NOTICE` 파일이 없습니다. TigerKit은 이 형식만 `DESIGN.md`에 적용하며 제품 동작·공간·반응형·인수 조건은 자체 `SPEC.md`에 둡니다.
+
+`tk-design`이 설치된 [JimLiu/open-artifact](https://github.com/JimLiu/open-artifact/tree/c4b5a6162a25cfac6defe91cd0c0eb65c1fa863f)를 사용할 수 있도록 인계 경계를 연결합니다. 그 고정본의 Apache-2.0 `LICENSE`와 root `NOTICE`를 확인했습니다. root `NOTICE`의 attribution은 `Open Artifact`, `Copyright 2026 Jim Liu 宝玉`, 이전 `baoyu-design` 명칭입니다. TigerKit은 네이티브 댓글 capability를 실제 설치본과 대조하며 별도 저장소나 댓글 시스템을 추가하지 않습니다.

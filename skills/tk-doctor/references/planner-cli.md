@@ -10,7 +10,7 @@ Python 3.9+가 필요합니다. 출처나 설치된 `SKILL.md`를 읽으려면 �
 ```sh
 python3 scripts/skill_dependencies.py validate --root /absolute/trusted/checkout
 python3 scripts/skill_dependencies.py validate --root /absolute/trusted/checkout --catalog skills/tk-doctor/references/install-catalog.json
-python3 scripts/skill_dependencies.py plan --skill tk-review tk-prep --source owner/repository --target /absolute/project --agent codex --scope project
+python3 scripts/skill_dependencies.py plan --skill tk-review tk-develop --source owner/repository --target /absolute/project --agent codex --scope project
 python3 scripts/skill_dependencies.py plan --root /absolute/trusted/checkout --skill tk-review --source /absolute/trusted/checkout --target /absolute/project --agent claude-code --scope project
 python3 scripts/skill_dependencies.py check --installed-root /absolute/project/.agents/skills --skill tk-review
 ```

@@ -3,12 +3,12 @@
 <a id="high-fidelity-private-sdd-procedure"></a>
 # 높은 충실도의 비공개 SDD 절차
 
-이 문서는 `tk-prep`과 `tk-pr-respond`가 공유하는 비공개 동작 정본입니다. 실제로 SDD를 선택한 컨트롤러만 읽습니다. 공개 스킬, 전역 scheduler 또는 제공자 라우팅 상태를 만들지 않습니다.
+이 문서는 `tk-develop`과 `tk-pr-respond`가 공유하는 비공개 동작 정본입니다. 실제로 SDD를 선택한 컨트롤러만 읽습니다. 공개 스킬, 전역 scheduler 또는 제공자 라우팅 상태를 만들지 않습니다.
 
 <a id="entry-conditions-and-seed-grammar"></a>
 ## 진입 조건과 `Seed` 문법
 
-SDD에는 현재 작업 식별자가 일치하는 승인된 Ready `.tigerkit/seed.md`가 필요합니다. 코드 fence 밖에서 다음 문법을 정확히 한 번 사용합니다.
+SDD에는 현재 작업 식별자가 일치하는 승인된 Ready `.tigerkit/SEED.md`가 필요합니다. 기존 소문자 파일의 호환성과 identity·충돌은 [Ready Seed 파일 이름과 충돌 처리](seed-files.md)를 따릅니다. 코드 fence 밖에서 다음 문법을 정확히 한 번 사용합니다.
 
 ```md
 ## Execution

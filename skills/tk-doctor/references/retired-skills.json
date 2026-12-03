@@ -110,6 +110,17 @@
         "tk-verify": "b1d70a63200ad4748a7558570179fccadc0cb85421ffe0e350df2b338ee0133e",
         "tk-wizard": "f6b63f3247a035d72ac53bd7f9b7f1bbcca0b6a5d8fc502d0ee5d300446a69e3"
       }
+    },
+    {
+      "revision": "035c1654d780832676847e127e53c5accf8611ba",
+      "packages": [
+        "tk-brainstorm",
+        "tk-prep"
+      ],
+      "fingerprints": {
+        "tk-brainstorm": "12675635fd1be888ae6fcd90babf7f97e14b5705ea49e66c4b1b0163f31ee677",
+        "tk-prep": "fa10fb97072a003eeee678f75379e2f861daf1992fd4b46f5f52b773933a17a3"
+      }
     }
   ],
   "replacements": {
@@ -138,7 +149,7 @@
       "tk-audit"
     ],
     "tk-grill": [
-      "tk-brainstorm"
+      "tk-design"
     ],
     "tk-grooming": [
       "tk-doctor"
@@ -167,8 +178,8 @@
     ],
     "tk-ui-pattern": [
       "tk-audit",
-      "tk-brainstorm",
-      "tk-prep",
+      "tk-design",
+      "tk-develop",
       "tk-prototype"
     ],
     "tk-verification-guidance": [
@@ -179,6 +190,12 @@
     ],
     "tk-writing": [
       "tk-doctor"
+    ],
+    "tk-brainstorm": [
+      "tk-design"
+    ],
+    "tk-prep": [
+      "tk-develop"
     ]
   }
 }

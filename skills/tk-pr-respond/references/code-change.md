@@ -36,9 +36,9 @@ branch/HEAD, linked-worktree 상태, 무관한 작업과 submodule 상태를 조
 <a id="seed-selection"></a>
 ## Seed 선택
 
-대화와 최신 PR 근거로 충분한 작고 명백한 직접 수정에는 Seed를 사용하지 않습니다. 새 자식 실행, 지속 맥락, 복잡한 검증 또는 여러 중요한 Unit이 있는 SDD에는 Ready Seed를 사용합니다. `pr-respond.md`를 만들지 않습니다.
+대화와 최신 PR 근거로 충분한 작고 명백한 `direct/no-Seed` 수정은 `.tigerkit/SEED.md`와 legacy `.tigerkit/seed.md`를 읽거나 쓰지 않습니다. 기존 Seed가 있다는 사실만으로 이 실행을 막지 않습니다. 새 자식 실행, 지속 맥락, 복잡한 검증 또는 여러 중요한 Unit이 있는 SDD에만 Ready Seed를 사용합니다. `pr-respond.md`를 만들지 않습니다.
 
-승인 전에는 기존 Seed를 바이트 단위로 보존하고 `Status: Pending` 파일을 만들지 않습니다. 승인 후 필요한 Ready Seed를 원자적으로 쓰고 다시 읽으며 `<!-- tigerkit:seed -->`와 결정적인 PR/head/작업 식별 정보를 요구합니다.
+승인 전에는 기존 Seed를 바이트 단위로 보존하고 `Status: Pending` 파일을 만들지 않습니다. 승인 후 필요한 Ready Seed는 `.tigerkit/SEED.md`에 원자적으로 쓰고 다시 읽으며 `<!-- tigerkit:seed -->`와 결정적인 PR/head/작업 식별 정보를 요구합니다. 기존 이름·case 충돌·파일 identity는 [공통 Seed 경로 계약](../../tk-doctor/references/engineering/references/seed-files.md)을 읽고 적용합니다.
 TigerKit 소유임이 입증된 Seed만 교체합니다. 마커가 없거나, legacy이거나, 식별 정보가 모호한 파일은 보존하고 `Blocked`를 반환합니다.
 
 Seed는 사용자에게 보이는 설명을 한국어로 작성하며 정확한 저장소/PR/head, 피드백과 요청 결과, 각 지적의 승인된 처리 분류와 근거, 목표, 범위와 제외 사항, 결정, 구현 근거, 중요한 Reuse/Simplicity/Tests/Security/Experience 공백 또는 예외, AC별 검증, 브라우저 계획, 발행 경계, 의미 중심 Review Plan과 역량이 더 낮은 실행자를 위한 지침을 포함합니다. Review Plan은 검토자 수나 provider/worker routing 없이 의도, 예상 시나리오/결과, `must-not-change` 영역, 변경 책임 범위의 위험 경계, 필수 근거와 알려진 불확실성을 기록합니다. 어떤 축이 준비되었거나 관련 없음을 나타내기 위한 준비 상태 행을 추가하지 않습니다. 정확히 일치하는 활성 Seed를 다시 쓰지 않습니다. 중요한 피드백이나 상태 변경이 있으면 원자적 교체 전에 변경 부분의 승인이 필요합니다. direct/no-Seed 경로는 Seed 형식 절차를 만들지 않고 현재 승인된 대화에 같은 의미 중심 Review Plan을 보존합니다. 승인된 검토자 의도, 테스트와 발행에 계속 구속됩니다.
