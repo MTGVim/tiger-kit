@@ -100,7 +100,7 @@ Open Artifact가 설치되어 있고 작업에 맞으면 `tk-artifacts`의 [네�
 
 `SPEC.md`는 `Draft`, `In Review`, `Frozen` 상태를 표시하고 기능, 정보, 공간·반응형 구조, 상호작용, 상태·동작, 통합과 인수 조건을 소유합니다. 시각 언어가 있으면 적용할 `DESIGN.md`를 참조합니다. `DESIGN.md`는 시각 언어와 토큰의 정본이며 기능이나 반응형 인수 조건을 중복하지 않습니다. 프로젝트의 기존 `DESIGN.md`나 디자인 시스템이 적용되면 실제 원문을 확인하고 재사용합니다. 새 시각 언어가 필요할 때만 [Google DESIGN.md 명세](https://github.com/google-labs-code/design.md/blob/db977b3c1d1f309269f43d5d17ae828d54bd6ae3/docs/spec.md)를 따릅니다. 비시각 작업에는 `DESIGN.md`를 만들지 않습니다.
 
-`Frozen`은 구현 승인이 아닙니다. 피드백 뒤에는 영향받는 결정만 다시 열고 다른 승인을 보존합니다. 시제품은 결정 ID·변형 ID·원본 절대 경로·출처와 검증 상태로 인계합니다. 구현 전에 실제 checkout에서 명세와 승인 근거를 열고 스택과 무관하게 결정된 속성을 보존합니다. 근거 누락·충돌은 영향을 받는 결정에만 `Blocked | Unverifiable`로 표시합니다. 구현 기술과 설계가 충돌하면 해당 결정만 재협의합니다.
+`Frozen`은 SPEC의 작성 상태이지 구현 승인이나 검증 결과가 아닙니다. 결정 행 상태, SPEC lifecycle, 실행·인계 결과는 각각 다른 정보입니다. 결정 행에는 `Proposed | Approved | Unresolved | Superseded`만 사용하고, 근거 누락·기술 불일치는 기존 승인 상태와 값을 보존한 채 현재 인계나 검증 결과에 기록합니다. 승인된 invariant와 stack이 충돌하면 기술 대안을 먼저 조사하고, 적합한 대안이 없으면 구현을 `Blocked`로 반환합니다. 기술 문제만으로 사용자 결정을 다시 열지 않습니다. 실제 제품 변경을 사용자가 요청한 경우에만 영향을 받은 결정과 SPEC을 재검토하며, 원래 승인과 다른 결정들은 보존합니다. 세부 전이는 공통 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md#decision-state-separation)과 [선택 인계](../tk-doctor/references/engineering/references/selection-handoff.md)를 따릅니다.
 
 <a id="question-contract"></a>
 ## 질문 계약
