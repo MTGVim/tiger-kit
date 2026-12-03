@@ -114,12 +114,39 @@
     {
       "revision": "035c1654d780832676847e127e53c5accf8611ba",
       "packages": [
-        "tk-brainstorm",
-        "tk-prep"
+        "tk-prep",
+        "tk-prototype"
       ],
       "fingerprints": {
+        "tk-adhd": "490fd3add2c1a203aaf0e216a2ce0fa88cb61902a4b8601b5442a6a814f9aa3a",
+        "tk-artifacts": "5c39f9e74d14d290ea01a7c8f01f907ba291bd07e2648d77b6c9c832015dd6ca",
+        "tk-ask-repo": "a8996eb5ed97a4586f3e086d66046d9f5c96d727c589cf569a943e700412cc14",
+        "tk-audit": "d1c09459e06eaaf0cf908b1f34608d0d866978eb0eb15dbd55328d5ad4a5ab92",
         "tk-brainstorm": "12675635fd1be888ae6fcd90babf7f97e14b5705ea49e66c4b1b0163f31ee677",
-        "tk-prep": "fa10fb97072a003eeee678f75379e2f861daf1992fd4b46f5f52b773933a17a3"
+        "tk-compound": "d03c9aaa539455aafeb1b85c44b4f1f4ccf3d4cc90e2ff5a7a205cee150961c7",
+        "tk-docs": "c2ed630afc75073aca84dc9436546d04e6cc1504f946688d4efa07cebac673f9",
+        "tk-doctor": "37ae8fe243de7324479b83985e667c8ccefd0d5b2dbc020e96eec994aba629fc",
+        "tk-explain": "d07e9e8fec71ff086323e2d2451655255699c0d0359416db5202c21113a0d513",
+        "tk-handoff": "5703d388518c8adbefd25c8420d9d1f947582cabdf82f322748316fa12609451",
+        "tk-inquiry": "d2abe846f70f1fece92904a37e8846c6e82e7952e47adfd073299f60e286a855",
+        "tk-merge-conflict": "565f4da93d3b7c2c325775b4586314751f7677c855f793e72acf9fd309aa9017",
+        "tk-pr-media": "984add5bcdf21e1db27c98c87426aac5bbf146421f95106ab2ff20886a0bdc3b",
+        "tk-pr-open": "868f7be956d0ddf07abe094bf95276abd08d407108d40947fbed192ba01c5c96",
+        "tk-pr-rebase": "b9035e84168f5dea4981ec8d7186b6bc4b1b6456393b0b813d2679b7d611f02e",
+        "tk-pr-respond": "8cdb682c42cd37ecbbd170d1be9af23e0ee09eb37ae5bd849e010a0c85082aaf",
+        "tk-pr-sweep": "664fe1fb7d4252f518e5641fb10d7b29bca4ba2eb3df851b94b4b6573c73a506",
+        "tk-prep": "fa10fb97072a003eeee678f75379e2f861daf1992fd4b46f5f52b773933a17a3",
+        "tk-prototype": "923ca882e938cc7709fd3751741c2fea922039a86ca5f530d4d6b03d6c2e954f",
+        "tk-qa-sheet": "c3ece26a2ecaca48d2c3e13e4094751dc6ea792900a63c95529e4f8f1485b149",
+        "tk-questioning": "69f973c6755c0790d26572dd805f4bd66f1773c0beb16999615e1299fa718bd1",
+        "tk-research": "5acd9a106be6a7f968c16794fe778db6bdb6ad351965e4554b6022115676160a",
+        "tk-retro": "ba27b026cb2917ff1f66f06a5055e96d43786d81674d840b431d0f7f0ca3f98f",
+        "tk-review": "5f6c5b221fcb3daa8eb9621fc543540c6481f4d0731f22032fce1dd0c77a2e0e",
+        "tk-rewrite": "a84c9552fe47f59de2b2e455d6286c2e54939f7060433fbbcdc4086f11200d13",
+        "tk-route-mode": "a68813af4e73bbaa9bebf4e9fd630a9286dad544dda5b9e35141350dad350103",
+        "tk-scaffold": "ce33582937bb66e037d3d406cb9d856fea5cbababf227a41d4eecfae8526d27f",
+        "tk-verify": "30131d105665187790580e7d1d3517d1ca16b94826c63d2938f169758d632990",
+        "tk-wizard": "fab61ab583bf9c6cc41e5881ff3d484171c38851cd6f795a4d55f1fd302e99b3"
       }
     }
   ],
@@ -149,7 +176,7 @@
       "tk-audit"
     ],
     "tk-grill": [
-      "tk-design"
+      "tk-brainstorm"
     ],
     "tk-grooming": [
       "tk-doctor"
@@ -159,6 +186,12 @@
     ],
     "tk-pr-guidance": [
       "tk-doctor"
+    ],
+    "tk-prep": [
+      "tk-develop"
+    ],
+    "tk-prototype": [
+      "tk-design"
     ],
     "tk-ralplan": [],
     "tk-repository-guidance": [
@@ -178,9 +211,9 @@
     ],
     "tk-ui-pattern": [
       "tk-audit",
-      "tk-design",
+      "tk-brainstorm",
       "tk-develop",
-      "tk-prototype"
+      "tk-design"
     ],
     "tk-verification-guidance": [
       "tk-doctor"
@@ -190,12 +223,6 @@
     ],
     "tk-writing": [
       "tk-doctor"
-    ],
-    "tk-brainstorm": [
-      "tk-design"
-    ],
-    "tk-prep": [
-      "tk-develop"
     ]
   }
 }

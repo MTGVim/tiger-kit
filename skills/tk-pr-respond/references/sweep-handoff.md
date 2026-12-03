@@ -11,7 +11,7 @@
 
 새 피드백이나 head 변경이 승인된 범위를 실질적으로 바꾸면 해당 PR만 부모에게 다시 올립니다.
 `pr-sweep.md`, `pr-respond.md` 또는 worker 영수증 Markdown을 만들지 않습니다.
-지속 맥락이 필요한 코드 변경 PR에서는 입증된 전용 workspace의 Ready `.tigerkit/SEED.md`를 작업 맥락으로 사용할 수 있습니다. 기존 소문자 Seed의 읽기·이관·충돌은 [공통 Seed 경로 계약](../../tk-doctor/references/engineering/references/seed-files.md)에 따릅니다.
+지속 맥락이 필요한 코드 변경 PR에서는 입증된 전용 workspace의 Ready `.tigerkit/SEED.md`를 작업 맥락으로 사용할 수 있습니다. Seed를 갱신하는 모든 PR writer는 [공통 Seed writer transaction](../../tk-doctor/references/engineering/references/seed-files.md)의 동일한 checkout-local lock과 stale snapshot 재검증을 적용합니다. 기존 소문자 Seed의 읽기·이관·충돌은 같은 계약에 따릅니다.
 
 Respond 컨트롤러는 자신의 PR에 SDD를 선택할 수 있습니다. 일반 구현자/검토자/재검토자 자식은 leaf로 남으며 재귀적으로 위임할 수 없습니다. 부모 Sweep이 PR 간 일정을 결정하며 이 자식은 다른 PR 컨트롤러를 시작하지 않습니다.
 

@@ -47,7 +47,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-doctor/refe
 
 ## 제품 사용성 감사
 
-제품 사용성 불만, 대표 과업의 마찰이나 개선 기회를 읽기 전용으로 조사하려면 [과업 기반 사용성 검토](../tk-doctor/references/engineering/references/usability/workflow.md)를 읽습니다. 실제 과업 관찰과 대안 비교를 함께 요청하면 이 읽기 전용 감사에서 근거와 대안까지 반환합니다. 이후 사용자가 합의하거나 선택을 논의하려면 확인한 관찰을 `tk-design`에 전달합니다. 관찰할 과업을 정해 실제 관찰과 가설을 구분하고, UX 대안 비교가 필요할 때만 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다. 기본은 대화로 근거와 제안을 돌려줍니다. 코드베이스 감사도 함께 요청받았으면 그 요청 범위에만 아래 절차를 적용합니다. 승인된 별도 실행이 필요하면 시제품은 `tk-prototype`, 제품 수정은 `tk-develop`에 인계합니다. 단순 스타일·문구 수정 요청은 기존 구현 흐름을 따릅니다.
+제품 사용성 불만, 대표 과업의 마찰이나 개선 기회를 읽기 전용으로 조사하려면 [과업 기반 사용성 검토](../tk-doctor/references/engineering/references/usability/workflow.md)를 읽습니다. 실제 과업 관찰과 대안 비교를 함께 요청하면 이 읽기 전용 감사에서 근거와 대안까지 반환합니다. 이후 사용자가 합의하거나 선택을 논의하려면 확인한 관찰을 `tk-design`에 전달합니다. 관찰할 과업을 정해 실제 관찰과 가설을 구분하고, UX 대안 비교가 필요할 때만 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다. 기본은 대화로 근거와 제안을 돌려줍니다. 코드베이스 감사도 함께 요청받았으면 그 요청 범위에만 아래 절차를 적용합니다. 승인된 별도 실행이 필요하면 시제품과 제품 설계는 `tk-design`, 제품 수정은 `tk-develop`에 인계합니다. 단순 스타일·문구 수정 요청은 기존 구현 흐름을 따릅니다.
 
 <a id="invocation"></a>
 ## 호출

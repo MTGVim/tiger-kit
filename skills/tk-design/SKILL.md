@@ -1,8 +1,8 @@
 ---
 name: tk-design
-description: "[user/auto] 제품 기능·UI·게임·영상의 설계 결정을 근거와 실행형 시제품으로 구체화하거나, 아이디어·대안·계획의 가정을 검토할 때 사용합니다. 구현·수정은 tk-develop, 실제 제품 과업을 관찰하는 읽기 전용 사용성 감사는 tk-audit가 담당합니다."
+description: "[user/auto] 제품 기능·UI·게임·영상의 설계 결정을 근거와 실행형 시제품으로 구체화하거나, 별도로 요청한 일회성 UI·로직 시제품을 제작·비교하고 아이디어·대안·계획의 가정을 검토할 때 사용합니다. 구현·수정은 tk-develop, 실제 제품 과업을 관찰하는 읽기 전용 사용성 감사는 tk-audit가 담당합니다."
 disable-model-invocation: false
-argument-hint: "<아이디어 | 기능 방향 | 대안 | 결정 | 검토할 계획>"
+argument-hint: "<제품 설계 | 시제품 | 아이디어 | 기능 방향 | 대안 | 결정 | 검토할 계획>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -37,13 +37,15 @@ metadata:
 
 대략적인 아이디어, 결정이나 계획에서 출발하여 서로 같은 내용을 이해했는지 확인할 때까지 대화로 탐색합니다. 결정 상태와 기본 결과는 현재 대화에 둡니다.
 
-설계 권한만으로 소스, 테스트, 프로젝트 설정, Git 상태, 티켓, Ready Seed, SDD나 작업 장부를 바꾸지 않습니다. 명시적으로 요청되거나 승인된 설계 산출물은 Git 제외 경로 `.tigerkit/designs/<slug>/SPEC.md`에 작성합니다. 적용할 기존 시각 명세가 없고 시각 언어가 필요한 경우에만 같은 폴더에 `DESIGN.md`를 둡니다. 시제품과 근거는 소유한 임시 경로에 둡니다. 설치·제품 구현·원격 전송·발행 권한은 따로 확인합니다.
+설계 권한만으로 소스, 테스트, 프로젝트 설정, Git 상태, 티켓, Ready Seed, SDD나 작업 장부를 바꾸지 않습니다. 명시적으로 요청되거나 승인된 제품 설계 산출물은 Git 제외 경로 `.tigerkit/designs/<slug>/SPEC.md`에 작성합니다. 적용할 기존 시각 명세가 없고 시각 언어가 필요한 경우에만 같은 폴더에 `DESIGN.md`를 둡니다. 독립적인 일회성 prototype 요청은 prototype만 검증하며 `SPEC.md`나 `DESIGN.md`를 강제하지 않습니다. Prototype과 receipt의 소유 경로는 `.tigerkit/prototypes/<slug>/`로 유지하고 기존 산출물은 이동하거나 이름을 바꾸지 않습니다. 설치·제품 구현·원격 전송·발행 권한은 따로 확인합니다.
 
 - 결과가 구현 요청이나 티켓이 되었으면 `tk-develop`을 제안합니다.
 - 사용자가 저장소 고유 용어나 지속해서 보존할 결정을 원하면 `tk-docs`를 제안합니다.
 - 더 할 일이 없으면 중단합니다.
 
 다음 단계가 명시 호출 전용 스킬이면 `/<skill>`을 넣어 한 줄로 안내합니다. 자동 호출 가능한 스킬도 이 검토만으로 시작할 권한이 생기지 않으며, 사용자의 후속 요청에 따라 담당 범위를 전환합니다. 다른 세션으로 넘길 때만 전체 인계 프롬프트를 제공합니다.
+
+사용자가 독립 UI·로직 prototype을 요청했거나 결정에 실행형 비교가 필요한 경우, 제작 계획·질문·쓰기 전에 [시제품 제작·receipt·검증 계약](references/prototyping.md)을 읽습니다. 이 경로는 standalone prototype에도 적용되며 제품 설계 문서나 구현을 자동으로 만들지 않습니다.
 
 ## 첫 아이디어와 대안
 
@@ -90,7 +92,7 @@ metadata:
 <a id="visual-questions"></a>
 ## 시각 설계와 프로토타이핑
 
-UI 구조를 비교할 때 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)과 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)을 읽습니다. 실제 화면이나 조작으로 판단해야 하면 현재 승인 범위와 `tk-prototype` 제작 계약을 확인하고 `tk-verify`로 렌더링과 행동을 검증합니다. 중간 결과는 같은 `SPEC.md`에 누적하고 각 미결 결정에 필요한 최소 시제품만 만듭니다. 장식 때문에 달라진 공간·동작이나 측정하지 않은 화면을 제품 인수 근거라고 주장하지 않습니다.
+UI 구조를 비교할 때 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)과 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)을 읽습니다. 실제 화면이나 조작으로 판단해야 하면 현재 승인 범위와 [시제품 제작·receipt·검증 계약](references/prototyping.md)을 읽고 `tk-verify`로 렌더링과 행동을 검증합니다. 이 계약은 독립적으로 요청된 한 번짜리 UI·로직 시제품에도 적용되며, 그 분기만으로 전체 `SPEC.md`·`DESIGN.md`나 제품 구현을 만들지 않습니다. 제품 설계 작업의 중간 결과는 같은 `SPEC.md`에 누적하고 각 미결 결정에 필요한 최소 시제품만 만듭니다. 장식 때문에 달라진 공간·동작이나 측정하지 않은 화면을 제품 인수 근거라고 주장하지 않습니다.
 
 Open Artifact가 설치되어 있고 작업에 맞으면 `tk-artifacts`의 [네이티브 Artifact 제작·피드백 계약](../tk-artifacts/references/native-artifacts.md)과 외부 제작 도구 권한을 확인한 뒤 기존 Page·Whiteboard 등 네이티브 타입을 재사용합니다. 사용 전 설치 버전에서 실제 bake/preview, 댓글 UI·요소 앵커·저장·조회와 agent handoff를 확인합니다. baked 출력이 같은 피드백 경로를 지원한다고 가정하지 않습니다. 네이티브 Artifact를 협의·코멘트 원본으로 보존하고, baked 파일은 필요한 경우에만 분리해 제공합니다. 설치·전송 권한이 없거나 기능을 확인할 수 없으면 자체 studio나 댓글 저장소를 만들지 않고 그 분기를 `Unverifiable`로 표시합니다.
 

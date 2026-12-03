@@ -3,7 +3,7 @@
   "requires": [
     "tk-artifacts",
     "tk-doctor",
-    "tk-prototype",
+    "tk-handoff",
     "tk-research",
     "tk-verify"
   ]

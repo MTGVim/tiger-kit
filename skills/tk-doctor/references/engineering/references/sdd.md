@@ -10,6 +10,8 @@
 
 SDD에는 현재 작업 식별자가 일치하는 승인된 Ready `.tigerkit/SEED.md`가 필요합니다. 기존 소문자 파일의 호환성과 identity·충돌은 [Ready Seed 파일 이름과 충돌 처리](seed-files.md)를 따릅니다. 코드 fence 밖에서 다음 문법을 정확히 한 번 사용합니다.
 
+Seed를 만들거나 갱신하는 SDD writer는 승인을 기다릴 동안 lock을 잡지 않습니다. 승인 뒤 공통 Seed 계약의 같은-checkout writer lock을 얻고, 현재 ID/hash·task·scope·owner·approval을 다시 확인한 뒤에만 publish·legacy cleanup을 진행합니다. SDD Unit이나 PR 후속 writer도 별도 lock을 만들지 않고 같은 per-checkout 경로를 사용합니다. 협조를 입증할 수 없거나 이전 승인 snapshot이 달라졌으면 Seed 변경을 `Blocked`로 돌립니다.
+
 ```md
 ## Execution
 

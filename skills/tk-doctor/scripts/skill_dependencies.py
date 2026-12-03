@@ -699,7 +699,8 @@ def main(argv=None):
                         if read_package(installed, name) != graph[name]:
                             raise DependencyError(f'{name}: replacement declaration differs from the current catalog')
                         digest = fingerprint(installed / name)
-                        if any(digest == release['fingerprints'].get(name) for release in previous):
+                        if any(name in release['packages'] and digest == release['fingerprints'].get(name)
+                               for release in previous):
                             raise DependencyError(f'{name}: replacement is still a known prior copy')
                         state[name] = digest
                     return state

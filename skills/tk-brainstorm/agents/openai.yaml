@@ -1,0 +1,6 @@
+interface:
+  short_description: "[user/auto] 아이디어와 대안 결정, 계획의 가정과 절충을 대화로 검토합니다."
+  default_prompt: "`tk-brainstorm`은 아이디어·목표·기능 방향과 대안 탐색에 적용하세요. 모호한 구현·수정은 tk-develop, 실제 과업 관찰을 포함한 읽기 전용 대안 비교는 tk-audit가 담당합니다. 제품 경험을 실제 화면·행동이나 로직 시제품으로 판단해야 하는 미해결 결정이 있으면 같은 작업의 근거를 보존해 tk-design으로 연결하세요. 목적과 제약을 살펴 실질적인 대안을 제시하고, 현재 결정에 필요한 질문에 추천과 이유를 붙이며, 합의한 방향과 열린 위험을 대화로 정리하세요."
+
+policy:
+  allow_implicit_invocation: true
