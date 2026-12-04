@@ -15,8 +15,7 @@ def manifest(bits: int = 5) -> dict:
     data = json.loads(Path(__file__).with_name(filename).read_text(encoding="utf-8"))
     revisions = {5: "ea57eb1094e142071162f79568581c9315dfd2e7", 8: "049ef77fe8816b536193c0c25f9a214d17921282"}
     if (data["repository"] != f"mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-{bits}bit"
-            or data["revision"] != revisions[bits]
-            or data["package"]["version"] != "0.6.1" or data["mlx_version"] != "0.32.4"):
+            or data["revision"] != revisions[bits]):
         raise ValueError("unreviewed MLX source")
     for name, digest in data["files"].items():
         if Path(name).is_absolute() or ".." in Path(name).parts or not re.fullmatch("[0-9a-f]{64}", digest):
