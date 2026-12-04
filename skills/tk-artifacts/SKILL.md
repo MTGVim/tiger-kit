@@ -33,7 +33,7 @@ metadata:
 사람의 지각으로 판정하는 시각·모션·설명 자료의 기획·제작·검증은 [위임 기준](../tk-doctor/references/engineering/references/delegation.md)에 따라 최상위 티어에 맡깁니다.
 
 - 독립 문서·조사 페이지·DAG·화이트보드는 [로컬 HTML](references/local-html.md)을 읽습니다.
-- HTML 기반 설명 모션은 [모션 제작](references/motion/workflow.md)을 읽습니다. 영상 파일 렌더는 요청된 경우에만 수행합니다.
+- HTML 기반 설명 모션은 [모션 제작](references/motion/workflow.md)을 읽습니다. 렌더한 MP4와 피드백용 HTML을 함께 전달합니다.
 - 데모·설명 영상, MP4/GIF 및 원본 캡처 조립은 [영상](references/video/workflow.md)을 읽습니다.
 - 로컬 음성 합성, 지원 엔진·화자 확인은 [음성](references/tts/workflow.md)을 읽습니다.
 - 그림·삽화·인포그래픽과 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
