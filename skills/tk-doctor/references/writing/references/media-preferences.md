@@ -15,7 +15,7 @@
 | `narration` | boolean | `false` |
 | `ttsEngine` | `qwen3-mlx-5bit`, `qwen3-mlx-8bit`, `qwen3-pytorch`, `ppaso-onnx`, `supertonic3-onnx` | `supertonic3-onnx`를 추천하며 사용자 답변으로 간주하지 않습니다. |
 | `voice` | `serena`, `sohee` | Qwen 경로가 선택된 경우에만 `sohee` |
-| `captions` | `none`, `band`, `overlay`, `overlay-rounded` | 관찰 캡처·카드는 `band`, Manim은 `overlay-rounded` |
+| `captions` | `none`, `band`, `overlay`, `overlay-rounded` | 관찰 캡처·카드는 `band`, 설명 모션은 `overlay-rounded` |
 | `emphasis` | `in-slide`, `zoom`, `none` | 작성한 슬라이드에는 `in-slide`를, 선택한 캡처 강조 영역에는 `zoom`을 사용합니다. |
 | `callouts` | boolean | `false` |
 | `slideTheme` | `light`, `dark` | `light` |
