@@ -35,9 +35,9 @@
 
 ## 산출물 경로
 
-명시적으로 선택된 안전한 목적지와 호스트의 지속 저장 계약을 우선합니다. 저장소 기본값은 `.tigerkit/illustrations/<slug>/`이며 사용 중이면 숫자 접미사를 붙입니다. 이 기본값은 worktree와 함께 사라질 수 있는 로컬 저장으로 보고합니다. `artifacts.durableRoot` 도우미는 설명 자료 제작에서 사용합니다. 여기서는 검증된 명시적 목적지를 재사용합니다. 부모가 검증하여 전달한 명시적 목적지는 재사용합니다.
+명시적으로 선택된 안전한 목적지와 호스트의 지속 저장 계약을 우선합니다. 저장소 기본값은 `.tigerkit/artifacts/images/<slug>/`이며 사용 중이면 숫자 접미사를 붙입니다. 이 기본값은 worktree와 함께 사라질 수 있는 로컬 저장으로 보고합니다. 공통 경로 결정 도우미의 `--kind images`와 `artifacts.durableRoot`를 적용합니다. 부모가 검증하여 전달한 명시적 목적지는 재사용합니다.
 
-임시 작업은 `.tigerkit/tmp/tk-illustrate/<run-id>/`, 검증 근거는 `.tigerkit/evidence/tk-illustrate/<run-id>/`에 둡니다. 쓰기 전에 소유권·nonsymlink·Git 제외 경계를 확인합니다. 실행 결과를 설치 패키지 안에 저장하지 않습니다. 호스트가 이미지 보존을 담당하면 원래 수명주기를 따르고 불필요하게 이미지 바이트를 재구성하지 않습니다.
+임시 작업은 `.tigerkit/tmp/tk-artifacts/images/<run-id>/`, 검증 근거는 `.tigerkit/evidence/tk-artifacts/images/<run-id>/`에 둡니다. 쓰기 전에 소유권·nonsymlink·Git 제외 경계를 확인합니다. 실행 결과를 설치 패키지 안에 저장하지 않습니다. 호스트가 이미지 보존을 담당하면 원래 수명주기를 따르고 불필요하게 이미지 바이트를 재구성하지 않습니다.
 
 ## 출처
 
