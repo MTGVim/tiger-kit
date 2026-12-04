@@ -1,11 +1,22 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Motion Studio</title>
+<style>__TK_THEME_CSS__</style>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#16181d;color:#eee;font:14px system-ui}header,aside{padding:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}iframe{width:100%;height:75vh;border:0;background:#fff}button,input,select,textarea{font:inherit;padding:8px}textarea{flex:1;min-width:160px}#notes{white-space:pre-wrap;padding:0 12px}button:disabled{opacity:.5}
+body{font-size:var(--font-small)} .studio{max-width:1440px;margin:auto;padding:clamp(12px,2vw,28px);display:grid;gap:16px}
+header,aside,.export-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+header h1{font-size:var(--font-h2);margin:0;flex:1}
+.export-controls{padding:12px 0;align-items:end}
+.export-controls label{display:grid;gap:4px;color:var(--muted);font-size:var(--font-small)}
+#share,#add{background:var(--accent-soft);color:var(--accent);font-weight:600}
+iframe{display:block;width:100%;height:clamp(280px,65vh,900px);border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+textarea{flex:1;min-width:min(100%,180px);min-height:76px;resize:vertical}
+#notes{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+#status{display:block;color:var(--muted);min-height:1.5em;overflow-wrap:anywhere}
+button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){.studio{gap:12px}.ht-card{padding:12px}.export-controls label{flex:1 1 130px}.export-controls select{width:100%}iframe{height:50vh}}
 </style>
-<header><strong>Motion Studio</strong><button id="share">공유용으로 저장</button><select id="kind" aria-label="저장 형식"><option>MP4</option><option>GIF</option><option>MOV</option><option>Standalone HTML</option><option>Source ZIP</option></select><select id="size" aria-label="해상도"><option value="1">원본</option><option value=".5">절반</option></select><select id="fps" aria-label="프레임레이트"><option>30</option><option>60</option><option>15</option></select><select id="quality" aria-label="화질"><option value="8000000">높음</option><option value="4000000">보통</option><option value="1500000">낮음</option></select><button id="save">저장</button><button id="cancel" disabled>취소</button><span id="status" role="status"></span></header>
-<iframe id="preview" title="모션 미리보기" allow="fullscreen" allowfullscreen></iframe>
-<aside><textarea id="note" aria-label="피드백" placeholder="현재 장면에 대한 피드백"></textarea><button id="add">현재 시점에 추가</button><button id="copy">피드백 복사</button></aside><div id="notes"></div>
+<main class="studio"><header><h1>Motion Studio</h1><label>테마 <select id="theme"><option value="system">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select></label><button id="share">공유용으로 저장</button></header><section class="ht-card"><iframe id="preview" title="모션 미리보기" allow="fullscreen" allowfullscreen></iframe><div class="export-controls"><label>저장 형식<select id="kind" aria-label="저장 형식"><option>MP4</option><option>GIF</option><option>MOV</option><option>Standalone HTML</option><option>Source ZIP</option></select></label><label>해상도<select id="size" aria-label="해상도"><option value="1">원본</option><option value=".5">절반</option></select></label><label>프레임레이트<select id="fps" aria-label="프레임레이트"><option>30</option><option>60</option><option>15</option></select></label><label>화질<select id="quality" aria-label="화질"><option value="8000000">높음</option><option value="4000000">보통</option><option value="1500000">낮음</option></select></label><button id="save">저장</button><button id="cancel" disabled>취소</button></div><p id="status" role="status"></p></section>
+<section class="ht-card"><h2 style="margin-top:0">장면 피드백</h2><aside><textarea id="note" aria-label="피드백" placeholder="현재 장면에 대한 피드백"></textarea><button id="add">현재 시점에 추가</button><button id="copy">피드백 복사</button></aside><div id="notes"></div></section></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), share=bytes('__TK_SHARE_B64__'), zip=bytes('__TK_ZIP_B64__');
@@ -17,12 +28,13 @@ $('share').onclick=saveHTML;
 let notes=[];
 $('add').onclick=()=>{const p=frame.contentWindow.tkMotionPlayer;if(!p||!$('note').value.trim())return;notes.push('['+p.position().toFixed(2)+'초] '+$('note').value.trim());$('note').value='';$('notes').textContent=notes.join('\n');};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(notes.join('\n'));status('피드백 복사 완료');}catch{status('복사 권한이 없습니다. 아래 피드백을 선택해 복사하세요.');}};
+$('theme').onchange=()=>{const v=$('theme').value;if(v==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;frame.contentWindow.tkMotionPlayer?.setTheme(v);};
 let cancelled=false;
 $('cancel').onclick=()=>{cancelled=true;};
 const mimeFor=k=>{if(!window.MediaRecorder)return null;const choices=k==='MP4'?['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/mp4']:['video/quicktime'];return choices.find(x=>MediaRecorder.isTypeSupported(x))||null;};
-function capability(){const w=frame.contentWindow,k=$('kind').value;if(k==='Standalone HTML'||k==='Source ZIP')return '';if(!w.tkMotionPlayer)return '미리보기 준비 중';if(typeof w.renderMotionFrame!=='function')return '영상 저장에는 장면의 canvas 프레임 어댑터가 필요합니다';if(k==='GIF')return '';return mimeFor(k)?'':'이 브라우저는 '+k+' 인코딩을 지원하지 않습니다';}
-function refresh(){const reason=capability();$('save').disabled=!!reason;status(reason);}
-frame.onload=refresh;$('kind').onchange=refresh;
+function capability(){const w=frame.contentWindow,k=$('kind').value;if(k==='Standalone HTML'||k==='Source ZIP')return '';if(!w.tkMotionPlayer)return '미리보기 준비 중';if(typeof w.renderMotionFrame!=='function')return '이 장면은 브라우저에서 '+k+'로 직접 저장할 수 없습니다. 영상이 필요하면 제작 에이전트에 explainer render.mjs 렌더를 요청하세요. HTML과 Source ZIP은 저장할 수 있습니다.';if(k==='GIF')return '';return mimeFor(k)?'':'이 브라우저는 '+k+' 인코딩을 지원하지 않습니다';}
+function refresh(){const reason=capability();$('save').disabled=!!reason;const video=!['Standalone HTML','Source ZIP'].includes($('kind').value);for(const id of ['size','fps','quality'])$(id).disabled=!video||!!reason;status(reason||($('kind').value==='GIF'?'GIF에는 음성이 포함되지 않습니다.':''));}
+frame.onload=()=>{frame.contentWindow.tkMotionPlayer?.setTheme($('theme').value);refresh();};$('kind').onchange=refresh;
 function canvasFor(w,scale){const c=document.createElement('canvas');c.width=Math.max(2,Math.round(w.VIDEO.w*scale/2)*2);c.height=Math.max(2,Math.round(w.VIDEO.h*scale/2)*2);return c;}
 async function draw(w,c,t){w.seek(t);await w.renderMotionFrame(c.getContext('2d'),c.width,c.height,t);}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
