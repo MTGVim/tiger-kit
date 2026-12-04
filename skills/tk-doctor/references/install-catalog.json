@@ -133,11 +133,6 @@
         "tk-doctor"
       ]
     },
-    "tk-questioning": {
-      "requires": [
-        "tk-doctor"
-      ]
-    },
     "tk-research": {
       "requires": [
         "tk-artifacts",
@@ -162,13 +157,6 @@
       "requires": [
         "tk-artifacts",
         "tk-doctor"
-      ]
-    },
-    "tk-route-mode": {
-      "requires": [
-        "tk-artifacts",
-        "tk-doctor",
-        "tk-handoff"
       ]
     },
     "tk-scaffold": {

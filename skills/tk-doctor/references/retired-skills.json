@@ -10,7 +10,9 @@
     "tk-experience-review",
     "tk-illustrate",
     "tk-pr-guidance",
+    "tk-questioning",
     "tk-repository-guidance",
+    "tk-route-mode",
     "tk-tts",
     "tk-ui-evidence",
     "tk-verification-guidance",
@@ -237,6 +239,12 @@
       "tk-artifacts"
     ],
     "tk-writing": [
+      "tk-doctor"
+    ],
+    "tk-questioning": [
+      "tk-doctor"
+    ],
+    "tk-route-mode": [
       "tk-doctor"
     ]
   }

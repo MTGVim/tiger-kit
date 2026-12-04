@@ -42,7 +42,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
 3. 호스트·범위·출처·덮어쓰기 대상을 확인해 승인받은 뒤 계획대로 복사 설치합니다. 설치된 새 도우미의 `check`로 선택한 스킬과 전이 의존성을 확인합니다.
 4. [폐기 목록](skills/tk-doctor/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 검증된 미리보기의 지문·대상·백업 경로를 승인받고 `--approval`로 확인한 뒤 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
-5. 새 세션에서 보관한 구 진입점이 사라지고 필요한 기능이 새 스킬에 보이는지 확인합니다. `tk-questioning`은 다시 활성화된 스킬이므로 폐기 대상에서 제외합니다. 기존 질문 스킬은 승인된 갱신으로 교체하고, 구 `tk-writing`은 외부 소비자가 없음을 확인한 경우에만 별도로 보관합니다. `preserved`에 남은 사본은 계속 표시될 수 있습니다. 이전 설정·산출물은 기존 소유자가 확인한 경로에서 계속 사용합니다.
+5. 새 세션에서 보관한 구 진입점이 사라지고 필요한 기능이 새 스킬에 보이는지 확인합니다. 질문 규약과 라우팅은 Doctor에 통합되므로 기존 독립 패키지는 승인된 보관 대상으로 검사하고, 구 `tk-writing`은 외부 소비자가 없음을 확인한 경우에만 별도로 보관합니다. `preserved`에 남은 사본은 계속 표시될 수 있습니다. 이전 설정·산출물은 기존 소유자가 확인한 경로에서 계속 사용합니다.
 
 아래 이후 기록은 각 변경 당시의 안내입니다.
 
@@ -415,3 +415,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 새 Ready Seed의 정본은 `.tigerkit/SEED.md`입니다. 기존 `.tigerkit/seed.md`는 승인된 Seed 작업에서만 읽습니다. 모든 협조 가능한 같은-checkout Seed writer는 `.tigerkit/.seed-write.lock`의 같은 배타 잠금을 공유하고 최종 identity/hash/task/owner/approval 재확인부터 publish와 legacy cleanup까지 보유합니다. 잠금과 재확인을 보장할 수 없으면 덮어쓰지 않고 `Blocked`로 끝냅니다. 파일 ID와 소유권을 확인하고, 두 경로가 서로 다른 실제 파일이면 둘 다 보존해 차단합니다. 두 경로가 같은 파일 identity(`samefile`)로 확인되면 하나의 사본으로 취급합니다. 기존 Seed를 대문자 경로로 옮기는 일은 승인된 원자적 갱신에만 포함됩니다. 이 변경은 package-local `skills/tk-develop/references/seed.md` 문서명에는 적용하지 않습니다. `direct/no-Seed`와 진단 전용 흐름은 두 Seed 경로와 writer lock 모두에 접근하지 않습니다. 소비자별 상세 조건은 공통 [Seed 경로 계약](skills/tk-doctor/references/engineering/references/seed-files.md)과 각 소유 스킬의 현재 문서를 따릅니다.
 
 설계 산출물은 승인된 경우 `.tigerkit/designs/<slug>/SPEC.md`에 둡니다. 기존 프로젝트 디자인 시스템을 적용하고, 시각 언어를 새로 정의할 때만 `DESIGN.md`를 추가합니다. 두 파일은 Git 제외 작업 근거이며 자동 제품 구현·문서화 권한을 주지 않습니다. 장기 보존은 `tk-docs`의 명시적 승인과 기존 추적 문서 경로를 사용합니다.
+
+## 질문 규약과 위임 설정 통합 (2026-12-04)
+
+`tk-questioning`과 `tk-route-mode` 독립 진입점을 제거합니다. Doctor를 갱신하고 `tk-doctor user-guidance`로 사용자 지침을 갱신한 후 새 세션을 시작합니다. 위임 설정은 `tk-doctor route-mode`를 사용합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 패키지는 알려진 지문과 외부 소비자를 확인한 후 승인받아 보관합니다. 일치하지 않는 사본은 보존합니다.

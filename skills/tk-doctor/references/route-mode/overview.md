@@ -1,24 +1,14 @@
----
-name: tk-route-mode
-description: "[user] 현재 사용자 위임 티어의 모델·effort를 조회하고 고성능·균형·절약 관점에서 최신 코딩 에이전트 실측과 커뮤니티 근거로 변경을 제안합니다. 승인 후에만 사용자 대응표와 호스트 설정을 적용·검증합니다. 메인 세션 모델은 변경하지 않습니다."
-disable-model-invocation: true
-metadata:
-  tigerkit:
-    kind: user-invoked
-    origin: tigerkit
-    relationship: native
----
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../writing/references/authoring-gate.md)과 [명확한 글쓰기](../writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 # 위임 모델 추천 및 설정
 
-사용자 호출은 **`tk-route-mode` 하나**입니다. 인자로 모드를 지정하지 않습니다. 저장되는 `standard`·`economy` 모드와 모델 자동 도출 `derive()`는 폐기했습니다. 다만 능력 티어인 `light`, `standard`, `top`과 위임 대상 이름 `tier-light`, `tier-standard`, `tier-top`은 그대로 유지합니다. 메인 세션의 모델, 자동 라우터 또는 런타임 훅을 변경하지 않습니다.
+사용자 호출은 **`tk-doctor route-mode`**입니다. 인자로 모드를 지정하지 않습니다. 저장되는 `standard`·`economy` 모드와 모델 자동 도출 `derive()`는 폐기했습니다. 다만 능력 티어인 `light`, `standard`, `top`과 위임 대상 이름 `tier-light`, `tier-standard`, `tier-top`은 그대로 유지합니다. 메인 세션의 모델, 자동 라우터 또는 런타임 훅을 변경하지 않습니다.
 
-실제 업무에서 역할별 티어 선택, 독립 리뷰의 정본은 [위임 계약](../tk-doctor/references/engineering/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. [선정 원칙](references/selection.md)을 조회와 분석 전에 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-doctor/references/questioning/references/questions.md)과 [결과 전달](../tk-doctor/references/writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-artifacts/references/artifact-paths.md)을 확인합니다.
+실제 업무에서 역할별 티어 선택, 독립 리뷰의 정본은 [위임 계약](../engineering/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. [선정 원칙](references/selection.md)을 조회와 분석 전에 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../questioning/references/questions.md)과 [결과 전달](../writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../../../tk-artifacts/references/artifact-paths.md)을 확인합니다.
 
 ## 실행 순서
 
@@ -42,7 +32,7 @@ metadata:
 - `후보만 제시`: 출시·다른 effort·커뮤니티 사례에서 가능성이 있지만 현재값 대비 직접 비교 우위가 입증되지 않은 상태입니다.
 - `유지`: 비교 조건이 부족하거나 변경의 이점이 충분히 확인되지 않았습니다.
 
-실효 구현·리뷰 신뢰성은 작업 범위, 실패·재시도·조기 종료, 검증 통과 여부를 따로 판단합니다. 좁은 구현 성공 사례를 독립 리뷰 품질의 증거로 확장하지 않습니다. Terra 6.1의 Effort 변경 위험은 [ADR 0009](../../docs/adr/0009-route-mode-terra-retrial.md)의 관찰과 미검증 구분을 유지합니다. 새 정책 결정은 [ADR 0010](../../docs/adr/0010-route-mode-single-mapping.md)을 따릅니다.
+실효 구현·리뷰 신뢰성은 작업 범위, 실패·재시도·조기 종료, 검증 통과 여부를 따로 판단합니다. 좁은 구현 성공 사례를 독립 리뷰 품질의 증거로 확장하지 않습니다. Terra 6.1의 Effort 변경 위험은 [ADR 0009](../../../../docs/adr/0009-route-mode-terra-retrial.md)의 관찰과 미검증 구분을 유지합니다. 새 정책 결정은 [ADR 0010](../../../../docs/adr/0010-route-mode-single-mapping.md)을 따릅니다.
 
 ## 내부 도우미와 저장 형식
 
@@ -59,7 +49,7 @@ python3 scripts/route_mode.py rule status --file /absolute/path/to/AGENTS.md    
 python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --host codex  # 별도 승인 후 마커만 이전
 ```
 
-내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`와 `rule status`는 읽기 전용이며, `apply`, `migrate --save`, `rule on/off/migrate`는 쓰기 작업입니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`를 발견해도 `rule status`는 계속 인식하며, `rule migrate`는 승인 후 블록 본문을 바꾸지 않고 마커만 변환합니다. 변경 전 백업·적용 기록은 기존 방식으로 남깁니다. `tk-doctor`의 `user-guidance` 점검에서도 구형 마커의 이전을 별도로 제안할 수 있습니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>` 명령은 제거합니다.
+내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`와 `rule status`는 읽기 전용이며, `apply`, `migrate --save`, `rule on/off/migrate`는 쓰기 작업입니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`를 발견해도 `rule status`는 계속 인식하며, `rule migrate`는 승인 후 블록 본문을 바꾸지 않고 마커만 변환합니다. 변경 전 백업·적용 기록은 기존 방식으로 남깁니다. Doctor의 `user-guidance` 점검에서도 구형 마커의 이전을 별도로 제안할 수 있습니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>` 명령은 제거합니다.
 
 기본 파일은 `references/route-defaults.json`이며, 사용자 대응표는 `ROUTE_MODE_CONFIG` 또는 `$XDG_CONFIG_HOME/route-mode/routes.json` (XDG 설정이 없으면 `~/.config/route-mode/routes.json`)입니다. **v2 설정**에는 `version`, `tiers`, `efforts`, 단일 `providers`와 `overrides`만 둡니다. `standard`라는 **티어 키**는 유지하지만 `active`, `modes.standard`, `modes.economy`, `extends`는 저장하지 않습니다. 기존 `modes.json`을 발견해도 자동 전환하지 않습니다. 선택된 과거 활성 모드의 실효값과 사용자 override를 읽기 전용으로 미리 보고하고, 사용하지 않을 과거 모드 목록과 그 설정이 새 파일로 이동하지 않는다는 점을 승인받습니다. 이전 시 원본은 보존하고 지속 백업을 만든 뒤 새 파일에 저장합니다. 이미 존재하는 새 파일은 덮어쓰지 않습니다.
 
@@ -75,7 +65,7 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 
 ## 회귀 확인
 
-- 기본 스킬 호출은 인자 없이 조회→관점 선택→근거 비교→제안→승인으로 진행되며 조회만으로 파일이나 위임을 만들지 않아야 합니다.
+- Doctor의 route-mode 분기는 조회→관점 선택→근거 비교→제안→승인으로 진행되며 조회만으로 파일이나 위임을 만들지 않아야 합니다.
 - 저장 파일에 모드 키가 없어야 하고 능력 티어 `standard`는 유지되어야 합니다.
 - 벤치마크 결측·호스트 불일치·별칭 미확인 시 추측하거나 자동 적용하지 않아야 합니다.
 - v1의 활성 실효값·override를 이전 미리보기에서 보존하고 비활성 모드가 소실됨을 명시해야 합니다.
