@@ -93,7 +93,7 @@ metadata:
 
 신규 UI나 구조·상호작용 대안은 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다. 배치·크기·가림 또는 화면에서 보이는 깊이·각도가 결정을 바꾸면 [UI 배치 비교](../tk-doctor/references/engineering/references/ui-layout-comparison.md)를, 실제 조작·상태 전이·로직 실행이 선택을 바꾸면 [시제품 계약](../tk-doctor/references/engineering/references/prototyping.md)을 적용합니다. 공간 대안을 질문할 때는 [시각 질문](../tk-doctor/references/questioning/references/visual-questions.md) 계약을 유지합니다.
 
-레퍼런스를 바탕으로 UI 개선안을 제안하는 그레이박스에는 첫 비교부터 실제 원본, 현재 제품(As-Is), 적용 후보(To-Be)를 함께 제시합니다. [비교 기준](../tk-doctor/references/engineering/references/ui-layout-comparison.md#comparison-frames)에 따라 위치·크기·간격 등 결정에 영향을 주는 차이를 To-Be에 반영하거나 유지 이유를 표시합니다.
+레퍼런스를 바탕으로 UI 개선안을 제안하는 그레이박스에는 첫 비교부터 실제 원본, 현재 제품(As-Is), 적용 후보(To-Be)를 함께 제시합니다. 레퍼런스에 맞추기로 한 위치·크기·간격은 [레퍼런스 규격 적용과 후보 검사](../tk-doctor/references/engineering/references/ui-layout-comparison.md#reference-geometry-check)에 따라 To-Be의 입력으로 사용하고, 실제 표시값을 대조한 뒤 전달합니다.
 
 사용자가 각도·두께·간격 같은 값을 직접 골라야 하는 시각 비교는 [사용자가 직접 조정하는 비교](../tk-doctor/references/engineering/references/ui-layout-comparison.md#interactive-comparison)를 적용합니다.
 
