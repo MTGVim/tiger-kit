@@ -91,7 +91,9 @@ metadata:
 <a id="visual-questions"></a>
 ## 시각 및 제품 설계
 
-신규 UI나 구조·상호작용 대안은 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다. 배치·크기·가림이 결정을 바꾸면 [UI 배치 비교](../tk-doctor/references/engineering/references/ui-layout-comparison.md)를, 실제 조작·상태 전이·로직 실행이 선택을 바꾸면 [시제품 계약](../tk-doctor/references/engineering/references/prototyping.md)을 적용합니다. 공간 대안을 질문할 때는 [시각 질문](../tk-doctor/references/questioning/references/visual-questions.md) 계약을 유지합니다.
+신규 UI나 구조·상호작용 대안은 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다. 배치·크기·가림 또는 화면에서 보이는 깊이·각도가 결정을 바꾸면 [UI 배치 비교](../tk-doctor/references/engineering/references/ui-layout-comparison.md)를, 실제 조작·상태 전이·로직 실행이 선택을 바꾸면 [시제품 계약](../tk-doctor/references/engineering/references/prototyping.md)을 적용합니다. 공간 대안을 질문할 때는 [시각 질문](../tk-doctor/references/questioning/references/visual-questions.md) 계약을 유지합니다.
+
+그레이박스 비교에서 To-Be 배치에 합의하면 [합의된 배치의 디자인 요건](../tk-doctor/references/engineering/references/ui-layout-comparison.md#agreed-layout-requirements)을 기본 결과에 포함해 이후 구현 검증에서 사용할 수 있게 합니다.
 
 제품 설계에는 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)에서 관련 속성과 관찰 가능한 인수 기준만 선택합니다. 설계 문서를 명시적으로 요청받거나 승인받으면 Git 제외 경로 `.tigerkit/designs/<slug>/SPEC.md`에 근거·결정·상태·인수 기준을 기록합니다. 기존 시각 명세를 사용하고 새 시각 언어가 필요할 때만 같은 경로의 `DESIGN.md`를 씁니다. 독립 시제품은 기존 `.tigerkit/prototypes/<slug>/`에 두며 설계 합의와 제품 구현 권한은 각각 확인합니다.
 
