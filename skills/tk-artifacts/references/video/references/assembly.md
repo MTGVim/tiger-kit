@@ -73,9 +73,9 @@ Frame, 장면 WAV와 출력은 manifest 디렉터리 안에 둡니다. 출력은
 <a id="continuous-rendered-video"></a>
 ## 연속 렌더링 영상
 
-평균 FPS가 공칭 FPS와 미세하게 다르면 비디오 packet PTS를 표시 순서로 정렬하여 검사합니다. 공칭 간격과 다른 간격이 전체의 0.1% 이하이고 각 편차가 공칭 간격의 2% 미만일 때만 공칭 FPS로 인정하며 receipt `warnings`에 실측 비율과 개수를 남깁니다. 유효한 time base·PTS가 없거나 평균 FPS 자체가 공칭값에서 2% 이상 벗어나면 모호한 입력으로 거부합니다. Manim 구간 접합 경계에서 관찰된 것과 같은 미세한 오차는 이 범위 안에서 처리하지만, 접합이 원인이라는 가설을 판정 근거로 사용하지 않습니다. 허용 범위를 벗어나 명시적 CFR 변환이 필요하더라도 먼저 `avg_frame_rate == r_frame_rate`인지 확인하고 이미 같으면 이 오차 우회만을 위한 추가 재인코딩을 하지 않습니다. 조립 전에 자동 CFR 재인코딩을 추가하지 않습니다.
+평균 FPS가 공칭 FPS와 미세하게 다르면 비디오 packet PTS를 표시 순서로 정렬하여 검사합니다. 공칭 간격과 다른 간격이 전체의 0.1% 이하이고 각 편차가 공칭 간격의 2% 미만일 때만 공칭 FPS로 인정하며 receipt `warnings`에 실측 비율과 개수를 남깁니다. 유효한 time base·PTS가 없거나 평균 FPS 자체가 공칭값에서 2% 이상 벗어나면 모호한 입력으로 거부합니다. 허용 범위를 벗어나 명시적 CFR 변환이 필요하더라도 먼저 `avg_frame_rate == r_frame_rate`인지 확인하고 이미 같으면 이 오차 우회만을 위한 추가 재인코딩을 하지 않습니다. 조립 전에 자동 CFR 재인코딩을 추가하지 않습니다.
 
-선택한 [Manim 경로](manim.md) 이후에는 PNG frame을 추출하는 대신 이 실행 안의 일반 MP4를 사용합니다. 이 경로는 완전한 고정 frame rate render 하나를 소비합니다. 여러 beat는 그 안에서 구성합니다. Frame/영상 혼합 manifest와 직접 작성한 `end_ms`는 거부합니다. 가변적이거나 모호한 rate에는 추측이 아니라 명시적으로 선택한 변환이 필요합니다. 이는 render된 animation이며 관찰된 애플리케이션 타이밍이 아닙니다.
+렌더된 영상은 PNG frame을 추출하는 대신 이 실행 안의 일반 MP4를 사용합니다. 이 경로는 완전한 고정 frame rate render 하나를 소비합니다. 여러 beat는 그 안에서 구성합니다. Frame/영상 혼합 manifest와 직접 작성한 `end_ms`는 거부합니다. 가변적이거나 모호한 rate에는 추측이 아니라 명시적으로 선택한 변환이 필요합니다. 이는 render된 animation이며 관찰된 애플리케이션 타이밍이 아닙니다.
 
 ```json
 {"mode":"animation","video_path":"/absolute/run/render.mp4","caption_delivery":"soft","captions":[{"start_ms":0,"end_ms":2000,"text":"Version 2 and DOM"}]}
@@ -84,7 +84,7 @@ Frame, 장면 WAV와 출력은 manifest 디렉터리 안에 둡니다. 출력은
 기본 MP4 FPS는 분수 rate와 30 초과 rate를 포함하여 stream에서 가져옵니다. 길이/해상도를 보존합니다. H.264/yuv420p는 홀수 치수를 짝수 픽셀로 채우고 이를 보고합니다. 명시적 `--fps` 변환과 GIF의 10fps/오디오 생략도 보고합니다. 영상은 선택한 CRF로 재인코딩합니다. 바이트 동일/무손실 출력이 아닙니다. Receipt는 `source_video`, 실제 출력 기하/rate/길이와 render 타이밍을 구별합니다.
 
 내장 오디오는 기본적으로 stream copy로 채널을 유지합니다. `audio_role: "narration"`이면 AAC 모노 48kbps로 다시 인코딩합니다.
-`audio_role`을 생략했을 때는 `narration_requested: true`를 전제로, 원음이 모노이거나 읽고 검증한 `tts_receipts`가 하나 이상 있는 경우에 같은 압축을 적용합니다. 이 조건에서는 Manim이 모노 TTS를 스테레오로 내보내도 내레이션으로 판단합니다.
+`audio_role`을 생략했을 때는 `narration_requested: true`를 전제로, 원음이 모노이거나 읽고 검증한 `tts_receipts`가 하나 이상 있는 경우에 같은 압축을 적용합니다. 이 조건에서는 모노 TTS가 스테레오로 렌더되어도 내레이션으로 판단합니다.
 채널 수만으로 스테레오를 음성으로 추측하지 않습니다. 음악·효과음이 섞인 오디오는 `audio_role: "mixed"`로 명시하며, 이 값은 내레이션 요청과 TTS receipt보다 우선하여 원음을 보존합니다.
 receipt의 `source_audio_preserved`, `audio_compacted`와 실제 codec·채널·길이를 대조합니다. 추가 `scenes` 내레이션이나 `--audio`는 충돌하여 실패합니다. 오디오 출처 하나를 선택합니다. 내장 오디오가 없으면 측정 장면 offset이나 전체 track을 재사용합니다. 너무 길거나 사용할 수 없는 animation 오디오는 몰래 생략하지 않고 실패합니다. 선택한 내레이션이 무음이거나 자막 범위가 부족하면 계속 실패입니다. TTS 엔진은 import하지 않습니다.
 
@@ -97,7 +97,7 @@ Soft MP4에는 강제 표시되지 않는 `mov_text` track과 SRT/WebVTT sidecar
 <a id="optional-captions-callouts-and-zoom"></a>
 ## 선택적 자막, 콜아웃과 확대
 
-제작 전에 [미디어 선택](../../../../tk-doctor/references/writing/references/media-preferences.md)으로 이 필드를 확정합니다. 저장된 선택을 재사용하고 기본값 저장 승인은 정확한 값 확정 뒤 별도 질문으로 처리합니다. 선택한 표현 처리에만 사용합니다. 관찰 캡처·카드 대체값은 기존 `band`와 변환하지 않은 frame을 유지하고, Manim hard 자막의 대체값은 `overlay-rounded`입니다. 현재 명시적·저장된 style은 대체값보다 우선합니다. 평가자 한 명의 변형 선호는 해당 제작자의 선택을 뒷받침하며 보편적 기본값이나 학습 개선의 근거가 아닙니다.
+제작 전에 [미디어 선택](../../../../tk-doctor/references/writing/references/media-preferences.md)으로 이 필드를 확정합니다. 저장된 선택을 재사용하고 기본값 저장 승인은 정확한 값 확정 뒤 별도 질문으로 처리합니다. 선택한 표현 처리에만 사용합니다. 관찰 캡처·카드 대체값은 기존 `band`와 변환하지 않은 frame을 유지하고, 연속 렌더링 영상의 hard 자막의 대체값은 `overlay-rounded`입니다. 현재 명시적·저장된 style은 대체값보다 우선합니다. 평가자 한 명의 변형 선호는 해당 제작자의 선택을 뒷받침하며 보편적 기본값이나 학습 개선의 근거가 아닙니다.
 
 ```json
 {
@@ -199,7 +199,7 @@ macOS에서는 먼저 설치된 FFmpeg의 `subtitles` 필터를 확인합니다.
 <a id="tts-disclosure-gate"></a>
 ## TTS 고지 게이트
 
-TTS를 사용한 모든 합성 receipt를 실행 소유 폴더로 복사하여 `tts_receipts: ["/absolute/run/tts.json"]`에 전달합니다. 하나라도 `disclosure_required: true`이면 그 receipt의 `disclosure_notice`가 전체 영상에 보이도록 작성합니다. 이는 라이선스가 표시 위치·전 구간을 지정했다는 뜻이 아니라 이 워크플로의 누락 방지 계약입니다. 조립기는 receipt의 필수 고지를 캡처·카드·Manim에 동일하게 적용하며, 화면 오른쪽 아래에 **흰 글자와 반투명 검은 배경 상자**를 오른쪽 정렬해 전 구간에 고정 표시합니다. ASS `BorderStyle=3`, `Outline=7`(상자 여백), `BackColour=&H40000000`(약 75% 불투명)을 시작값으로 사용합니다. 회색 반투명 글자만 두거나 배경 50%를 기본값으로 두지 않습니다. 필수 고지는 전용 ASS 레이어로 확대·crop·자막 처리 후 입히며, 기존 callout·hard 자막·`disclosure_scene` 선언은 이 레이어를 대체하지 않습니다. 명시적 고지 장면이 이미 있다면 중복 표시를 방지하도록 원본 장면을 정리합니다. 고지는 한 줄이어야 하며 출력 화면에 들어가지 않으면 조립을 실패 처리합니다. 고지는 위치를 옮기지 않고 강조·callout·자막이 오른쪽 아래 고지 영역을 피하도록 작성합니다. 크기·불투명도는 시작값이고 첫·중간·끝 decoded frame에서 가독성과 겹침을 직접 확인합니다. `scripts/disclosure.py`의 전 구간 검사도 유지합니다. SRT와 피드백 플레이어에 고지 반복은 강제하지 않습니다.
+TTS를 사용한 모든 합성 receipt를 실행 소유 폴더로 복사하여 `tts_receipts: ["/absolute/run/tts.json"]`에 전달합니다. 하나라도 `disclosure_required: true`이면 그 receipt의 `disclosure_notice`가 전체 영상에 보이도록 작성합니다. 이는 라이선스가 표시 위치·전 구간을 지정했다는 뜻이 아니라 이 워크플로의 누락 방지 계약입니다. 조립기는 receipt의 필수 고지를 캡처·카드·연속 렌더링 영상에 동일하게 적용하며, 화면 오른쪽 아래에 **흰 글자와 반투명 검은 배경 상자**를 오른쪽 정렬해 전 구간에 고정 표시합니다. ASS `BorderStyle=3`, `Outline=7`(상자 여백), `BackColour=&H40000000`(약 75% 불투명)을 시작값으로 사용합니다. 회색 반투명 글자만 두거나 배경 50%를 기본값으로 두지 않습니다. 필수 고지는 전용 ASS 레이어로 확대·crop·자막 처리 후 입히며, 기존 callout·hard 자막·`disclosure_scene` 선언은 이 레이어를 대체하지 않습니다. 명시적 고지 장면이 이미 있다면 중복 표시를 방지하도록 원본 장면을 정리합니다. 고지는 한 줄이어야 하며 출력 화면에 들어가지 않으면 조립을 실패 처리합니다. 고지는 위치를 옮기지 않고 강조·callout·자막이 오른쪽 아래 고지 영역을 피하도록 작성합니다. 크기·불투명도는 시작값이고 첫·중간·끝 decoded frame에서 가독성과 겹침을 직접 확인합니다. `scripts/disclosure.py`의 전 구간 검사도 유지합니다. SRT와 피드백 플레이어에 고지 반복은 강제하지 않습니다.
 
 <a id="feedback-revision-loop"></a>
 ## 피드백을 반영하는 새 판
