@@ -1,4 +1,4 @@
-<div id="ui-layout">
+<div id="ui-layout" data-ht-image-ignore>
   <div class="layout-controls">
     <div class="layout-group" data-scenes role="group" aria-label="비교 장면"></div>
     <div class="layout-group" role="group" aria-label="표시 방식">
@@ -7,11 +7,18 @@
       <button type="button" data-layer="gray">그레이박스</button>
     </div>
   </div>
+  <div class="layout-group layout-regions" data-regions role="group" aria-label="확대할 영역"></div>
   <div data-frames class="layout-frames"></div>
   <p data-note class="layout-note"></p>
-  <div data-inspector class="layout-inspector" hidden>
-    <div data-crop class="layout-crop" role="img"></div>
-    <div><strong data-region-name></strong><div data-metrics aria-live="polite"></div>
-    <button type="button" data-clear>선택 해제</button></div>
-  </div>
+  <dialog data-inspector class="layout-inspector" aria-labelledby="layout-region-name">
+    <header class="layout-inspector-header">
+      <h3 id="layout-region-name"></h3>
+      <div class="layout-group">
+        <button type="button" data-picture aria-pressed="true">원본 표시</button>
+        <button type="button" data-bounds aria-pressed="true">경계 표시</button>
+        <button type="button" data-close autofocus>닫기</button>
+      </div>
+    </header>
+    <div data-crops class="layout-frames"></div>
+  </dialog>
 </div>
