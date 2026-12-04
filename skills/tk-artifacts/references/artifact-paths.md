@@ -1,8 +1,14 @@
 <a id="artifact-paths"></a>
 # 산출물 경로
 
-저장소 소유 출력은 기본적으로 `.tigerkit/`에 둡니다. 임시 파일은 `tmp/<skill>/<run-id>/`, 검증 근거는 `evidence/<skill>/<run-id>/`, 독립 설명 대체 파일은 `explanations/`, 회고는 `retro/`에 둡니다. 모션의 HTML 원본·MP4·렌더 점검 이미지는 기본적으로 `explanations/<slug>/`에 함께 보존합니다. 검증 증거 목적이면 `evidence/<skill>/<run-id>/`를 사용합니다. 기존 담당자별 경로와 사용자가 명시적으로 선택한 최종 목적지를 보존합니다. 현재 작업에 필요할 때만 산출물을 만듭니다. 저장소 루트와 심볼릭 링크가 아닌 안전한 목적지를 확인합니다. `.tigerkit/`를 처음 준비할 때 `git ls-files -- .tigerkit`로 추적 파일이 없는지 한 번 확인하고, `*` 한 줄과 줄바꿈을 담은 `.tigerkit/.gitignore`를 함께 만듭니다. 이미 존재하는 디렉터리에 이 로컬 제외 설정이 없으면 같은 초기화 절차를 적용합니다. 기존 일반 ignore 파일은 사용자 규칙을 보존하며 필요한 경우에만 최소 수정하고, 추적 파일이 있으면 자동 추적 해제하지 않고 파일 분기를 중단합니다. 전역 ignore나 `.git/info/exclude`만으로 초기화를 생략하지 않습니다. 로컬 ignore 파일을 안전하게 만들 수 없는 경우에만 루트 `.gitignore`에 `/.tigerkit/`를 추가하는 대체 경로를 사용합니다. 기존 바이트와 줄바꿈을 보존합니다. 초기화 또는 대체 설정 후 `git check-ignore -q -- .tigerkit/`와 실제 목적지의 제외 여부를 확인합니다. 이후 쓰기에서는 안전한 목적지와 로컬 제외 설정을 유지하고 매번 `git ls-files`를 반복하지 않습니다. 제외 설정이 사라지거나 변경되면 다시 검증합니다. `git check-ignore -v -- .tigerkit/`는 제외 출처 진단에만 사용합니다. 명령 오류, 안전하지 않은 경로, 제외 실패 시 파일 분기를 `Blocked | Unverifiable`로 보류하고 OS 임시 경로로 우회하지 않은 채 아래 복구 절차를 따릅니다. 심볼릭 링크나 일반 파일이 아닌 ignore 파일을 따라가지 않습니다. 이 좁은 ignore 설정은 읽기 전용 작업에서도 승인된 산출물 쓰기의 일부이며 다른 소스·설정·인덱스·커밋·발행 권한을 부여하지 않습니다. ignore 편집은 짧게 보고하고 설정만을 위해 스테이징하거나 커밋하지 않습니다. 원자적 교체에는 목적지 파일시스템의 실행 소유 형제 임시 파일을 사용할 수 있습니다. 성공 후 정리합니다. 외부 도구 캐시와 격리된 테스트 픽스처는 해당 도구 소유의 수명주기를 유지합니다.
+저장소 소유 출력은 기본적으로 `.tigerkit/`에 둡니다. 임시 파일은 `tmp/<skill>/<run-id>/`, 검증 근거는 `evidence/<skill>/<run-id>/`, 회고는 `retro/`에 둡니다. tk-artifacts의 최종 산출물은 아래 통합 경로를 사용합니다. 검증 증거 목적이면 `evidence/<skill>/<run-id>/`를 사용합니다. tk-artifacts 외부 담당자의 경로와 사용자가 명시적으로 선택한 최종 목적지를 보존합니다. 현재 작업에 필요할 때만 산출물을 만듭니다. 저장소 루트와 심볼릭 링크가 아닌 안전한 목적지를 확인합니다. `.tigerkit/`를 처음 준비할 때 `git ls-files -- .tigerkit`로 추적 파일이 없는지 한 번 확인하고, `*` 한 줄과 줄바꿈을 담은 `.tigerkit/.gitignore`를 함께 만듭니다. 이미 존재하는 디렉터리에 이 로컬 제외 설정이 없으면 같은 초기화 절차를 적용합니다. 기존 일반 ignore 파일은 사용자 규칙을 보존하며 필요한 경우에만 최소 수정하고, 추적 파일이 있으면 자동 추적 해제하지 않고 파일 분기를 중단합니다. 전역 ignore나 `.git/info/exclude`만으로 초기화를 생략하지 않습니다. 로컬 ignore 파일을 안전하게 만들 수 없는 경우에만 루트 `.gitignore`에 `/.tigerkit/`를 추가하는 대체 경로를 사용합니다. 기존 바이트와 줄바꿈을 보존합니다. 초기화 또는 대체 설정 후 `git check-ignore -q -- .tigerkit/`와 실제 목적지의 제외 여부를 확인합니다. 이후 쓰기에서는 안전한 목적지와 로컬 제외 설정을 유지하고 매번 `git ls-files`를 반복하지 않습니다. 제외 설정이 사라지거나 변경되면 다시 검증합니다. `git check-ignore -v -- .tigerkit/`는 제외 출처 진단에만 사용합니다. 명령 오류, 안전하지 않은 경로, 제외 실패 시 파일 분기를 `Blocked | Unverifiable`로 보류하고 OS 임시 경로로 우회하지 않은 채 아래 복구 절차를 따릅니다. 심볼릭 링크나 일반 파일이 아닌 ignore 파일을 따라가지 않습니다. 이 좁은 ignore 설정은 읽기 전용 작업에서도 승인된 산출물 쓰기의 일부이며 다른 소스·설정·인덱스·커밋·발행 권한을 부여하지 않습니다. ignore 편집은 짧게 보고하고 설정만을 위해 스테이징하거나 커밋하지 않습니다. 원자적 교체에는 목적지 파일시스템의 실행 소유 형제 임시 파일을 사용할 수 있습니다. 성공 후 정리합니다. 외부 도구 캐시와 격리된 테스트 픽스처는 해당 도구 소유의 수명주기를 유지합니다.
 
+
+## tk-artifacts 통합 기본 경로
+
+최종 산출물은 `.tigerkit/artifacts/<type>/`에 둡니다. 종류는 explanations, documents, slides, motions, videos, audio, images, comics, atlases, whiteboards, data, comparisons입니다. 경로 분류는 제작 기능의 지원 여부를 확대하지 않습니다. 단일 설명과 도감은 <slug>.html(실제 형식이 다르면 해당 확장자), 나머지는 <slug>/ 아래 관련 파일을 함께 보존합니다. 모션은 원본 HTML, MP4, 피드백 플레이어와 필요한 내레이션을 같은 묶음에 둡니다. 영상의 중간 렌더와 검증 캡처는 tmp/evidence로 분리합니다. 독립 TTS는 audio, 다른 제작의 내레이션은 해당 제작 묶음에 둡니다.
+
+목적지 우선순위는 명시적 목적지, 승인된 호스트 지속 저장 계약, 설정된 artifacts.durableRoot, 저장소 기본 경로입니다. 최종 산출물을 tmp에 두지 않습니다. 임시 작업과 검증 근거는 각각 `.tigerkit/tmp/tk-artifacts/<type>/<run-id>/`, `.tigerkit/evidence/tk-artifacts/<type>/<run-id>/`에 둡니다. 검증 담당자가 요청한 증거는 담당자의 evidence 경로에 유지합니다. 블라인드 비교의 비공개 키와 배포 경계도 유지합니다. 기존 산출물은 자동 이동·삭제하지 않고 명시적 재개 시 원래 위치를 사용합니다. tk-research의 조사 원장, tk-handoff, tk-retro, 실행 계획 등 별도 소유 자료는 변경하지 않습니다.
 
 <a id="handoff-snapshots"></a>
 ## Worktree별 인수인계 스냅샷
@@ -35,7 +41,7 @@ worktree 정리 전에 보존할 인계가 있는지 사용자에게 확인하�
 <a id="optional-durable-final-artifacts"></a>
 ## 선택적 지속 최종 산출물
 
-독립 설명 대체 파일 제작 모듈은 최종 설명에 `artifacts.durableRoot`를 사용할 수 있습니다. 명시적 목적지가 우선하며, 임시
+tk-artifacts의 모든 최종 산출물은 `artifacts.durableRoot`를 사용할 수 있습니다. 명시적 목적지가 우선하며, 임시
 `tmp/`와 `evidence/`는 계속 저장소 로컬에 둡니다. 첫 해당 산출물 전에
 `references/explanation/scripts/durable_artifacts.py status`를 실행합니다. `durableRoot`가 없고
 대화형 질문이 가능하면, 저장 전에 저장소 밖 위치를 사용할지 한 번 묻습니다.
@@ -48,10 +54,10 @@ worktree 정리 전에 보존할 인계가 있는지 사용자에게 확인하�
 비활성화를 뜻합니다. 키가 있으면 기존 선택을 재사용합니다. 질문이 불가능하면 선택을 기록하지 않고
 기존 기본값을 사용합니다. 다른 설정을 보존하고 형식이 잘못된 설정은 절대 교체하지 않습니다.
 
-해당하는 최종 산출물에는 `resolve --repo <repository> --kind explanations
---slug <safe-topic-slug>`를 사용합니다. 사용자가 선택한 목적지에는 `--explicit <path>`를 전달합니다. 이 경우 slug는 필요하지 않습니다. 설정된
-루트가 있으면 `<root>/<repo-key>/explanations/<slug>.html`을 사용하고,
-그렇지 않으면 기존 담당자의 기본값을 사용합니다. 승인된
+최종 산출물에는 `resolve --repo <repository> --kind <type>
+--slug <safe-topic-slug>`를 사용합니다. 기존 study 호출은 호환성 목적으로 유지합니다. 사용자가 선택한 목적지에는 `--explicit <path>`를 전달합니다. 이 경우 slug는 필요하지 않습니다. 설정된
+루트가 있으면 `<root>/<repo-key>/artifacts/<type>/<slug>`를 사용하고(단일 HTML 종류는 .html 확장자),
+그렇지 않으면 위의 저장소 통합 기본값을 사용합니다. 승인된
 지속 목적지를 만들 준비가 되었을 때만 `--create`를 사용합니다. 도우미는 실제 Git 공통 디렉터리에서 키를 도출하고,
 심볼릭 링크 경로와 모든 worktree 내부의 루트를 거부하며, 새 디렉터리를 비공개 권한으로 만듭니다.
 지속 경로에는 저장소 식별과 안전한 목적지를 검증하되, 그 최종 경로에 한해서만 `.tigerkit/` Git
