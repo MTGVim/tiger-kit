@@ -35,7 +35,7 @@ python3 <package>/scripts/build_gallery.py summarize ratings.json --key <matchin
 python3 <package>/scripts/build_gallery.py summarize - --key <matching-run-directory>/answer-key.json --blind
 ```
 
-`--evidence-dir`은 `.tigerkit/evidence/tk-blind-comparison/<run-id>/` 아래의 새 경로로 지정하며 전달 폴더와 겹치거나 중첩하지 않습니다. 원본 HTML만 그곳에 보존하고 로컬 공개 자원은 전달 위치를 기준으로 검사·기록합니다. 기존 근거를 보존하고 새 근거는 고유 경로에 기록합니다.
+`--evidence-dir`은 `.tigerkit/evidence/tk-artifacts/comparisons/<run-id>/` 아래의 새 경로로 지정하며 전달 폴더와 겹치거나 중첩하지 않습니다. 원본 HTML만 그곳에 보존하고 로컬 공개 자원은 전달 위치를 기준으로 검사·기록합니다. 기존 근거를 보존하고 새 근거는 고유 경로에 기록합니다.
 build 전에 HTML 출력 선호 설정에 따라 `--theme`을 결정합니다. 출력 디렉터리는 점검된 Git 제외 실행 경로나 명시적인 목적지 아래의 새 디렉터리여야 합니다. 실행 파일은 symlink 상위 경로, 기존 목적지와 입력 파일을 포함한 목적지를 거부합니다.
 소유 스킬의 metadata 검증은 호출자가 먼저 수행해야 하는 Git 제외 및 출력 점검을 대체하지 않습니다.
 helper는 준비된 파일을 하나의 오프라인 HTML에 data URL로 포함하고 중립적인 ASCII `item-0001-slot-0001.ext` 표시용 사본도 유지합니다. 정답 키는 불투명 token을 원래 ID, 이름, 항목 콘텐츠 fingerprint, 비공개 실패와 seed 기반 레이블 순서에 연결합니다.
