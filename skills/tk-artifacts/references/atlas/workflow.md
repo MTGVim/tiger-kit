@@ -18,6 +18,6 @@
 
 ## 산출물과 권한
 
-파일 쓰기 전 [산출물 경로](../artifact-paths.md)를 읽고 명시한 목적지를 우선합니다. 기본은 .tigerkit/atlases/<slug>.html이며 기존 파일은 보존하고 필요한 경우 고유 접미사를 사용합니다. 임시 작업과 근거는 각각 .tigerkit/tmp/tk-atlas/<run-id>/와 .tigerkit/evidence/tk-atlas/<run-id>/에 둡니다. 설치된 의존 소유자가 없으면 해당 단계는 중단하고 tk-doctor를 안내합니다. HTML 후처리 및 피드백은 공통 출력 계약을 따르고 실제 전달본의 동작도 검증합니다.
+파일 쓰기 전 [산출물 경로](../artifact-paths.md)를 읽고 명시한 목적지를 우선합니다. 공통 경로 결정 도우미의 `--kind atlases`와 `artifacts.durableRoot`를 적용합니다. 기본은 .tigerkit/artifacts/atlases/<slug>.html이며 기존 파일은 보존하고 필요한 경우 고유 접미사를 사용합니다. 임시 작업과 근거는 각각 .tigerkit/tmp/tk-artifacts/atlases/<run-id>/와 .tigerkit/evidence/tk-artifacts/atlases/<run-id>/에 둡니다. 설치된 의존 소유자가 없으면 해당 단계는 중단하고 tk-doctor를 안내합니다. HTML 후처리 및 피드백은 공통 출력 계약을 따르고 실제 전달본의 동작도 검증합니다.
 
 MP4/GIF 또는 내레이션이 필요하면 명시 요청에 한해 [영상 모듈](../video/workflow.md) 또는 [음성 모듈](../tts/workflow.md)과 조합할 수 있습니다. 선택된 모듈의 도구와 승인 경계를 확인합니다. HTML 제작은 음성 합성, 외부 전송, 설치 또는 발행 권한을 부여하지 않습니다.
