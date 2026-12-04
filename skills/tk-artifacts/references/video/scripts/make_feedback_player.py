@@ -14,6 +14,7 @@ import argparse
 import importlib.util
 from pathlib import Path
 import hashlib
+from html import escape
 import json
 import os
 import re
@@ -107,7 +108,12 @@ def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None
     }
     # "<" escaped so cue text such as "</script>" cannot close the data block
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    return html.replace('__SHARED_HTML_CONTROLS__', controls).replace(TOKEN, payload)
+    replacements = {'__SHARED_HTML_CONTROLS__': controls, TOKEN: payload,
+                    '__VIDEO_DOWNLOAD_URL__': escape(data['video_url'], quote=True),
+                    '__VIDEO_DOWNLOAD_NAME__': escape(video_rel.rsplit('/', 1)[-1], quote=True)}
+    if any(html.count(token) != 1 for token in replacements):
+        raise ValueError('template must contain each replacement token exactly once')
+    return re.sub('|'.join(map(re.escape, replacements)), lambda match: replacements[match.group()], html)
 
 
 def write_new(path, text):
@@ -211,6 +217,13 @@ def selftest():
     assert TOKEN not in html and "</script> 포함" not in html and "\\u003c/script> 포함" in html
     data = json.loads(re.search(r'<script id="fp-data" type="application/json">(.*?)</script>', html, re.S).group(1))
     assert data["cues"][1]["text"] == "</script> 포함" and data["video"] == "a.mp4"
+    assert 'href="a.mp4" download="a.mp4"' in html
+    special = render("시험", 'folder/한 글 & "인용".mp4', cues)
+    assert 'href="folder/%ED%95%9C%20%EA%B8%80%20%26%20%22%EC%9D%B8%EC%9A%A9%22.mp4"' in special
+    assert 'download="한 글 &amp; &quot;인용&quot;.mp4"' in special
+    assert "video-feedback:rate" not in html and "setRate(1);" in html
+    assert 'aria-controls="shortcutHelp"' in html and 'id="shortcutHelp" hidden' in html
+    assert html.index('id="regionToggle"') < html.index('id="save"') and html.index('id="regionToggle"') > html.index('class="card composer"')
     for bad in ("1\n00:00:01,000 --> 00:00:00,500\nx\n", "", "1\nno timing\n"):
         try:
             parse_srt(bad)
