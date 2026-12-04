@@ -158,7 +158,7 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 도우미는 원본 영상을 바꾸거나 재생 offset을 만들지 않고 기존 출력도 덮어쓰지 않습니다. 전달 폴더의
 고정 이름 교체는 기존의 검증 후 교체 절차를 따릅니다. 실패하면 영상은 보존하고 poster 공백을 보고합니다.
 
-플레이어에는 `--poster <image>`를 넘깁니다. 생략 시 영상 옆의 같은 stem `.poster.jpg`가 있으면
+플레이어에는 `--poster <image>`를 넘깁니다. 상대 poster 경로는 영상 폴더 기준으로 해석하며, 절대 경로도 지원합니다. 생략 시 영상 옆의 같은 stem `.poster.jpg`가 있으면
 이를 검증해 사용합니다. 다른 HTML도 상대 경로의 `poster`로만 참조하고 함께 보관·전달합니다.
 미리보기 때문에 `src`에 `#t=`를 붙이거나 초기 seek·autoplay·자동 mute를 추가하지 않습니다.
 재생 전 poster와 0:00부터 첫 내레이션·자막이 시작되는지를 별도로 확인합니다.
@@ -167,10 +167,10 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 ## 피드백 플레이어
 
 페이지와 영상의 stem이 같아 HTML 이름이 충돌하면 `--output`으로 다른 이름을 지정합니다. 기존 파일은 기본 거부하며, `--replace`는 승인된 실행 소유 플레이어에만 사용합니다.
-설치된 doctor의 정확한 frontmatter를 검사하려면 플레이어를 실행하는 승인된 Python 환경에 PyYAML이 필요합니다. 파서가 없으면 이 부가 HTML 분기를 중단하고 필요한 선행 조건을 안내합니다. MP4를 만든 뒤(SRT sidecar는 선택) 다음 명령으로 영상 옆의 `<stem>.html`을 만듭니다.
+설치된 doctor의 정확한 frontmatter를 검사하려면 플레이어를 실행하는 승인된 Python 환경에 PyYAML이 필요합니다. 파서가 없으면 이 부가 HTML 분기를 중단하고 필요한 선행 조건을 안내합니다. MP4를 만든 뒤(SRT sidecar는 선택) 다음 명령으로 영상 옆의 `<stem>.player.html`을 만듭니다.
 
 ```sh
-python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --writing-root <tk-doctor>/references/writing --poster <stem>.poster.jpg
+python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --writing-root <tk-doctor>/references/writing --poster /<video-dir>/<stem>.poster.jpg
 ```
 
 기본은 기존 출력을 거부합니다. 같은 작업의 전달 폴더에서는 고정 파일명을 쓰고, 실행 소유 교체가 승인된 경우 `--replace`로 갱신합니다. `<tk-doctor>/references/writing`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. HTML과 MP4는 함께 전달하며 영상은 상대 경로로만
