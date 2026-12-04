@@ -94,7 +94,6 @@ metadata:
 
 UI 구조를 비교할 때 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)과 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)을 읽습니다. 실제 화면이나 조작으로 판단해야 하면 현재 승인 범위와 [시제품 제작·receipt·검증 계약](references/prototyping.md)을 읽고 `tk-verify`로 렌더링과 행동을 검증합니다. 이 계약은 독립적으로 요청된 한 번짜리 UI·로직 시제품에도 적용되며, 그 분기만으로 전체 `SPEC.md`·`DESIGN.md`나 제품 구현을 만들지 않습니다. 제품 설계 작업의 중간 결과는 같은 `SPEC.md`에 누적하고 각 미결 결정에 필요한 최소 시제품만 만듭니다. 장식 때문에 달라진 공간·동작이나 측정하지 않은 화면을 제품 인수 근거라고 주장하지 않습니다.
 
-Open Artifact가 설치되어 있고 작업에 맞으면 `tk-artifacts`의 [네이티브 Artifact 제작·피드백 계약](../tk-artifacts/references/native-artifacts.md)과 외부 제작 도구 권한을 확인한 뒤 기존 Page·Whiteboard 등 네이티브 타입을 재사용합니다. 사용 전 설치 버전에서 실제 bake/preview, 댓글 UI·요소 앵커·저장·조회와 agent handoff를 확인합니다. baked 출력이 같은 피드백 경로를 지원한다고 가정하지 않습니다. 네이티브 Artifact를 협의·코멘트 원본으로 보존하고, baked 파일은 필요한 경우에만 분리해 제공합니다. 설치·전송 권한이 없거나 기능을 확인할 수 없으면 자체 studio나 댓글 저장소를 만들지 않고 그 분기를 `Unverifiable`로 표시합니다.
 
 `Discover → Define → Structure → Behavior → Appearance → Integrate`를 단계의 기본 의존성으로 삼되, 필요 없는 단계를 생략하거나 합칩니다. 결정마다 안정된 ID, 출처, 조건·단위, 상태, 이전 승인 제약과 측정 가능한 인수 기준을 기록합니다. 해당 단계의 결정만 표현하는 시제품을 선택해 실제 화면·동작을 확인한 뒤 사용자에게 관련 결정만 묻습니다. 승인된 결정은 다음 단계와 구현 인계까지 보존하고, 충돌이 없는 값은 시안에서 바꾸지 않습니다.
 
