@@ -19,7 +19,7 @@
 2. 내레이션이 있으면 [TTS](../tts/workflow.md) 합성 전에 예상 길이를 계산합니다. Supertonic 3 F1의 이번 한국어 실측 기준은 공백 포함 초당 약 6.8자와 장면 사이 0.8초입니다. 예상 초 = 원고 문자 수 / 6.8 + 0.8 × 장면 간 전환 수. 목표 길이를 넘으면 원고를 먼저 줄입니다. 이 속도는 해당 음성·실험의 초기 추정값이며 다른 음성에 그대로 보장하지 않습니다. 합성 후 실제 길이로 타이밍을 확정합니다. 제공 음성은 재사용하고 내레이션 없음은 무음 원본으로 유지합니다.
 3. 장면 타이밍을 측정 음성에 맞추고 단일 UTF-8 HTML을 제작합니다. `<meta charset="utf-8">`을 필수로 넣고 사용 문자를 포함하는 라이선스 허용 폰트 subset을 우선 임베드합니다. 동적 문자열·숫자·기호까지 포함하고 누락 글리프를 확인합니다.
 4. 내레이션은 AAC 48kbps 모노를 base64로 임베드합니다. `atob` → `Uint8Array` → `decodeAudioData`로 읽고 외부 음악도 같은 방식으로 처리합니다(음악의 채널은 보존). CSP 환경에서 실패하는 `fetch("data:...")`는 사용하지 않습니다. 음성 준비 실패를 표시하되 시각 재생을 차단하지 않습니다. sound-effects와 음악 덕킹을 적용하고 사용자 재생 제스처로 AudioContext를 활성화합니다.
-5. explainer의 `VIDEO`, `seek(t)`, `buildAudio` 계약을 유지하고 [모션 studio 계약](studio.md)에 따라 공용 재생·공유·내보내기를 결합합니다. 기본 전달은 studio HTML 한 개입니다. MP4 등 영상 파일은 명시적으로 요청된 경우에만 에이전트가 렌더합니다.
+5. explainer의 `VIDEO`, `seek(t)`, `buildAudio` 계약을 유지하고 [모션 studio 계약](studio.md)에 따라 공용 재생·공유·내보내기를 결합합니다. `scripts/make_studio.py`로 studio 전달본을 생성합니다. 기본 전달은 studio HTML 한 개입니다. MP4 등 영상 파일은 명시적으로 요청된 경우에만 에이전트가 렌더합니다.
 6. 병렬 제작 브리프마다 서로 겹치지 않는 결과물 절대 경로와 임시 폴더 절대 경로를 지정하고, 의존성 설치·package.json·node_modules·렌더 중간물도 해당 임시 폴더 안에서만 작성하게 합니다. 저장소 루트와 다른 작업자의 경로는 읽기 전용입니다. [산출물 경로](../artifact-paths.md)의 소유권과 제외 검사를 적용합니다.
 7. 실제 HTML 재생·장면·음향·동기화·마지막 프레임·무음 실패 경로와 모바일 화면을 확인하고 독립 검증 결과를 남깁니다. 설치된 Chrome을 우선 사용합니다. Playwright의 `chromium.launch({ channel: 'chrome' })`를 먼저 시도하고 실패 시 이미 설치된 호환 Chromium을 사용합니다. 새 브라우저 다운로드는 필요한 경우 기존 설치 승인 절차를 따릅니다.
 8. 영상 파일이 요청된 경우에만 [영상 검증](../video/workflow.md#assemble-and-inspect)의 미디어 점검과 렌더를 수행합니다. 별도 MP4 피드백 플레이어를 요청한 경우 원본 HTML과 충돌하지 않는 `<stem>.player.html`을 [조립 가이드](../video/references/assembly.md#feedback-player)에 따라 생성합니다.
