@@ -95,6 +95,8 @@ metadata:
 
 레퍼런스를 바탕으로 UI 개선안을 제안하는 그레이박스에는 첫 비교부터 실제 원본, 현재 제품(As-Is), 적용 후보(To-Be)를 함께 제시합니다. [비교 기준](../tk-doctor/references/engineering/references/ui-layout-comparison.md#comparison-frames)에 따라 위치·크기·간격 등 결정에 영향을 주는 차이를 To-Be에 반영하거나 유지 이유를 표시합니다.
 
+사용자가 각도·두께·간격 같은 값을 직접 골라야 하는 시각 비교는 [사용자가 직접 조정하는 비교](../tk-doctor/references/engineering/references/ui-layout-comparison.md#interactive-comparison)를 적용합니다.
+
 그레이박스 비교에서 To-Be 배치에 합의하면 [합의된 배치의 디자인 요건](../tk-doctor/references/engineering/references/ui-layout-comparison.md#agreed-layout-requirements)을 기본 결과에 포함해 이후 구현 검증에서 사용할 수 있게 합니다.
 
 제품 설계에는 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)에서 관련 속성과 관찰 가능한 인수 기준만 선택합니다. 설계 문서를 명시적으로 요청받거나 승인받으면 Git 제외 경로 `.tigerkit/designs/<slug>/SPEC.md`에 근거·결정·상태·인수 기준을 기록합니다. 기존 시각 명세를 사용하고 새 시각 언어가 필요할 때만 같은 경로의 `DESIGN.md`를 씁니다. 독립 시제품은 기존 `.tigerkit/prototypes/<slug>/`에 두며 설계 합의와 제품 구현 권한은 각각 확인합니다.
