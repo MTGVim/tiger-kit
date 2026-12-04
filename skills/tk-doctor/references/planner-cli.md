@@ -4,6 +4,8 @@
 Python 3.9+가 필요합니다. 출처나 설치된 `SKILL.md`를 읽으려면 추가로 PyYAML이 필요합니다(6.0.3으로 검증했습니다). 파서 지원 누락은 확정적인 중단 조건이며, 성공한 패키지 확인이 아닙니다. 빈 목적지에 포함된 카탈로그로 계획할 때는 표준 라이브러리만 필요합니다. 승인된 설치 전에는 설치 후 확인을 수행할 Python 환경에서 파서 이용 가능 여부를 검증합니다. 환경·패키지 준비에는 해당하는 별도 승인이 필요합니다. 이 도우미는 파서를 설치하거나 regex 기반 YAML 검증으로 대체하지 않습니다.
 일반 `plan --source`와 metadata-only `check`는 설치된 패키지의 `scripts/skill_dependencies.py`로 계속 실행할 수 있습니다. 전체 package `check --root`, `plan --upgrade`, replacement `retire`는 tracked helper가 있는 Git checkout에서 실행하고 같은 checkout root를 지정합니다. 저장소 유지보수자는 repo wrapper `scripts/skill_dependencies.py`를, source checkout 안에서는 패키지 경로 `skills/tk-doctor/scripts/skill_dependencies.py`를 사용할 수 있습니다. 다른 checkout, `.git` 없는 임시 복사본, checkout 밖의 untracked helper는 provenance를 증명하지 못해 해당 분기에서 거부됩니다. 통과한 결과에는 Git `HEAD`, CLI entrypoint·helper, catalog, retirement policy 지문과 checkout identity를 담은 `source_provenance`가 포함됩니다. 모든 예시 값을 검증된 사용자 선택으로 바꿉니다.
 
+도우미는 확인한 `HEAD` 커밋의 [퇴역 정책](retired-skills.json)을 `git --no-replace-objects cat-file blob <source_head>:skills/tk-doctor/references/retired-skills.json`으로 읽고 작업 트리의 정책과 바이트 단위로 대조합니다. 바이트가 일치할 때만 같은 내용으로 퇴역 판단과 승인 지문을 계산합니다. 정책이 다르면 스테이징 여부와 관계없이 전체 검증, 업그레이드 계획, 퇴역 미리보기와 적용을 중단합니다.
+
 <a id="read-only-commands"></a>
 ## 읽기 전용 명령
 

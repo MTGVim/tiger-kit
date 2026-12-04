@@ -12,6 +12,7 @@ from urllib.parse import unquote
 
 ID = re.compile(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*\Z')
 SHARED_RETIREMENT_GROUP = frozenset({'tk-questioning', 'tk-writing'})
+RETIREMENT_POLICY = 'skills/tk-doctor/references/retired-skills.json'
 
 
 class DependencyError(ValueError):
@@ -51,9 +52,10 @@ def unique_object(pairs):
     return result
 
 
-def read_json(path):
+def read_json(path, *, content=None):
     try:
-        return json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique_object)
+        text = path.read_text(encoding='utf-8') if content is None else content.decode('utf-8')
+        return json.loads(text, object_pairs_hook=unique_object)
     except (OSError, ValueError) as exc:
         raise DependencyError(f'{path}: {exc}') from None
 
@@ -218,15 +220,12 @@ def validate_release(data):
             raise DependencyError(f'invalid retirement fingerprint: {name}')
 
 
-def previous_release(root=None):
-    path = (Path(root) / 'skills/tk-doctor/references/retired-skills.json'
-            if root is not None else Path(__file__).absolute().parents[1] / 'references/retired-skills.json')
-    if root is not None:
-        safe_path(root, root)
-        path = safe_path(root, path)
-    else:
-        path = safe_path(path.parent, path)
-    data = read_json(path)
+def previous_release():
+    path = Path(__file__).absolute().parents[1] / 'references/retired-skills.json'
+    return validate_retirement_inventory(read_json(safe_path(path.parent, path)))
+
+
+def validate_retirement_inventory(data):
     if not isinstance(data, dict) or not isinstance(data.get('additional', []), list):
         raise DependencyError('invalid retirement inventory')
     releases = release_records(data)
@@ -632,7 +631,7 @@ def read_catalog(path):
     return graph
 
 
-def git_command(path, *args):
+def git_command(path, *args, raw=False):
     """Run a local Git query without inherited repository redirection variables."""
     path = Path(path)
     if not path.is_absolute():
@@ -641,12 +640,12 @@ def git_command(path, *args):
     env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
     try:
         result = subprocess.run(['git', '-C', str(path), *args], capture_output=True,
-                                text=True, env=env)
+                                text=not raw, env=env)
     except OSError:
         raise DependencyError('Git is required to verify the trusted source checkout') from None
     if result.returncode:
         raise DependencyError(f'{path}: trusted Git checkout provenance is unavailable')
-    return result.stdout.strip()
+    return result.stdout if raw else result.stdout.strip()
 
 
 def git_checkout(path):
@@ -701,10 +700,15 @@ def trusted_source(root):
 
     graph = read_source(source_root)
     catalog = safe_path(source_root, source_root / 'skills/tk-doctor/references/install-catalog.json')
-    policy = safe_path(source_root, source_root / 'skills/tk-doctor/references/retired-skills.json')
+    policy = safe_path(source_root, source_root / RETIREMENT_POLICY)
     if not catalog.is_file() or read_catalog(catalog) != graph:
         raise DependencyError(f'{catalog}: stale or missing installation catalog')
-    inventory = previous_release(source_root)
+    policy_bytes = policy.read_bytes()
+    committed_policy = git_command(source_root, '--no-replace-objects', 'cat-file', 'blob',
+                                   f'{source_head}:{RETIREMENT_POLICY}', raw=True)
+    if policy_bytes != committed_policy:
+        raise DependencyError(f'{policy}: retirement policy differs from trusted Git HEAD {source_head}')
+    inventory = validate_retirement_inventory(read_json(policy, content=policy_bytes))
     root_stat = source_root.stat()
     provenance = {
         'source_root': str(source_root),
@@ -716,7 +720,7 @@ def trusted_source(root):
         'entrypoint_path': entrypoint_relative,
         'entrypoint_sha256': entrypoint_hash,
         'catalog_sha256': hashlib.sha256(catalog.read_bytes()).hexdigest(),
-        'retirement_policy_sha256': hashlib.sha256(policy.read_bytes()).hexdigest(),
+        'retirement_policy_sha256': hashlib.sha256(policy_bytes).hexdigest(),
     }
     return source_root, graph, inventory, provenance
 
