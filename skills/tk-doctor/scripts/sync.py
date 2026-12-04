@@ -40,7 +40,82 @@ def route():
     for host, path in (("claude-code",HOME/".claude/CLAUDE.md"),("codex",HOME/".codex/AGENTS.md"),("hermes-agent",HOME/".hermes/SOUL.md")):
         if path.is_file() and "TIGERKIT_ROUTE_MODE_BEGIN" in safe(path).read_text():
             run([sys.executable,helper,"rule","on","--file",path,"--host",host])
-    return "skip: effective map and existing managed rules checked; host profile reapply requires verified host adapter"
+    return "effective map checked and existing managed rules reapplied; host agent profiles not recreated (verified host adapter required)"
+
+def skill_candidates(output, lock):
+    """Treat CLI output as hints; only lock-backed GitHub sources are queried."""
+    clean = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output)
+    entries = lock.get("skills", {})
+    if not isinstance(entries, dict):
+        raise ValueError("unknown global lock schema")
+    groups = {}
+    for name, entry in entries.items():
+        if not isinstance(entry, dict):
+            continue
+        source = entry.get("source", "")
+        if entry.get("sourceType") == "github" and isinstance(source, str) and re.fullmatch(r"[\w.-]+/[\w.-]+", source):
+            groups.setdefault(source, {})[name] = entry
+    additions, removals, unresolved = [], [], []
+    for source, tracked in sorted(groups.items()):
+        escaped = re.escape(source)
+        new_hint = re.search(r"\b(\d+)\s+new skills?\s+available from\s+" + escaped + r"(?![\w./-])", clean, re.I)
+        deleted_hint = re.search(r"(?:skills from\s+" + escaped + r"\s+appear to have been deleted upstream|"+escaped+r"[^\n]*deleted upstream)", clean, re.I)
+        if not new_hint and not deleted_hint:
+            continue
+        # Ask the installer for the complete list, never the truncated update preview.
+        refs = {e.get("ref") or "" for e in tracked.values()}
+        if len(refs) != 1:
+            unresolved.append({"source":source,"reason":"mixed tracked refs; manual comparison required"})
+            continue
+        ref = next(iter(refs))
+        if not isinstance(ref,str) or (ref and not re.fullmatch(r"[\w./-]+",ref)):
+            unresolved.append({"source":source,"reason":"unsupported ref"})
+            continue
+        target = source + ("@" + ref if ref else "")
+        try:
+            raw = run(["npx","skills","add",target,"--list","--json"], True)
+            data = json.loads(raw)
+            values = data if isinstance(data,list) else data.get("skills")
+            if not isinstance(values,list):
+                raise ValueError("unknown list schema")
+            names = set()
+            for item in values:
+                name = item if isinstance(item,str) else item.get("name") if isinstance(item,dict) else None
+                if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]*",name):
+                    raise ValueError("unrecognized skill name")
+                if name in names:
+                    raise ValueError("ambiguous duplicate skill name")
+                names.add(name)
+            if not names:
+                raise ValueError("empty list; cannot prove upstream deletion")
+        except (ValueError, OSError, subprocess.CalledProcessError, AttributeError):
+            unresolved.append({"source":source,"reason":"complete upstream list unavailable; inspect read-only --list manually"})
+            continue
+        original = {e.get("skillName") or name for name,e in tracked.items()}
+        if new_hint:
+            for name in sorted(names-original):
+                if name in entries:
+                    unresolved.append({"source":source,"name":name,"reason":"installed name collision"})
+                else:
+                    additions.append({"source":source,"target":target,"name":name})
+        if deleted_hint:
+            for name,entry in sorted(tracked.items()):
+                if (entry.get("skillName") or name) not in names:
+                    removals.append({"source":source,"name":name})
+    return {"pending-add":additions,"pending-remove":removals,"unresolved":unresolved}
+
+
+def update_skills():
+    result = subprocess.run(["npx","skills","update","-g"], cwd=HOME, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    print(result.stdout, end="", flush=True)
+    if result.returncode:
+        raise subprocess.CalledProcessError(result.returncode,result.args)
+    lock_path = safe(HOME/".agents/.skill-lock.json")
+    if not lock_path.is_file():
+        return {"pending-add":[],"pending-remove":[],"unresolved":[{"reason":"global lock absent"}]}
+    return skill_candidates(result.stdout,json.loads(lock_path.read_text(encoding="utf-8")))
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -101,7 +176,11 @@ def main():
             run(["npx","--yes","skills@latest","add",REPO,"--global","--agent",agent,"--skill",*ids,"--copy","-y"])
         stamp.write_text(json.dumps(selection)+"\n", encoding="utf-8")
     stage("tigerkit", reinstall)
-    stage("skills-update", lambda: run(["npx","skills","update","-g"]) if contract=="success" else "skip: installer contract not verified")
+    pending = {"pending-add": [], "pending-remove": [], "unresolved": []}
+    def update_stage():
+        pending.update(update_skills())
+        return json.dumps(pending, ensure_ascii=False)
+    stage("skills-update", update_stage if contract=="success" else lambda: "skip: installer contract not verified")
     stage("gh-upgrade", lambda: run(["gh","extension","upgrade","--all"]))
     def gh_check():
         output = run(["gh","extension","list"], True)
@@ -128,7 +207,7 @@ def main():
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
             stage("user:"+path.name, lambda path=path: run([safe(path)]) if not path.is_symlink() and path.is_file() and os.access(path,os.X_OK) and path.stat().st_uid==os.getuid() else "skip: not an owned executable regular file")
-    print(json.dumps({s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped")}))
+    print(json.dumps({**{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped")}, **pending}, ensure_ascii=False))
     return int(any(r["status"]=="failed" for r in rows))
 
 if __name__ == "__main__":

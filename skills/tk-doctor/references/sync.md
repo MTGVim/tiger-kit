@@ -7,3 +7,11 @@
 순서: TigerKit 재설치 → npx skills update -g → gh extension upgrade --all 및 출처·핀 점검 → 공통 지침 갱신 → route-mode 실효값 재적용 → 기존 의존성 check → --full일 때 sync.d 실행. 단계별 성공·실패·건너뜀을 집계하고 ~/.config/tiger-kit/sync-history.jsonl에 기록합니다. gh 확장 기준은 tk-pr-media/references/gh-attach.md 및 tk-pr-open/references/split-to-stack.md에서 읽으며 불일치는 자동 수정하지 않습니다. 공통 도구는 TigerKit 스킬이 이름을 들어 요구하는 도구로 한정합니다.
 
 sync.d는 사용자 소유의 실행 가능한 일반 파일만 이름순으로 실행합니다. 코드 그래프·세션 기록 등 개인 환경 도구는 여기에 둡니다. 링크나 비소유 파일은 실행하지 않습니다. 사용자 스크립트의 원시 출력·비밀은 기록에 저장하지 않습니다. route-mode의 자동 적용이 입증되지 않은 호스트는 건너뛰고 미검증으로 표시합니다.
+
+## 신규·삭제 스킬 선택
+
+`skills update -g`는 `--discover`와 `--prune` 없이 실행합니다. update 출력의 신규 스킬 안내 및 deleted upstream 경고를 수집하고, 같은 출처의 전역 lock(`~/.agents/.skill-lock.json`) 항목과 `npx skills add <저장소> --list --json`의 전체 목록을 대조합니다. 축약된 미리보기만으로 후보를 만들지 않습니다. 출처·ref·목록 형식이 모호하거나 조회에 실패하면 `unresolved`로 남기고 읽기 전용 `--list`로 확인하며 추측하지 않습니다. 후보는 실행 기록과 마지막 JSON의 `pending-add`, `pending-remove`에 남깁니다.
+
+sync 종료 후 tk-doctor는 [공통 질문 정본](questioning/references/questions.md)을 다시 읽고 저장소별 다중 선택으로 추가·제거할 이름을 묻습니다. 기본 선택은 없음입니다. 같은 이름의 다른 출처, 기존 호출 대상, 로컬 수정·의존성 및 현재 설치 대상 호스트를 대조합니다. 신규 외부 스킬은 기존 vet·설치 승인 경계를 유지합니다. 정확히 승인한 대상만 `npx skills add <저장소> --skill <이름...> -g --copy`(기록된 ref와 승인된 agent 범위 유지) 또는 `npx skills remove -g -y <이름...>`로 실행합니다. 제거 직전 lock 출처와 이름을 재확인하고 필요한 백업을 보존합니다. 선택하지 않은 항목은 유지하며 실행 후 실제 lock과 설치 상태를 확인합니다. 전역 --prune은 portable installed-content hash 부재로 건너뛸 수 있으므로 대체하지 않습니다.
+
+route-mode에서 대응표 확인과 기존 관리 블록 재적용을 마치면 success로 집계합니다. 호스트 프로필을 재생성하지 않은 사실은 별도 메모로 남기며 실제 위임 적용 검증으로 간주하지 않습니다.
