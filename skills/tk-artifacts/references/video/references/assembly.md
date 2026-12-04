@@ -167,7 +167,7 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 ## 피드백 플레이어
 
 페이지와 영상의 stem이 같아 HTML 이름이 충돌하면 `--output`으로 다른 이름을 지정합니다. 기존 파일은 기본 거부하며, `--replace`는 승인된 실행 소유 플레이어에만 사용합니다.
-설치된 doctor의 정확한 frontmatter를 검사하려면 플레이어를 실행하는 승인된 Python 환경에 PyYAML이 필요합니다. 파서가 없으면 이 부가 HTML 분기를 중단하고 필요한 선행 조건을 안내합니다. MP4와 SRT sidecar를 만든 뒤 다음 명령으로 영상 옆의 `<stem>.html`을 만듭니다.
+설치된 doctor의 정확한 frontmatter를 검사하려면 플레이어를 실행하는 승인된 Python 환경에 PyYAML이 필요합니다. 파서가 없으면 이 부가 HTML 분기를 중단하고 필요한 선행 조건을 안내합니다. MP4를 만든 뒤(SRT sidecar는 선택) 다음 명령으로 영상 옆의 `<stem>.html`을 만듭니다.
 
 ```sh
 python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --writing-root <tk-doctor>/references/writing --poster <stem>.poster.jpg
@@ -184,7 +184,8 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 `localStorage` 키는 `video-feedback:` 뒤에 `[플레이어의 정확한 경로, 영상 상대 경로, 영상 sha256 앞 12자와 cue를 결합한 해시]`를 JSON으로 직렬화합니다. 영상 바이트나 cue가 바뀌면 같은 플레이어·영상의 이전 판 키만 지우고, 같은 입력을 다시 만들면 목록을 유지합니다. 다른 파일·배속·공통 `archify-theme` 키는 보존합니다. 저장 불가 시 복사를 안내하고 계속 동작합니다. 수정은 제자리 저장·취소·IME 확정 뒤 단축키 저장을 지원하며 빈 수정은 거부하고 `edited_at`을 기록합니다. Esc는 수정만 취소합니다. 외부 요청·CDN·폰트 다운로드는 없습니다.
 입력 밖 K/스페이스는 재생·정지, J/L은 5초 이동, </>는 배속, N은 입력, Esc는 입력 종료입니다.
 
-복사 결과는 제목·영상 파일명·건수와 `- [00:12] 피드백` 및 그 시각 자막을 포함합니다.
+복사 결과는 제목·영상 파일명·건수와 `- [00:12] 피드백` 및 있는 경우에만 그 시각 자막을 포함합니다. SRT가 없으면 --captions를 생략하며 대본 열을 숨깁니다.
+위치 찍기를 켜면 일시정지하고 크게 표시한 영상의 실제 프레임에 드래그하거나 키보드로 좌표 입력을 조정합니다. 저장은 시각·퍼센트 좌표·텍스트만 유지하고 이미지는 저장하지 않습니다. 목록의 시각 버튼은 프레임으로 이동해 영역을 다시 표시합니다. 복사 예: `- [00:12] (x62 y8 w20 h10) 피드백`. 수신 측은 원본 MP4에서 ffmpeg로 해당 시각의 프레임과 영역을 추출합니다. 자막 없는 MP4의 입력·저장·목록·복사 및 위치 복원은 실제 브라우저에서 확인합니다.
 피드백 본문의 줄바꿈은 ` / `로 합칩니다. 붙여 넣은 피드백은 시각으로 beat을 찾고 같은 지적이
 다른 장면에도 해당하는지 원고 전체를 검색해 함께 고칩니다. 실제 OS 한글 입력기·클립보드와 브라우저별
 동작을 검사하지 않았다면 합성 이벤트나 문자열 확인을 실제 입력·복사 검증으로 보고하지 않습니다.

@@ -112,7 +112,9 @@
 <main>
   <section>
     <div class="card">
-      <video id="video" controls preload="metadata" playsinline></video>
+      <div id="frameWrap" style="position:relative;display:grid;place-items:center"><video id="video" controls preload="metadata" playsinline></video><div id="regionLayer" hidden style="position:absolute;touch-action:none;cursor:crosshair"><div id="regionBox" hidden style="position:absolute;border:2px solid #ffb000;background:#ffb00022;pointer-events:none"></div></div></div>
+      <button id="regionToggle" type="button" aria-pressed="false">위치 찍기</button>
+      <fieldset id="regionInputs" hidden><legend>영역 좌표 (%)</legend><label>x <input id="regionX" type="number" min="0" max="100" value="10"></label> <label>y <input id="regionY" type="number" min="0" max="100" value="10"></label> <label>w <input id="regionW" type="number" min="1" max="100" value="30"></label> <label>h <input id="regionH" type="number" min="1" max="100" value="30"></label> <button id="regionApply" type="button">영역 선택</button></fieldset>
       <div class="nowline" aria-live="off"><span class="t" id="nowTime">00:00</span><span class="cue" id="nowCue"></span>
         <span class="speed" role="group" aria-label="재생 속도"><span class="lbl">배속</span>
           <button data-rate="0.75">0.75×</button><button data-rate="1">1×</button><button data-rate="1.25">1.25×</button><button data-rate="1.5">1.5×</button><button data-rate="2">2×</button></span></div>
@@ -180,6 +182,27 @@ __SHARED_HTML_CONTROLS__
   }} catch {}
   const $ = (id) => document.getElementById(id);
   const video = $('video');
+  if (!CUES.length) { document.querySelector('aside.side').hidden = true; document.querySelector('main').style.gridTemplateColumns = 'minmax(0, 1fr)'; $('nowCue').hidden = true; $('stamp').textContent = '입력할 때 현재 재생 시각을 기록합니다.'; }
+  let region = null, picking = false, dragStart = null;
+  const layer = $('regionLayer'), box = $('regionBox');
+  function layoutRegion() {
+    const v = video.getBoundingClientRect(), wrap = $('frameWrap').getBoundingClientRect();
+    if (!video.videoWidth || !video.videoHeight) return;
+    const scale = Math.min(v.width/video.videoWidth, v.height/video.videoHeight), width = video.videoWidth*scale, height = video.videoHeight*scale;
+    Object.assign(layer.style,{left:(v.left-wrap.left+(v.width-width)/2)+'px',top:(v.top-wrap.top+(v.height-height)/2)+'px',width:width+'px',height:height+'px'});
+    if (region) Object.assign(box.style,{left:region.x+'%',top:region.y+'%',width:region.w+'%',height:region.h+'%'});
+    box.hidden = !region; layer.hidden = !picking && !region; layer.style.pointerEvents = picking ? 'auto' : 'none';
+  }
+  function setRegion(r) { region=r; layoutRegion(); if(r) for(const key of ['x','y','w','h']) $('region'+key.toUpperCase()).value=r[key]; }
+  function point(e) { const r=layer.getBoundingClientRect(); return [Math.max(0,Math.min(100,Math.round((e.clientX-r.left)/r.width*100))),Math.max(0,Math.min(100,Math.round((e.clientY-r.top)/r.height*100)))]; }
+  function finishPick() { picking=false; $('regionToggle').setAttribute('aria-pressed','false'); $('regionInputs').hidden=true; video.controls=true; layoutRegion(); }
+  $('regionToggle').addEventListener('click',()=>{ if(picking){finishPick();return;} if(!video.videoWidth){toast('영상 로딩 후 위치를 선택하세요.');return;} video.pause(); setStamp(nowMs()); picking=true; video.controls=false; $('regionToggle').setAttribute('aria-pressed','true'); $('regionInputs').hidden=false; $('frameWrap').scrollIntoView({block:'center'}); layoutRegion(); });
+  layer.addEventListener('pointerdown',e=>{if(!picking)return; dragStart=point(e); layer.setPointerCapture(e.pointerId);});
+  layer.addEventListener('pointermove',e=>{if(!dragStart)return;const [x,y]=point(e),[a,b]=dragStart;setRegion({x:Math.min(x,a),y:Math.min(y,b),w:Math.abs(x-a),h:Math.abs(y-b)});});
+  layer.addEventListener('pointerup',()=>{dragStart=null;if(region&&region.w&&region.h){finishPick();ta.focus();}else setRegion(null);});
+  layer.addEventListener('pointercancel',()=>{dragStart=null;setRegion(null);});
+  $('regionApply').addEventListener('click',()=>{const r=Object.fromEntries(['x','y','w','h'].map(k=>[k,Number($('region'+k.toUpperCase()).value)]));if(!Object.values(r).every(Number.isFinite)||r.x<0||r.y<0||r.w<=0||r.h<=0||r.x+r.w>100||r.y+r.h>100){toast('프레임 안의 영역을 입력하세요.');return;}setRegion(r);finishPick();ta.focus();});
+  window.addEventListener('resize',layoutRegion); video.addEventListener('loadedmetadata',layoutRegion); video.addEventListener('play',()=>{if(picking)video.pause();else setRegion(null);});
 
   // === STATE ===
   let items = [];          // [{id, t_ms, cue, text, created_at}]
@@ -318,7 +341,7 @@ __SHARED_HTML_CONTROLS__
     }
   }
   ta.addEventListener('focus', () => {
-    if (!ta.value.trim()) setStamp(nowMs());
+    if (!ta.value.trim() && !region) setStamp(nowMs());
     syncRestamp();
     if ($('pauseOnType').checked && !video.paused) video.pause();
   });
@@ -327,17 +350,17 @@ __SHARED_HTML_CONTROLS__
   video.addEventListener('timeupdate', syncRestamp);
   video.addEventListener('seeked', syncRestamp);
   restamp.addEventListener('mousedown', (e) => e.preventDefault()); // keep the caret in the box
-  restamp.addEventListener('click', () => { setStamp(nowMs()); syncRestamp(); ta.focus(); });
+  restamp.addEventListener('click', () => { setRegion(null); setStamp(nowMs()); syncRestamp(); ta.focus(); });
   function save() {
     const text = ta.value.trim();
     if (!text) { toast('피드백 내용을 입력하세요.'); ta.focus(); return; }
     const t = draftStampMs === null ? nowMs() : draftStampMs;
     const i = cueAt(t);
     items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-                 t_ms: t, cue: i >= 0 ? CUES[i].text : '', text, created_at: new Date().toISOString(), checked: true });
+                 t_ms: t, region: region && {...region}, cue: i >= 0 ? CUES[i].text : '', text, created_at: new Date().toISOString(), checked: true });
     items.sort((a, b) => a.t_ms - b.t_ms);
     persist(); render();
-    ta.value = ''; draftStampMs = null; syncRestamp();
+    ta.value = ''; draftStampMs = null; setRegion(null); syncRestamp();
     $('stamp').textContent = '저장했습니다. 다음 입력을 시작하면 새 재생 시각이 기록됩니다.';
     ta.blur();
     toast(`${fmt(t)} 피드백을 저장했습니다.`);
@@ -356,11 +379,11 @@ __SHARED_HTML_CONTROLS__
       cb.setAttribute('aria-label', fmt(it.t_ms) + ' 피드백 선택');
       cb.addEventListener('change', () => { it.checked = cb.checked; persist(); syncCheckAll(); });
       const tb = document.createElement('button'); tb.className = 'tbtn'; tb.textContent = fmt(it.t_ms);
-      tb.title = '이 시각으로 이동'; tb.addEventListener('click', () => seek(it.t_ms));
+      tb.title = '이 시각으로 이동'; tb.addEventListener('click', () => { video.pause(); seek(it.t_ms); setRegion(it.region || null); });
       const body = document.createElement('div');
       const ctx = document.createElement('div'); ctx.className = 'ctx'; ctx.textContent = it.cue ? '자막: ' + it.cue : '자막 없음';
       const txt = document.createElement('div'); txt.className = 'txt'; txt.textContent = it.text;
-      body.append(txt, ctx);
+      body.append(txt); if (CUES.length && it.cue) body.append(ctx); if(it.region){const pos=document.createElement('div');pos.className='ctx';pos.textContent='영역: '+regionText(it.region);body.append(pos);}
       const del = document.createElement('button'); del.className = 'danger'; del.textContent = '삭제';
       del.addEventListener('click', () => { items = items.filter((x) => x.id !== it.id); persist(); render(); });
       const actions = document.createElement('div'); actions.style.cssText = 'display:flex;flex-direction:column;gap:4px';
@@ -381,11 +404,12 @@ __SHARED_HTML_CONTROLS__
   });
 
   // === COPY: Markdown list, one line per feedback, ordered by playback time ===
+  function regionText(r) { return ['x','y','w','h'].map(k=>k+r[k]).join(' '); }
   function asMarkdown(sel) {
     const head = `영상 피드백: ${DATA.title} (${DATA.video}) · ${sel.length}건`;
     const lines = sel.map((it) => {
       const text = it.text.replace(/\s*\n\s*/g, ' / ');
-      return `- [${fmt(it.t_ms)}] ${text}` + (it.cue ? `\n  - 자막: ${it.cue}` : '');
+      return `- [${fmt(it.t_ms)}] ${it.region ? '('+regionText(it.region)+') ' : ''}${text}` + (CUES.length && it.cue ? `\n  - 자막: ${it.cue}` : '');
     });
     return [head, '', ...lines].join('\n');
   }

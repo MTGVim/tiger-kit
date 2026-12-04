@@ -26,9 +26,13 @@
 
 URL이나 파일 fragment의 variant·scenario ID는 알 수 없는 값이면 기본값을 명시하고, 화면 전환 뒤에도 같은 상태 스냅샷을 재사용합니다. 상태 구조가 달라 스냅샷을 공유할 수 없으면 공통 초기 상태와 같은 행동 순서로 재생합니다. 비교 전환 UI는 평가할 제품 UI와 구분하고 키보드 포커스와 선택 상태를 확인하며, 입력·편집 영역의 키를 가로채지 않습니다.
 
-저장소 UI stack, 기존 component, token과 route/harness를 조사한 뒤 승인된 범위 안에서 재사용합니다. 의존성이나 manifest/lockfile을 바꾸지 않습니다. 저장소·참조 디자인 token이 없는 독립 HTML에는 공통 테마 자산과 가독성·렌더링 제약을 위해 [HTML 출력](../../tk-doctor/references/writing/references/html-output.md)을 읽습니다. 독립 UI 비교는 [외부 제작 도구](../../tk-artifacts/SKILL.md#external-production-tools)를 확인하고 Open Artifact Design을 기본으로 사용합니다. 외부 도구를 설치하지 않습니다.
+저장소 UI stack, 기존 component, token과 route/harness를 조사한 뒤 승인된 범위 안에서 재사용합니다. 의존성이나 manifest/lockfile을 바꾸지 않습니다. 사람에게 보여 주는 HTML 시안은 저장소 token 사용 여부와 관계없이 공용 셸로 조립하고 [HTML 출력](../../tk-doctor/references/writing/references/html-output.md)과 [피드백 studio](../../tk-doctor/references/writing/references/feedback-studio.md)의 기본 주입본으로 전달합니다(`build_page.py` → `deliver_page.py`). 맨 HTML을 전달하지 않습니다. Open Artifact는 사용자가 명시적으로 요청했을 때만 검토하며 외부 도구를 자동 설치하지 않습니다.
 
-Open Artifact가 설치되어 있고 작업에 맞으면 [네이티브 Artifact 제작·피드백 계약](../../tk-artifacts/references/native-artifacts.md)을 읽고 기존 Page·Whiteboard 등 native type을 재사용합니다. 사용 전 설치 버전과 공식 type에서 bake/preview, 댓글 UI·요소 anchor·저장·조회·handoff를 확인합니다. baked 출력이 같은 피드백 경로를 지원한다고 가정하지 않습니다. native Artifact를 협의·댓글 원본으로 보존하고, baked 파일은 필요한 경우에만 분리해 제공합니다. 설치·권한·capability를 확인하지 못하면 해당 분기를 `Unverifiable`로 남기며 자체 studio나 댓글 저장소를 만들지 않습니다.
+Open Artifact를 명시적으로 요청한 경우에만 설치 버전과 공식 계약을 확인합니다. 사람이 여는 HTML 전달본에는 공통 studio 계약을 적용합니다.
+
+결정 대상이 반응형이거나 사용자가 크기를 바꾸는 컨테이너 안에 놓이면 실제 폭(최소·기본·최대)을 근거와 함께 정하고 시안 안에 CSS 기반 폭 전환을 둡니다. 각 폭의 실제 화면과 전환 동작을 확인하고 캡처를 비교 근거로 남깁니다.
+
+비교 산출물에는 근거 있는 추천안 하나를 배지와 강조 테두리로 표시하고 비교표 해당 행에도 같은 표시를 합니다. 추천할 근거가 없으면 그 이유를 산출물에 씁니다.
 
 ## 실행과 receipt
 

@@ -141,11 +141,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()
-    if not a.video or not a.captions or not a.writing_root:
-        ap.error("--video, --captions and --writing-root are required")
+    if not a.video or not a.writing_root:
+        ap.error("--video and --writing-root are required")
     try:
         video = safe_input(a.video)
-        captions = safe_input(a.captions)
+        captions = safe_input(a.captions) if a.captions else None
         stem = os.path.splitext(os.path.basename(video))[0]
         out = safe_output(a.output or os.path.join(os.path.dirname(video), stem + ".html"))
     except (ValueError, OSError) as e:
@@ -171,8 +171,10 @@ def main(argv=None):
             poster_rel = os.path.relpath(poster, os.path.dirname(out)).replace(os.sep, '/')
             if poster_rel.split('/')[0] == '..':
                 raise ValueError('poster must stay beside or below the player')
-        with open(captions, encoding="utf-8") as f:
-            cues = parse_srt(f.read())
+        cues = []
+        if captions:
+            with open(captions, encoding="utf-8") as f:
+                cues = parse_srt(f.read())
         digest = hashlib.sha256()
         with open(video, 'rb') as stream:
             for block in iter(lambda: stream.read(1024 * 1024), b''): digest.update(block)

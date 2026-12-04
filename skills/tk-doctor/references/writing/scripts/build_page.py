@@ -184,7 +184,7 @@ def render(blocks):
         elif b.startswith('> '): o.append('<div class="callout"><p>' + inline(re.sub(r'(?m)^> ?', '', b).replace('\n', ' ')) + '</p></div>')
         elif b.startswith('- '): o.append('<ul>' + ''.join(f'<li>{inline(t)}</li>' for t in bullets(b)) + '</ul>')
         elif re.match(r'\d+\. ', b): o.append('<ol>' + ''.join(f'<li>{inline(re.sub(r"^\d+\. ", "", l))}</li>' for l in b.splitlines()) + '</ol>')
-        elif (m := re.fullmatch(r'\[\[figure:([\w-]+)\]\]', b)): o.append(figure(m.group(1)))
+        elif (m := re.fullmatch(r'\[\[figure:([\w-]+)\]\]', b)): o.append('<div class="tk-figure-spacing" style="display:flow-root;margin-block:24px 48px">' + figure(m.group(1)) + '</div>')
         else: o.append(f'<p>{inline(" ".join(b.splitlines()))}</p>')
     return '\n'.join(o)
 

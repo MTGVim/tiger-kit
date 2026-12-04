@@ -19,7 +19,7 @@
 2. 내레이션이 있으면 [TTS](../tts/workflow.md)로 합성하고 음성 길이를 측정합니다. 제공 음성은 재사용하고 내레이션 없음은 무음 원본으로 유지합니다.
 3. 장면 타이밍을 측정 음성에 맞추고 렌더합니다.
 4. sound-effects로 필요한 음향을 구성하고 음악 덕킹을 적용합니다. buildAudio에 외부 음성을 넣을 수 없으면 무음 렌더 뒤 ffmpeg로 음성·음악을 합칩니다. 외부 WAV 지원은 미검증이며 첫 실제 제작에서 동작 경로를 확인해 이 문장을 확정합니다.
-5. [영상 검증](../video/workflow.md#assemble-and-inspect)의 미디어 점검을 적용합니다. 실제 재생·장면·자막·음향·동기화 및 최종 프레임을 확인하고 독립 검증 결과를 남깁니다. [산출물 경로](../artifact-paths.md)에 따라 HTML 원본·MP4·점검 이미지를 전달합니다.
+5. [영상 검증](../video/workflow.md#assemble-and-inspect)의 미디어 점검을 적용합니다. 실제 재생·장면·자막·음향·동기화 및 최종 프레임을 확인하고 독립 검증 결과를 남깁니다. [산출물 경로](../artifact-paths.md)에 따라 HTML 원본·MP4·점검 이미지를 전달합니다. MP4 옆에 [피드백 플레이어](../video/references/assembly.md#feedback-player)를 만들고 영상 다음 줄에 HTML 절대 경로를 반환합니다. 자막이 없으면 --captions를 생략합니다.
 
 ## 보류된 개념 설명 실험
 
