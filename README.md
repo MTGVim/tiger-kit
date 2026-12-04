@@ -10,7 +10,7 @@
 npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
 ```
 
-기존 설치를 갱신할 때는 [기존 설치 이전 절차](MIGRATION.md#584-설치-전환과-보관)를 먼저 따릅니다. 전체 package 검증과 replacement 보관은 tracked helper가 포함된 동일 Git checkout을 helper와 `--root` 양쪽에 사용합니다. 지원 버전의 `skills update`는 복사 모드를 보존하지 않습니다. 선택 설치의 갱신은 기존 선택·호스트·범위를 유지하며 `tk-doctor`로 필요한 업무 스킬과 공통 의존성을 함께 준비합니다. 설치기는 의존성을 자동 해결하지 않습니다.
+기존 설치를 갱신할 때는 [기존 설치 이전 절차](MIGRATION.md#584-설치-전환과-보관)를 먼저 따릅니다. 업그레이드 계획은 [지원 목록](skills/tk-doctor/references/retired-skills.json)의 패키지별 기준과 전체 사본의 지문을 대조합니다. 전체 package 검증과 replacement 보관은 tracked helper가 포함된 동일 Git checkout을 helper와 `--root` 양쪽에 사용합니다. 지원 버전의 `skills update`는 복사 모드를 보존하지 않습니다. 선택 설치의 갱신은 기존 선택·호스트·범위를 유지하며 `tk-doctor`로 필요한 업무 스킬과 공통 의존성을 함께 준비합니다. 설치기는 의존성을 자동 해결하지 않습니다.
 
 `Claude Code`·`Hermes`는 `/tk-doctor`, `Codex`는 `$tk-doctor`로 호출합니다. **인자 없이 실행해도** 설치 환경을 가볍게 읽기 전용으로 점검하고 필요한 조치만 제안합니다. 요청 범위에 따라 설치·갱신, 기존 스킬·규칙 감사, 외부 스킬 정적 검토를 지원합니다. 하고 싶은 일을 설명하면 관련 스킬 ID와 의존성·설치 위치를 조사해 제안하므로, 기술 식별자를 미리 입력할 필요가 없습니다. 설치는 출처·revision·대상·범위를 제시한 뒤 별도로 승인받아 실행합니다. 소스·설치본 검사와 갤러리·영상 피드백 플레이어 CLI의 소유자 검사에는 `Python 3.9+`·`PyYAML`이 필요하며, 파서가 없으면 자동 설치하지 않고 중단합니다. 빈 대상의 카탈로그 계획은 표준 라이브러리만 사용합니다.
 

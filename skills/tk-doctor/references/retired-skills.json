@@ -148,6 +148,14 @@
         "tk-verify": "30131d105665187790580e7d1d3517d1ca16b94826c63d2938f169758d632990",
         "tk-wizard": "fab61ab583bf9c6cc41e5881ff3d484171c38851cd6f795a4d55f1fd302e99b3"
       }
+    },
+    {
+      "revision": "7df2958aa297b7713db8cac9bdd2de65b942a880",
+      "packages": [],
+      "fingerprints": {
+        "tk-doctor": "aeabc0965d09189193b822cd9e37ce4bb131d92226a9fb68bb3b0360a9e0042f",
+        "tk-route-mode": "269beeb45aae7e156b9d201a7f8fbc196a0a5dab6816a014dba1a6ea3e748e47"
+      }
     }
   ],
   "replacements": {
