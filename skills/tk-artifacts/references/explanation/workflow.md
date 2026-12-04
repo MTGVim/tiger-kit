@@ -6,7 +6,7 @@
 - [설명 페이지 작성·검사](references/author-check.md)는 페이지를 만들거나 고칠 때, [기술 스택 맵](references/stack-map.md)은 해당 도식을 요청받았을 때 읽습니다.
 - [그림 배치](references/illustration-planning.md), [AI 그림 위임](references/raster-illustration.md), [정밀 PNG](references/summary-image.md), [독립 애니메이션 SVG](references/animated-svg.md), [영상](references/video-output.md)은 선택된 제작 방식에만 적용합니다.
 
-Open Artifact로 만든 설명 자료는 Open Artifact가 정한 산출물 폴더를 정본으로 사용합니다. 독립 HTML·이미지 대체 경로에만 명시적 목적지, 기존 artifacts.durableRoot, 저장소의 .tigerkit/explanations/<slug>.html 또는 .tigerkit/explanations/<slug>.png 순으로 [산출물 경로](../artifact-paths.md)를 확인합니다. 설정이 필요한 기존 설명 및 요약 경로만 scripts/durable_artifacts.py로 확인합니다. 원고, 검토, 근거와 캡처는 쓰기 경계를 확인한 뒤 이번 실행이 소유한 tmp·evidence 디렉터리에 저장합니다. 소유권과 덮어쓰기 권한이 확인되지 않은 기존 자료를 보존합니다.
+독립 HTML·이미지 설명 자료에는 명시적 목적지, 기존 artifacts.durableRoot, 저장소의 .tigerkit/explanations/<slug>.html 또는 .tigerkit/explanations/<slug>.png 순으로 [산출물 경로](../artifact-paths.md)를 확인합니다. 설정이 필요한 기존 설명 및 요약 경로만 scripts/durable_artifacts.py로 확인합니다. 원고, 검토, 근거와 캡처는 쓰기 경계를 확인한 뒤 이번 실행이 소유한 tmp·evidence 디렉터리에 저장합니다. 소유권과 덮어쓰기 권한이 확인되지 않은 기존 자료를 보존합니다.
 
 ## 4. 정확성 확인
 

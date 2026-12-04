@@ -30,6 +30,8 @@ metadata:
 
 ## 형식과 실행 참조
 
+사람의 지각으로 판정하는 시각·모션·설명 자료의 기획·제작·검증은 [위임 기준](../tk-doctor/references/engineering/references/delegation.md)에 따라 최상위 티어에 맡깁니다.
+
 - 독립 문서(Docs), Slides, Whiteboard, Data/Sheets, Page, 네이티브 Motion에는 [Open Artifact 제작과 피드백](references/native-artifacts.md)을 읽습니다.
 - 데모·설명 영상, MP4/GIF 및 원본 캡처 조립은 [영상](references/video/workflow.md)을 읽습니다.
 - 로컬 음성 합성, 지원 엔진·화자 확인은 [음성](references/tts/workflow.md)을 읽습니다.
@@ -44,4 +46,4 @@ metadata:
 <a id="external-production-tools"></a>
 ## 외부 제작 도구
 
-Open Artifact와 baoyu-skills를 사용하거나 설치를 제안하기 전에 [외부 제작 도구의 설치 확인과 권한](../tk-doctor/references/external-production.md)을 읽습니다.
+motion-graphics와 baoyu-skills를 사용하거나 설치를 제안하기 전에 [외부 제작 도구의 설치 확인과 권한](../tk-doctor/references/external-production.md)을 읽습니다.
