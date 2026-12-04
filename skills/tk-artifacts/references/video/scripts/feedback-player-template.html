@@ -35,7 +35,12 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
-  header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--panel); }
+  header .download { display: inline-flex; align-items: center; justify-content: center; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 8px; text-decoration: none; }
+  header .download:hover { border-color: var(--accent); }
+  header .download:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .shortcut-help { padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .shortcut-help[hidden] { display: none; }
   header h1 { font-size: 17px; margin: 0; }
   header .file { color: var(--muted); font-size: 13px; word-break: break-all; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--gap); padding: var(--gap); max-width: 1500px; margin: 0 auto; }
@@ -105,7 +110,7 @@
   <h1 id="title">영상 피드백</h1>
   <span class="file" id="videoName"></span>
   <span class="spacer" style="flex:1"></span>
-  <span class="hint">단축키: K·스페이스 재생/정지, J·L 5초 이동, &lt; &gt; 배속, N 피드백 입력, Esc 입력 종료</span>
+  <a id="downloadVideo" class="download" href="__VIDEO_DOWNLOAD_URL__" download="__VIDEO_DOWNLOAD_NAME__" aria-label="MP4 내려받기" title="MP4 내려받기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></a>
   <fieldset class="ht-theme-control" data-ht-theme-control hidden><legend class="ht-visually-hidden">테마</legend><div class="ht-theme-buttons"></div></fieldset>
 </header>
 
@@ -113,11 +118,11 @@
   <section>
     <div class="card">
       <div id="frameWrap" style="position:relative;display:grid;place-items:center"><video id="video" controls preload="metadata" playsinline></video><div id="regionLayer" hidden style="position:absolute;touch-action:none;cursor:crosshair"><div id="regionBox" hidden style="position:absolute;border:2px solid #ffb000;background:#ffb00022;pointer-events:none"></div></div></div>
-      <button id="regionToggle" type="button" aria-pressed="false">위치 찍기</button>
       <fieldset id="regionInputs" hidden><legend>영역 좌표 (%)</legend><label>x <input id="regionX" type="number" min="0" max="100" value="10"></label> <label>y <input id="regionY" type="number" min="0" max="100" value="10"></label> <label>w <input id="regionW" type="number" min="1" max="100" value="30"></label> <label>h <input id="regionH" type="number" min="1" max="100" value="30"></label> <button id="regionApply" type="button">영역 선택</button></fieldset>
       <div class="nowline" aria-live="off"><span class="t" id="nowTime">00:00</span><span class="cue" id="nowCue"></span>
         <span class="speed" role="group" aria-label="재생 속도"><span class="lbl">배속</span>
-          <button data-rate="0.75">0.75×</button><button data-rate="1">1×</button><button data-rate="1.25">1.25×</button><button data-rate="1.5">1.5×</button><button data-rate="2">2×</button></span></div>
+          <button data-rate="0.75">0.75×</button><button data-rate="1">1×</button><button data-rate="1.25">1.25×</button><button data-rate="1.5">1.5×</button><button data-rate="2">2×</button><button id="shortcutToggle" type="button" aria-label="단축키 안내" aria-expanded="false" aria-controls="shortcutHelp">?</button></span></div>
+      <div class="shortcut-help" id="shortcutHelp" hidden>단축키: K·스페이스 재생/정지, J·L 5초 이동, &lt; &gt; 배속, N 피드백 입력, Esc 입력 종료, ? 안내 열기/닫기</div>
       <div class="missing" id="missing" hidden>
         영상 파일을 열지 못했습니다. 이 HTML과 같은 폴더에 <code id="missingName"></code> 파일이 있는지 확인하거나, 아래에서 직접 선택하세요.
         <div class="row"><label class="filebtn">영상 파일 선택<input type="file" id="pick" accept="video/*" class="sr-only"></label></div>
@@ -132,6 +137,7 @@
         <label class="check"><input type="checkbox" id="pauseOnType" checked> 입력하는 동안 일시정지</label>
         <span class="spacer"></span>
         <button id="restamp" hidden>지금 위치로 바꾸기</button>
+        <button id="regionToggle" type="button" aria-pressed="false">위치 찍기</button>
         <button class="primary" id="save">피드백 저장</button>
       </div>
     </div>
@@ -427,29 +433,35 @@ __SHARED_HTML_CONTROLS__
     toast((await copyText(asMarkdown(sel))) ? `피드백 ${sel.length}건을 복사했습니다.` : '복사하지 못했습니다. 브라우저 권한을 확인하세요.');
   });
 
+  function toggleShortcuts() {
+    const help = $('shortcutHelp');
+    help.hidden = !help.hidden;
+    $('shortcutToggle').setAttribute('aria-expanded', String(!help.hidden));
+  }
+  $('shortcutToggle').addEventListener('click', toggleShortcuts);
+
   // === KEYS: YouTube-style, ignored while typing ===
   document.addEventListener('keydown', (e) => {
     const typing = e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement;
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 'k' || (k === ' ' && e.target === document.body)) { e.preventDefault(); video.paused ? video.play().catch(() => {}) : video.pause(); }
+    else if (e.key === '?') { e.preventDefault(); toggleShortcuts(); }
     else if (k === 'j') { seek(Math.max(0, nowMs() - 5000)); }
     else if (k === 'l') { seek(nowMs() + 5000); }
     else if (k === 'n') { e.preventDefault(); ta.focus(); }
     else if (e.key === '>' || e.key === '<') { e.preventDefault(); stepRate(e.key === '>' ? 1 : -1); }
   });
 
-  // === SPEED: fixed steps, per-viewer choice remembered; the native controls menu stays in sync via ratechange ===
+  // === SPEED: fixed steps, reset on each page load; the native controls menu stays in sync via ratechange ===
   const RATES = [0.75, 1, 1.25, 1.5, 2];
-  const RATE_KEY = 'video-feedback:rate';
-  const rateBtns = [...document.querySelectorAll('.speed button')];
+  const rateBtns = [...document.querySelectorAll('.speed button[data-rate]')];
   function showRate() {
     rateBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === video.playbackRate)));
   }
   function setRate(r) {
     video.playbackRate = r;
     video.defaultPlaybackRate = r; // keeps the rate when the source is replaced (file picker)
-    try { localStorage.setItem(RATE_KEY, String(r)); } catch (e) { /* page-only */ }
   }
   function stepRate(dir) {
     const i = RATES.indexOf(video.playbackRate);
@@ -458,7 +470,7 @@ __SHARED_HTML_CONTROLS__
   }
   rateBtns.forEach((b) => b.addEventListener('click', () => setRate(Number(b.dataset.rate))));
   video.addEventListener('ratechange', showRate);
-  try { const saved = Number(localStorage.getItem(RATE_KEY)); if (RATES.includes(saved)) setRate(saved); } catch (e) { /* default 1x */ }
+  setRate(1);
   showRate();
 
   // === INIT ===
