@@ -34,7 +34,8 @@
       "requires": [
         "tk-artifacts",
         "tk-doctor",
-        "tk-research"
+        "tk-research",
+        "tk-verify"
       ]
     },
     "tk-compound": {
@@ -43,21 +44,11 @@
         "tk-doctor"
       ]
     },
-    "tk-design": {
-      "requires": [
-        "tk-artifacts",
-        "tk-doctor",
-        "tk-handoff",
-        "tk-research",
-        "tk-verify"
-      ]
-    },
     "tk-develop": {
       "requires": [
         "tk-artifacts",
-        "tk-handoff",
         "tk-doctor",
-        "tk-design",
+        "tk-handoff",
         "tk-research",
         "tk-verify"
       ]

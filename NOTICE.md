@@ -47,7 +47,7 @@ TigerKit에는 `mattpocock/skills`에서 파생한 동작이 포함되어 있습
 배포되는 경우 TigerKit은 상위 원본 스킬 이름에 `tk-` 접두사를 유지하고, 동작은 현재
 TigerKit 사양에 맞게 다시 작성합니다.
 
-현재 `tk-design`의 결정 검토는 이전 `tk-grill`을 계승합니다. `tk-grill`은 `mattpocock/skills` 스냅샷
+이전 `tk-design`의 결정 검토는 이전 `tk-grill`을 계승합니다. `tk-grill`은 `mattpocock/skills` 스냅샷
 `6654f6b60cd9d5be8b54c6fafe44346dabeb3b76`의
 `skills/productivity/grilling/SKILL.md`에서 의사결정 `tree`, 선행 조건을 반영한
 `frontier`, 한 차례의 독립 질문 묶음, 사실과 사용자 소유 결정의 분리, 추천 및
@@ -1011,12 +1011,16 @@ tk-artifacts 영상 모듈의 기존 선택형 `Manim` 경로는 MIT 라이선�
 
 현재 [공통 엔지니어링의 사용성 기준](skills/tk-doctor/references/engineering/references/usability/workflow.md)은 이전 `tk-ui-pattern`의 사용성 분기를 옮겼습니다. 이 기준은 [Hermes adversarial-ux-test](https://github.com/NousResearch/hermes-agent/blob/main/optional-skills/dogfood/adversarial-ux-test/SKILL.md)의 핵심 과업 중심 사용자 페르소나와 불만 필터링 접근법, [jakubkrehel/skills](https://github.com/jakubkrehel/skills)의 UI 영역별 전문 스킬 활용 방식을 조사하여 TigerKit의 기존 질문·검증·프로토타입·구현 책임에 맞춰 작성한 기존 검토 기준을 사용합니다. 상류의 지침 원문·실행 코드·라이브러리는 복제하거나 번들에 포함하지 않았으며, 외부 스킬 설치나 자동 구현·발행도 추가하지 않았습니다.
 
-아이디어 탐색에서는 [Superpowers brainstorming 고정본](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/brainstorming/SKILL.md)의 목적 탐색·제약 확인·실질적인 대안 비교를 참고했습니다. TigerKit의 대화 중심 질문·승인 경계를 유지하고 상류의 필수 설계 문서와 시각 서버는 적용하지 않습니다. 유지하는 `tk-brainstorm`과 이를 필요할 때 연결하는 `tk-design`의 해당 package-local MIT 고지는 각각의 `UPSTREAM-LICENSES.txt`에 보존합니다.
+아이디어 탐색에서는 [Superpowers brainstorming 고정본](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/brainstorming/SKILL.md)의 목적 탐색·제약 확인·실질적인 대안 비교를 참고했습니다. TigerKit의 대화 중심 질문·승인 경계를 유지하고 상류의 필수 설계 문서와 시각 서버는 적용하지 않습니다. `tk-brainstorm`과 당시의 `tk-design`에 해당하는 MIT 고지는 활성 패키지의 라이선스와 [시제품의 upstream 고지](skills/tk-doctor/references/engineering/references/prototyping-UPSTREAM-LICENSES.txt)에 보존합니다.
 
 ## 2026-12-03: 점진적 제품 설계와 시각 명세 (#587)
 
-`tk-brainstorm`은 아이디어·목표·방향·대안의 대화 탐색 진입점으로 유지합니다. `tk-design`은 제품 설계와 `tk-prototype`의 독립 UI·로직 prototype 비교, 실행 receipt, verification provider, PR evidence, host inline delivery, fake/real, 격리·정리 계약을 이어받습니다. `[mattpocock/skills prototype](https://github.com/mattpocock/skills/tree/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d)`와 [현재 설계 참고본](https://github.com/mattpocock/skills/tree/793bb190af8077b579b3d0e1b6dcfc5f41c21f6f)은 별개의 고정 revision이며 각각의 기존 책임을 구분해 조정합니다. 상류의 필수 문서 체인, 실행기와 workspace를 도입하지 않습니다. 이전 `tk-prototype/LICENSE.txt`의 `Copyright (c) 2025 Cathryn Lavery` 고지를 포함한 기존 MIT notices는 `tk-design/UPSTREAM-LICENSES.txt`에 보존합니다. 새 #587 migration은 유지 대상 `tk-brainstorm`을 퇴역시키지 않고, `tk-prototype → tk-design`과 `tk-prep → tk-develop`만 교체 대상으로 기록합니다.
+`tk-brainstorm`은 아이디어·목표·방향·대안의 대화 탐색 진입점으로 유지합니다. 당시 `tk-design`은 제품 설계와 `tk-prototype`의 독립 UI·로직 prototype 비교, 실행 receipt, verification provider, PR evidence, host inline delivery, fake/real, 격리·정리 계약을 이어받습니다. `[mattpocock/skills prototype](https://github.com/mattpocock/skills/tree/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d)`와 [현재 설계 참고본](https://github.com/mattpocock/skills/tree/793bb190af8077b579b3d0e1b6dcfc5f41c21f6f)은 별개의 고정 revision이며 각각의 기존 책임을 구분해 조정합니다. 상류의 필수 문서 체인, 실행기와 workspace를 도입하지 않습니다. 이전 `tk-prototype/LICENSE.txt`의 `Copyright (c) 2025 Cathryn Lavery` 고지를 포함한 기존 MIT notices는 [시제품의 upstream 고지](skills/tk-doctor/references/engineering/references/prototyping-UPSTREAM-LICENSES.txt)에 보존합니다. 당시 #587 이전 경로는 `tk-prototype → tk-design`과 `tk-prep → tk-develop`이었습니다. 현재 교체 경로는 [설치 이전 안내](MIGRATION.md#ui-배치-비교-통합)를 따릅니다.
 
 시각 언어 명세가 필요한 경우에만 [Google `DESIGN.md`](https://github.com/google-labs-code/design.md/tree/db977b3c1d1f309269f43d5d17ae828d54bd6ae3)의 alpha 형식과 Apache-2.0 `LICENSE`를 참조합니다. 문서의 고정 commit 트리에는 별도 `NOTICE` 파일이 없습니다. TigerKit은 이 형식만 `DESIGN.md`에 적용하며 제품 동작·공간·반응형·인수 조건은 자체 `SPEC.md`에 둡니다.
 
-`tk-design`이 설치된 [JimLiu/open-artifact](https://github.com/JimLiu/open-artifact/tree/c4b5a6162a25cfac6defe91cd0c0eb65c1fa863f)를 사용할 수 있도록 인계 경계를 연결합니다. 그 고정본의 Apache-2.0 `LICENSE`와 root `NOTICE`를 확인했습니다. root `NOTICE`의 attribution은 `Open Artifact`, `Copyright 2026 Jim Liu 宝玉`, 이전 `baoyu-design` 명칭입니다. TigerKit은 네이티브 댓글 capability를 실제 설치본과 대조하며 별도 저장소나 댓글 시스템을 추가하지 않습니다.
+당시의 `tk-design`이 설치된 [JimLiu/open-artifact](https://github.com/JimLiu/open-artifact/tree/c4b5a6162a25cfac6defe91cd0c0eb65c1fa863f)를 사용할 수 있도록 인계 경계를 연결합니다. 그 고정본의 Apache-2.0 `LICENSE`와 root `NOTICE`를 확인했습니다. root `NOTICE`의 attribution은 `Open Artifact`, `Copyright 2026 Jim Liu 宝玉`, 이전 `baoyu-design` 명칭입니다. TigerKit은 네이티브 댓글 capability를 실제 설치본과 대조하며 별도 저장소나 댓글 시스템을 추가하지 않습니다.
+
+## UI 배치 비교 통합
+
+[Superpowers brainstorming](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/brainstorming/SKILL.md)에서 시각 대안을 이전 합의와 같은 흐름에서 다루는 점을 유지합니다. [Matt Pocock prototype](https://github.com/mattpocock/skills/blob/e4d08bbd9e963d9c2ffabefe892a6b2e7f3d1ed1/skills/engineering/prototype/SKILL.md)의 유한한 질문에 맞춘 임시 시제품을 TigerKit의 공통 참조로 조정합니다. 상류의 전용 서버와 별도 시제품 지시 체인은 추가하지 않습니다.

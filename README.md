@@ -30,7 +30,7 @@ npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex 
 | 기능 개발, 수정 또는 리팩터링 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 오류 원인 조사와 수정 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 프로젝트 아이디어·목표·방향과 일반 계획 검토 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
-| 레퍼런스 분석, UI 설계 비교와 구현 팔로업 | [tk-design](skills/tk-design/SKILL.md) |
+| UI 배치 비교 및 제품 설계 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) · [UI 배치 비교](skills/tk-doctor/references/engineering/references/ui-layout-comparison.md) |
 | 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
 | 코드·개념의 배경과 원리 설명 | [tk-explain](skills/tk-explain/SKILL.md) |
@@ -49,8 +49,8 @@ using tk-develop, 검색 화면에 필터 기능을 추가해 주세요.
 using tk-develop, 결제 버튼을 누르면 오류가 발생하는 원인만 조사해 주세요.
 using tk-brainstorm, 사이드 프로젝트 후보를 비교하고 방향을 함께 정해 주세요.
 using tk-brainstorm, 다음 분기 목표와 성과 마일스톤의 대안을 함께 검토해 주세요.
-using tk-design, 사용자 프로필 설정의 작은 화면·키보드 흐름·시각 언어를 결정할 수 있게 비교해 주세요.
-using tk-design, 두 가지 요금 규칙의 경계 입력을 순수 로직 시제품으로 비교해 주세요.
+using tk-brainstorm, 사용자 프로필 설정의 작은 화면·키보드 흐름·시각 언어를 결정할 수 있게 비교해 주세요.
+using tk-brainstorm, 두 가지 요금 규칙의 경계 입력을 순수 로직 시제품으로 비교해 주세요.
 using tk-handoff, 현재 작업을 다음 세션에 인계해 주세요.
 using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 ```
@@ -91,7 +91,6 @@ sync는 공통 지침을 백업 후 갱신합니다. 예전 `fluent-korean` 관�
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술적 문제와 제품 사용성 개선 기회를 읽기 전용으로 조사합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
-| [tk-design](skills/tk-design/SKILL.md) | `hybrid` | 레퍼런스를 분석하고 UI 설계를 비교하며 합의한 설계를 구현 화면에서 확인합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
 | [tk-merge-conflict](skills/tk-merge-conflict/SKILL.md) | `hybrid` | 활성 Git 충돌의 의도를 복원하고 해결합니다. |
 
@@ -127,7 +126,7 @@ sync는 공통 지침을 백업 후 갱신합니다. 예전 `fluent-korean` 관�
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-brainstorm](skills/tk-brainstorm/SKILL.md) | `hybrid` | 아이디어·목표·방향과 대안을 대화로 탐색하고 계획의 가정과 절충을 검토합니다. |
+| [tk-brainstorm](skills/tk-brainstorm/SKILL.md) | `hybrid` | 프로젝트 방향과 제품 설계를 논의하고, 필요할 때 UI 배치와 독립 시제품을 비교합니다. |
 | [tk-inquiry](skills/tk-inquiry/SKILL.md) | `hybrid` | 다른 담당자에게 보낼 질문 초안을 작성합니다. |
 | [tk-adhd](skills/tk-adhd/SKILL.md) | `hybrid` | 현재 맥락을 복구하고 사용자·에이전트의 다음 행동을 구분하며 잘못된 판단도 읽기 전용으로 교정합니다. |
 | [tk-rewrite](skills/tk-rewrite/SKILL.md) | `hybrid` | 기존 글의 어조·뉘앙스·독자 맥락을 요청에 맞춰 다듬습니다. |

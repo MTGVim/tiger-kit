@@ -74,12 +74,12 @@ merge, 발행·릴리즈, 파괴적 정리, 비밀이나 무관한 Git 변경은
 
 새 웹 UI의 시각 방향을 결정해야 하고 적용 가능한 디자인 가이드나 구현 선례가 없을 때만 [신규 웹 UI 디자인](../tk-doctor/references/engineering/references/frontend-design.md)을 읽고 설계·구현 인계에 필요한 기준을 포함합니다. 기존 UI 패턴 탐색과 승인 경계는 유지합니다.
 
-신규 UI나 기존 컴포넌트·인터랙션 변경을 준비할 때, 대상 기능의 실제 디자인 가이드와 같은 목적·계층·맥락의 구현 선례를 먼저 조사합니다. 명확한 패턴이 있으면 재사용합니다. 단순 스타일 수정, 분명한 UI 버그, 승인된 명세 복원, 내부 리팩터링과 비시각 로직에는 설계를 강제하지 않습니다. 사용자가 구조적 대안을 요청했거나 중요한 제품 결정이 열려 있으면 공통 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)과 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)을 적용하고 `tk-design`에 연결합니다. 기존 요구·승인·근거를 넘겨 같은 상위 작업으로 돌아오며 질문을 중복하지 않습니다.
+신규 UI나 기존 컴포넌트·인터랙션 변경을 준비할 때, 대상 기능의 실제 디자인 가이드와 같은 목적·계층·맥락의 구현 선례를 먼저 조사합니다. 명확한 패턴이 있으면 재사용합니다. 단순 스타일 수정, 분명한 UI 버그, 승인된 명세 복원, 내부 리팩터링과 비시각 로직에는 설계를 강제하지 않습니다. 사용자가 구조적 대안을 요청했거나 중요한 제품 결정이 열려 있으면 공통 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)과 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)을 현재 준비 흐름에서 적용합니다. 배치·크기·가림이 결정을 바꾸거나 구현의 배치 편차를 확인할 때는 [UI 배치 비교](../tk-doctor/references/engineering/references/ui-layout-comparison.md)를 사용합니다. 실제 조작·상태·로직 비교가 선택을 바꾸면 [시제품 계약](../tk-doctor/references/engineering/references/prototyping.md)을 읽습니다. 기존 요구·승인·근거를 넘겨 같은 상위 작업으로 돌아오며 질문을 중복하지 않습니다.
 
 <a id="visual-questions"></a>
 ## 시각 질문
 
-설계 선택이 미해결이면 `tk-design`이 조건별 적용 시점에 `SPEC.md`와 선택한 시제품을 준비합니다. 개발은 그 저장소의 실제 checkout에서 `SPEC.md`, 적용되는 기존 `DESIGN.md`/디자인 시스템, 선택 ID와 시제품 근거를 엽니다. 관련 결정의 상태·출처·인수 조건과 현재 접근성을 확인하고, 다른 기술 스택에서도 그 속성을 그대로 유지합니다. 레이아웃·탐색을 바꾸는 질문에는 [시각 질문](../tk-doctor/references/questioning/references/visual-questions.md)을 사용합니다. 설계·시제품 승인은 제품 구현 승인이 아닙니다. 이미 구현이 승인된 작업이면 그 권한을 유지하며 이행 단계에서 다시 묻지 않습니다.
+설계 선택이 미해결이면 같은 준비 흐름에서 결정을 좁히고, 요청된 설계 문서나 승인된 시제품을 필요한 범위에서 준비합니다. 개발은 그 저장소의 실제 checkout에서 `SPEC.md`, 적용되는 기존 `DESIGN.md`/디자인 시스템, 선택 ID와 시제품 근거를 엽니다. 관련 결정의 상태·출처·인수 조건과 현재 접근성을 확인하고, 다른 기술 스택에서도 그 속성을 그대로 유지합니다. 레이아웃·탐색을 바꾸는 질문에는 [시각 질문](../tk-doctor/references/questioning/references/visual-questions.md)을 사용합니다. 설계·시제품 승인은 제품 구현 승인이 아닙니다. 이미 구현이 승인된 작업이면 그 권한을 유지하며 이행 단계에서 다시 묻지 않습니다.
 
 저장소 동작이나 도메인 의미를 해석하기 전에, 저장소 소유의 관련 [도메인 맥락](../tk-doctor/references/repository/references/domain-context.md)이 있으면 읽습니다.
 
@@ -99,7 +99,7 @@ merge, 발행·릴리즈, 파괴적 정리, 비밀이나 무관한 Git 변경은
 고정된 질문 개수를 강제하거나 다른 답변에 따라 의미가 달라지는 후속 결정을 포함하지 않습니다. 미해결 선행 조건이
 있는 결정은 미루고, 현재 질문 도구의 개수·선택지 제한을 넘거나 사용자가 하나씩 질문받기를 원할 때는
 공통 질문 계약에 따라 나누어 묻습니다. 내부
-레이블을 양식으로 드러내거나, 트리를 영속화하거나, `tk-design`을 별도 선행 단계로 호출하거나, 스킬 사이를 자동으로 전환하지 않습니다.
+레이블을 양식으로 드러내거나, 트리를 영속화하거나, 설계 논의를 별도 선행 단계로 반복하거나, 스킬 사이를 자동으로 전환하지 않습니다.
 
 다음에 해당하는, 현재 질문 가능한 미해결 결정만 사용자의 몫입니다.
 

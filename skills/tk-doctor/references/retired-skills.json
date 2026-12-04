@@ -172,6 +172,62 @@
       "fingerprints": {
         "tk-doctor": "a33dd06efeced1078cbccb2643ef6a9cc85c2e46d630887f30697a51da50f20d"
       }
+    },
+    {
+      "revision": "eb8182a843e5dabd85e9783876f1a89d0ac548c6",
+      "packages": [
+        "tk-design"
+      ],
+      "fingerprints": {
+        "tk-adhd": "173d3082200e1f5c18d9b57eff2bc686a37a5b4d0f69074fa8bc5930e3ecdb08",
+        "tk-artifacts": "5b85e19a4e700df90a6ccae75653b3a1da2a1f964233035a238ba8374e2a2a06",
+        "tk-ask-repo": "d14c56081e0f906ae8d0d3d445725214aaa5a0e2e5fbf1195bb4e74da5a91136",
+        "tk-audit": "34c9bb93e861bf066d63c74c7f5ce3cdf005e712b1071474b0b72dc4be75ad2e",
+        "tk-brainstorm": "a09c3d96f8a70aabb7d7f32ea359170c2bd772439892aa046bb85c8b335e0d45",
+        "tk-compound": "d03c9aaa539455aafeb1b85c44b4f1f4ccf3d4cc90e2ff5a7a205cee150961c7",
+        "tk-design": "117b2cfd3027e88101f5359fa4da561047d3d59113d160f2ef59109197e8114b",
+        "tk-develop": "95dfd22265c69b424884fa8839bcf20fecf2d8bba8f16a144500ab0be94f4c0f",
+        "tk-docs": "018a9d1b909ab478655ba19b5ac731fff6e2e401e54392ae091a1393c71f6b49",
+        "tk-doctor": "dd28bc29559b4d03219d336d2dd60c29187c7e28c26867daf51efdf188580edc",
+        "tk-explain": "5a8a2db2b807336b991faec79be14fa382247952f544741701cf70e5ffce2a43",
+        "tk-handoff": "efc43cd6d96c58688d93a5c335ec1e8c65ec9d64ae6665de0a646f3eccf0162b",
+        "tk-inquiry": "2b472c989caabaf9283e8cc18f323aa97455e2ae72b6117b55373045edcc1841",
+        "tk-merge-conflict": "565f4da93d3b7c2c325775b4586314751f7677c855f793e72acf9fd309aa9017",
+        "tk-pr-media": "984add5bcdf21e1db27c98c87426aac5bbf146421f95106ab2ff20886a0bdc3b",
+        "tk-pr-open": "55a3c46b5e445e63c4568301ad67a4db20251b1ac952459929afb5f44ccf4fc8",
+        "tk-pr-rebase": "b9035e84168f5dea4981ec8d7186b6bc4b1b6456393b0b813d2679b7d611f02e",
+        "tk-pr-respond": "75507637c9bd740373f5eef4c7fd60f3811722b335972a07bf7a7aad3c449978",
+        "tk-pr-sweep": "fa8063131e22e76616d03ca28cf2ff1c8e41d6b4625369da015f482e80fa4252",
+        "tk-qa-sheet": "c3ece26a2ecaca48d2c3e13e4094751dc6ea792900a63c95529e4f8f1485b149",
+        "tk-research": "ea2c02f9892e2f3af811b909f03e540ae31452429d89dc053fe4e67808b37092",
+        "tk-retro": "72fb06c56a9ce7b167c65b4805d02a28061a0b2a78fc9bda1f2618f150155d40",
+        "tk-review": "28aae78866ce541755418decbf59047469f251658267e6b951a38668d0104f79",
+        "tk-rewrite": "a84c9552fe47f59de2b2e455d6286c2e54939f7060433fbbcdc4086f11200d13",
+        "tk-scaffold": "2b5de10a95eb8b9bb7fc76897ecdca56fdd00576134e5055aab5b6893bc650f6",
+        "tk-verify": "ba8bdd984f0ca1d0f34cfc241bf29be1d15a89e96dc000a20b2ba14414a3caea",
+        "tk-wizard": "fab61ab583bf9c6cc41e5881ff3d484171c38851cd6f795a4d55f1fd302e99b3"
+      }
+    },
+    {
+      "revision": "af5df8d187aae9ba83cbe9c48576f25aeb206665",
+      "packages": [],
+      "fingerprints": {
+        "tk-design": "bf98245aaf5a84a8636be4cc576ca050ddba1d24b674f31346db62d6a292a32b"
+      }
+    },
+    {
+      "revision": "c5f4fa8523a51846a5b02d22368abf0218290f4b",
+      "packages": [],
+      "fingerprints": {
+        "tk-brainstorm": "a09c3d96f8a70aabb7d7f32ea359170c2bd772439892aa046bb85c8b335e0d45"
+      }
+    },
+    {
+      "revision": "85286139a87119102b36976723aaf3611763ff7a",
+      "packages": [],
+      "fingerprints": {
+        "tk-develop": "95dfd22265c69b424884fa8839bcf20fecf2d8bba8f16a144500ab0be94f4c0f"
+      }
     }
   ],
   "replacements": {
@@ -215,7 +271,7 @@
       "tk-develop"
     ],
     "tk-prototype": [
-      "tk-design"
+      "tk-brainstorm"
     ],
     "tk-ralplan": [],
     "tk-repository-guidance": [
@@ -236,8 +292,7 @@
     "tk-ui-pattern": [
       "tk-audit",
       "tk-brainstorm",
-      "tk-develop",
-      "tk-design"
+      "tk-develop"
     ],
     "tk-verification-guidance": [
       "tk-doctor"
@@ -253,6 +308,10 @@
     ],
     "tk-route-mode": [
       "tk-doctor"
+    ],
+    "tk-design": [
+      "tk-brainstorm",
+      "tk-develop"
     ]
   }
 }

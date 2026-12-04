@@ -26,6 +26,6 @@
 <a id="existing-owners-and-distinct-gap"></a>
 ## 통합 이후 소유권
 
-이 기록은 폐기된 `tk-roadmap`의 역사적 출처와 적용 판단을 보존합니다. 현재 [전략 수립 기준](strategy-planning.md)을 필요할 때 읽습니다. `tk-brainstorm`은 프로젝트 방향·목표·우선순위와 마일스톤 대안을 대화로 검토하고, `tk-research`는 외부 대안을 조사하며, `tk-design`은 구체적인 제품 기능·사용자 경험 결정을 다루고, `tk-develop`은 승인된 저장소 구현을 수행합니다. 독립적인 로드맵 인터뷰·저장소 없는 비기술 계획 전담 스킬·공통 실행기는 제공하지 않습니다.
+이 기록은 폐기된 `tk-roadmap`의 역사적 출처와 적용 판단을 보존합니다. 현재 [전략 수립 기준](strategy-planning.md)을 필요할 때 읽습니다. `tk-brainstorm`은 프로젝트 방향·목표·우선순위와 마일스톤 대안을 대화로 검토하고, `tk-research`는 외부 대안을 조사하며, 구체적인 제품 기능·사용자 경험 결정도 `tk-brainstorm`이 다루고, `tk-develop`은 승인된 저장소 구현을 수행합니다. 독립적인 로드맵 인터뷰·저장소 없는 비기술 계획 전담 스킬·공통 실행기는 제공하지 않습니다.
 
 출처 예시는 보편적인 도메인 규칙이 아닙니다. 이전 스킬에서 재사용한 전략 기준의 고지는 [upstream 라이선스](UPSTREAM-LICENSES.txt)와 [TigerKit 고지](LICENSE.txt)에 보존합니다.
