@@ -17,7 +17,7 @@
 3. **최신 근거 조사**: 매 실행마다 모델 출시·지원 상태와 현재 공개된 코딩 에이전트 벤치 원본, 비용, 커뮤니티 실험을 확인합니다. 출처·벤치 버전·조회일·호스트·모델 ID·effort를 명시합니다. 자체 코딩 벤치를 실행하지 않습니다. 현재 계정의 정확한 호스트 모델 ID와 effort 지원은 별도로 확인하며 확인 불가 시 `unverified`로 기록합니다.
 4. **후보 평가**: 공급자 × 세 티어 각각 `현재값 → 제안 후보 → 판정 및 이유`를 작성합니다. 벤치 측정값, 작업당 API 비용, 측정되면 성공당 비용·실행 시간, 커뮤니티의 구체적인 결과 및 한계를 함께 보여 줍니다. 현 설정과 후보의 직접 우위는 **같은 벤치 버전·같은 호스트·각각 실제 사용할 effort**에서 측정한 결과가 있을 때만 판단합니다.
 5. **승인 경계**: 사용자에게 비밀 없는 변경 diff와 근거, 단일 사용자 파일 마이그레이션 필요 여부, 별칭 정리, 호스트별 적용 파일, 백업·복원, 재로드·실효 위임 검증 계획을 한 번에 제시합니다. 사용자에게서 **승인 또는 거절**을 받습니다. 수정 제안이 있으면 반영해 다시 제시합니다. 승인하지 않은 항목은 보존합니다.
-6. **적용 및 검증**: 승인된 단일 대응표와 호스트 설정에 한해 적용합니다. 기존 사용자 override를 덮어쓰지 않으며, 적용 전 안전한 백업을 저장합니다. 프로필 파일 생성·로드·규칙 선택·실제 위임의 실효 모델/effort를 서로 다른 검증 상태로 보고합니다. 실패한 항목은 실패로, 확인할 수 없는 항목은 미검증으로 표시합니다.
+6. **적용 및 검증**: 승인된 사용자 override만 저장합니다. 기본값과 override의 실효값 재적용은 sync가 담당합니다. 기존 사용자 override를 덮어쓰지 않으며, 적용 전 안전한 백업을 저장합니다. 프로필 파일 생성·로드·규칙 선택·실제 위임의 실효 모델/effort를 서로 다른 검증 상태로 보고합니다. 실패한 항목은 실패로, 확인할 수 없는 항목은 미검증으로 표시합니다.
 
 사용자가 명시적으로 상태 조회만 요청한 경우에는 1단계만 수행합니다. 사용자가 변경까지 승인했더라도 외부 배포, 인증 수정, 다른 프로필의 변경을 승인으로 확대하지 않습니다.
 
@@ -49,7 +49,7 @@ python3 scripts/route_mode.py rule status --file /absolute/path/to/AGENTS.md    
 python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --host codex  # 별도 승인 후 마커만 이전
 ```
 
-내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`와 `rule status`는 읽기 전용이며, `apply`, `migrate --save`, `rule on/off/migrate`는 쓰기 작업입니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`를 발견해도 `rule status`는 계속 인식하며, `rule migrate`는 승인 후 블록 본문을 바꾸지 않고 마커만 변환합니다. 변경 전 백업·적용 기록은 기존 방식으로 남깁니다. Doctor의 `user-guidance` 점검에서도 구형 마커의 이전을 별도로 제안할 수 있습니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>` 명령은 제거합니다.
+내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`와 `rule status`는 읽기 전용이며, `apply`, `migrate --save`, `rule on/off/migrate`는 쓰기 작업입니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`를 발견해도 `rule status`는 계속 인식하며, `rule migrate`는 승인 후 블록 본문을 바꾸지 않고 마커만 변환합니다. 변경 전 백업·적용 기록은 기존 방식으로 남깁니다. Doctor의 sync 점검에서도 구형 마커의 이전을 별도로 제안할 수 있습니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>` 명령은 제거합니다.
 
 기본 파일은 `references/route-defaults.json`이며, 사용자 대응표는 `ROUTE_MODE_CONFIG` 또는 `$XDG_CONFIG_HOME/route-mode/routes.json` (XDG 설정이 없으면 `~/.config/route-mode/routes.json`)입니다. **v2 설정**에는 `version`, `tiers`, `efforts`, 단일 `providers`와 `overrides`만 둡니다. `standard`라는 **티어 키**는 유지하지만 `active`, `modes.standard`, `modes.economy`, `extends`는 저장하지 않습니다. 기존 `modes.json`을 발견해도 자동 전환하지 않습니다. 선택된 과거 활성 모드의 실효값과 사용자 override를 읽기 전용으로 미리 보고하고, 사용하지 않을 과거 모드 목록과 그 설정이 새 파일로 이동하지 않는다는 점을 승인받습니다. 이전 시 원본은 보존하고 지속 백업을 만든 뒤 새 파일에 저장합니다. 이미 존재하는 새 파일은 덮어쓰지 않습니다.
 
@@ -71,3 +71,7 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 - v1의 활성 실효값·override를 이전 미리보기에서 보존하고 비활성 모드가 소실됨을 명시해야 합니다.
 - 제안은 별도 `변경 제안`·`후보만 제시`·`유지`로 구분하며 절약 선택에서도 `top` 변경을 검토해야 합니다.
 - 실제 프로필·위임 검증 없이 `verified`라고 표시하지 않아야 합니다.
+
+## sync 재적용
+
+`route_mode.py effective`는 최신 번들 기본값에 저장된 override만 합칩니다. 저장 파일은 변경하지 않습니다. sync는 이 결과로 기존 티어 프로필과 관리 규칙을 갱신합니다. 호스트별 모델 ID·effort 또는 안전한 적용 경로를 입증하지 못하면 해당 프로필은 건너뛰고 미검증을 보고합니다. 모델 조사·추천·override 변경은 route-mode에 남습니다.

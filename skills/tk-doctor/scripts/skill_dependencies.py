@@ -298,7 +298,7 @@ def installation_plan(graph, selected, source, target, agent, scope, upgrade_roo
         else:
             missing.append(name)
     changes = sorted(missing + upgrade)
-    argv = ['npx', '--yes', 'skills@1.7.4', 'add', source, '--skill', *changes,
+    argv = ['npx', '--yes', 'skills@latest', 'add', source, '--skill', *changes,
             '--agent', agent, '--copy'] if changes else []
     if argv and scope == 'global':
         argv.append('--global')

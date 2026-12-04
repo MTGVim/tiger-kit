@@ -338,6 +338,7 @@ def main(argv=None):
     status.add_argument("--provider")
     status.add_argument("--host")
     status.add_argument("--rule-file")
+    sub.add_parser("effective", help="최신 기본값과 사용자 override 합성 (읽기 전용 JSON)")
     sub.add_parser("path", help="설정 및 레거시 파일 위치 확인")
     sub.add_parser("validate", help="단일 대응표와 별칭 검사 (읽기 전용)")
     p = sub.add_parser("plan", help="공급자별 단일 대응표 비교")
@@ -397,6 +398,21 @@ def main(argv=None):
             print("saved:", save(candidate, pth))
         return 0
     data, meta = load_config(pth)
+    if args.cmd == "effective":
+        if meta["legacy"]:
+            raise ValueError("migration required")
+        result = _default()
+        for key, cell in data.get("overrides", {}).items():
+            provider, _, tier = key.partition(".")
+            if provider not in result["providers"] or tier not in TIERS:
+                raise ValueError("unsupported override: " + key)
+            result["providers"][provider][tier] = copy.deepcopy(cell)
+            result["overrides"][key] = copy.deepcopy(cell)
+        errors, warnings = validate(result)
+        if errors:
+            raise ValueError("; ".join(errors))
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
     errors, warnings = validate(data)
     if args.cmd in ("status", "path", "validate"):
         print(f"config: {meta['source']}")

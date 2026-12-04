@@ -28,11 +28,11 @@ python3 scripts/skill_dependencies.py check --root /absolute/trusted/checkout --
 <a id="exact-destination-and-installer-guidance"></a>
 ## 정확한 목적지와 설치기 안내
 
-지원되는 고정 `skills@1.7.4` 에이전트 ID는 `codex`, `claude-code`, `hermes-agent`입니다. 프로젝트 대상은 임의의 스킬 폴더가 아니라 기존 절대 프로젝트 디렉터리(설치기 `cwd`)를 뜻합니다. 각각의 프로젝트 형제 루트는 `.agents/skills`, `.claude/skills`, `.hermes/skills`입니다. 명시적인 `global` 범위에서는 대상이 현재의 절대 HOME이어야 합니다. 같은 상대 루트가 적용됩니다. 전역 환경 override(`CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `HERMES_HOME`)는 재작성하지 않고 거부하여 호스트별 수동 안내를 받게 합니다. 운영체제 디렉터리 별칭을 먼저 해석합니다. symlink인 루트, 패키지 파일과 목적지 경계는 지원하지 않으며 dangling symlink도 포함됩니다. 다른 에이전트나 임의 목적지에는 추측한 옵션이 아니라 최신 설치기 근거와 수동 안내가 필요합니다.
+지원되는 `skills@latest` 에이전트 ID는 `codex`, `claude-code`, `hermes-agent`입니다. 프로젝트 대상은 임의의 스킬 폴더가 아니라 기존 절대 프로젝트 디렉터리(설치기 `cwd`)를 뜻합니다. 각각의 프로젝트 형제 루트는 `.agents/skills`, `.claude/skills`, `.hermes/skills`입니다. 명시적인 `global` 범위에서는 대상이 현재의 절대 HOME이어야 합니다. 같은 상대 루트가 적용됩니다. 전역 환경 override(`CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `HERMES_HOME`)는 재작성하지 않고 거부하여 호스트별 수동 안내를 받게 합니다. 운영체제 디렉터리 별칭을 먼저 해석합니다. symlink인 루트, 패키지 파일과 목적지 경계는 지원하지 않으며 dangling symlink도 포함됩니다. 다른 에이전트나 임의 목적지에는 추측한 옵션이 아니라 최신 설치기 근거와 수동 안내가 필요합니다.
 
 `plan`은 정확한 목적지에서 선택한 의존성 폐쇄만 확인합니다. 호환되는 기존 패키지는 `present`에 나타나고, `missing`만 설치기 `--skill` 인수에 나타납니다. 호환되지 않는 선언이나 안전하지 않은 경로는 계획을 중단합니다. 누락 항목이 없으면 `argv`는 비어 있습니다. 기존 선언은 내용의 최신성, 출처 revision이나 진위를 증명하지 않습니다. 담당 워크플로를 계속하기 전에 이를 별도로 검증합니다.
 
-설치기 argv는 배열이며, `cwd`와 `installed_root`는 별도로 출력됩니다. 고정된 `npx --yes skills@1.7.4 add SOURCE --skill ID... --agent AGENT --copy`를 사용하며, 명시적인 경우에만 `--global`을 사용합니다. 앞쪽 npx의 `--yes`는 패키지 해석만 허용합니다. 덮어쓰기 질문을 억제하지 않도록 설치기 `--yes`는 의도적으로 빠져 있습니다. `--copy`는 symlink를 배포 계약으로 사용하지 않게 합니다. 설치기 도움말과 에이전트 경로는 로컬에 캐시된 1.7.4 소스·도움말과 대조하여 확인했습니다. 호환성은 실제 확인된 버전에 대해서만 보고합니다.
+설치기 argv는 배열이며, `cwd`와 `installed_root`는 별도로 출력됩니다. `npx --yes skills@latest add SOURCE --skill ID... --agent AGENT --copy`를 사용하며, 명시적인 경우에만 `--global`을 사용합니다. 앞쪽 npx의 `--yes`는 패키지 해석만 허용합니다. 덮어쓰기 질문을 억제하지 않도록 설치기 `--yes`는 의도적으로 빠져 있습니다. `--copy`는 symlink를 배포 계약으로 사용하지 않게 합니다. 마지막 확인 버전은 1.10.0(2026-12-04 사용자 제공 비교)입니다. 최신 버전이 다르면 실행 전에 해당 버전의 --help와 docs/agents.md에서 에이전트 ID·경로·옵션을 비교합니다. 불일치 또는 확인 불가 시 설치를 멈추고 tk-retro 최신화 회고를 안내합니다. sync만 설치기 -y를 사용합니다.
 나중에 사람이 실행하면 npx가 코드를 가져오고 설치기가 출처 가져오기, lock 메타데이터 생성과 파일 설치를 수행할 수 있습니다. 계획 자체는 이를 하지 않습니다. 이어 붙인 문자열을 shell에 넘기지 않습니다. 출처의 shell 메타문자는 하나의 리터럴 argv 항목으로 남습니다. 옵션처럼 보이거나 제어 텍스트인 출처는 거부합니다. 승인된 설치 직전에 출처 신뢰, 정확한 목적지, 관련 기존 내용과 고정 설치기의 현재 동작을 다시 확인합니다. 오래된 계획을 실행하거나 덮어쓰기 질문을 무시하지 않습니다.
 
 <a id="upgrade-and-retirement"></a>
@@ -69,3 +69,5 @@ python3 scripts/skill_dependencies.py build-catalog --root /absolute/trusted/che
 ```
 
 `--output`이 없으면 생성은 메타데이터만 출력합니다. 명시적인 출력은 파일을 쓰는 유일한 명령입니다. 부모 디렉터리가 있어야 하며 symlink 경계를 넘어서는 안 됩니다. 승인된 소스 checkout에서만 다시 생성하고, 자동 런타임 복구로 사용하지 않습니다. 생성된 카탈로그를 같은 출처 선언과 대조하여 검증합니다. 카탈로그에는 정확한 ID와 의존성 edge가 들어가며 스킬·참조 콘텐츠 사본, 네트워크 URL이나 추론한 출처 권한은 들어가지 않습니다. 포함된 카탈로그와 호환되는 신뢰할 수 있는 출처·revision을 명시적으로 선택합니다.
+
+설치기 lock의 computedHash를 기존 checkout 기반 바이트 검증의 대체로 사용하는 것은 미검증 가설입니다. 검증 전에는 기존 check 계약을 유지합니다.

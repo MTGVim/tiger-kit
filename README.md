@@ -7,7 +7,7 @@
 ## 설치
 
 ```bash
-npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
+npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
 ```
 
 기존 설치를 갱신할 때는 [기존 설치 이전 절차](MIGRATION.md#584-설치-전환과-보관)를 먼저 따릅니다. 업그레이드 계획은 설치 사본 전체의 지문을 [지원 목록](skills/tk-doctor/references/retired-skills.json)의 패키지별 지문과 대조합니다. 이전 커밋과 파일이 같은 패키지는 이전 지문으로 확인합니다. 전체 package 검증과 replacement 보관은 tracked helper가 포함된 동일 Git checkout을 helper와 `--root` 양쪽에 사용합니다. 지원 버전의 `skills update`는 복사 모드를 보존하지 않습니다. 선택 설치의 갱신은 기존 선택·호스트·범위를 유지하며 `tk-doctor`로 필요한 업무 스킬과 공통 의존성을 함께 준비합니다. 설치기는 의존성을 자동 해결하지 않습니다.
@@ -60,10 +60,10 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 `tk-doctor`에는 Claude Code의 `~/.claude/CLAUDE.md`, Codex의 `~/.codex/AGENTS.md`, Hermes의 기존 `~/.hermes/SOUL.md`에 적용할 한국어 대화 지침이 포함되어 있습니다. 개인 저장소 없이도 설치할 수 있습니다.
 
 ```text
-using tk-doctor, user-guidance를 세 에이전트에 적용할 변경을 먼저 점검해 주세요.
+using tk-doctor, sync
 ```
 
-사용자가 설치를 승인하면 해당 스킬의 `--apply` 절차로 백업 후 반영합니다. 예전 `fluent-korean` 관리 블록만 정리하고 사용자 작성 지침은 유지합니다. 자세한 내용은 [설치 절차](skills/tk-doctor/SKILL.md#user-guidance-install)를 참고합니다.
+sync는 공통 지침을 백업 후 갱신합니다. 예전 `fluent-korean` 관리 블록만 정리하고 사용자 작성 지침은 유지합니다. 자세한 내용은 [설치 절차](skills/tk-doctor/SKILL.md#user-guidance-install)를 참고합니다.
 
 ### 세션 인수인계
 
