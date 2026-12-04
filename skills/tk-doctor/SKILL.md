@@ -1,8 +1,8 @@
 ---
 name: tk-doctor
-description: "[user/auto] 에이전트 환경의 스킬 설치·갱신, 기존 스킬·규칙·메모리·런타임 진단, 외부 스킬·플러그인의 설치 전 안전성 검토를 요청할 때 사용합니다. 일반 제품 개발이나 코드 오류 진단은 해당 업무 흐름에서 처리합니다."
+description: "[user/auto] 에이전트 환경의 스킬 설치·갱신, 위임 모델 설정, 기존 스킬·규칙·메모리·런타임 진단, 외부 스킬·플러그인의 설치 전 안전성 검토를 요청할 때 사용합니다. 일반 제품 개발이나 코드 오류 진단은 해당 업무 흐름에서 처리합니다."
 disable-model-invocation: false
-argument-hint: "[환경 점검 | 스킬 설치·업데이트 | user-guidance | 사용법 | 감사 범위 [apply] | 외부 검토 대상 [revision]]"
+argument-hint: "[환경 점검 | 스킬 설치·업데이트 | user-guidance | route-mode | 사용법 | 감사 범위 [apply] | 외부 검토 대상 [revision]]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -22,10 +22,13 @@ metadata:
 <a id="scope"></a>
 ## 범위
 
+모든 사용자 질문 직전에 [공통 질문 정본](references/questioning/references/questions.md)을 실제로 읽고, 채팅 전송 전에 `references/questioning/scripts/check_chat_questions.py`로 실제 본문을 검사합니다. 검사 불가 시 정본과 직접 대조합니다. User Guidance 설치 여부와 무관하게 적용합니다.
+
 선택한 TigerKit 스킬과 함께 필요한 의존성을 계획합니다. 초기 읽기 전용 설치 계획은 이 패키지의 도우미와 카탈로그로 작성합니다. 질문·저작 기준과 공통 자원은 현재 설치된 이 패키지에서 해당 분기에 맞춰 읽습니다. 필수 참조가 없거나 소유자가 일치하지 않으면 영향받는 행동을 중단하고 정확한 누락과 명시적으로 설치를 요청하는 방법을 안내합니다. 설치나 설정 변경은 별도로 승인받습니다.
 
 초기 프로젝트 설정을 별도로 요청받으면 기존 저장소 정책·설정 출처를 읽기 전용으로 확인하고 현재 담당자를 식별합니다. 프로젝트별 규칙은 그 출처에 유지하며 병렬 지침 저장소를 만들지 않습니다. 사람이 담당하는 provisioning이나 인증 단계에만 `tk-wizard`를 제안하고, 참조를 읽었다는 이유로 시작하지 않습니다. 필요한 담당 스킬이 설치되어 있지 않으면 조용히 설치하는 대신 새롭고 명시적인 선택 설치 계획을 작성합니다.
 
+- 위임 티어의 모델·effort 조회·추천·설정 요청 또는 `route-mode` 호출에는 [위임 모델 설정](references/route-mode/overview.md)을 읽고 실행합니다. 단순 조회는 읽기 전용으로 처리하고, 설정 변경은 기존 승인·백업·검증 경계를 보존합니다. 일반 위임에서는 설정 분기를 호출하지 않습니다.
 - **인자 없는 호출**은 아래 간편 설정에서 가벼운 읽기 전용 점검과 필요한 조치 제안까지 진행합니다. 설치·갱신, 공통 지침 변경, 런타임 로그 감사는 각각 해당 요청과 승인 범위에서 진행합니다.
 - 기존 스킬·규칙·메모리 감사 또는 관련 hook·plugin·런타임 증상 진단 요청에는 [감사 절차](references/grooming/workflow.md)를 읽습니다. 최근 7일의 기본 진단은 호스트 런타임 전반의 감사를 요청받았을 때 적용합니다. 명시적인 옵션 위치의 `apply`는 확인된 기계적 변경에만 적용하며 그 절차의 승인·보존 조건을 따릅니다.
 - 외부 스킬·플러그인의 안전성 검토 요청에는 [정적 검토 기준](references/vet/workflow.md)을 읽습니다. 설치 요청에서도 실제 외부 스킬·플러그인 snapshot을 정적 검토합니다. 검토 범위 안의 설치 권고가 있을 때만 별도 설치 승인을 확인하며, `Hold`·`Reject`는 근거와 필요한 다음 조치를 보고합니다. 다른 담당자는 필요할 때 해당 검토 기준만 읽을 수 있습니다.
@@ -71,7 +74,7 @@ Open Artifact와 baoyu-skills의 설치 요청은 [외부 제작 도구 기준](
 - 현재 실행 환경과 정확한 대상 파일을 확인합니다. Claude Code는 `~/.claude/CLAUDE.md`, Codex는 `~/.codex/AGENTS.md`, Hermes는 기존 `~/.hermes/SOUL.md`를 대상으로 합니다. Claude Code와 Codex는 각각 `~/.claude/`, `~/.codex/` 설정 폴더가 없으면 해당 호스트가 구성되지 않은 것으로 보고 건너뜁니다. 설정 폴더가 있으면 지침 파일이 없어도 새로 만듭니다. Hermes는 `SOUL.md`가 없으면 생성하지 않고 건너뜁니다. 다른 경로나 환경변수 override를 사용하는 호스트는 자동 추정하지 않고 실제 설정을 확인합니다.
 - 읽기 전용 점검에는 설치된 패키지의 `python3 scripts/install_user_guidance.py --check --agent all`을 사용합니다. 단일 호스트만 지정했다면 `--agent claude-code`, `--agent codex` 또는 `--agent hermes-agent`를 사용합니다. 명령은 `tk-doctor` 패키지 디렉터리에서 실행합니다. 다른 홈이나 임의 경로를 편집하는 플래그는 없습니다.
 - 관리 마커의 정본은 `TIGERKIT_USER_GUIDANCE_BEGIN/END`와 `TIGERKIT_ROUTE_MODE_BEGIN/END`입니다(HTML 주석). 기존 `MTGVIM_SHARED_AGENT_BASE_START/END`, `MTGVIM_FLUENT_KOREAN_START/END`, `route-mode:begin/end`를 인식해 현재 파일별 사용 형태와 이전 필요 여부를 보여 줍니다. 구형 공통 지침은 사용자 지침을 설치할 때 새 형식으로 교체합니다.
-- 구형 `route-mode:begin/end`는 일반 `--check`에서 **별도의 이전 후보로만 제안**합니다. 이 스킬은 위임 규칙의 본문을 새로 생성하거나 바꾸지 않습니다. 사용자가 마커 이전을 승인하면 `--check --migrate-route-mode`로 마커만 바뀌는 내용을 미리 확인하고, 해당 승인 범위에서 `--apply --migrate-route-mode`를 실행합니다. `--apply`만 실행하면 route-mode 마커는 그대로 유지됩니다. `tk-route-mode`의 승인된 `rule migrate` 명령으로도 해당 마커만 이전할 수 있습니다.
+- 구형 `route-mode:begin/end`는 일반 `--check`에서 **별도의 이전 후보로만 제안**합니다. 이 스킬은 위임 규칙의 본문을 새로 생성하거나 바꾸지 않습니다. 사용자가 마커 이전을 승인하면 `--check --migrate-route-mode`로 마커만 바뀌는 내용을 미리 확인하고, 해당 승인 범위에서 `--apply --migrate-route-mode`를 실행합니다. `--apply`만 실행하면 route-mode 마커는 그대로 유지됩니다. Doctor의 route-mode 분기의 승인된 `rule migrate` 명령으로도 해당 마커만 이전할 수 있습니다.
 - 대상·현재 상태·정확한 변경 범위를 제시하고 **실제 사용자 레벨 설정 변경 승인을 별도로 확인**한 뒤 승인된 인자로 `--apply`를 실행합니다. 스킬 설치 승인만으로 사용자 레벨 지침을 변경하지 않습니다.
 - 설치기는 기존 관리 마커 안의 공통 지침만 갱신하고, 이전 `MTGVIM_FLUENT_KOREAN` 관리 블록을 제거합니다. 관리하지 않는 사용자 지침과 `route-mode` 본문은 보존하고, 기존 파일은 백업한 뒤 수정합니다. 구형·신형 마커의 중복, 순서 오류, 서로 겹친 영역이나 심볼릭 링크가 있으면 수정하지 않습니다. 적용은 새로운 세션에서 다시 확인합니다.
 - 소스 문구는 이 스킬의 설치 패키지에 포함되므로 `tigeryoo-ai-setup` 저장소가 없어도 설치할 수 있습니다. 사용자 지침은 일반 세션의 기본 판단·실행 책임과 짧은 대화 원칙을 다루고, 상세 문체·결과 전달 기준은 필요할 때 글쓰기 공통 참조가 소유합니다. 상황 복구와 다음 행동 판단 및 판단 교정은 `tk-adhd`가 맡으며 해당 의도가 명확할 때만 자동 선택합니다. 어느 지침도 다른 스킬의 동작이나 발행·설치·자격 증명 접근 권한을 확장하지 않습니다.

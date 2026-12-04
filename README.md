@@ -74,7 +74,7 @@ using tk-doctor, user-guidance를 세 에이전트에 적용할 변경을 먼저
 
 ### 위임 모드
 
-`tk-route-mode`는 인자 없이 상태를 확인합니다. `tk-route-mode standard`와 `tk-route-mode economy`는 승인된 프로필과 위임 규칙을 함께 적용·검증하며, `tk-route-mode update`는 최신 벤치마크와 공식 모델 지원 수명주기를 비교한 뒤 승인받아 갱신합니다. 신규 기본값의 OpenAI top은 GPT-6.2 Sol medium이며 기존 사용자 설정은 자동 변경하지 않습니다. Hermes는 [프로필별 advanced-delegation 설정·검증 안내](skills/tk-route-mode/references/hermes-setup.md)를 사용합니다. Terra 6.1의 Effort 고정 시범 재채용 경위는 [ADR 0009](docs/adr/0009-route-mode-terra-retrial.md)에 기록했습니다.
+`tk-doctor route-mode`는 위임 티어의 단일 모델·effort 대응표를 조회하고 최신 근거로 변경을 제안합니다. 설정은 승인 후 적용·검증하며 기존 사용자 설정은 자동 변경하지 않습니다. [라우팅 절차](skills/tk-doctor/references/route-mode/overview.md)와 [Hermes 안내](skills/tk-doctor/references/route-mode/references/hermes-setup.md)를 참고하세요. 질문 규약은 User Guidance가 직접 적용하며 [공통 질문 기준](skills/tk-doctor/references/questioning/overview.md)을 사용합니다.
 
 ## 스킬 구성
 
@@ -125,7 +125,6 @@ using tk-doctor, user-guidance를 세 에이전트에 적용할 변경을 먼저
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) | `hybrid` | 아이디어와 대안을 탐색하고 계획의 가정과 절충을 검토합니다. |
-| [tk-questioning](skills/tk-questioning/SKILL.md) | `hybrid` | 일반 대화와 작업 중 필요한 사용자 결정·명확화·승인 질문에 공통 질문 규격을 적용합니다. |
 | [tk-inquiry](skills/tk-inquiry/SKILL.md) | `hybrid` | 다른 담당자에게 보낼 질문 초안을 작성합니다. |
 | [tk-adhd](skills/tk-adhd/SKILL.md) | `hybrid` | 현재 맥락을 복구하고 사용자·에이전트의 다음 행동을 구분하며 잘못된 판단도 읽기 전용으로 교정합니다. |
 | [tk-rewrite](skills/tk-rewrite/SKILL.md) | `hybrid` | 기존 글의 어조·뉘앙스·독자 맥락을 요청에 맞춰 다듬습니다. |
@@ -137,7 +136,6 @@ using tk-doctor, user-guidance를 세 에이전트에 적용할 변경을 먼저
 | [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
-| [tk-route-mode](skills/tk-route-mode/SKILL.md) | `user` | 위임 티어별 기본/절약 모드를 설정하고 승인된 호스트 설정을 적용, 검증 및 복원합니다. |
 | [tk-doctor](skills/tk-doctor/SKILL.md) | `hybrid` | 에이전트 환경의 설치·갱신, 스킬·규칙·런타임 감사와 외부 스킬 정적 검토를 지원합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
 
