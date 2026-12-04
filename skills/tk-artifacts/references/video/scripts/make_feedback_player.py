@@ -4,7 +4,7 @@
 The HTML references the video by a relative path and never embeds it, so the page stays small.
 
 Usage:
-  python3 make_feedback_player.py --video <out.mp4> --captions <out.srt> [--output <out.html>] [--title <text>]
+  python3 make_feedback_player.py --video <out.mp4> --captions <out.srt> [--output <out.player.html>] [--title <text>]
   python3 make_feedback_player.py --selftest
 
 Exit codes: 0 written / selftest passed, 2 bad input (missing file, existing output, unparsable SRT, video not beside output).
@@ -64,22 +64,26 @@ def parse_srt(text):
 
 
 def load_controls(root):
-    root = Path(root).absolute()
-    collection = Path(__file__).absolute().parents[4]
+    root = Path(root).resolve()
+    collection = Path(__file__).resolve().parents[4]
     doctor = collection / 'tk-doctor'
     identity = collection / 'tk-artifacts/scripts/check_skill_identity.py'
     controls = root / 'scripts/html_controls.py'
     editor_path = root / 'scripts/feedback-editor.js'
     resources = (controls, editor_path, root / 'assets/html-theme.css', root / 'assets/html-theme.js')
-    if (root != doctor / 'references/writing'
-            or any(path.resolve() != path or not path.is_file() for path in resources)):
-        raise ValueError('shared writing resources are unavailable or unsafe; use tk-doctor')
-    if identity.resolve() != identity or not identity.is_file():
-        raise ValueError('tk-artifacts identity checker unavailable or unsafe; check tk-artifacts installation')
+    expected = doctor / 'references/writing'
+    if root != expected.resolve():
+        raise ValueError(f'root mismatch: {root}; expected {expected}')
+    for path in (expected, *resources, identity, doctor / 'SKILL.md'):
+        resolved = path.resolve()
+        if not resolved.is_relative_to(collection):
+            raise ValueError(f'symlinked path escapes package: {path} -> {resolved}')
+        if not (resolved.is_dir() if path == expected else resolved.is_file()):
+            raise ValueError(f'missing file or directory: {path}; use tk-doctor')
     try:
         runpy.run_path(str(identity))['check_identity'](doctor / 'SKILL.md', 'tk-doctor')
     except (KeyError, OSError, ValueError, RuntimeError, SyntaxError, TypeError, ImportError) as error:
-        raise ValueError(f'shared writing owner validation failed; use tk-doctor: {error}') from None
+        raise ValueError(f'shared writing owner validation failed: {error}') from None
     spec = importlib.util.spec_from_file_location('tigerkit_html_controls', controls)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -113,10 +117,10 @@ def write_new(path, text):
         f.write(text)
 
 
-def safe_input(path):
+def safe_input(path, argument="input"):
     path = os.path.abspath(path)
     if os.path.realpath(path) != path or not os.path.isfile(path) or os.path.getsize(path) == 0:
-        raise ValueError("input must be a nonempty regular nonsymlink file")
+        raise ValueError(f"{argument} must be a nonempty regular nonsymlink file: {path}")
     return path
 
 
@@ -131,8 +135,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--video")
     ap.add_argument("--captions")
-    ap.add_argument("--poster", help="existing preview JPEG/PNG beside or below the player; no playback offset")
-    ap.add_argument("--output", help="default: <video stem>.html beside the video")
+    ap.add_argument("--poster", help="existing preview image beside or below the player; relative to video directory; no playback offset")
+    ap.add_argument("--output", help="default: <video stem>.player.html beside the video")
     ap.add_argument("--title", help="default: video file stem")
     ap.add_argument("--writing-root", help="installed tk-doctor/references/writing path")
     ap.add_argument("--theme", choices=['system', 'light', 'dark'], help="resolved generation default")
@@ -144,10 +148,10 @@ def main(argv=None):
     if not a.video or not a.writing_root:
         ap.error("--video and --writing-root are required")
     try:
-        video = safe_input(a.video)
-        captions = safe_input(a.captions) if a.captions else None
+        video = safe_input(a.video, "--video")
+        captions = safe_input(a.captions, "--captions") if a.captions else None
         stem = os.path.splitext(os.path.basename(video))[0]
-        out = safe_output(a.output or os.path.join(os.path.dirname(video), stem + ".html"))
+        out = safe_output(a.output or os.path.join(os.path.dirname(video), stem + ".player.html"))
     except (ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
         return 2
@@ -163,14 +167,14 @@ def main(argv=None):
         return 2
     try:
         poster_rel = None
-        poster_path = a.poster or os.path.splitext(video)[0] + '.poster.jpg'
+        poster_path = os.path.join(os.path.dirname(video), a.poster) if a.poster else os.path.splitext(video)[0] + '.poster.jpg'
         if a.poster or os.path.isfile(poster_path):
-            poster = safe_input(poster_path)
+            poster = safe_input(poster_path, "--poster")
             if os.path.splitext(poster)[1].lower() not in ('.jpg', '.jpeg', '.png', '.webp'):
-                raise ValueError('poster must be a supported image')
+                raise ValueError(f'--poster must be a supported image: {poster}')
             poster_rel = os.path.relpath(poster, os.path.dirname(out)).replace(os.sep, '/')
             if poster_rel.split('/')[0] == '..':
-                raise ValueError('poster must stay beside or below the player')
+                raise ValueError(f'--poster must stay beside or below the player: {poster}')
         cues = []
         if captions:
             with open(captions, encoding="utf-8") as f:
@@ -221,6 +225,14 @@ def selftest():
             raise AssertionError("overwrote an existing file")
         except FileExistsError:
             pass
+    # Exercise the actual resource loader from a symlinked skill installation.
+    with tempfile.TemporaryDirectory() as d:
+        alias = Path(d).resolve() / 'tk-artifacts'
+        collection = Path(__file__).resolve().parents[4]
+        alias.symlink_to(collection / 'tk-artifacts', target_is_directory=True)
+        linked_script = alias / Path(__file__).resolve().relative_to(collection / 'tk-artifacts')
+        linked_loader = runpy.run_path(str(linked_script))['load_controls']
+        linked_loader(collection / 'tk-doctor/references/writing')
     print("selftest ok")
     return 0
 
