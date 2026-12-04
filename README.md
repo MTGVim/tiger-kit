@@ -30,7 +30,7 @@ npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex 
 | 기능 개발, 수정 또는 리팩터링 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 오류 원인 조사와 수정 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 프로젝트 아이디어·목표·방향과 일반 계획 검토 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
-| 제품 기능·규칙·UI·반응형 설계와 일회성 UI·로직 시제품 비교 | [tk-design](skills/tk-design/SKILL.md) |
+| 레퍼런스 분석, UI 설계 비교와 구현 팔로업 | [tk-design](skills/tk-design/SKILL.md) |
 | 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
 | 코드·개념의 배경과 원리 설명 | [tk-explain](skills/tk-explain/SKILL.md) |
@@ -91,7 +91,7 @@ sync는 공통 지침을 백업 후 갱신합니다. 예전 `fluent-korean` 관�
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술적 문제와 제품 사용성 개선 기회를 읽기 전용으로 조사합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
-| [tk-design](skills/tk-design/SKILL.md) | `hybrid` | 제품 설계와 승인된 UI·로직 시제품 비교·검증을 담당합니다. |
+| [tk-design](skills/tk-design/SKILL.md) | `hybrid` | 레퍼런스를 분석하고 UI 설계를 비교하며 합의한 설계를 구현 화면에서 확인합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
 | [tk-merge-conflict](skills/tk-merge-conflict/SKILL.md) | `hybrid` | 활성 Git 충돌의 의도를 복원하고 해결합니다. |
 

@@ -1,6 +1,6 @@
 ---
 name: tk-design
-description: "[user/auto] 제품 기능·규칙·UI·반응형·상호작용 설계 결정을 근거와 측정 가능한 인수 조건으로 구체화하거나, 독립 UI·로직 시제품을 실행·비교할 때 사용합니다. 일반 프로젝트 아이디어·목표·방향·계획 검토는 tk-brainstorm, 구현·수정은 tk-develop, 실제 제품 과업을 관찰하는 읽기 전용 사용성 감사는 tk-audit가 담당합니다."
+description: "[user/auto] 레퍼런스 분석, UI 정보 위계·배치·상호작용 비교, 합의한 설계의 구현 팔로업을 담당합니다. 제품 규칙 결정이나 독립 UI·로직 시제품 비교에도 사용합니다. 일반 프로젝트 아이디어·목표·방향·계획 검토는 tk-brainstorm, 구현·수정은 tk-develop, 실제 제품 과업을 관찰하는 읽기 전용 사용성 감사는 tk-audit가 담당합니다."
 disable-model-invocation: false
 argument-hint: "<제품 설계 | 독립 시제품 | 기능·반응형 결정 | 실행 비교>"
 metadata:
@@ -92,6 +92,11 @@ metadata:
 <a id="visual-questions"></a>
 ## 시각 설계와 프로토타이핑
 
+UI 구조가 쟁점이면 **레퍼런스 분해 → 구조 비교와 결정 → 구현 팔로업** 순서로 진행합니다. 첫 산출물은 같은 과업과 상태를 표시한 구조 비교도입니다. 정보 위계·배치·크기 관계를 [원본을 분리한 그레이박스 비교](references/prototyping.md#reference-structure-comparison)로 판단한 뒤, 선택한 안의 규격과 인수 조건을 남깁니다. 배치가 확정된 상태에서 색·대비만 검토하면 실제 화면에서 바로 비교합니다.
+
+구현 팔로업에서는 합의된 규격과 실제 화면을 대조합니다. 표시 순서, 배치, 조작 상태와 가림을 `tk-verify`로 확인하고 차이와 영향을 반환합니다. 설계 검토와 제품 수정은 각각 기존 승인 범위를 따릅니다.
+
+
 UI 구조를 비교할 때 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)과 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)을 읽습니다. 실제 화면이나 조작으로 판단해야 하면 현재 승인 범위와 [시제품 제작·receipt·검증 계약](references/prototyping.md)을 읽고 `tk-verify`로 렌더링과 행동을 검증합니다. 이 계약은 독립적으로 요청된 한 번짜리 UI·로직 시제품에도 적용되며, 그 분기만으로 전체 `SPEC.md`·`DESIGN.md`나 제품 구현을 만들지 않습니다. 제품 설계 작업의 중간 결과는 같은 `SPEC.md`에 누적하고 각 미결 결정에 필요한 최소 시제품만 만듭니다. 장식 때문에 달라진 공간·동작이나 측정하지 않은 화면을 제품 인수 근거라고 주장하지 않습니다.
 
 
@@ -139,7 +144,7 @@ UI 구조를 비교할 때 [UI 패턴 기준](../tk-doctor/references/engineerin
 `mattpocock/skills`의 `skills/productivity/grilling`, 커밋
 `6654f6b60cd9d5be8b54c6fafe44346dabeb3b76`에서 가져와 조정했습니다.
 
-TigerKit에서는 필수 하위 에이전트 런타임 가정, `grill-me`와
+TigerKit에서는 범용 하위 에이전트 런타임 가정, `grill-me`와
 `grill-with-docs` 같은 래퍼, 자동 구현 전환과 영속 상태를 제거합니다. 원본
 저작권 및 MIT 고지는 [LICENSE.txt](LICENSE.txt)에 있습니다.
 
