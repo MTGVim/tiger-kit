@@ -4,7 +4,7 @@
 
 ## 생성 도구
 
-장면 HTML에는 자체 재생 UI를 넣지 않고 `window.VIDEO = {w,h,duration}`, `window.seek(t)`, 선택적 `window.buildAudio(ctx)`를 제공합니다. 영상 저장을 지원하려면 `window.renderMotionFrame(ctx,width,height,t)`를 구현해 해당 시점의 전체 장면을 canvas에 그립니다. DOM/SVG 장면을 canvas로 변환하는 보편적 어댑터는 아직 제공하지 않으며, 없는 경우 영상 저장을 비활성화합니다.
+장면 HTML에는 자체 재생 UI를 넣지 않고 `window.VIDEO = {w,h,duration}`, `window.seek(t)`, 선택적 `window.buildAudio(ctx)`를 제공합니다. canvas 기반 브라우저 영상 저장을 지원하려면 `window.renderMotionFrame(ctx,width,height,t)`를 구현해 해당 시점의 전체 장면을 canvas에 그립니다. DOM/SVG 장면은 canvas로 변환하도록 강제하지 않습니다. 승인된 DOM/SVG 영상은 선택된 explainer의 render.mjs로 30fps 초안 MP4를 렌더합니다. studio에는 공유용 HTML·Source ZIP을 유지하며 프레임 어댑터가 없는 경우 브라우저 영상 저장 대신 해당 렌더 경로를 안내합니다. DOM의 헤드리스 seek 캡처와 동등한 브라우저 내보내기는 별도 구현·검증 과제로 남깁니다.
 
 ```sh
 python3 <motion-module>/scripts/make_studio.py --source <scene.html> --output <studio.html> --format explainer-default
