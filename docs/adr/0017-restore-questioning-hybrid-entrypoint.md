@@ -1,6 +1,6 @@
 # ADR 0017. 일반 대화의 질문 기준을 hybrid 스킬로 다시 노출한다
 
-상태는 승인 및 main 반영입니다. 결정일은 2026-12-03입니다. 구현은 [6fc1cf1](https://github.com/MTGVim/tiger-kit/commit/6fc1cf16d66047425718de11b2d796519da0bc55)에 기록했습니다. [ADR 0015](0015-consolidate-skill-entrypoints.md)의 공통 참조 배포 결정 중 질문 진입점에 한해 변경합니다.
+상태는 [ADR 0018](0018-global-behavior-contracts.md)로 대체됨입니다. 결정일은 2026-12-03입니다. 구현은 [6fc1cf1](https://github.com/MTGVim/tiger-kit/commit/6fc1cf16d66047425718de11b2d796519da0bc55)에 기록했습니다. [ADR 0015](0015-consolidate-skill-entrypoints.md)의 공통 참조 배포 결정 중 질문 진입점에 한해 변경한 기록입니다.
 
 ## 맥락
 
@@ -24,4 +24,4 @@ main 반영은 확인했습니다. 호스트별 자연어 자동 선택과 질�
 
 후속 검증에서는 Claude Code, Codex, Hermes의 새 세션에서 명시 호출 없이 사용자 결정이 필요한 일반 대화, 기존 업무 스킬 내부 질문, 질문이 필요 없는 사실 답변과 이미 승인된 실행을 각각 확인합니다. 실제 질문 형식은 기존 검사기로 검사하고, 선택 설치의 의존성 및 재활성화된 ID가 폐기 대상에 포함되지 않는지도 확인합니다.
 
-[스킬 진입점](../../skills/tk-questioning/SKILL.md) · [질문 정본](../../skills/tk-doctor/references/questioning/references/questions.md) · [설치 이전](../../MIGRATION.md#tk-questioning-재활성화-2026-12-03)
+[당시 스킬 진입점](https://github.com/MTGVim/tiger-kit/blob/6fc1cf16d66047425718de11b2d796519da0bc55/skills/tk-questioning/SKILL.md) · [질문 정본](../../skills/tk-doctor/references/questioning/references/questions.md) · [설치 이전](../../MIGRATION.md#tk-questioning-재활성화-2026-12-03)

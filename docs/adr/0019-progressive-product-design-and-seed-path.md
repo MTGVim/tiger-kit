@@ -1,4 +1,4 @@
-# ADR 0018: 제품 설계 속성·명세·Ready Seed 경로
+# ADR 0019: 제품 설계 속성·명세·Ready Seed 경로
 
 ## 상태
 
