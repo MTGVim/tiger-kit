@@ -2,6 +2,16 @@
 
 모션 제작자가 만든 장면과 재생·피드백·저장 UI의 소유권을 분리합니다. studio 전달본은 HTML 하나이며, 작업자별로 재생 UI를 재구현하지 않습니다. 공용 구현을 재사용하고 아직 구현되지 않은 기능은 구현·검증한 뒤 제공하며 동작하지 않는 버튼이나 성공 선언으로 대체하지 않습니다.
 
+## 생성 도구
+
+장면 HTML에는 자체 재생 UI를 넣지 않고 `window.VIDEO = {w,h,duration}`, `window.seek(t)`, 선택적 `window.buildAudio(ctx)`를 제공합니다. 영상 저장을 지원하려면 `window.renderMotionFrame(ctx,width,height,t)`를 구현해 해당 시점의 전체 장면을 canvas에 그립니다. DOM/SVG 장면을 canvas로 변환하는 보편적 어댑터는 아직 제공하지 않으며, 없는 경우 영상 저장을 비활성화합니다.
+
+```sh
+python3 <motion-module>/scripts/make_studio.py --source <scene.html> --output <studio.html> --format explainer-default
+```
+
+생성기는 공용 player.js를 원본에 삽입하고 studio.html에 공유 원본 바이트와 실제 Source ZIP을 포함합니다. studio에는 시간 기반 피드백과 브라우저 저장 UI가 있습니다. GIF는 고정 RGB332 팔레트의 무음 인코더이며 크기 제한이 있습니다. MP4/MOV는 브라우저 MediaRecorder가 해당 MIME을 지원할 때만 활성화합니다. 현재 브라우저별 인코딩과 실제 장면 호환성은 검증 전입니다.
+
 ## 장면과 공용 플레이어
 
 - 장면의 실제 `VIDEO`, `seek(t)`, `buildAudio` 계약을 설치된 explainer에서 확인합니다. 공용 어댑터만 계약과 연결하고 장면 코드는 UI 상태를 소유하지 않습니다.
