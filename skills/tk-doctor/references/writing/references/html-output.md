@@ -145,7 +145,7 @@ JavaScript 없이는 100%의 읽을 수 있는 내용을 유지하고 선택기�
 이러한 식별자나 `설명`, `explanation`, `report` 같은 일반 단어를 제목으로 사용하지 않습니다.
 기존 prototype UI 예외를 적용합니다. QA 시트에서는 체크리스트 UI를 보존하며 문서 부분에만 이 문서 셸을 적용합니다.
 
-`tk-artifacts`의 설명 제작 모듈 최종 설명에서는 같은 설정 객체에 `"artifacts":{"durableRoot":"~/..."}` 또는 명시적 null 선택이 포함될 수 있습니다.
+`tk-artifacts`의 모든 최종 산출물에서는 같은 설정 객체에 `"artifacts":{"durableRoot":"~/..."}` 또는 명시적 null 선택이 포함될 수 있습니다.
 저장 전에 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)의 최초 사용 선택과 해석을 적용합니다.
 유효하지 않은 설정은 경고를 보고하고 대체값을 사용하며 덮어쓰지 않습니다.
 테마 결정에서도 같은 설정 실패를 보고하면 하나의 경고로 합칩니다.
