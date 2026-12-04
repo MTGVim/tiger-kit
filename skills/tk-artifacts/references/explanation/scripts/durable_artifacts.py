@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resolve optional durable explanation and learning paths for one Git repository."""
+"""Resolve optional durable artifact and legacy learning paths for one Git repository."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -130,8 +130,12 @@ def check_slug(slug):
     return slug
 
 
+ARTIFACT_KINDS = ('explanations','documents','slides','motions','videos','audio','images','comics','atlases','whiteboards','data','comparisons')
+FILE_KINDS = ('explanations','atlases')
+
+
 def resolve(repo,kind,slug,explicit=None,create=False):
-    if kind not in ('explanations','study'):raise ValueError('unsupported artifact kind')
+    if kind not in (*ARTIFACT_KINDS,'study'):raise ValueError('unsupported artifact kind')
     top,common,key,worktrees=repository(repo)
     setting=status()
     if explicit is not None:
@@ -150,19 +154,20 @@ def resolve(repo,kind,slug,explicit=None,create=False):
     if setting['status']=='configured':
         try:
             root=safe_path(setting['root']);outside(root,top,common,worktrees)
-            base=root/key/('explanations' if kind=='explanations' else 'study')
+            base=root/key/'study' if kind=='study' else root/key/'artifacts'/kind
             safe_path(str(base));source='durable'
         except (ValueError,OSError) as error:
             setting={'status':'invalid','needs_choice':False,'warning':str(error)}
     if setting['status']!='configured':
-        base=top/'.tigerkit'/('explanations' if kind=='explanations' else 'teach');source='repository'
-    candidate=base/(slug+'.html' if kind=='explanations' else slug)
+        base=top/'.tigerkit'/'teach' if kind=='study' else top/'.tigerkit'/'artifacts'/kind;source='repository'
+    safe_path(str(base))
+    candidate=base/(slug+'.html' if kind in FILE_KINDS else slug)
     number=2
     while candidate.exists() or candidate.is_symlink():
-        candidate=base/(f'{slug}-{number}.html' if kind=='explanations' else f'{slug}-{number}');number+=1
+        candidate=base/(f'{slug}-{number}.html' if kind in FILE_KINDS else f'{slug}-{number}');number+=1
     if source=='durable' and create:
         make_private_directory(candidate.parent)
-        if kind=='study':
+        if kind not in FILE_KINDS:
             while True:
                 try: candidate.mkdir(mode=0o700); break
                 except FileExistsError:
@@ -196,7 +201,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='action',required=True)
     sub.add_parser('status')
     c=sub.add_parser('choose');group=c.add_mutually_exclusive_group(required=True);group.add_argument('--root');group.add_argument('--disable',action='store_true');c.add_argument('--repo',default='.')
-    r=sub.add_parser('resolve');r.add_argument('--repo',default='.');r.add_argument('--kind',choices=('explanations','study'),required=True);r.add_argument('--slug');r.add_argument('--explicit');r.add_argument('--create',action='store_true')
+    r=sub.add_parser('resolve');r.add_argument('--repo',default='.');r.add_argument('--kind',choices=(*ARTIFACT_KINDS,'study'),required=True);r.add_argument('--slug');r.add_argument('--explicit');r.add_argument('--create',action='store_true')
     h=sub.add_parser('resume');h.add_argument('--repo',default='.');h.add_argument('--slug')
     args=parser.parse_args()
     try:
