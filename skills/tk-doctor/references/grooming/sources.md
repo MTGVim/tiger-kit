@@ -49,12 +49,10 @@ upstream 시뮬레이션 재현은 `unverified`입니다. 이 자료로 보안 �
 조사 당시 [복사 설치 탐색 기준](https://github.com/MTGVim/tiger-kit/blob/f3bc54e3334d3efeafda025831bf3a056f8544ea/skills/tk-grooming/references/discovery.md)은 marketplace plugin의 버전·commit 최신성을 비교하지만
 일반 복사 설치본의 전체 파일 동일성과 로컬 변경을 구분하지 않습니다. `tk-doctor`는 식별·의존성
 호환성만 검증하고 내용 최신성을 보장하지 않습니다. `tk-skill-vet`는 고정된 snapshot과 변경 동작의
-정적 위험을 검토합니다. [기준 릴리스의 Manim 절차](https://github.com/MTGVim/tiger-kit/blob/fc30d53ac8ace44d7703efa4e759a7ca822c1e91/skills/tk-video/references/manim.md)는 이미 선택한 외부 스킬 tree의 경로·바이트를
 비교하고 설치 commit이 없으면 `content_matches_revision`만 기록합니다.
 
-- `keep`: Manim 절차의 선택한 스킬 tree 비교, 불변 revision과 내용 동일성의 구별, 수정본 보존과 자동 설치 금지를 유지합니다. Manim 런타임의 중단·오프라인 수용 조건은 그 소유자에게 남깁니다.
 - `adapt`: `B`(설치 당시 기준판)·`L`(현재 설치본)·`U`(고정 원본)를 분리하는 조건부 읽기 전용 감사를 `tk-grooming`에 둡니다. 기준판이 없으면 일치하는 현재 내용만 입증하며, 차이의 원인은 미확인으로 남깁니다. 중요한 diff의 정적 검토 필요성은 기존 `tk-skill-vet` 대상으로 표시합니다.
-- `omit`: 전역 복사 계보 수집, 시뮬레이터·viewer·데이터셋, 상시 감시·registry·자동 updater, 설치본 변경과 새 독립 스킬은 추가하지 않습니다. setup·vet·Manim의 절차를 재작성하거나 의존성을 추가하지 않습니다.
+- `omit`: 전역 복사 계보 수집, 시뮬레이터·viewer·데이터셋, 상시 감시·registry·자동 updater, 설치본 변경과 새 독립 스킬은 추가하지 않습니다. setup·vet의 절차를 재작성하거나 의존성을 추가하지 않습니다.
 
 <a id="harness-stocktake-structural-evidence"></a>
 ## Harness-stocktake의 구조 근거와 의미 판단
@@ -146,3 +144,7 @@ Apache-2.0이며 코드·문장·fixture를 제품에 가져오지 않았습니�
 비교는 keep, 실제 MCP 상태/권한 수단 및 최소안/핵심 전제 검토는 adapt, collector·자동 실행·
 새 프레임워크는 omit합니다. MIT 고지는 이 패키지의 `LICENSE.txt`에 보존합니다.
 https://github.com/tw93/Waza/tree/6095341ad46b063619f4d0a5afc1c6fa8f1b4696
+
+## 제거된 제작 경로
+
+Manim — 제거됨, 사유: 신규 제작에서 제외.
