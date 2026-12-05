@@ -126,7 +126,7 @@ MP4는 `libx264`, `yuv420p`와 명시적 CRF 18을 사용합니다. `--crf <inte
 
 Hard 자막에는 실제 `subtitles` filter를 사전 점검하고 이름이 지정된 `filename` 옵션을 사용합니다. Filter가 없으면 exit 2가 `media_status: blocked`, 선행 조건 `ffmpeg-subtitles-filter`, 일치하는 SRT와 디코딩 가능한 영상을 반환합니다. MP4에는 soft 자막 track도 포함되고 GIF에는 sidecar만 있습니다. 이는 복구 가능한 출력이며 화면에 입힌 자막 성공이 아닙니다. Blocked 결과를 반환하거나 우회책을 고려하기 전에 정확한 누락 capability로 `tk-wizard` 설치 안내 질문을 제시합니다. Frame 합성 자막을 구현하지 않습니다. ffmpeg-full 같은 플랫폼별 패키지를 제안하기 전에 기존 패키지/PATH 충돌을 검사합니다.
 
-UI 녹화(`evidence`)의 기본 hard 자막은 검정 하단 band(`pad`)를 추가하여 전체 UI를 보존합니다. 기본 명목 글자 크기는 최종 출력 높이의 5%입니다. `--caption-size <px>`로 재정의합니다(양수이며 최대 원본 높이의 절반). Band는 글자 높이 2개를 담으며 최소 48px입니다. 도우미는 크기와 가운데 정렬 세로 여백을 libass의 288-unit SRT 좌표계로 변환합니다. Receipt는 명목 `caption_size_px`와 `caption_band_px`를 노출합니다. 실제 글리프 경계는 설치 font에 따라 달라집니다. Soft 자막 style은 player가 계속 담당합니다. 디코딩 frame에서 글리프 지원, 줄바꿈과 band 넘침을 검사하고 필요하면 자막을 줄이거나 나눕니다. Render된 explainer 카드는 작성한 레이아웃을 유지합니다.
+UI 녹화(`evidence`)의 기본 hard 자막은 검정 하단 band(`pad`)를 추가하여 전체 UI를 보존합니다. 기본 명목 글자 크기는 최종 출력 높이의 5%입니다. `--caption-size <px>`로 재정의합니다(양수이며 최대 원본 높이의 절반). Band는 글자 높이 2개를 담으며 최소 48px입니다. 도우미는 크기와 가운데 정렬 세로 여백을 libass의 288-unit SRT 좌표계로 변환합니다. Receipt는 명목 `caption_size_px`와 `caption_band_px`를 노출합니다. 실제 글리프 경계는 설치 font에 따라 달라집니다. 한국어 자막의 글꼴 후보와 배포 조건은 [한글 글꼴 참고](korean-fonts.md)를 확인합니다. Soft 자막 style은 player가 계속 담당합니다. 디코딩 frame에서 글리프 지원, 줄바꿈과 band 넘침을 검사하고 필요하면 자막을 줄이거나 나눕니다. Render된 explainer 카드는 작성한 레이아웃을 유지합니다.
 
 인코딩 실패는 exit 1과 범위가 제한되고 민감 정보가 제거된 진단을 반환하며 입력과 이전 출력을 보존합니다. 준비된 출력은 exit 0을 반환합니다. 무관한 파일을 덮어쓰거나 용량이 큰 GIF를 잃지 않습니다. 5MiB는 목표이며 눈에 보이는 경고를 제공합니다. 미리 만들어 검사한 GIF는 `tk-pr-media`를 통해 이미지로 업로드합니다. Extension 측 `--gif` 조립에는 별도로 선택한 발행이 필요합니다.
 

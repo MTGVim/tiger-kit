@@ -3,7 +3,9 @@
 
 baoyu-skills가 적합하면 현재 호스트의 설치와 실제 실행 기능을 읽기 전용으로 확인하고 [공식 문서](https://github.com/JimLiu/baoyu-skills)를 따릅니다.
 
-모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics)(MIT)를 사용합니다. 설치된 스킬 디렉터리에서 `explainer-high-energy`, `explainer-engaging`, `explainer-default`, `motion-broll`, `sound-effects`의 존재를 읽기 전용으로 확인합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 `npx skills add Barty-Bart/motion-graphics`를 안내합니다. 렌더 선행 조건인 Playwright Chromium과 `ffmpeg`도 확인합니다.
+모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics)(MIT)를 사용합니다. 설치된 스킬 디렉터리에서 `explainer-high-energy`, `explainer-engaging`, `explainer-default`, `motion-broll`, `object-separation`, `sound-effects` 중 선택한 스킬의 존재를 읽기 전용으로 확인합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 `npx skills add Barty-Bart/motion-graphics`를 안내합니다. 렌더 선행 조건인 Playwright Chromium과 `ffmpeg`도 확인합니다.
+
+[Stickman Video Director](https://github.com/kaomei/stickman-video-director)를 선택한 모션은 설치된 `directing-stickman-videos`와 해당 Code Engine 스타일의 공식 실행 경로를 읽기 전용으로 확인합니다. 공개 스타일은 공식 목록에서 확인하고, Node.js·FFmpeg/FFprobe·해당 스타일의 렌더러·글꼴·음성·에셋 선행 조건을 대조합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 공식 설치 명령 `npx skills add kaomei/stickman-video-director --skill directing-stickman-videos`를 안내합니다.
 
 1. 설치·업데이트할 외부 스킬·플러그인의 출처, 정확한 불변 revision과 패키지 경로를 확정합니다. 업데이트는 기존 기준도 확인합니다. 이 참조를 직접 읽은 호출자가 [외부 스냅샷 정적 검토](vet/workflow.md)를 적용해 실제 대상의 코드와 지침을 실행하지 않고 검토합니다.
 2. 검토 범위 안의 설치 권고가 나온 대상만 설치 후보로 제시합니다. 출처·대상·revision이 미확정이거나 판정이 `Hold`·`Reject`이면 해당 설치 분기를 중단하고 근거와 가능한 대안을 안내합니다.

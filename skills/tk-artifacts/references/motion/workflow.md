@@ -1,32 +1,41 @@
 # 모션 제작
 
-[Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics)를 1급 제작 백엔드로 사용합니다. [외부 제작 도구](../../../tk-doctor/references/external-production.md)에서 설치와 선행 조건을 확인합니다. [위임 기준](../../../tk-doctor/references/engineering/references/delegation.md)에 따라 기획·제작·독립 검증 모두 최상위 티어, 기본 medium으로 위임합니다.
+새 모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) 또는 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)의 Code Engine을 사용합니다. [외부 제작 도구](../../../tk-doctor/references/external-production.md)에서 설치와 실행 조건을 확인합니다. [위임 기준](../../../tk-doctor/references/engineering/references/delegation.md)에 따라 기획·제작·독립 검증은 최상위 티어, 기본 medium으로 위임합니다.
 
 ## 형식과 내레이션
 
-부모 컨트롤러가 제작 위임 전에 미확정 사항을 한 질문 라운드로 묻습니다. 선택지 라벨에만 백엔드를 표시합니다.
+이미 정한 형식·비율·내레이션·자막은 재사용합니다. 형식이 미정이면 요청에 맞는 추천 2~3개를 이유와 함께 먼저 보여 주고, 현재 공개되고 실행 가능한 전체 선택지를 같은 질문에 제시합니다. 후보가 적으면 해당 후보만 추천합니다. 라벨에서 형식과 백엔드를 함께 읽을 수 있게 적고, 최신 공식 목록과 현재 설치본을 대조합니다. 필요한 도구·입력·비용 승인이 빠진 공개 형식에는 사용할 수 있는 조건을 표시합니다. 한 질문에 선택지를 담을 수 없으면 [공통 질문 정본](../../../tk-doctor/references/questioning/references/questions.md)의 채팅 형식을 사용합니다.
 
-- explainer-high-energy [motion-graphics] · 12~20초 홍보·티저
-- explainer-engaging [motion-graphics] · 10~30초 원테이크 흐름
-- explainer-default [motion-graphics] · 45~90초 제품 데모
-- motion-broll [motion-graphics] · 영상과 대본이 있을 때
+- **motion-graphics · 새 영상**. explainer-default(45~90초 제품 데모), explainer-engaging(10~30초 원테이크), explainer-high-energy(12~20초 티저).
+- **motion-graphics · 기존 영상 편집**. 영상과 대본 또는 전사본을 확보할 수 있을 때 motion-broll, 영상과 분리할 피사체가 있을 때 object-separation, 영상과 소리 연출이 필요할 때 sound-effects. 편집 요청에서는 관련 편집 도구를 제시합니다.
+- **Stickman Code Engine · 새 영상**. 확인한 공개판의 후보는 B1 미니멀 선화, B2 컬러 손그림, B3 레트로 TV, B4 생존 스릴러, B5 아바타 설명, B6 밈 애니메이션, B7 픽셀 연극, B8 그리스 신화, B9 화이트보드입니다. [공식 스타일 목록](https://github.com/kaomei/stickman-video-director#-b--code-engine-overview)의 공개 상태와 설치본의 해당 제작 경로를 확인합니다. 지역·언어·비율에 맞는 자막 프로필, 음성과 필요한 에셋을 확인합니다.
 
-영상·대본이 없으면 motion-broll을 제외합니다. 선택지·비교표·추가 설명에는 위 네 형식만 올립니다. 다른 형식을 물으면 이 네 형식과 motion-broll 제외 조건만 답하고, 설치돼 있어도 이 절에 없는 도구는 언급하지 않습니다. 부모가 형식, 내레이션(설치된 TTS 엔진·화자와 '사용 안 함'을 한 질문에 제시), 자막 스타일, 장면 순서 초안을 한 라운드에서 확인합니다. [미디어 선호](../../../tk-doctor/references/writing/references/media-preferences.md)의 `captions` 필드(`none`, `band`, `overlay`, `overlay-rounded`; 추천 `overlay-rounded`)를 사용합니다. 같은 차례에 hard 자막 MP4 + SRT, 내레이션이 있으면 자막 없는 MP4도 함께 제작한다고 알립니다. 명시적 자막 off/soft 선택과 유효한 저장값을 우선하고 이미 확정된 스타일은 다시 묻지 않습니다. motion-broll의 내레이션이 제공 영상·대본으로 확정된 경우 중복 질문하지 않습니다. 추천안 위임은 사용자 선택으로 기록하고 무음을 임의 기본값으로 정하지 않습니다. 사용자가 이미 결정한 사항은 다시 묻지 않습니다. 질문 직전에 [공통 질문 정본](../../../tk-doctor/references/questioning/references/questions.md)을 다시 읽고 검사합니다. 선택지가 질문 도구 한도를 넘으면 정본의 채팅 대체 형식을 사용합니다.
+내레이션이 미정이면 설치된 TTS 화자, 제공된 오디오, 내레이션 없음 중 해당하는 선택을 확인합니다. 제공된 영상·대본에 내레이션이 확정돼 있으면 그대로 사용합니다. 자막은 백엔드에서 지원하는 [미디어 선호](../../../tk-doctor/references/writing/references/media-preferences.md)의 `captions` 값(`none`, `band`, `overlay`, `overlay-rounded`)을 적용합니다. 필요하면 추천 `overlay-rounded`와 지원 조건을 알립니다. 이미 정한 자막 또는 저장된 유효 호환 설정을 재사용합니다.
 
-## 제작과 내레이션 결합
+## 콘티 확인과 제작 시간
+
+콘티 검토 여부가 미정이면 첫 질문 라운드에서 **간단한 콘티 먼저**와 **알아서 진행**을 제시합니다. 간단한 콘티는 장면마다 예상 길이, 주된 화면이나 행동, 필요한 내레이션 한 줄이면 충분합니다. 결정에 필요한 짧은 버전이 생기면 바로 보여 주고, 승인받은 구조로 제작합니다. 이미 구도와 연출을 맡겼다면 그 범위에서 정하고 바로 이어서 제작합니다.
+
+선택한 백엔드가 특정 제안·키포즈·시사본에 실제 승인을 요구하면, 기존 승인과 적용 범위를 먼저 대조합니다. 추가 사용자 확인이 정말 필요한 지점에 처음 도달하면 해당 자료와 진행할 범위를 바로 보여 줍니다. 이미 제시할 수 있는 자료는 추가 다듬기를 기다리지 않고 현재 상태로 보여 줍니다. 사용자 위임은 필수 승인 기록과 구별합니다. 외부 스킬에서 별도 확인이 요구되는 지점은 사용자가 형식을 선택하기 전에 알려 줍니다.
+
+요청한 영상 길이와 제작에 쓸 시간을 구별합니다. 비교·시험에서는 재생 가능한 첫 결과를 얻으면 바로 전달하고, 합의한 결과를 막는 결함 위주로 수정합니다. 한꺼번에 보기로 했다면 각 결과를 확보해 묶어서 전달합니다. 사용자가 60초를 요청한 작업에서 20초는 시사본으로 표시합니다. 마감이나 제작 시간 한도가 있으면 위임에 전달하고, 실행 도구가 시간 한도를 지원하면 사용합니다. 한도가 없으면 작업을 자동 종료하는 대신 예상보다 늘어지거나 한 번 복구한 뒤 같은 단계가 다시 막힐 때 재생 가능한 최신본, 남은 결함, 예상 작업을 알립니다. 사용자 결정이 필요한 분기만 멈추고 다른 승인된 작업은 이어갑니다.
+
+## 백엔드 실행
+
+부모가 선택한 외부 스킬의 실제 호출, 목표 길이·비율, 승인된 콘티·음원, 시간 제약과 결과 경로를 제작 담당자에게 넘깁니다. 결과 인수 때 공식 스킬을 실제 호출한 기록을 확인합니다. 제작 경로마다 작업 폴더를 격리하고 의존성과 중간 파일은 그 안에 둡니다.
+
+Stickman Code Engine은 선택한 B 스타일의 [공식 제작 절차](https://github.com/kaomei/stickman-video-director/blob/main/skills/directing-stickman-videos/references/autopilot.md)로 프로젝트를 만들고 해당 스타일의 렌더와 검토 명령을 사용합니다. B5·B6·B7·B8·B9처럼 별도 절차가 있는 스타일은 각 경로를 따릅니다. 한글 자막은 [글꼴 참고](../video/references/korean-fonts.md)를 이용하고, 고정 프로필이 글꼴을 거부하면 지원 프로필과 실제 글리프를 짧게 검증합니다. B6·B8처럼 짧은 시사에도 전체 프로젝트 검사가 걸리는 경우, 지원되는 범위에서 독립된 짧은 시험이나 현지 공식 진단부터 실행하고 정식 승인 상태와 구분해 보고합니다. 프로젝트 원본, 렌더된 MP4, 해당 SRT와 [피드백 플레이어](studio.md)를 전달합니다. 아래 HTML·Canvas 제작 계약은 motion-graphics 설명 영상에 적용합니다. 기존 영상 편집은 선택한 편집 스킬의 원본·합성·마스크·음향 검증을 따릅니다.
+
+## motion-graphics 설명 영상 제작과 내레이션 결합
 
 1. 위임 brief에 선택한 외부 스킬의 실제 호출(`Skill <explainer-형식>` 또는 호스트의 동등한 호출 방식)을 명시합니다. 작업자는 스킬을 호출해 실제 지침을 적용하고 근거·원고·장면을 설계합니다. 부모는 결과 수령 시 접근 가능한 하위 호출 기록을 직접 확인해 호출 여부를 보고합니다. 확인 가능한 사실을 미확인으로 보고하지 않으며 기록 접근이 불가능하면 그 한계를 명시합니다. 아래 계약이 외부 explainer의 fetch 기반 음성 처리, 개별 재생 UI, 자동 영상 렌더 지시보다 우선합니다.
 2. 내레이션이 있으면 [TTS](../tts/workflow.md) 합성 전에 예상 길이를 계산합니다. Supertonic 3 F1의 이번 한국어 실측 기준은 공백 포함 초당 약 6.8자와 장면 사이 0.8초입니다. 예상 초 = (원고 문자 수 / 6.8 + 0.8 × 장면 간 전환 수 + 0.6 × 장면 안 문장 경계 수) × 1.05. 문장 쉼과 감속 여유는 단일 실측 기반의 미검증 초기 계수입니다. 목표 길이를 넘으면 원고를 먼저 줄입니다. 이 속도는 해당 음성·실험의 초기 추정값이며 다른 음성에 그대로 보장하지 않습니다. 합성 후 실제 길이로 타이밍을 확정합니다. 제공 음성은 재사용하고 내레이션 없음은 무음 원본으로 유지합니다.
-3. 장면 타이밍을 측정 음성에 맞추고 단일 UTF-8 HTML을 제작합니다. `<meta charset="utf-8">`을 필수로 넣고 사용 문자를 포함하는 라이선스 허용 폰트 subset을 우선 임베드합니다. 동적 문자열·숫자·기호까지 포함하고 누락 글리프를 확인합니다.
+3. 장면 타이밍을 측정 음성에 맞추고 단일 UTF-8 HTML을 제작합니다. `<meta charset="utf-8">`을 필수로 넣고 사용 문자를 포함하는 라이선스 허용 폰트 subset을 우선 임베드합니다. 동적 문자열·숫자·기호까지 포함하고 누락 글리프를 확인합니다. 한국어 자막이나 화면 문구의 글꼴은 [한글 글꼴 참고](../video/references/korean-fonts.md)에서 확인합니다.
 4. 내레이션은 AAC 48kbps 모노를 base64로 임베드합니다. `atob` → `Uint8Array` → `decodeAudioData`로 읽고 외부 음악도 같은 방식으로 처리합니다(음악의 채널은 보존). CSP 환경에서 실패하는 `fetch("data:...")`는 사용하지 않습니다. 음성 준비 실패를 표시하되 시각 재생을 차단하지 않습니다. sound-effects와 음악 덕킹을 적용하고 사용자 재생 제스처로 AudioContext를 활성화합니다.
 5. explainer의 `VIDEO`, `seek(t)`, `buildAudio` 계약을 유지합니다. 렌더 방식은 선택한 explainer의 지침을 따르고, 결과는 항상 explainer의 `render.mjs`로 렌더한 MP4와 그 MP4를 감싼 피드백용 HTML로 전달합니다. 실측 내레이션 타이밍으로 SRT를 작성하고 선택한 자막 스타일을 [영상 조립](../video/references/assembly.md)에 따라 적용합니다. 기본 묶음은 hard 자막 MP4와 SRT이며 내레이션이 있으면 자막 없는 MP4도 보존·전달합니다. `none` 또는 명시적 soft 선택은 해당 출력 계약을 우선하고 음성·동기화 검사를 생략하지 않습니다. 피드백 플레이어에 실제 전달 영상과 해당 SRT를 연결합니다.
 6. 병렬 제작 브리프마다 서로 겹치지 않는 결과물 절대 경로와 임시 폴더 절대 경로를 지정하고, 의존성 설치·package.json·node_modules·렌더 중간물도 해당 임시 폴더 안에서만 작성하게 합니다. 저장소 루트와 다른 작업자의 경로는 읽기 전용입니다. [산출물 경로](../artifact-paths.md)의 소유권과 제외 검사를 적용합니다.
 7. 실제 HTML 재생·장면·음향·동기화·마지막 프레임·무음 실패 경로와 모바일 화면을 확인하고 독립 검증 결과를 남깁니다. 설치된 Chrome을 우선 사용합니다. Playwright의 `chromium.launch({ channel: 'chrome' })`를 먼저 시도하고 실패 시 이미 설치된 호환 Chromium을 사용합니다. 새 브라우저 다운로드는 필요한 경우 기존 설치 승인 절차를 따릅니다.
 8. DOM/SVG/canvas 선택은 explainer에 맡깁니다. 설치된 Chrome 우선 정책과 `?render` 모드를 적용하고 [영상 검증](../video/workflow.md#assemble-and-inspect) 및 [모션 studio 계약](studio.md)을 따라 MP4와 피드백 플레이어를 검증합니다.
-
-## 보류된 개념 설명 실험
-
-기존 개념 설명 주제 하나를 explainer-engaging으로 다시 제작하고 이전 결과와 비교하기 전에는 별도 형식을 추가하지 않습니다.
 
 ## 위임 brief 체크리스트
 
@@ -40,4 +49,6 @@
 
 내레이션이 있으면 무음 검출과 실제 합성 타이밍을 대조한 문장 번호별 `시작 | 끝 | 다음까지 쉼 | 문장` 표를 함께 전달합니다. 청취 피드백은 문장 번호로 받습니다. 마지막 문장의 다음 쉼은 해당 없음으로 표시합니다.
 
-최종 묶음은 공통 경로 결정 도우미의 `--kind motions`로 정합니다(기본 `.tigerkit/artifacts/motions/<slug>/`). 원본 HTML·MP4·피드백 플레이어·필요한 내레이션을 함께 보존하고 중간 렌더 및 검증 근거는 공통 tmp/evidence 경로를 사용합니다.
+YouTube용 영상은 [업로드용 패키징](../video/references/youtube-packaging.md)을 필요할 때만 제안합니다.
+
+최종 묶음은 공통 경로 결정 도우미의 `--kind motions`로 정합니다(기본 `.tigerkit/artifacts/motions/<slug>/`). 선택한 백엔드의 편집 원본과 MP4·피드백 플레이어·필요한 내레이션을 함께 보존하고 중간 렌더 및 검증 근거는 공통 tmp/evidence 경로를 사용합니다.

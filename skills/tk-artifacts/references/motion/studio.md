@@ -1,6 +1,6 @@
 # 모션 피드백 플레이어 계약
 
-선택한 explainer의 render.mjs로 렌더한 MP4를 원본으로 사용합니다. 장면 구현 방식은 explainer가 선택합니다. [영상 조립의 피드백 플레이어](../video/references/assembly.md#feedback-player)를 재사용해 같은 폴더에 <stem>.player.html을 만듭니다.
+선택한 백엔드에서 렌더한 MP4를 원본으로 사용합니다. motion-graphics 설명 영상은 선택한 explainer의 `render.mjs` 출력, Stickman은 선택한 B 스타일의 공식 경로 출력을 사용합니다. [영상 조립의 피드백 플레이어](../video/references/assembly.md#feedback-player)를 재사용해 같은 폴더에 <stem>.player.html을 만듭니다.
 
 ```bash
 python3 <video-module>/scripts/make_feedback_player.py --video <stem>.mp4 --writing-root <tk-doctor>/references/writing
