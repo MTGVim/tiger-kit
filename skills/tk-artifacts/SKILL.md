@@ -33,6 +33,7 @@ metadata:
 사람의 지각으로 판정하는 시각·모션·설명 자료의 기획·제작·검증은 [위임 기준](../tk-doctor/references/engineering/references/delegation.md)에 따라 최상위 티어에 맡깁니다.
 
 - 독립 문서·조사 페이지·DAG·화이트보드는 [로컬 HTML](references/local-html.md)을 읽습니다.
+- 손그림 PNG 슬라이드는 [제작 백엔드 선택](references/backend-selection.md)에서 Ian Handdrawn PPT의 산출물과 이미지 생성 조건을 확인합니다.
 - 모션 그래픽과 캐릭터 애니메이션은 [모션 제작](references/motion/workflow.md)을 읽습니다. 렌더한 MP4와 피드백용 HTML을 함께 전달합니다.
 - 데모·설명 영상, MP4/GIF 및 원본 캡처 조립은 [영상](references/video/workflow.md)을 읽습니다.
 - 로컬 음성 합성, 지원 엔진·화자 확인은 [음성](references/tts/workflow.md)을 읽습니다.
