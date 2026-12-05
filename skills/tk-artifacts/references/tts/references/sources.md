@@ -8,7 +8,7 @@
   ONNX CPU/핵심 한국어 합성만 적용합니다. 정확한 모델/런타임/lexicon 바이트와 Apache/MIT/BSD 고지를 유지합니다. 샘플 avatar, 선택적 그래픽, RKNN, lipsync와 서버는 제외합니다.
 - [Supertonic 3 보관 모델](https://huggingface.co/supertone-oss-archive/supertonic-3/tree/aafc6e32416a594460b32413efc49d7fe4ce6d46)
   및 [공식 Python 도우미/예시](https://github.com/supertone-oss-archive/supertonic/tree/1e9799e964ea4c0dad7cde993b65c3c813a7b373/py):
-  CPUExecutionProvider, 한국어/F1, native chunk 분할, 8단계와 speed 1.05를 유지합니다. 고정된 오프라인 로딩을 적용하고 디코딩한 각 chunk를 자른 후 연결합니다. 이 revision의 도우미, 예시, requirements, 모델 카드와 두 라이선스를 검사합니다. 모델/런타임 SHA256 값과 플랫폼 wheel 메타데이터는 `supertonic3-files.json`에 있습니다. OpenRAIL-M Attachment A(e) 고지는 선택 전 사용자 안내와 receipt 필드로 유지합니다. 후속 영상은 tk-video의 고지 게이트가 소비하며 실제 프레임 확인은 별도로 남깁니다. 코드 upstream은 보관 처리되었으며 개발/지원이 종료되었습니다. SDK/서버, 자동 다운로드, 복제, 다른 언어/preset은 제외합니다. TTS 패키지에 영상 validator를 중복 구현하지 않습니다. 소스 검사와 adapter 테스트는 음향 품질을 입증하지 않습니다. Native smoke와 사람의 청취를 별도로 보고합니다.
+  CPUExecutionProvider, 한국어/F1 기본과 opt-in F2, native chunk 분할, 8단계와 speed 1.05를 유지합니다. 고정된 오프라인 로딩을 적용하고 디코딩한 각 chunk를 자른 후 연결합니다. 이 revision의 도우미, 예시, requirements, 모델 카드와 두 라이선스를 검사합니다. 모델/런타임 SHA256 값과 플랫폼 wheel 메타데이터는 `supertonic3-files.json`에 있습니다. OpenRAIL-M Attachment A(e) 고지는 선택 전 사용자 안내와 receipt 필드로 유지합니다. 후속 영상은 tk-video의 고지 게이트가 소비하며 실제 프레임 확인은 별도로 남깁니다. 코드 upstream은 보관 처리되었으며 개발/지원이 종료되었습니다. SDK/서버, 자동 다운로드, 복제와 다른 언어는 제외합니다. TTS 패키지에 영상 validator를 중복 구현하지 않습니다. 소스 검사와 adapter 테스트는 음향 품질을 입증하지 않습니다. Native smoke와 사람의 청취를 별도로 보고합니다.
 - 제공된 2026-10-21/22 사용자 실험은 청취자 1명과 문장당 샘플 1개를 바탕으로 Qwen5bit와 ppaso를 선택했습니다. 이는 지원 정책의 참고이며 보편적인 품질 순위가 아닙니다. 실제 모델 revision은 없었습니다. 이 최신 소스 고정값을 벤치마크로 테스트한 고정값이라고 표시하지 않습니다.
 - [NeMo 한국어 기수와 단위 명사 정규화](https://github.com/NVIDIA/NeMo-text-processing/blob/ddadfb2a38d2bc6b8cc6232c4f915eb60f500688/nemo_text_processing/text_normalization/ko/taggers/cardinal.py#L277-L374)
   및 [기수 fixture](https://github.com/NVIDIA/NeMo-text-processing/blob/ddadfb2a38d2bc6b8cc6232c4f915eb60f500688/tests/nemo_text_processing/ko/data_text_normalization/test_cases_cardinal.txt):
@@ -18,6 +18,12 @@
   숫자/단위의 분리 해석을 적용합니다. [단위 lexicon](https://github.com/NVIDIA/NeMo-text-processing/blob/ddadfb2a38d2bc6b8cc6232c4f915eb60f500688/nemo_text_processing/text_normalization/ko/data/measure/unit.tsv)에는 `ms`와 `GB`가 없습니다. 해당 예시의 지원을 추론하지 않습니다. 외부 normalizer, WFST 런타임, Cloud 호출, SSML과 전역 치환 규칙은 제외합니다. 소스/주석/fixture는 검증된 2026-10-23 main revision에서 읽었습니다. Upstream 테스트와 음향 A/B는 실행하지 않았습니다.
 
 최장 입력/동일 캐시 smoke와 실제/기대 런타임 진단을 유지합니다. 자동 ASR, 모델/엔진 fallback, 테스트하지 않은 짧은 발화 재시도 규칙과 새 블라인드 갤러리 스킬은 제외합니다. 대상 하드웨어에서의 실제 모델 합성/청취는 mocked adapter 테스트, 소스/고정 검사와 런타임 부재 진단과 별도로 보고해야 합니다.
+
+## Supertonic 3 화자 선택(2026-12-05)
+
+공식 보관 revision `aafc6e32416a594460b32413efc49d7fe4ce6d46`의 [F2.json](https://huggingface.co/supertone-oss-archive/supertonic-3/blob/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/F2.json)를 기존 F1 캐시에 선택적으로 추가합니다. 사용자는 영상 내레이션에서 F1보다 F2를 선택했습니다. 사용자는 F1이 더 부드럽고 F2는 빠르게 말하는 구간에서도 딕션이 더 잘 들렸다고 판단했습니다. 추가 세 대본의 파일별 합성 시간은 2.00–2.58초였습니다. 이 측정은 빠른 속도 자체를 검증한 별도 실험은 아닙니다.
+
+사용자는 GPT-SoVITS 현재 출력을 실용 수준에 못 미친다고 판단했고 음성 복제는 필요하지 않다고 했습니다. Fish 1.5 참조 없는 출력은 나쁘지 않다고 했지만, 단일 공통 대본의 75.775초와 F1의 3.777초 차이 때문에 채택 비교에서 제외했습니다. Qwen3 CustomVoice MLX 9개와 Base를 검토했으나 개별 청취 평가는 기록하지 않습니다. Fish 1.5 무참조·참조 MPS, GPT-SoVITS v2Pro MPS와 Supertonic 3 ONNX 10개 화자를 확인했습니다. Fish S1 mini는 공식 접근이 HTTP 403으로 차단되어 실행하지 않았습니다. 기록은 사용자 판단과 단일 실측을 보존하며 개인 음성, 원본 WAV, 홈 경로와 민감 정보를 포함하지 않습니다.
 
 
 <a id="setup-transparency-2026-10-29"></a>

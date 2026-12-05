@@ -71,5 +71,6 @@ def synthesize(root: Path, text_file: Path, output: Path, speaker: str, common, 
     return {"path": str(output), "duration_seconds": len(samples) / rate, "trimmed_leading_seconds": trimmed,
             "speaker": speaker, "device": "metal", "engine": "mlx", "quantization_bits": bits,
             "cache_limit": 0, "sentence_count": len(rows), "revision": data["revision"],
-            "human_action": "listen", "peak_mlx_active_bytes": int(mx.get_peak_memory()),
+            "human_action": "listen", **common.disclosure_fields(),
+            "peak_mlx_active_bytes": int(mx.get_peak_memory()),
             **common.memory_metrics(), **common.cache_report(before, scan_limits, cache)}

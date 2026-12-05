@@ -5,7 +5,7 @@
 
 `explainer` MP4의 정지 장면 조립은 실행 디렉터리의 `.movie-cache/`에 자막·고지 없는 lossless 장면을 보존합니다. frame 바이트, 출력 frame 수·FPS·치수와 ffmpeg identity가 같으면 장면을 재인코딩하지 않고 stream copy로 기본 영상을 연결합니다. 바뀐 장면만 인코딩하며 `scene_cache.hits/encoded`로 재사용을 보고합니다. 명시적 hold가 없으면 자막 길이가 hold를 바꿀 수 있으므로 자막만 바꿀 작업은 수용한 hold를 manifest에 고정합니다. 최종 hard 자막·고지는 기본 영상 위에 한 번의 인코딩으로 입힙니다. 촘촘한 `evidence` 캡처 frame마다 encoder를 시작하지 않도록 evidence는 기존 단일 concat 경로를 유지합니다. 이 정지 장면 캐시는 정지 장면에만 적용하고 GIF와 연속 animation은 별도로 처리합니다. 캐시 손상·다른 바이트는 덮어쓰지 않고 실패하며 소유한 실행 결과의 정리 정책을 따릅니다.
 
-필수 TTS 고지는 화면 오른쪽 아래에 작은 보조 회색 글자 한 줄로 반투명하게 오른쪽 정렬해 전체 구간에 고정 표시하며, 테두리·배경 상자·가로 구분선은 쓰지 않습니다. 확대·crop·자막 처리 뒤에 출력 프레임에 입힙니다. 크기·불투명도는 시작값이며 첫·중간·끝 decoded frame에서 읽을 수 있어야 합니다.
+TTS receipt가 있는 영상의 고지 문구·위치·표시 방식은 아래 [TTS 고지 게이트](#tts-disclosure-gate)를 따릅니다. 외부 합성 경로도 같은 receipt 계약을 사용합니다. 확대·crop·자막 처리 뒤에 출력 프레임에 입히고, 첫·중간·끝 decoded frame에서 가독성을 확인합니다.
 
 - [입력과 타이밍](#inputs-and-timing)
 - [연속 렌더링 영상](#continuous-rendered-video)
@@ -87,6 +87,8 @@ Frame, 장면 WAV와 출력은 manifest 디렉터리 안에 둡니다. 출력은
 `audio_role`을 생략했을 때는 `narration_requested: true`를 전제로, 원음이 모노이거나 읽고 검증한 `tts_receipts`가 하나 이상 있는 경우에 같은 압축을 적용합니다. 이 조건에서는 모노 TTS가 스테레오로 렌더되어도 내레이션으로 판단합니다.
 채널 수만으로 스테레오를 음성으로 추측하지 않습니다. 음악·효과음이 섞인 오디오는 `audio_role: "mixed"`로 명시하며, 이 값은 내레이션 요청과 TTS receipt보다 우선하여 원음을 보존합니다.
 receipt의 `source_audio_preserved`, `audio_compacted`와 실제 codec·채널·길이를 대조합니다. 추가 `scenes` 내레이션이나 `--audio`는 충돌하여 실패합니다. 오디오 출처 하나를 선택합니다. 내장 오디오가 없으면 측정 장면 offset이나 전체 track을 재사용합니다. 너무 길거나 사용할 수 없는 animation 오디오는 몰래 생략하지 않고 실패합니다. 선택한 내레이션이 무음이거나 자막 범위가 부족하면 계속 실패입니다. TTS 엔진은 import하지 않습니다.
+
+Motion 렌더를 포함한 모든 연속 animation도 합성·자막·고지 조립을 거친 MP4만 전달합니다. TTS receipt의 고지는 영상 전체 길이에 표시하고, 캡션은 측정한 발화 구간에 맞춥니다. 내장 narration은 `audio_role: "narration"`으로 AAC 모노 48kbps에 맞추고, 음악이나 효과음이 섞인 오디오는 `audio_role: "mixed"`로 원본을 보존합니다. 내장 오디오를 선택한 manifest에는 `--audio`나 `scenes`를 추가하지 않습니다. 렌더에 내장 오디오가 없으면 측정한 오디오 하나만 `--audio`로 전달합니다. 같은 내레이션을 내장 오디오와 외부 track으로 중복 혼합하지 않습니다.
 
 직접 작성하는 설명 MP4는 별도 선택이 없으면 `caption_delivery: hard`를 사용합니다. 저수준 조립기의 animation 대체값 `soft`와 구별하여 manifest에 명시합니다. 명시적 `none | soft | hard` 선택을 보존하고 frame 경로는 기존 기본값을 유지합니다. `caption_style: none`이나 delivery `none`은 track/sidecar를 비활성화하며 내레이션 guard를 비활성화하지 않습니다. 활성화된 delivery와 style `none`을 결합하지 않습니다. Animation 자막은 순서가 있고 겹치지 않으며 측정 길이 안에 있어야 합니다. 화면 텍스트는 TTS 철자가 아니라 원래 표기를 유지합니다.
 
@@ -199,7 +201,7 @@ macOS에서는 먼저 설치된 FFmpeg의 `subtitles` 필터를 확인합니다.
 <a id="tts-disclosure-gate"></a>
 ## TTS 고지 게이트
 
-TTS를 사용한 모든 합성 receipt를 실행 소유 폴더로 복사하여 `tts_receipts: ["/absolute/run/tts.json"]`에 전달합니다. 하나라도 `disclosure_required: true`이면 그 receipt의 `disclosure_notice`가 전체 영상에 보이도록 작성합니다. 이는 라이선스가 표시 위치·전 구간을 지정했다는 뜻이 아니라 이 워크플로의 누락 방지 계약입니다. 조립기는 receipt의 필수 고지를 캡처·카드·연속 렌더링 영상에 동일하게 적용하며, 화면 오른쪽 아래에 **흰 글자와 반투명 검은 배경 상자**를 오른쪽 정렬해 전 구간에 고정 표시합니다. ASS `BorderStyle=3`, `Outline=7`(상자 여백), `BackColour=&H40000000`(약 75% 불투명)을 시작값으로 사용합니다. 회색 반투명 글자만 두거나 배경 50%를 기본값으로 두지 않습니다. 필수 고지는 전용 ASS 레이어로 확대·crop·자막 처리 후 입히며, 기존 callout·hard 자막·`disclosure_scene` 선언은 이 레이어를 대체하지 않습니다. 명시적 고지 장면이 이미 있다면 중복 표시를 방지하도록 원본 장면을 정리합니다. 고지는 한 줄이어야 하며 출력 화면에 들어가지 않으면 조립을 실패 처리합니다. 고지는 위치를 옮기지 않고 강조·callout·자막이 오른쪽 아래 고지 영역을 피하도록 작성합니다. 크기·불투명도는 시작값이고 첫·중간·끝 decoded frame에서 가독성과 겹침을 직접 확인합니다. `scripts/disclosure.py`의 전 구간 검사도 유지합니다. SRT와 피드백 플레이어에 고지 반복은 강제하지 않습니다.
+TTS 엔진이나 외부 합성 도구를 사용한 모든 음성은 실행 소유 폴더의 receipt를 `tts_receipts: ["/absolute/run/tts.json"]`로 전달합니다. 각 receipt에는 `disclosure_required: true`와 `disclosure_notice`를 기록합니다. 외부 도구가 receipt를 제공하지 않으면 [공통 TTS 고지 정본](../../tts/workflow.md#synthetic-speech-disclosure)에 따라 TigerKit receipt를 작성합니다. 조립기는 waveform만으로 합성 음성을 알아낼 수 없으므로 `tts_receipts`가 비어 있으면 합성 음성 고지를 만들지 않습니다. TTS를 사용했는데 receipt가 빠졌으면 `media_status: ready`도 고지 증거가 아니므로 전달을 보류하고 receipt를 추가해 다시 조립합니다. 이전 receipt에 두 필드가 없으면 조립기는 같은 기본 고지를 적용하고, 명시적으로 고지를 끄거나 빈 문구를 전달하면 실패 처리합니다. 공통 문구와 엔진 예외 없음 계약은 [음성 모듈의 합성 고지](../../tts/workflow.md#synthetic-speech-disclosure)를 따르고 receipt가 추가한 문구도 표시합니다. 이 위치와 전 구간 표시 방식은 모든 영상 제작 경로에 적용합니다. 조립기는 receipt의 필수 고지를 캡처·카드·연속 렌더링 영상에 동일하게 적용하며, 화면 오른쪽 아래에 **흰 글자와 반투명 검은 배경 상자**를 오른쪽 정렬해 전 구간에 고정 표시합니다. ASS `BorderStyle=3`, `Outline=7`(상자 여백), `BackColour=&H40000000`(약 75% 불투명)을 시작값으로 사용합니다. 회색 반투명 글자만 두거나 배경 50%를 기본값으로 두지 않습니다. 필수 고지는 전용 ASS 레이어로 확대·crop·자막 처리 후 입히며, 기존 callout·hard 자막·`disclosure_scene` 선언은 이 레이어를 대체하지 않습니다. 명시적 고지 장면이 이미 있다면 중복 표시를 방지하도록 원본 장면을 정리합니다. 고지는 한 줄이어야 하며 출력 화면에 들어가지 않으면 조립을 실패 처리합니다. 고지는 위치를 옮기지 않고 강조·callout·자막이 오른쪽 아래 고지 영역을 피하도록 작성합니다. 크기·불투명도는 시작값이고 첫·중간·끝 decoded frame에서 가독성과 겹침을 직접 확인합니다. `scripts/disclosure.py`의 전 구간 검사도 유지합니다. SRT와 피드백 플레이어에 고지 반복은 강제하지 않습니다.
 
 <a id="feedback-revision-loop"></a>
 ## 피드백을 반영하는 새 판

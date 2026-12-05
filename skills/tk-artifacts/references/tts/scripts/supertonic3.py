@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Pinned Supertonic 3 Korean narration, CPU/F1 only. Setup requires prior approval."""
+"""Pinned Supertonic 3 Korean narration, CPU with F1 default and opt-in F2."""
 from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import importlib.metadata
 import importlib.util
 import json
@@ -13,6 +14,8 @@ import re
 import sys
 
 import qwen3 as common
+
+VOICE_STYLES = {'F1': 'voice_styles/F1.json', 'F2': 'voice_styles/F2.json'}
 
 
 def manifest():
@@ -24,6 +27,8 @@ def manifest():
     for name, digest in data['files'].items():
         if Path(name).is_absolute() or '..' in Path(name).parts or not re.fullmatch('[0-9a-f]{64}', digest):
             raise ValueError('invalid pinned Supertonic 3 file manifest')
+    if any(name not in data['files'] for name in VOICE_STYLES.values()):
+        raise ValueError('Supertonic 3 manifest is missing a supported voice style')
     base = f"https://raw.githubusercontent.com/supertone-oss-archive/supertonic/{data['code_revision']}"
     if data['file_urls'] != {'runtime/helper.py': base + '/py/helper.py', 'runtime/LICENSE': base + '/LICENSE'}:
         raise ValueError('unreviewed Supertonic 3 runtime URLs')
@@ -49,8 +54,20 @@ def load_runtime(root):
     return module
 
 
-def synthesize(root, text_file, output):
-    data = common.verify(root, manifest())
+def selected_manifest(data, voice):
+    if voice not in VOICE_STYLES:
+        raise ValueError('unsupported Supertonic 3 voice')
+    selected = copy.deepcopy(data)
+    style = VOICE_STYLES[voice]
+    selected['files'] = {name: digest for name, digest in data['files'].items()
+                         if name not in VOICE_STYLES.values() or name == style}
+    optional = tuple(name for name in VOICE_STYLES.values() if name != style)
+    return selected, optional
+
+
+def synthesize(root, text_file, output, voice='F1'):
+    selected, optional = selected_manifest(manifest(), voice)
+    data = common.verify(root, selected, optional)
     verify_runtime(data)
     rows, output = common.script_inputs(text_file, output)
     before, limits = common.cache_inventory()
@@ -66,7 +83,7 @@ def synthesize(root, text_file, output):
     rate = model.sample_rate
     if rate != 44100:
         raise ValueError('invalid Supertonic 3 sample rate')
-    style = helper.load_voice_style([str(root / 'voice_styles/F1.json')])
+    style = helper.load_voice_style([str(root / VOICE_STYLES[voice])])
     parts, trimmed, chunk_count = [], 0.0, 0
     for row in rows:
         chunks = []
@@ -94,10 +111,10 @@ def synthesize(root, text_file, output):
     common.write_audio(samples, rate, output)
     return {'path': str(output), 'duration_seconds': len(samples) / rate,
             'trimmed_leading_seconds': trimmed, 'engine': 'supertonic3-onnx', 'device': 'cpu',
-            'speaker': 'F1', 'sentence_count': len(rows), 'native_chunk_count': chunk_count,
+            'speaker': voice, 'sentence_count': len(rows), 'native_chunk_count': chunk_count,
             'total_step': 8, 'speed': 1.05, 'revision': data['revision'],
             'code_revision': data['code_revision'], 'human_action': 'listen',
-            'disclosure_required': True, 'disclosure_notice': data['disclosure_notice'],
+            **common.disclosure_fields(data['disclosure_notice']),
             **common.memory_metrics(), **common.cache_report(before, limits, cache)}
 
 
@@ -106,6 +123,8 @@ def main():
     parser.add_argument('--model-dir', type=Path)
     parser.add_argument('--download', action='store_true')
     parser.add_argument('--verify', action='store_true')
+    parser.add_argument('--voice', choices=tuple(VOICE_STYLES), default='F1',
+                        help='Supertonic 3 voice style; defaults to the existing F1 path')
     parser.add_argument('--text-file', type=Path)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
@@ -113,21 +132,22 @@ def main():
     owned = None
     try:
         data = manifest()
+        selected, optional = selected_manifest(data, args.voice)
         cache = Path(os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache'))) / 'tigerkit/tts/supertonic3'
         root = args.model_dir or cache / 'snapshots' / data['revision']
         owned = common.runtime_cache(root)
         if args.verify or args.text_file or args.output:
             verify_runtime(data)
         if args.download:
-            common.download(root, data)
+            common.download(root, selected, optional)
         if args.verify:
-            common.verify(root, data)
-            print(json.dumps({'verified_files': len(data['files']), 'revision': data['revision']}))
+            common.verify(root, selected, optional)
+            print(json.dumps({'verified_files': len(selected['files']), 'revision': data['revision'], 'speaker': args.voice}))
         if args.text_file or args.output:
             if not args.text_file or not args.output:
                 raise ValueError('text-file and output are required together')
             with contextlib.redirect_stdout(sys.stderr):
-                result = synthesize(root, args.text_file, args.output)
+                result = synthesize(root, args.text_file, args.output, args.voice)
             print(json.dumps(result, ensure_ascii=False))
         elif not args.verify and not args.download:
             raise ValueError('select verify, download or synthesis')

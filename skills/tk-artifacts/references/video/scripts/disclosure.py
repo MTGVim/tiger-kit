@@ -3,22 +3,34 @@ from __future__ import annotations
 
 import math
 
+SYNTHETIC_SPEECH_NOTICE = '이 음성은 AI로 합성되었습니다.'
 
-def check(data, receipts, end, hard_captions=False, callouts_rendered=False):
-    if not isinstance(receipts, list) or not math.isfinite(end) or end <= 0:
-        raise ValueError('invalid disclosure receipts or duration')
+
+def required_notices(receipts):
+    if not isinstance(receipts, list):
+        raise ValueError('TTS receipts must be a list')
     notices = set()
     for receipt in receipts:
         if not isinstance(receipt, dict):
             raise ValueError('TTS receipt must be an object')
-        required = receipt.get('disclosure_required', False)
+        required = receipt.get('disclosure_required', True)
         if not isinstance(required, bool):
             raise ValueError('disclosure_required must be boolean')
-        if required:
-            notice = receipt.get('disclosure_notice')
-            if not isinstance(notice, str) or not notice.strip():
-                raise ValueError('disclosure_required needs a nonempty disclosure_notice')
+        if not required:
+            raise ValueError('synthetic speech disclosure cannot be disabled')
+        notice = receipt.get('disclosure_notice')
+        if notice is not None and (not isinstance(notice, str) or not notice.strip()):
+            raise ValueError('disclosure_notice must be nonempty text')
+        notices.add(SYNTHETIC_SPEECH_NOTICE)
+        if isinstance(notice, str):
             notices.add(notice.strip())
+    return sorted(notices)
+
+
+def check(data, receipts, end, hard_captions=False, callouts_rendered=False):
+    if not isinstance(receipts, list) or not math.isfinite(end) or end <= 0:
+        raise ValueError('invalid disclosure receipts or duration')
+    notices = set(required_notices(receipts))
     declarations = data.get('disclosure_scene', [])
     if not isinstance(declarations, list):
         raise ValueError('disclosure_scene must be a list')

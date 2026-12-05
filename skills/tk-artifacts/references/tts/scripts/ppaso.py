@@ -43,7 +43,7 @@ def synthesize(root,text_file,output):
         samples,removed=common.trim_leading_silence(model.synthesize(row,chunked=True),rate)
         parts.append(samples);trimmed+=removed
     samples=np.concatenate(parts);common.write_audio(samples,rate,output)
-    return {'path':str(output),'duration_seconds':len(samples)/rate,'trimmed_leading_seconds':trimmed,'engine':'ppaso-onnx','device':'cpu','sentence_count':len(rows),'revision':d['revision'],'human_action':'listen',**common.memory_metrics(),**common.cache_report(before,limits,cache)}
+    return {'path':str(output),'duration_seconds':len(samples)/rate,'trimmed_leading_seconds':trimmed,'engine':'ppaso-onnx','device':'cpu','sentence_count':len(rows),'revision':d['revision'],'human_action':'listen',**common.disclosure_fields(),**common.memory_metrics(),**common.cache_report(before,limits,cache)}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--model-dir',type=Path);p.add_argument('--download',action='store_true');p.add_argument('--verify',action='store_true');p.add_argument('--text-file',type=Path);p.add_argument('--output',type=Path);a=p.parse_args()

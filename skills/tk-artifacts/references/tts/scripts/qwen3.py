@@ -23,6 +23,11 @@ except ImportError:
     resource = None
 
 MANIFEST = Path(__file__).with_name("qwen3-files.json")
+SYNTHETIC_SPEECH_NOTICE = "이 음성은 AI로 합성되었습니다."
+
+
+def disclosure_fields(notice: str = SYNTHETIC_SPEECH_NOTICE) -> dict:
+    return {"disclosure_required": True, "disclosure_notice": notice}
 
 
 def manifest() -> dict:
@@ -51,7 +56,7 @@ def safe_directory(root: Path) -> Path:
     return root
 
 
-def verify(root: Path, data: dict | None = None) -> dict:
+def verify(root: Path, data: dict | None = None, optional_files: tuple[str, ...] = ()) -> dict:
     root = safe_directory(root)
     data = manifest() if data is None else data
     actual = set()
@@ -60,7 +65,9 @@ def verify(root: Path, data: dict | None = None) -> dict:
             raise ValueError("snapshot contains a symlink")
         if path.is_file():
             actual.add(path.relative_to(root).as_posix())
-    if actual != set(data["files"]):
+    expected = set(data["files"])
+    optional = set(optional_files)
+    if not expected <= actual or not (actual - expected) <= optional:
         raise ValueError("snapshot contains missing or unpinned files; preserve it and select a clean snapshot")
     for name, expected in data["files"].items():
         path = root / name
@@ -69,7 +76,7 @@ def verify(root: Path, data: dict | None = None) -> dict:
     return data
 
 
-def download(root: Path, data: dict | None = None) -> None:
+def download(root: Path, data: dict | None = None, optional_files: tuple[str, ...] = ()) -> None:
     root = root.absolute()
     if root.resolve() != root:
         raise ValueError("unsafe model destination")
@@ -102,7 +109,7 @@ def download(root: Path, data: dict | None = None) -> None:
             if digest(candidate) != expected:
                 raise ValueError("download does not match pinned bytes: " + name)
             os.link(candidate, path)
-    verify(root, data)
+    verify(root, data, optional_files)
 
 
 def local_hub_cache() -> Path:
@@ -285,7 +292,7 @@ def synthesize(root: Path, text_file: Path, output: Path, speaker: str = "sohee"
     write_audio(samples, rate, output)
     return {"path": str(output), "duration_seconds": len(samples) / rate, "trimmed_leading_seconds": trimmed,
             "speaker": speaker, "device": device, "engine": "pytorch", "sentence_count": len(rows),
-            "revision": data["revision"], "human_action": "listen", **memory_metrics(),
+            "revision": data["revision"], "human_action": "listen", **disclosure_fields(), **memory_metrics(),
             **cache_report(before, scan_limits, cache)}
 
 

@@ -406,9 +406,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     tts_receipts = [json.loads(regular(Path(p), root).read_text(encoding="utf-8")) for p in receipt_paths]
     if any(not isinstance(r, dict) for r in tts_receipts):
         raise ValueError("TTS receipt must be an object")
-    notices = sorted({r["disclosure_notice"].strip() for r in tts_receipts
-                      if r.get("disclosure_required") is True and isinstance(r.get("disclosure_notice"), str)
-                      and r["disclosure_notice"].strip()})
+    notices = disclosure.required_notices(tts_receipts)
     # Always render required notices using a dedicated fixed-output overlay.
     # Manifest callouts, captions and declarations are not substitutes for this style.
     # Validate any author-supplied disclosure intervals without treating them as
