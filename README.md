@@ -119,7 +119,7 @@ sync는 공통 지침을 백업 후 갱신합니다. 예전 `fluent-korean` 관�
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | 개념·코드 변경의 원리를 텍스트로 설명하고 실제 답변에 맞춰 후속 수업을 진행합니다. |
-| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 문서, 그림·만화, 영상·음원, 지식 도감과 블라인드 비교 갤러리를 제작합니다. |
+| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 문서, 그림·만화, 영상·음원과 지식 도감을 제작하고, 제작 도구의 오픈 테스트와 블라인드 비교를 지원합니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거를 조사하고 접근법을 비교합니다. |
 
 ### 대화·글쓰기

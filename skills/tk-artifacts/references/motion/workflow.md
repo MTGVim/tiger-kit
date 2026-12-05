@@ -1,10 +1,10 @@
 # 모션 제작
 
-새 모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) 또는 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)의 Code Engine을 사용합니다. [외부 제작 도구](../../../tk-doctor/references/external-production.md)에서 설치와 실행 조건을 확인합니다. [위임 기준](../../../tk-doctor/references/engineering/references/delegation.md)에 따라 기획·제작·독립 검증은 최상위 티어, 기본 medium으로 위임합니다.
+백엔드 선택이 필요하면 [제작 백엔드 선택](../backend-selection.md)의 목적별 기준을 적용합니다. 새 모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) 또는 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)의 Code Engine을 사용합니다. 이미 승인된 체크포인트, 글꼴과 YouTube 패키징 절차는 이 워크플로에서 그대로 적용합니다. [외부 제작 도구](../../../tk-doctor/references/external-production.md)에서 설치와 실행 조건을 확인합니다. [위임 기준](../../../tk-doctor/references/engineering/references/delegation.md)에 따라 기획·제작·독립 검증은 최상위 티어, 기본 medium으로 위임합니다.
 
 ## 형식과 내레이션
 
-이미 정한 형식·비율·내레이션·자막은 재사용합니다. 형식이 미정이면 요청에 맞는 추천 2~3개를 이유와 함께 먼저 보여 주고, 현재 공개되고 실행 가능한 전체 선택지를 같은 질문에 제시합니다. 후보가 적으면 해당 후보만 추천합니다. 라벨에서 형식과 백엔드를 함께 읽을 수 있게 적고, 최신 공식 목록과 현재 설치본을 대조합니다. 필요한 도구·입력·비용 승인이 빠진 공개 형식에는 사용할 수 있는 조건을 표시합니다. 한 질문에 선택지를 담을 수 없으면 [공통 질문 정본](../../../tk-doctor/references/questioning/references/questions.md)의 채팅 형식을 사용합니다.
+이미 정한 형식·비율·내레이션·자막은 재사용합니다. 형식이 미정이면 요청과 기존 입력에 맞는 후보를 확인하고 최대 세 개를 이유와 함께 추천합니다. 라벨에서 형식과 백엔드를 함께 읽을 수 있게 적고, 최신 공식 목록과 현재 설치본을 대조합니다. 현재 적용 가능한 후보가 세 개를 넘으면 추천 세 개와 네 번째 `모두 보여주기` 선택지를 제시합니다. 사용자가 선택하면 현재 확인한 나머지 후보와 필요한 도구·입력·비용 조건을 펼칩니다. 세 개 이하라면 모든 후보를 제시합니다. 승인이나 도구가 필요한 공개 형식에는 사용할 수 있는 조건을 표시합니다. 한 질문에 선택지를 담을 수 없으면 [공통 질문 정본](../../../tk-doctor/references/questioning/references/questions.md)의 채팅 형식을 사용합니다.
 
 - **motion-graphics · 새 영상**. explainer-default(45~90초 제품 데모), explainer-engaging(10~30초 원테이크), explainer-high-energy(12~20초 티저).
 - **motion-graphics · 기존 영상 편집**. 영상과 대본 또는 전사본을 확보할 수 있을 때 motion-broll, 영상과 분리할 피사체가 있을 때 object-separation, 영상과 소리 연출이 필요할 때 sound-effects. 편집 요청에서는 관련 편집 도구를 제시합니다.
