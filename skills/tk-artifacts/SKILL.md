@@ -1,6 +1,6 @@
 ---
 name: tk-artifacts
-description: "[user/auto] 독립 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·만화·영상·음원·지식 도감·제작 비교 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때 사용합니다. 저장소가 계속 관리하는 README·AGENTS·docs의 작성과 갱신은 tk-docs가 담당합니다."
+description: "[user/auto] 독립 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·카드뉴스·만화·영상·음원·지식 도감·제작 비교 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때 사용합니다. 저장소가 계속 관리하는 README·AGENTS·docs의 작성과 갱신은 tk-docs가 담당합니다."
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -37,7 +37,7 @@ metadata:
 - 모션 그래픽과 캐릭터 애니메이션은 [모션 제작](references/motion/workflow.md)을 읽습니다. 렌더한 MP4와 피드백용 HTML을 함께 전달합니다.
 - 데모·설명 영상, MP4/GIF 및 원본 캡처 조립은 [영상](references/video/workflow.md)을 읽습니다.
 - 로컬 음성 합성, 지원 엔진·화자 확인은 [음성](references/tts/workflow.md)을 읽습니다.
-- 그림·삽화·인포그래픽과 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
+- 그림·삽화·인포그래픽·카드뉴스와 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
 - 단일 HTML 지식 도감은 [도감](references/atlas/workflow.md)을 읽습니다.
 - 스킬이나 백엔드로 같은 과제를 만들어 비교할 때는 [오픈 테스트](references/open-comparison.md)를 읽습니다. 후보명을 가리는 비교를 요청했거나 청취 갤러리를 만들 때는 [블라인드 비교](references/blind-comparison/workflow.md)를 읽습니다.
 - 설명 자료를 제작하거나 수정할 때만 [설명 자료 제작과 정확성](references/explanation/workflow.md)을 함께 읽습니다. 설명의 기존 근거와 목적지를 인계받아 사용합니다.
