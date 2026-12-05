@@ -13,7 +13,7 @@
 2. `tk-adhd`의 출력 정리·필수 행동과 선택 제안 구분을 `tk-writing/references/authoring-gate.md`에 통합하고 독립 `tk-adhd` 패키지는 폐기합니다. `tk-handoff`의 현황·인계 계약, `tk-rewrite`의 글 다시 쓰기는 변경하지 않습니다.
 3. 명시 호출 전용 `tk-sowhat`은 현재 답변과 확인 가능한 작업 상태를 읽기 전용으로 교정하고, 실행 가능한 권장안과 검증 기준을 제시한 뒤 `tk-questioning`을 통해 필요한 결정을 받습니다. **승인된 기존 업무라도 호출 중에는 수정·재개·위임·상태 변경을 하지 않습니다.**
 4. 사용자 승인 이후의 작업은 원래 담당자·스킬·Task·Worker·Workspace에서 진행합니다. `tk-sowhat` 자체에 새로운 실행기·오케스트레이터·기록 저장소를 두지 않습니다.
-5. 제거된 `tk-adhd`의 업스트림 출처 기록은 Git 이력과 `NOTICE.md`에서 보존하고, 재사용한 출력 원칙에 대한 MIT 고지는 `tk-writing/LICENSE.txt`에서 유지합니다.
+5. 당시 제거한 `tk-adhd`의 업스트림 출처는 [기존 고지의 Git 이력](https://github.com/MTGVim/tiger-kit/blob/0558d62d07d6e6243475c1c02c1d8aa33c06c239/NOTICE.md)에 보존합니다. 재사용한 출력 원칙의 MIT 고지는 [공통 글쓰기 라이선스](../../skills/tk-doctor/references/writing/LICENSE.txt)에서 확인할 수 있습니다.
 
 ## 확인 기준
 

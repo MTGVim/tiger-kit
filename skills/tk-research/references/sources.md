@@ -14,7 +14,7 @@
 <a id="autoresearch-source-dispositions"></a>
 # Autoresearch 출처별 처리 판단
 
-이 문서는 `tk-research`의 정본 출처 색인입니다. 향후 upstream 조사에서는 하드코딩된 목록 대신 이 패키지, 최상위 `NOTICE.md`, 패키지 라이선스와 메타데이터에서 증류 출처를 도출해야 합니다.
+이 문서는 `tk-research`의 정본 출처 색인입니다. 향후 upstream을 조사할 때는 해당 패키지의 출처 기록, 라이선스와 메타데이터를 확인합니다. 이전 출처 기록이 필요하면 저장소의 Git 이력을 확인합니다.
 
 <a id="inherited-discovery-lineage"></a>
 ## 이어받은 탐색 계보

@@ -153,4 +153,6 @@ sync는 공통 지침을 백업 후 갱신합니다. 예전 `fluent-korean` 관�
 
 - [설치 마이그레이션](MIGRATION.md)
 - [릴리즈 체크리스트](RELEASE_CHECKLIST.md)
-- [출처와 저작권 고지](NOTICE.md)
+- [TigerKit 라이선스](LICENSE)
+
+제3자 라이선스와 저작권 고지는 해당 스킬의 배포 파일에 포함합니다.
