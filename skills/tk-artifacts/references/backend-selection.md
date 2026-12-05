@@ -21,20 +21,19 @@
 | --- | --- | --- |
 | 정보 구조와 라벨이 중요한 인포그래픽 | [Baoyu Skills](https://github.com/JimLiu/baoyu-skills)의 `baoyu-infographic` | 구조화한 정보의 인포그래픽 제작입니다. 실제 래스터 생성에는 현재 설치된 스킬이 지원하는 이미지 도구도 필요합니다. |
 | 여러 페이지의 교육 만화와 장면·인물 연속성 | [Baoyu Skills](https://github.com/JimLiu/baoyu-skills)의 `baoyu-comic` | 페이지별 콘티와 생성·검사를 유지하는 기존 만화 흐름입니다. |
-| 설명 삽화, 간단한 도해, 짧은 만화 패널 | [Ian Xiaohei Illustrations](https://github.com/helloianneo/ian-xiaohei-illustrations) | 중국어 콘텐츠의 인지 지점을 손그림 장면으로 설명하는 경로입니다. 선택 전 실제 입력 언어, 비율, 생성 도구 요구를 확인합니다. |
+| 개념을 풀어 주는 손그림 인포그래픽, 교육 만화와 설명 삽화 | [Ian Xiaohei Illustrations](https://github.com/helloianneo/ian-xiaohei-illustrations) | 개념이나 정보의 관계를 손그림 도해 또는 만화 장면으로 설명합니다. 선택 전 실제 입력 언어, 비율, 생성 도구 요구를 확인합니다. |
 | 실물 소품과 행동으로 상황이나 감정을 보여주는 본문 삽화 | [Ian Xiaohei Scenes](https://github.com/helloianneo/ian-xiaohei-scenes) | 이미지 생성 도구로 실물 소품과 샤오헤이의 행동을 담은 16:9 PNG를 만듭니다. 표준 모드는 한국어 본문 삽화로 시험했습니다. 여러 장면을 잇는 긴 이야기 그림은 공식 별도 모드이며 실행 검증은 남아 있습니다. |
 | 손그림 설명 슬라이드나 시각 페이지 | [Ian Handdrawn PPT](https://github.com/helloianneo/ian-handdrawn-ppt) | 이미지 생성 도구가 페이지마다 완성 PNG를 만듭니다. 한국어 16:9 발표용 5장을 검증했습니다. 기본 산출물은 PNG 페이지, 여러 장을 한눈에 보는 이미지 시트, 페이지별 구성안입니다. |
 | 재사용할 voxel 아이콘 | [BIAsia/voxel-icon](https://github.com/BIAsia/voxel-icon) | 시리즈 일관성이 필요한 작은 voxel 아이콘 자산입니다. |
-| 재사용할 마스코트 또는 IP 표식 | [s1dashu/ip-as-logo-skill](https://github.com/s1dashu/ip-as-logo-skill) | 단순한 정사각형 캐릭터 표식입니다. 실제 이미지 생성 모델 요구와 결과 검수 계약을 먼저 확인합니다. |
-| 사용자가 지역 문화 포스터를 요청 | [regional-culture-poster](https://github.com/dacnay816y62-hub/regional-culture-poster) | 지역 문화가 입력에 포함되고 해당 스타일을 원할 때만 검토합니다. 디자인 지침과 프롬프트를 맡으며 실제 래스터 생성은 현재 이미지 도구가 필요합니다. |
+| 마스코트 또는 캐릭터 표식 디자인 | [s1dashu/ip-as-logo-skill](https://github.com/s1dashu/ip-as-logo-skill) | 단순한 정사각형 캐릭터 표식입니다. 실제 이미지 생성 모델 요구와 결과 검수 계약을 먼저 확인합니다. |
+| 단색 포스터 | [mono-color](https://github.com/yanliudesign/mono-color-skill) | 단색 연출이 요청에 맞고 사용자가 도구를 지정했거나 포스터 대안을 찾을 때 검토합니다. |
+| 지역 문화 포스터 | [regional-culture-poster](https://github.com/dacnay816y62-hub/regional-culture-poster) | 지역 문화가 입력에 포함되고 사용자가 도구를 지정했거나 포스터 대안을 찾을 때 검토합니다. 디자인 지침과 프롬프트를 맡으며 실제 래스터 생성에는 이미지 도구가 필요합니다. |
 | 모션 그래픽 또는 기존 영상 편집 | [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) | 요청한 그래픽·편집 작업에 맞는 설치 스킬과 현재 공개 형식을 확인합니다. |
 | 캐릭터 애니메이션 | [Stickman Video Director](https://github.com/kaomei/stickman-video-director)의 Code Engine | 현재 공개 스타일과 설치본의 Code Engine 제작 경로를 확인합니다. |
 
-`voxel-icon`과 `ip-as-logo`는 독립적인 `tk-asset` 진입점이 아닙니다. 기존 `tk-artifacts` 이미지 제작 흐름 안에서 재사용 자산이 목적일 때만 검토합니다. 만화가 한 장의 짧은 패널 묶음이면 Ian 경로를 검토할 수 있고, 페이지 연속성이 핵심이면 Baoyu 만화 흐름을 유지합니다.
+`voxel-icon`과 `ip-as-logo`는 `tk-artifacts` 이미지 제작 흐름 안에서 아이콘이나 마스코트 디자인에 사용합니다. 페이지 간 장면과 인물의 연속성이 핵심인 교육 만화에는 Baoyu 만화 흐름을 우선 검토합니다.
 
-사용자가 일반 포스터 스타일을 요청하면 기존 Baoyu 스타일 색인에서 지원을 확인합니다. 지역 문화 포스터 요청에는 위의 전용 경로를 검토합니다. 두 경로는 명시된 요청에만 후보로 제시합니다. 비용이 큰 [illo](https://github.com/tmchow/illo-skill)와 [mono-color](https://github.com/yanliudesign/mono-color-skill)는 보관된 비기본 경로로 둡니다. 사용자가 정확히 지정하면 별도 검토하며, 평소 추천이나 `모두 보여주기` 후보에는 올리지 않습니다.
-
-Frontend Slides는 비교 기록에 보관합니다. 추천과 `모두 보여주기`에서 제외하고 사용자가 이름을 말해 시험이나 조회를 요청할 때만 해당 경로를 검토합니다.
+일반 포스터 요청에는 Baoyu 스타일 색인을 먼저 확인합니다. 단색이나 지역 문화 연출을 위한 특화 도구는 토큰 사용량을 고려해, 표의 조건에 맞는 비주류 대안으로 제시합니다.
 
 Ian Handdrawn PPT를 선택할 때는 전달 형식을 먼저 확인합니다. 편집 가능한 PPTX 또는 HTML 발표 자료가 필요하면 각각 해당 형식을 제공하는 경로를 검토합니다. PNG 발표 자료는 공식 손그림 참조와 페이지별 생성 프롬프트를 사용하고, 실제 원본 크기, 화면 문구, 페이지 순서와 스타일 일관성을 확인합니다.
 
