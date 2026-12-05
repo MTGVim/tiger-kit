@@ -10,15 +10,9 @@
 npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
 ```
 
-기존 설치를 갱신할 때는 [기존 설치 이전 절차](MIGRATION.md#584-설치-전환과-보관)를 먼저 따릅니다. 업그레이드 계획은 설치 사본 전체의 지문을 [지원 목록](skills/tk-doctor/references/retired-skills.json)의 패키지별 지문과 대조합니다. 이전 커밋과 파일이 같은 패키지는 이전 지문으로 확인합니다. 전체 package 검증과 replacement 보관은 tracked helper가 포함된 동일 Git checkout을 helper와 `--root` 양쪽에 사용합니다. 지원 버전의 `skills update`는 복사 모드를 보존하지 않습니다. 선택 설치의 갱신은 기존 선택·호스트·범위를 유지하며 `tk-doctor`로 필요한 업무 스킬과 공통 의존성을 함께 준비합니다. 설치기는 의존성을 자동 해결하지 않습니다.
+기존 설치를 갱신하려면 `using tk-doctor, sync`를 요청하세요. 이전 버전에서 전환하는 경우 [설치 이전 안내](MIGRATION.md)를 참고하세요.
 
-`Claude Code`·`Hermes`는 `/tk-doctor`, `Codex`는 `$tk-doctor`로 호출합니다. **인자 없이 실행해도** 설치 환경을 가볍게 읽기 전용으로 점검하고 필요한 조치만 제안합니다. 요청 범위에 따라 설치·갱신, 기존 스킬·규칙 감사, 외부 스킬 정적 검토를 지원합니다. 하고 싶은 일을 설명하면 관련 스킬 ID와 의존성·설치 위치를 조사해 제안하므로, 기술 식별자를 미리 입력할 필요가 없습니다. 설치는 출처·revision·대상·범위를 제시한 뒤 별도로 승인받아 실행합니다. 소스·설치본 검사와 갤러리·영상 피드백 플레이어 CLI의 소유자 검사에는 `Python 3.9+`·`PyYAML`이 필요하며, 파서가 없으면 자동 설치하지 않고 중단합니다. 빈 대상의 카탈로그 계획은 표준 라이브러리만 사용합니다.
-
-모든 TigerKit 저작(질문 초안·영상 대본/자막·HTML·Markdown·스킬 본문·설명·협업 메시지)은 생성 전과 인계 전에 [공통 저작 품질 관문](skills/tk-doctor/references/writing/references/authoring-gate.md)을 적용합니다. 기존 스킬이 범위·권한·출력 계약을 유지하며, 정확한 리터럴과 기계 출력은 보호하고 추가 에이전트·승인 라운드를 강제하지 않습니다.
-
-공통 참조 7개와 자원은 tk-doctor의 references 아래에 일반 파일로 배포합니다. 선택 설치는 같은 컬렉션에 의존성 전체를 준비합니다. 필요한 공통 문서가 없으면 해당 분기를 중단하고 doctor를 안내합니다.
-
-설명은 tk-explain에서 채팅 텍스트로 제공합니다. 문서·시각 자료·영상·음원은 tk-artifacts에서 제작하며 적합한 형식에 Open Artifact와 baoyu-skills를 활용합니다. 외부 도구 설치는 별도로 승인받습니다.
+Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치 상태를 점검하고 필요한 스킬을 선택할 수 있습니다.
 
 ## 시작하기
 
@@ -38,8 +32,6 @@ npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex 
 | 웹·데스크톱 앱 확인 | [tk-verify](skills/tk-verify/SKILL.md) |
 | 현재 작업을 파일로 인계하거나 재개 | [tk-handoff](skills/tk-handoff/SKILL.md) |
 | 현재 상황을 복구하고 다음 행동 결정하기 | [tk-adhd](skills/tk-adhd/SKILL.md) |
-
-스킬 호출에서 명령과 옵션은 `foo` 형태의 키워드를 사용합니다. 실제 CLI 명령의 플래그는 변경하지 않습니다.
 
 ### 대표 사용 예시
 
@@ -63,25 +55,19 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 using tk-doctor, sync
 ```
 
-sync는 공통 지침을 백업 후 갱신합니다. 예전 `fluent-korean` 관리 블록만 정리하고 사용자 작성 지침은 유지합니다. 자세한 내용은 [설치 절차](skills/tk-doctor/SKILL.md#user-guidance-install)를 참고합니다.
+공통 한국어 지침을 갱신하며 기존 사용자 작성 지침을 보존합니다. [자세한 사용법](skills/tk-doctor/SKILL.md#user-guidance-install)을 참고하세요.
 
 ### 세션 인수인계
 
-`$tk-handoff`(Claude Code·Hermes에서는 `/tk-handoff`)는 현재 작업을
-`.tigerkit/handoffs/YYYYMMDD-HHmmss-<topic>.md`에 **새 파일**로 저장합니다.
-기존 스냅샷은 덮어쓰지 않습니다. `$tk-handoff resume`은 현재 worktree의 후보가 하나면
-그 파일을 사용하고, 둘 이상이면 공통 질문 계약에 따라 재개할 파일을 선택받습니다.
-`$tk-handoff resume <path>`로 파일을 직접 지정할 수도 있습니다.
-과거 `.tigerkit/handoff.md` 역시 재개 후보에 포함됩니다.
-현황만 채팅에 보여주는 분기는 없으며, worktree 삭제 전 필요한 인계 파일은 따로 보존해야 합니다.
+현재 작업을 저장하려면 `using tk-handoff`, 다음 세션에서 이어가려면 `using tk-handoff, resume`을 요청하세요. 인계 파일은 worktree에 저장되므로 삭제 전에 필요한 파일을 보존하세요.
 
 ### 위임 모드
 
-`tk-doctor route-mode`는 위임 티어의 단일 모델·effort 대응표를 조회하고 최신 근거로 변경을 제안합니다. 설정은 승인 후 적용·검증하며 기존 사용자 설정은 자동 변경하지 않습니다. [라우팅 절차](skills/tk-doctor/references/route-mode/overview.md)와 [Hermes 안내](skills/tk-doctor/references/route-mode/references/hermes-setup.md)를 참고하세요. 질문 규약은 User Guidance가 직접 적용하며 [공통 질문 기준](skills/tk-doctor/references/questioning/overview.md)을 사용합니다.
+`using tk-doctor, route-mode`로 에이전트 위임 티어별 모델 설정을 확인하거나 변경할 수 있습니다. [사용법](skills/tk-doctor/references/route-mode/overview.md)을 참고하세요.
 
 ## 스킬 구성
 
-`user`는 명시적인 스킬 호출로만 시작하며, `hybrid`는 명시적 호출 외에 자연어 요청에서 자동 선택될 수도 있습니다. 자동 선택은 구현·설치·원격 발행 등 별도 행동에 대한 승인이 아닙니다. 상세한 권한과 진입 조건은 각 스킬 문서에 있습니다.
+`user`는 직접 호출하는 스킬, `hybrid`는 자연어 요청에서도 선택할 수 있는 스킬입니다.
 
 ### 개발·기획
 
@@ -119,7 +105,7 @@ sync는 공통 지침을 백업 후 갱신합니다. 예전 `fluent-korean` 관�
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | 개념·코드 변경의 원리를 텍스트로 설명하고 실제 답변에 맞춰 후속 수업을 진행합니다. |
-| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 문서, 그림·만화, 영상·음원과 지식 도감을 제작하고, 제작 도구의 오픈 테스트와 블라인드 비교를 지원합니다. |
+| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 문서, 인포그래픽·카드뉴스·그림·만화·슬라이드·영상·음원과 지식 도감을 제작하고, 제작 도구의 오픈 테스트와 블라인드 비교를 지원합니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거를 조사하고 접근법을 비교합니다. |
 
 ### 대화·글쓰기
@@ -141,18 +127,25 @@ sync는 공통 지침을 백업 후 갱신합니다. 예전 `fluent-korean` 관�
 | [tk-doctor](skills/tk-doctor/SKILL.md) | `hybrid` | 에이전트 환경의 설치·갱신, 스킬·규칙·런타임 감사와 외부 스킬 정적 검토를 지원합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
 
-### 공통 참조
+### 콘텐츠 제작
 
-공통 기준은 필요한 시점에 직접 읽습니다. 선택 설치에서는 tk-doctor가 기준과 자원을 함께 배포합니다.
+[tk-artifacts](skills/tk-artifacts/SKILL.md)로 다음 콘텐츠를 제작할 수 있습니다.
 
-- [엔지니어링](skills/tk-doctor/references/engineering/overview.md) · [질문](skills/tk-doctor/references/questioning/overview.md) · [글쓰기](skills/tk-doctor/references/writing/overview.md) · [UI 근거](skills/tk-doctor/references/ui-evidence/overview.md)
-- [PR](skills/tk-doctor/references/pr/overview.md) · [저장소](skills/tk-doctor/references/repository/overview.md) · [검증](skills/tk-doctor/references/verification/overview.md)
-- [산출물 경로](skills/tk-artifacts/references/artifact-paths.md) · [인증](skills/tk-artifacts/references/authentication.md)
+| 형식 | 제작 예시 |
+| --- | --- |
+| 인포그래픽·카드뉴스 | 개념 설명, 지식 요약, SNS 캐러셀 |
+| 삽화·표지·포스터 | 본문 그림, 기사 표지, 시각 포스터 |
+| 다이어그램 | 흐름도, 시퀀스, 시스템 구조 |
+| 만화 | 교육·지식 만화 |
+| 슬라이드 | 이미지 기반 설명 자료 |
+| 모션·영상 | 작동 원리 설명, 캐릭터 애니메이션, 데모 |
+| 음성·문서·도감 | 내레이션, HTML 문서, 지식 도감 |
+
+제작 목적과 필요한 편집성에 따라 코드 기반 렌더링 또는 이미지 생성 도구를 선택합니다. [제작 백엔드 목록](skills/tk-artifacts/references/backend-selection.md)을 참고하세요.
 
 ## 참고
 
 - [설치 마이그레이션](MIGRATION.md)
-- [릴리즈 체크리스트](RELEASE_CHECKLIST.md)
 - [TigerKit 라이선스](LICENSE)
 
 제3자 라이선스와 저작권 고지는 해당 스킬의 배포 파일에 포함합니다.

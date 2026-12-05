@@ -33,11 +33,11 @@ metadata:
 사람의 지각으로 판정하는 시각·모션·설명 자료의 기획·제작·검증은 [위임 기준](../tk-doctor/references/engineering/references/delegation.md)에 따라 최상위 티어에 맡깁니다.
 
 - 독립 문서·조사 페이지·DAG·화이트보드는 [로컬 HTML](references/local-html.md)을 읽습니다.
-- 손그림 PNG 슬라이드는 [제작 백엔드 선택](references/backend-selection.md)에서 Ian Handdrawn PPT의 산출물과 이미지 생성 조건을 확인합니다.
+- 이미지 기반 PNG 슬라이드(Baoyu Slide Deck 또는 Ian Handdrawn PPT)는 [제작 백엔드 선택](references/backend-selection.md)에서 선택한 백엔드의 산출물과 이미지 생성 조건을 확인합니다.
 - 모션 그래픽과 캐릭터 애니메이션은 [모션 제작](references/motion/workflow.md)을 읽습니다. 렌더한 MP4와 피드백용 HTML을 함께 전달합니다.
 - 데모·설명 영상, MP4/GIF 및 원본 캡처 조립은 [영상](references/video/workflow.md)을 읽습니다.
 - 로컬 음성 합성, 지원 엔진·화자 확인은 [음성](references/tts/workflow.md)을 읽습니다.
-- 그림·삽화·인포그래픽·카드뉴스와 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
+- 그림·삽화·표지·다이어그램·인포그래픽·카드뉴스와 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
 - 단일 HTML 지식 도감은 [도감](references/atlas/workflow.md)을 읽습니다.
 - 스킬이나 백엔드로 같은 과제를 만들어 비교할 때는 [오픈 테스트](references/open-comparison.md)를 읽습니다. 후보명을 가리는 비교를 요청했거나 청취 갤러리를 만들 때는 [블라인드 비교](references/blind-comparison/workflow.md)를 읽습니다.
 - 설명 자료를 제작하거나 수정할 때만 [설명 자료 제작과 정확성](references/explanation/workflow.md)을 함께 읽습니다. 설명의 기존 근거와 목적지를 인계받아 사용합니다.

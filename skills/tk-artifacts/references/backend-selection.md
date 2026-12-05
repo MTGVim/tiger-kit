@@ -11,32 +11,52 @@
 | 정확하고 수정 가능한 도형·라벨 | SVG, HTML, canvas 또는 다른 로컬 렌더러가 도형과 글자를 결정적으로 그려 편집 가능한 결과를 만듭니다. 이미지 모델은 래스터 픽셀을 생성합니다. |
 | 기존 이미지·영상의 피사체 분리 | 분할 도구가 원본 입력에서 마스크나 분리된 피사체를 만듭니다. 요청된 원본 미디어를 입력으로 준비하고 현재 분할 기능을 확인합니다. |
 
-래스터 이미지가 필요하면 코드 렌더링으로 만들 수 있는지 먼저 구분합니다. 새 픽셀 삽화의 생성이 필요한 경우에만 실제 이미지 생성 도구를 확인합니다. 정밀한 관계·수치·편집성이 필요하면 로컬 렌더러를 검토합니다. 새 시각 장면 제작에는 이미지 생성 도구를, 기존 미디어의 피사체 분리에는 요청된 원본 입력과 분할 기능을 사용합니다.
+래스터 이미지가 필요하면 코드 렌더링으로 만들 수 있는지 먼저 구분합니다. 새 픽셀 삽화의 생성이 필요한 경우에만 실제 이미지 생성 도구를 확인합니다. 정밀한 관계·수치·편집성이 필요하면 로컬 렌더러를 검토합니다. 새 래스터 삽화가 필요한 제작에는 이미지 생성 도구를, 기존 미디어의 피사체 분리에는 요청된 원본 입력과 분할 기능을 사용합니다.
 
 ## 목적별 기준
 
 아래 링크는 각 프로젝트의 공식 저장소입니다. 사용 시점의 공식 문서와 현재 설치본을 대조해 기능과 실행 가능성을 확인합니다.
 
-| 목적과 입력 | 우선 검토할 기존 경로 | 범위 |
+제작 목적 → 해당 목적의 백엔드 → 필요한 경우 이미지 생성 도구 순으로 선택합니다. Code-only는 코딩 에이전트와 렌더러가 그림을 직접 제작하는 경로, Image generation은 이미지 모델이 그림을 생성하는 경로, Hybrid는 생성 이미지나 기존 소재를 코드 기반 레이아웃과 결합하는 경로입니다.
+
+### 이미지·만화·슬라이드
+
+| 카테고리 | 백엔드 | 제작 방식과 범위 |
 | --- | --- | --- |
-| 정보 구조와 라벨이 중요한 인포그래픽 | [Baoyu Skills](https://github.com/JimLiu/baoyu-skills)의 `baoyu-infographic` | 구조화한 정보의 인포그래픽 제작입니다. 실제 래스터 생성에는 현재 설치된 스킬이 지원하는 이미지 도구도 필요합니다. |
-| 여러 장의 카드뉴스·SNS 캐러셀, 기술·제품 소개 | [Ian XHS Carousel](https://github.com/helloianneo/ian-xhs-carousel) | MIT. HTML/CSS/Canvas/SVG로 구성하고 Playwright와 Pillow로 1080×1440 PNG 카드 및 전체 미리보기를 렌더링합니다. 이미지 생성 모델은 필수가 아니며 승인된 기존 이미지나 생성 이미지를 소재로 사용할 수 있습니다. | 
-| 여러 페이지의 교육 만화와 장면·인물 연속성 | [Baoyu Skills](https://github.com/JimLiu/baoyu-skills)의 `baoyu-comic` | 페이지별 콘티와 생성·검사를 유지하는 기존 만화 흐름입니다. |
-| 개념을 풀어 주는 손그림 인포그래픽, 교육 만화와 설명 삽화 | [Ian Xiaohei Illustrations](https://github.com/helloianneo/ian-xiaohei-illustrations) | 개념이나 정보의 관계를 손그림 도해 또는 만화 장면으로 설명합니다. 선택 전 실제 입력 언어, 비율, 생성 도구 요구를 확인합니다. |
-| 실물 소품과 행동으로 상황이나 감정을 보여주는 본문 삽화 | [Ian Xiaohei Scenes](https://github.com/helloianneo/ian-xiaohei-scenes) | 이미지 생성 도구로 실물 소품과 샤오헤이의 행동을 담은 16:9 PNG를 만듭니다. 표준 모드는 한국어 본문 삽화로 시험했습니다. 여러 장면을 잇는 긴 이야기 그림은 공식 별도 모드이며 실행 검증은 남아 있습니다. |
-| 손그림 설명 슬라이드나 시각 페이지 | [Ian Handdrawn PPT](https://github.com/helloianneo/ian-handdrawn-ppt) | 이미지 생성 도구가 페이지마다 완성 PNG를 만듭니다. 한국어 16:9 발표용 5장을 검증했습니다. 기본 산출물은 PNG 페이지, 여러 장을 한눈에 보는 이미지 시트, 페이지별 구성안입니다. |
-| 재사용할 voxel 아이콘 | [BIAsia/voxel-icon](https://github.com/BIAsia/voxel-icon) | 시리즈 일관성이 필요한 작은 voxel 아이콘 자산입니다. |
-| 마스코트 또는 캐릭터 표식 디자인 | [s1dashu/ip-as-logo-skill](https://github.com/s1dashu/ip-as-logo-skill) | 단순한 정사각형 캐릭터 표식입니다. 실제 이미지 생성 모델 요구와 결과 검수 계약을 먼저 확인합니다. |
-| 단색 포스터 | [mono-color](https://github.com/yanliudesign/mono-color-skill) | 단색 연출이 요청에 맞고 사용자가 도구를 지정했거나 포스터 대안을 찾을 때 검토합니다. |
-| 지역 문화 포스터 | [regional-culture-poster](https://github.com/dacnay816y62-hub/regional-culture-poster) | 지역 문화가 입력에 포함되고 사용자가 도구를 지정했거나 포스터 대안을 찾을 때 검토합니다. 디자인 지침과 프롬프트를 맡으며 실제 래스터 생성에는 이미지 도구가 필요합니다. |
-| 모션 그래픽 또는 기존 영상 편집 | [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) | 요청한 그래픽·편집 작업에 맞는 설치 스킬과 현재 공개 형식을 확인합니다. |
-| 캐릭터 애니메이션 | [Stickman Video Director](https://github.com/kaomei/stickman-video-director)의 Code Engine | 현재 공개 스타일과 설치본의 Code Engine 제작 경로를 확인합니다. |
+| 인포그래픽 | [baoyu-infographic](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-infographic) | Image generation. 정보 구조와 스타일을 조합하여 래스터 인포그래픽을 제작합니다. |
+| 인포그래픽·설명 삽화·교육 만화 | [Ian Xiaohei Illustrations](https://github.com/helloianneo/ian-xiaohei-illustrations) | Image generation. 개념과 관계를 손그림 도해 또는 만화 장면으로 설명합니다. 입력 언어·비율·도구 요구를 확인합니다. |
+| 카드뉴스 | [baoyu-xhs-images](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-xhs-images) | Image generation. 내용과 스타일·레이아웃을 조합한 연속 이미지 카드를 제작합니다. |
+| 카드뉴스 | [Ian XHS Carousel](https://github.com/helloianneo/ian-xhs-carousel) | Code-only / Hybrid. HTML/CSS/Canvas/SVG, Playwright와 Pillow로 1080×1440 PNG 카드와 전체 미리보기를 제작합니다. 승인된 기존·생성 이미지를 소재로 사용할 수 있습니다. |
+| 교육·지식 만화 | [baoyu-comic](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-comic) | Image generation. 페이지별 콘티와 인물·장면 연속성, 생성·검사를 유지합니다. |
+| 본문 삽화 | [baoyu-article-illustrator](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-article-illustrator) | Image generation. 글의 구조와 삽화 위치를 분석하고 필요한 그림을 제작합니다. |
+| 본문 삽화 | [Ian Xiaohei Scenes](https://github.com/helloianneo/ian-xiaohei-scenes) | Image generation. 실물 소품과 캐릭터 행동을 담은 16:9 PNG입니다. 표준 모드는 한국어 본문 삽화로 시험했으며 긴 이야기 모드는 실행 검증이 남아 있습니다. |
+| 표지 | [baoyu-cover-image](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-cover-image) | Image generation. 글의 주제와 분위기에 맞는 표지 이미지입니다. |
+| 다이어그램 | [baoyu-diagram](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-diagram) | Code-only. 흐름도·시퀀스·구조·개념·클래스 다이어그램을 SVG로 작성하고 필요한 테마별 SVG·PNG를 렌더링합니다. |
+| 이미지 슬라이드 | [baoyu-slide-deck](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-slide-deck) | Image generation. 읽기와 공유를 위한 페이지별 슬라이드 이미지입니다. 편집형 PPTX와 구분합니다. |
+| 손그림 이미지 슬라이드 | [Ian Handdrawn PPT](https://github.com/helloianneo/ian-handdrawn-ppt) | Image generation. 페이지별 완성 PNG, 전체 이미지 시트와 구성안입니다. 한국어 16:9 발표용 5장을 검증했습니다. |
+| 아이콘 | [BIAsia/voxel-icon](https://github.com/BIAsia/voxel-icon) | 일관된 작은 voxel 아이콘 자산입니다. |
+| 마스코트 | [s1dashu/ip-as-logo-skill](https://github.com/s1dashu/ip-as-logo-skill) | 정사각형 캐릭터 표식입니다. 실제 생성 모델 요구와 검수 계약을 확인합니다. |
+| 포스터 | [mono-color](https://github.com/yanliudesign/mono-color-skill) | 단색 연출이 맞거나 사용자가 지정했을 때 검토합니다. |
+| 포스터 | [regional-culture-poster](https://github.com/dacnay816y62-hub/regional-culture-poster) | 지역 문화 연출입니다. 프롬프트와 디자인 지침을 맡으며 실제 래스터에는 이미지 도구가 필요합니다. |
+
+### 모션·영상
+
+| 카테고리 | 백엔드 | 제작 범위 |
+| --- | --- | --- |
+| 설명 모션·영상 편집 | [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) | 요청에 맞는 설치 스킬과 공개 형식을 확인합니다. |
+| 캐릭터 애니메이션 | [Stickman Video Director](https://github.com/kaomei/stickman-video-director) Code Engine | 공개 스타일과 실제 에셋·렌더러·이미지 모델 요구를 확인합니다. |
+
+### Baoyu 선별 채택
+
+위 Baoyu 제작 스킬 7개를 외부 백엔드 채택 목록으로 관리합니다. 전체 저장소 설치는 기본 대상이 아닙니다. `baoyu-image-gen`은 실제 모델이 아니라 이미지 API·CLI 호출 도구로, 기존 호스트 이미지 도구가 충분하면 생략하고 필요한 경우에만 별도 검토합니다. 압축·변환·추출·번역·발행 등 나머지 스킬은 기본 제작 설치 대상에 포함하지 않습니다. 설치 절차는 [외부 제작 도구](../../tk-doctor/references/external-production.md)를 따릅니다.
+
+Baoyu 제작 스킬 중 diagram은 SVG 코드 기반이고 나머지 6개는 공식 래스터 생성 흐름입니다. 코드 렌더링으로 임의 대체하지 않습니다. 현재 채택 목록은 모든 신규 경로의 실제 제작 검증을 뜻하지 않습니다. 신규 백엔드의 설치·기능·라이선스와 결과물 검증은 사용 시 확인합니다. BB-Video와 remybroun/infographic은 오픈테스트 후보이며 이 목록의 정식 채택 대상에는 포함하지 않습니다.
 
 `voxel-icon`과 `ip-as-logo`는 `tk-artifacts` 이미지 제작 흐름 안에서 아이콘이나 마스코트 디자인에 사용합니다. 페이지 간 장면과 인물의 연속성이 핵심인 교육 만화에는 Baoyu 만화 흐름을 우선 검토합니다.
 
 일반 포스터 요청에는 Baoyu 스타일 색인을 먼저 확인합니다. 단색이나 지역 문화 연출을 위한 특화 도구는 토큰 사용량을 고려해, 표의 조건에 맞는 비주류 대안으로 제시합니다.
 
-Ian Handdrawn PPT를 선택할 때는 전달 형식을 먼저 확인합니다. 편집 가능한 PPTX 또는 HTML 발표 자료가 필요하면 각각 해당 형식을 제공하는 경로를 검토합니다. PNG 발표 자료는 공식 손그림 참조와 페이지별 생성 프롬프트를 사용하고, 실제 원본 크기, 화면 문구, 페이지 순서와 스타일 일관성을 확인합니다.
+이미지 슬라이드 백엔드를 선택할 때는 전달 형식을 먼저 확인합니다. 편집 가능한 PPTX 또는 HTML 발표 자료가 필요하면 각각 해당 형식을 제공하는 경로를 검토합니다. PNG 발표 자료는 선택한 백엔드의 공식 스타일 참조와 페이지별 생성 프롬프트를 사용하고, 실제 원본 크기, 화면 문구, 페이지 순서와 스타일 일관성을 확인합니다.
 
 ## 선택과 질문
 
