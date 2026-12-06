@@ -344,25 +344,44 @@ def disclosure_blocked(presentation, width, height, fps, candidates):
             left,top,w,h = rect
             # Check in source coordinates, keeping zoom and antialiasing tolerance.
             source = [x+(left-guard)/sx, y+(top-guard)/sy, (w+2*guard)/sx, (h+2*guard)/sy]
-            if (any(intersects(source, row["rect"]) for row in calls)
-                    or any(intersects_outline(source, row) for row in outlines)):
+            if (any(intersects(source, row["rect"]) for _, _, row in calls)
+                    or any(intersects_outline(source, row) for _, _, row in outlines)):
                 blocked.add(rect)
 
-    check(cards, highlights, 1, 0, 0)
+    def frame_at(t):
+        return math.ceil(t*fps/1000)
+
+    def spans(rows):
+        result = []
+        for row in rows:
+            start, stop = rendered_interval(row)
+            result.append((frame_at(start), frame_at(stop), row))
+        return result
+
+    def active(rows, first, stop):
+        return [span for span in rows if max(span[0], first) < min(span[1], stop)]
+
+    card_spans, outline_spans = spans(cards), spans(highlights)
+    previous_stop = 0
     for plan in presentation["zoom_plan"]:
-        if plan["scale"] <= 1 or blocked == candidates:
+        if plan["scale"] <= 1:
             continue
-        start,stop = plan["start_ms"],plan["end_ms"]
-        active_cards = [(span, row) for row in cards if overlaps(span := rendered_interval(row), (start,stop))]
-        active_outlines = [(span, row) for row in highlights
-                           if overlaps(span := (row["start_ms"],row["end_ms"]), (start,stop))]
-        if active_cards or active_outlines:
-            for frame in range(math.ceil(start*fps/1000), math.ceil(stop*fps/1000)):
+        first, stop = frame_at(plan["start_ms"]), frame_at(plan["end_ms"])
+        # Only frames in the gaps between zooms use the source positions.
+        check(active(card_spans, previous_stop, first), active(outline_spans, previous_stop, first), 1, 0, 0)
+        if blocked == candidates:
+            return blocked
+        previous_stop = stop
+        zoom_cards = active(card_spans, first, stop)
+        zoom_outlines = active(outline_spans, first, stop)
+        if zoom_cards or zoom_outlines:
+            for frame in range(first, stop):
                 t = frame*1000/fps
-                check([row for (a,b), row in active_cards if a <= t < b],
-                      [row for (a,b), row in active_outlines if a <= t < b], *view(plan,t,width,height))
+                check(active(zoom_cards, frame, frame+1), active(zoom_outlines, frame, frame+1),
+                      *view(plan,t,width,height))
                 if blocked == candidates:
-                    break
+                    return blocked
+    check(active(card_spans, previous_stop, math.inf), active(outline_spans, previous_stop, math.inf), 1, 0, 0)
     return blocked
 
 
