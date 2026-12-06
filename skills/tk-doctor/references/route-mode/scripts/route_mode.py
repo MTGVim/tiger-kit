@@ -64,11 +64,11 @@ def atomic_write(path, data, mode=0o600, *, expected=None):
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        safe_path(p)
-        if expected is not None:
-            # shortcut: same-user metadata changes after this check can race rename;
-            # coordinate with other writers if concurrent profile edits are supported.
-            check_profile_write(p, expected)
+            safe_path(p)
+            if expected is not None:
+                # shortcut: same-user metadata changes after this check can race rename;
+                # coordinate with other writers if concurrent profile edits are supported.
+                check_profile_write(p, expected, replacement=stream.fileno())
         os.replace(name, p)
     finally:
         if os.path.exists(name):
@@ -76,7 +76,40 @@ def atomic_write(path, data, mode=0o600, *, expected=None):
     return p
 
 
-def check_profile_write(path, expected):
+def copy_profile_xattrs(libc, source, replacement):
+    import ctypes
+
+    libc.flistxattr.argtypes = (ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int)
+    libc.fgetxattr.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_void_p,
+                              ctypes.c_size_t, ctypes.c_uint32, ctypes.c_int)
+    libc.flistxattr.restype = libc.fgetxattr.restype = ctypes.c_ssize_t
+    libc.fcopyfile.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32)
+
+    def read_xattr(read, *args, options):
+        size = read(*args, None, 0, *options)
+        if size < 0:
+            raise ValueError("프로필의 macOS 확장 속성을 읽을 수 없습니다")
+        buffer = ctypes.create_string_buffer(size)
+        if read(*args, buffer, size, *options) != size:
+            raise ValueError("프로필의 macOS 확장 속성이 변경되었습니다")
+        return buffer.raw
+
+    def snapshot(fd):
+        names = read_xattr(libc.flistxattr, fd, options=(0,))
+        return {name: read_xattr(libc.fgetxattr, fd, name, options=(0, 0))
+                for name in names.split(b"\0") if name}
+
+    original = snapshot(source)
+    if original:
+        if libc.fcopyfile(source, replacement, None, 1 << 2) != 0:  # COPYFILE_XATTR
+            raise ValueError("프로필의 macOS 확장 속성을 복사할 수 없습니다")
+        os.fsync(replacement)
+    # copyfile can succeed while omitting a protected attribute.
+    if snapshot(replacement) != original or snapshot(source) != original:
+        raise ValueError("프로필의 macOS 확장 속성을 보존할 수 없습니다")
+
+
+def check_profile_write(path, expected, *, replacement=None):
     fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
               "st_size", "st_mtime_ns", "st_ctime_ns", "st_flags")
     if not stat.S_ISREG(expected.st_mode) or not expected.st_mode & stat.S_IWUSR:
@@ -99,6 +132,8 @@ def check_profile_write(path, expected):
                 raise ValueError("프로필에 macOS 확장 ACL이 있습니다")
             if ctypes.get_errno() != errno.ENOENT:
                 raise ValueError("프로필의 macOS ACL을 확인할 수 없습니다")
+            if replacement is not None:
+                copy_profile_xattrs(libc, fd, replacement)
             current = os.fstat(fd)
             if any(getattr(current, field, None) != getattr(expected, field, None)
                    for field in fields):

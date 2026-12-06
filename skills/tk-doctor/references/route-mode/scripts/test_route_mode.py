@@ -264,5 +264,39 @@ for line in sys.stdin:
         self.assertEqual(target.stat().st_ino, expected.st_ino)
         self.assertFalse(list(target.parent.glob(".route-mode-*")))
 
+    @unittest.skipUnless(sys.platform == "darwin", "macOS extended attributes")
+    def test_codex_sync_preserves_finder_comment(self):
+        target, original = self.setup_codex_profile()
+        attribute = "com.apple.metadata:kMDItemFinderComment"
+        subprocess.run(["/usr/bin/xattr", "-wx", attribute, "010002ff", target], check=True)
+        before = target.stat()
+        self.assertIn("tier-standard: updated", self.run_cli("codex-profiles", "--apply").stdout)
+        self.assertNotEqual(target.read_bytes(), original)
+        self.assertNotEqual(target.stat().st_ino, before.st_ino)
+        self.assertEqual(target.stat().st_mode, before.st_mode)
+        self.assertEqual(subprocess.check_output(["/usr/bin/xattr", "-px", attribute, target]).split(),
+                         [b"01", b"00", b"02", b"FF"])
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS extended attributes")
+    def test_codex_sync_refuses_silently_omitted_xattr(self):
+        import ctypes
+        from route_mode import atomic_write
+
+        target, original = self.setup_codex_profile()
+        attribute = "com.apple.metadata:kMDItemFinderComment"
+        subprocess.run(["/usr/bin/xattr", "-w", attribute, "keep", target], check=True)
+        expected = target.stat()
+        libc = ctypes.CDLL(None, use_errno=True)
+        with patch("ctypes.CDLL", return_value=libc), patch.object(libc, "fcopyfile") as copy:
+            copy.return_value = 0
+            with self.assertRaisesRegex(ValueError, "확장 속성을 보존"):
+                atomic_write(target, b"replacement", expected=expected)
+            copy.assert_called_once()
+        self.assertEqual(target.stat().st_ino, expected.st_ino)
+        self.assertEqual(target.read_bytes(), original)
+        self.assertEqual(subprocess.check_output(["/usr/bin/xattr", "-p", attribute, target]).strip(),
+                         b"keep")
+        self.assertFalse(list(target.parent.glob(".route-mode-*")))
+
 if __name__ == "__main__":
     unittest.main()
