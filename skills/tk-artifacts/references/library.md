@@ -11,7 +11,7 @@ python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id video
 python3 <installed-tk-artifacts>/scripts/artifact_library.py rebuild
 ```
 
-명령의 id와 파일명은 예시입니다. 묶음 ID는 유형/안전한 ASCII slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 --tag를 반복합니다. thumbnail이나 studio가 없으면 생략합니다. 묶음 안 artifact.json을 등록 정본으로 사용하고, index.html은 이를 재생성한 목록입니다. 기존 등록 내용을 갱신할 때 원래 ID와 생성일을 보존합니다. 다른 실행의 묶음은 등록하지 않습니다. 파일 이름·태그·제목에 비밀을 넣지 않습니다.
+명령의 id와 파일명은 예시입니다. 묶음 ID는 유형/안전한 slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 --tag를 반복합니다. thumbnail이나 studio가 없으면 생략합니다. 묶음 안 artifact.json을 등록 정본으로 사용하고, index.html은 이를 재생성한 목록입니다. 기존 등록 내용을 갱신할 때 원래 ID와 생성일을 보존합니다. 다른 실행의 묶음은 등록하지 않습니다. 파일 이름·태그·제목에 비밀을 넣지 않습니다.
 
 원본 저장은 실제 소비할 파일과 원본이 의존하는 모든 공개 부속 파일을 --export로 개별 명시합니다. 피드백 래퍼, 주석, 비공개 키, 입력 비밀, 로그, 내부 기록을 내보내기 목록에 넣지 않습니다. Lab의 공개 Gallery는 필요한 결과 파일까지 명시하되 비공개 원본·정본 기록은 별도 권한 없이 내보내지 않습니다. 원본 HTML 자체에 피드백이 섞여 있으면 먼저 깨끗한 원본을 별도로 준비합니다. 영상은 기존 피드백 플레이어와 원본 MP4를 분리합니다. 외부 이미지 사용은 출처와 허용 범위를 확인합니다.
 
