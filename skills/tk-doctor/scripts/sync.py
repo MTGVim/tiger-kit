@@ -140,6 +140,26 @@ def open_artifacts_check(selections):
     return f"open-artifacts {version.decode('ascii')} ({', '.join(hosts)})"
 
 
+def open_artifacts_daemon_check():
+    try:
+        result = subprocess.run(["open-artifacts", "daemon", "status"], cwd=HOME,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError("데몬 상태 조회 오류. open-artifacts daemon status를 확인하세요.") from exc
+    if result.returncode:
+        raise ValueError(f"데몬 상태 조회 오류 (종료 코드 {result.returncode}).")
+    try:
+        status = json.loads(result.stdout)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError("데몬 상태 조회 오류. JSON 응답을 읽을 수 없어요.") from exc
+    if not isinstance(status, dict) or type(status.get("running")) is not bool:
+        raise ValueError("데몬 상태 조회 오류. 응답에서 running 값을 확인할 수 없어요.")
+    # The status command reports daemon state, not a supported view URL.
+    state = "데몬 실행 중" if status["running"] else "데몬 정지"
+    return f"{state}, 뷰 endpoint 미검증"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true")
@@ -226,7 +246,9 @@ def main():
     stage("route-mode", route)
     for agent, ids in selections.items():
         stage("dependencies:"+agent, lambda agent=agent,ids=ids: run([sys.executable, HOSTS[agent]/"tk-doctor/scripts/skill_dependencies.py","check","--installed-root",HOSTS[agent],"--skill",*ids]))
-    stage("open-artifacts-check", lambda: open_artifacts_check(selections))
+    cli_status = stage("open-artifacts-check", lambda: open_artifacts_check(selections))
+    stage("open-artifacts-daemon", open_artifacts_daemon_check if cli_status == "success"
+          else lambda: "skip: Open Artifacts CLI 확인을 완료한 동기화 대상이 없어요")
     if args.full:
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
