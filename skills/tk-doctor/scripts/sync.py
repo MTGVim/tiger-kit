@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -117,6 +118,28 @@ def update_skills():
     return skill_candidates(result.stdout,json.loads(lock_path.read_text(encoding="utf-8")))
 
 
+def open_artifacts_check(selections):
+    hosts = [agent for agent, ids in selections.items() if "tk-artifacts" in ids]
+    if not hosts:
+        return "skip: tk-artifacts가 동기화 대상에 없어요"
+    cli = shutil.which("open-artifacts")
+    if cli is None:
+        raise ValueError("PATH에 open-artifacts가 없어요. 공식 @openartifactsai/cli를 설치하고 sync를 다시 실행하세요.")
+    try:
+        result = subprocess.run([cli, "--version"], cwd=HOME, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("open-artifacts --version이 5초 안에 끝나지 않았어요. CLI 실행 환경을 확인하세요.") from exc
+    except OSError as exc:
+        raise ValueError("open-artifacts를 실행할 수 없어요. PATH의 CLI와 Node.js 설치를 확인하세요.") from exc
+    if result.returncode:
+        raise ValueError(f"open-artifacts --version 종료 코드 {result.returncode}. CLI와 Node.js 설치를 확인하세요.")
+    version = result.stdout.strip()
+    if not re.fullmatch(rb"v?\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.+-]+)?", version):
+        raise ValueError("open-artifacts --version 출력에서 버전을 확인할 수 없어요. PATH의 CLI를 확인하세요.")
+    return f"open-artifacts {version.decode('ascii')} ({', '.join(hosts)})"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true")
@@ -203,6 +226,7 @@ def main():
     stage("route-mode", route)
     for agent, ids in selections.items():
         stage("dependencies:"+agent, lambda agent=agent,ids=ids: run([sys.executable, HOSTS[agent]/"tk-doctor/scripts/skill_dependencies.py","check","--installed-root",HOSTS[agent],"--skill",*ids]))
+    stage("open-artifacts-check", lambda: open_artifacts_check(selections))
     if args.full:
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
