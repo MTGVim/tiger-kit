@@ -152,6 +152,7 @@ def resolve(repo,kind,slug,explicit=None,create=False):
         return {'path':str(target),'source':'explicit','settings':setting}
     check_slug(slug)
     if kind != 'study':
+        if slug.startswith('.') or ':' in slug:raise ValueError('unsafe library slug')
         root=safe_path(str(Path.home()/'.tigerkit'/'artifacts'))
         outside(root,top,common,worktrees)
         base=root/kind
