@@ -284,9 +284,45 @@
     for (const { button, range } of pinnedQuotes) placeQuote(button, range, bounds);
   }
   const firstLine = range => Array.from(range.getClientRects()).find(rect => rect.width && rect.height);
+  function visibleQuoteRect(range) {
+    const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT);
+    const fragment = document.createRange();
+    let node = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer : walker.nextNode();
+    for (; node; node = walker.nextNode()) {
+      walker.currentNode = node;
+      if (range.comparePoint(node, 0) > 0) break;
+      if (!range.intersectsNode(node)) continue;
+      fragment.setStart(node, node === range.startContainer ? range.startOffset : 0);
+      fragment.setEnd(node, node === range.endContainer ? range.endOffset : node.length);
+      if (fragment.collapsed) continue;
+
+      // Text within one quote can belong to different scroll containers.
+      let left = 0, top = 0, right = innerWidth, bottom = innerHeight;
+      for (let parent = node.parentElement; parent && parent !== document.documentElement; parent = parent.parentElement) {
+        const { display, overflowX, overflowY } = getComputedStyle(parent);
+        if (display === 'inline' || display === 'contents' || (overflowX === 'visible' && overflowY === 'visible')) continue;
+        if (parent === document.body && getComputedStyle(document.documentElement).overflow === 'visible') break;
+        const box = parent.getBoundingClientRect();
+        const x = box.left + parent.clientLeft, y = box.top + parent.clientTop;
+        if (overflowX !== 'visible') {
+          left = Math.max(left, x);
+          right = Math.min(right, x + parent.clientWidth);
+        }
+        if (overflowY !== 'visible') {
+          top = Math.max(top, y);
+          bottom = Math.min(bottom, y + parent.clientHeight);
+        }
+      }
+      for (const rect of fragment.getClientRects()) {
+        const x = Math.max(left, rect.left), y = Math.max(top, rect.top);
+        const width = Math.min(right, rect.right) - x;
+        if (width > 0 && Math.min(bottom, rect.bottom) > y) return { left: x, top: y, width };
+      }
+    }
+  }
   function placeQuote(button, range, bounds) {
-    const rect = firstLine(range);
-    if (!rect || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) {
+    const rect = visibleQuoteRect(range);
+    if (!rect) {
       button.style.visibility = 'hidden';
       return;
     }
