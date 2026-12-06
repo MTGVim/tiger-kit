@@ -1,6 +1,6 @@
 ---
 name: tk-artifacts
-description: "[user/auto] 독립 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·카드뉴스·만화·영상·음원·지식 도감·제작 비교 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때 사용합니다. 저장소가 계속 관리하는 README·AGENTS·docs의 작성과 갱신은 tk-docs가 담당합니다."
+description: "[user/auto] 독립 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·카드뉴스·만화·영상·음원·지식 도감·제작 비교 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때, 또는 제작 비교의 결과를 갱신하거나 사용자 결정만 기록할 때 사용합니다. 저장소가 계속 관리하는 README·AGENTS·docs의 작성과 갱신은 tk-docs가 담당합니다."
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -41,6 +41,7 @@ metadata:
 - 실제 래스터 이미지 생성·편집은 [tk-image-gen](../tk-image-gen/SKILL.md)의 백엔드 계약을 적용합니다. 기획·콘티·조판과 최종 검수는 해당 제작 분기가 담당합니다.
 - 그림·삽화·표지·다이어그램·인포그래픽·카드뉴스와 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
 - 단일 HTML 지식 도감은 [도감](references/atlas/workflow.md)을 읽습니다.
+- 제작 비교를 이어가거나 기존 제작 비교에서 새 실행 없이 사용자 채택·보류만 기록할 때는 [비교 실험 기록](references/comparison-records.md)을 읽습니다. 결정 기록만 요청받으면 기존 Markdown에 결정을 추가합니다.
 - 스킬·백엔드·모델·실행 경로를 바꾸어 같은 과제를 비교할 때는 [오픈 테스트](references/open-comparison.md)를 읽습니다. HTML 오픈 테스트 갤러리나 문서는 위임이나 템플릿 구성 전에 그 참조로 전달 요건을 정하고, 최종 HTML 또는 ZIP에서 충족 여부를 확인합니다. 후보명을 가리는 비교를 요청했거나 청취 갤러리를 만들 때는 [블라인드 비교](references/blind-comparison/workflow.md)를 읽습니다.
 - 설명 자료를 제작하거나 수정할 때만 [설명 자료 제작과 정확성](references/explanation/workflow.md)을 함께 읽습니다. 설명의 기존 근거와 목적지를 인계받아 사용합니다.
 

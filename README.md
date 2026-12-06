@@ -27,7 +27,8 @@ Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치
 | UI 배치 비교 및 제품 설계 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) · [UI 배치 비교](skills/tk-doctor/references/engineering/references/ui-layout-comparison.md) |
 | 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
-| 후보 비교 실험 및 기존 실험 결과 누적 | [tk-lab](skills/tk-lab/SKILL.md) |
+| 제작 결과 비교, 갤러리 갱신 또는 “이 제작 비교에서 A 채택만 기록해 주세요” | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
+| 갤러리 없는 기술 비교 재개 또는 “이 기술 비교에서 B 보류만 기록해 주세요” | [tk-research](skills/tk-research/SKILL.md) |
 | 코드·개념의 배경과 원리 설명 | [tk-explain](skills/tk-explain/SKILL.md) |
 | 독립 파일·그림·페이지·영상·음원 제작 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
 | 새 배경음악·보컬곡 생성과 WAV 검증 | [tk-music](skills/tk-music/SKILL.md) |
@@ -116,7 +117,6 @@ using tk-doctor, sync
 | [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 문서, 인포그래픽·카드뉴스·그림·만화·슬라이드·영상·음원과 지식 도감을 제작하고, 제작 도구의 오픈 테스트와 블라인드 비교를 지원합니다. |
 | [tk-music](skills/tk-music/SKILL.md) | `hybrid` | 승인된 ACE-Step 로컬 실행기로 새 배경음악과 보컬곡을 합성하고 WAV 및 실행기·모델을 검증합니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거를 조사하고 접근법을 비교합니다. |
-| [tk-lab](skills/tk-lab/SKILL.md) | `hybrid` | 비교 실험을 설계·실행하고 결과 및 사용자 결정을 누적합니다. |
 
 ### 대화·글쓰기
 

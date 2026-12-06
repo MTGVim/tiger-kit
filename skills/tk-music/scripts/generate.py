@@ -274,7 +274,7 @@ def main():
     parser = argparse.ArgumentParser(description="Generate and verify ACE-Step 1.5 Turbo Q4_K_M audio.")
     parser.add_argument("--input", required=True, type=Path, help="UTF-8 JSON music request")
     parser.add_argument("--output", required=True, type=Path, help="new WAV output path")
-    parser.add_argument("--lab-root", type=Path, default=DEFAULT_LAB, help="existing tk-lab artifacts root")
+    parser.add_argument("--lab-root", type=Path, default=DEFAULT_LAB, help="existing Lab artifacts root")
     args = parser.parse_args()
     try:
         print(json.dumps(generate(args.input, args.output, args.lab_root), ensure_ascii=False))

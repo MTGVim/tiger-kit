@@ -438,3 +438,9 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 ## 공용 역량 진입점 복원 및 추가 (2026-12-06)
 
 [ADR 0021](docs/adr/0021-model-invocable-cross-skill-capabilities.md)에 따라 `tk-image-gen`, `tk-tts`, `tk-writing`, `tk-questioning`, `tk-delegation`, `tk-skill-vet`을 활성 선택으로 제공합니다. 복원 ID는 폐기·대체 대상에서 제외하고 기존 지문은 역사적 업그레이드 비교에 보존합니다. 기존 선택 설치는 필요한 신규 ID와 의존성을 승인된 tk-doctor install로 준비하고 기존 범위에서 갱신합니다. 구 사본을 자동 삭제하지 않습니다. User Guidance도 승인된 갱신으로 반영합니다. 기존 참조 경로와 로컬 TTS 캐시는 유지합니다.
+
+## 비교 실험 진입점 전환
+
+독립 `tk-lab` 호출을 제거했습니다. 기존 비교는 아래 담당 스킬에서 이어갑니다.
+
+제작 비교는 tk-artifacts에 기존 Gallery 경로와 요청을 전달합니다. 예를 들어 “이 제작 비교에서 A 채택만 기록해 주세요”라고 요청합니다. 갤러리 없는 기술 비교는 tk-research에 기존 Markdown 경로와 요청을 전달합니다. 예를 들어 “이 기술 비교에서 B 보류만 기록해 주세요”라고 요청합니다. 두 스킬은 [비교 실험 기록](skills/tk-artifacts/references/comparison-records.md)을 사용합니다. 기존 Lab 경로와 Gallery 주소를 사용합니다. 전역 설치본은 자동으로 삭제되지 않습니다. [ADR 0026](docs/adr/0026-retire-tk-lab.md)을 참고합니다.
