@@ -176,7 +176,7 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 ```
 
 기본은 기존 출력을 거부합니다. 같은 작업의 전달 폴더에서는 고정 파일명을 쓰고, 실행 소유 교체가 승인된 경우 `--replace`로 갱신합니다. `<tk-doctor>/references/writing`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. HTML과 MP4는 함께 전달하며 영상은 상대 경로로만
-참조하고 내장하거나 업로드하지 않습니다. GIF·자막 없음·sidecar 없는 soft 자막은 생략합니다.
+참조하고 내장하거나 업로드하지 않습니다. 피드백 HTML은 GIF에서만 생략합니다.
 생성 실패는 사유와 함께 보고하며 완성 영상 전달은 계속합니다.
 플레이어는 대본 클릭 이동·현재 cue 강조·대본 상자 안에서만 따라가기, 현재 자막과 배속(0.75×–2×),
 시스템/라이트/다크 테마와 좁은 화면의 1열 배치를 제공합니다. 영상 로드 실패 시 로컬 파일 선택을 제공합니다.
@@ -195,7 +195,7 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 <a id="narrated-output-bundle"></a>
 ## 설명 MP4 전달 묶음
 
-내레이션이 있는 직접 작성 설명은 hard 자막 MP4, 자막 없는 MP4, SRT를 기본으로 전달합니다. 내레이션이 없으면 hard MP4와 SRT를 전달하며, 명시적 soft/off 요청이 우선합니다. 같은 렌더·오디오·타임라인에서 별도 출력 이름과 manifest 사본으로 조립하고 각 receipt의 실제 경로와 측정 길이를 대조합니다. 자막 없는 사본은 `caption_box_color`와 `caption_box_alpha`를 제거하고 `caption_delivery: none`과 `caption_style: none`으로 만들되 `narration_requested`와 `tts_receipts` 및 화면 고지는 보존합니다. 피드백 플레이어에는 자막 없는 MP4와 자막본의 SRT를 함께 넘깁니다. 현재 피드백 플레이어는 SRT의 cue를 영상 아래와 목록에만 표시하며, 영상 위 자막 on/off 기능은 제공하지 않습니다. 영상에 실제로 입혀진 자막의 위치와 겹침은 hard 자막 MP4로 확인합니다. 플레이어의 자막 트랙·토글은 별도 설계와 브라우저 검증 전까지 보류합니다.
+내레이션이 있는 직접 작성 설명은 hard 자막 MP4, 자막 없는 MP4, SRT를 기본으로 전달합니다. 내레이션이 없으면 hard MP4와 SRT를 전달하며, 명시적 soft/off 요청이 우선합니다. 같은 렌더·오디오·타임라인에서 별도 출력 이름과 manifest 사본으로 조립하고 각 receipt의 실제 경로와 측정 길이를 대조합니다. 자막 없는 사본은 `caption_box_color`와 `caption_box_alpha`를 제거하고 `caption_delivery: none`과 `caption_style: none`으로 만들되 `narration_requested`와 `tts_receipts` 및 화면 고지는 보존합니다. 기본 자막은 첫 대사가 시작할 때부터 표시합니다. 기본 재생과 기본 다운로드에는 hard 자막 MP4를 쓰고 피드백 플레이어에 해당 SRT를 함께 넘깁니다. 대사 자막에서 `[배경 음악]`처럼 배경음악만 알리는 큐를 기본으로 생략합니다. 사용자가 접근성 자막을 요청한 경우에는 요청을 따릅니다. 현재 피드백 플레이어는 SRT의 cue를 영상 아래와 목록에만 표시하며, 영상 위 자막 on/off 기능은 제공하지 않습니다. 영상에 실제로 입혀진 자막의 위치와 겹침은 hard 자막 MP4로 확인합니다. 플레이어의 자막 트랙·토글은 별도 설계와 브라우저 검증 전까지 보류합니다.
 macOS에서는 먼저 설치된 FFmpeg의 `subtitles` 필터를 확인합니다. Homebrew 기본 빌드에 없다면 libass를 포함한 `ffmpeg-full`의 실제 실행 파일을 `--ffmpeg`로 지정할 수 있습니다. 새 설치는 별도 권한을 따릅니다. 반환값 `subtitles: hard`, `media_status: ready`와 경고를 확인한 뒤 프레임에서 자막을 확인합니다. 현재 receipt에는 `caption_delivery` 대신 `subtitles`가 실제 결과 필드입니다.
 
 <a id="tts-disclosure-gate"></a>

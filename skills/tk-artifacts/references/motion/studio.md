@@ -1,6 +1,6 @@
 # 모션 피드백 플레이어 계약
 
-선택한 백엔드에서 렌더한 MP4는 조립 입력으로 사용합니다. motion-graphics 설명 영상은 explainer의 `render.mjs` 출력, Stickman은 선택한 B 스타일의 공식 렌더 출력을 사용합니다. [영상 조립의 animation 경로](../video/references/assembly.md#continuous-rendered-video)로 최종 MP4를 만들고, 합성 음성이 있으면 고지된 조립 출력만 전달합니다. 기본 hard 자막 묶음의 내레이션은 고지가 포함된 자막 없는 최종 MP4를 피드백 영상으로 선택하고 hard 자막 출력에서 만든 SRT를 함께 연결합니다. 명시적 soft/off 선택은 해당 조립 출력을 사용합니다. [영상 조립의 피드백 플레이어](../video/references/assembly.md#feedback-player)는 최종 MP4를 사용해 같은 폴더에 `<stem>.player.html`을 만듭니다.
+선택한 백엔드에서 렌더한 MP4는 조립 입력으로 사용합니다. motion-graphics 설명 영상은 explainer의 `render.mjs` 출력, Stickman은 선택한 B 스타일의 공식 렌더 출력을 사용합니다. [영상 조립의 animation 경로](../video/references/assembly.md#continuous-rendered-video)로 최종 MP4를 만들고, 합성 음성이 있으면 고지된 조립 출력만 전달합니다. 기본 hard 자막 묶음은 자막을 입힌 최종 MP4를 피드백 영상과 기본 다운로드에 사용하고 그 SRT를 함께 연결합니다. 명시적 soft/off 선택은 해당 조립 출력을 사용합니다. [영상 조립의 피드백 플레이어](../video/references/assembly.md#feedback-player)는 최종 MP4를 사용해 같은 폴더에 `<stem>.player.html`을 만듭니다.
 
 ```bash
 python3 <video-module>/scripts/make_feedback_player.py --video <final.mp4> --captions <delivered.srt> --writing-root <tk-doctor>/references/writing
