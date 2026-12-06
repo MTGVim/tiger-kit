@@ -34,6 +34,10 @@ Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치
 | 현재 작업을 파일로 인계하거나 재개 | [tk-handoff](skills/tk-handoff/SKILL.md) |
 | 현재 상황을 복구하고 다음 행동 결정하기 | [tk-adhd](skills/tk-adhd/SKILL.md) |
 
+### 산출물 라이브러리
+
+새 독립 제작물과 Lab 실험은 `~/.tigerkit/artifacts/`에 모이며, `index.html`에서 탐색합니다. `using tk-artifacts, 라이브러리 갱신`으로 목록을 재생성할 수 있습니다. ZIP·휴지통 요청 파일은 tk-artifacts에 전달합니다.
+
 ### 대표 사용 예시
 
 ```text
