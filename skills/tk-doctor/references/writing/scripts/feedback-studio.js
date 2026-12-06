@@ -382,15 +382,22 @@
         }
       }
       const left = nearestScroll(rect.left, rect.right, 0, innerWidth);
-      const top = nearestScroll(rect.top, rect.bottom, 0, innerHeight);
+      let viewportTop = 0;
+      for (const bar of document.querySelectorAll('.rp-tools, .rp-tools .rp-title[data-shown]')) {
+        const bounds = bar.getBoundingClientRect();
+        if (bounds.width && bounds.height && bounds.top < innerHeight && getComputedStyle(bar).visibility === 'visible') {
+          viewportTop = Math.max(viewportTop, bounds.bottom);
+        }
+      }
+      const top = nearestScroll(rect.top, rect.bottom, viewportTop, innerHeight);
       if (left || top) window.scrollBy({ left, top, behavior: 'instant' });
       return true;
     }
     return false;
   }
   function jumpTo(it, range) {
-    if (!range || !scrollQuote(range)) {
-      (document.getElementById(it.id) || document.body).scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
+    if ((!range || !scrollQuote(range)) && it.id) {
+      document.getElementById(it.id)?.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
     }
     scheduleQuotes();
   }
