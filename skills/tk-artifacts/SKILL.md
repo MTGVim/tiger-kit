@@ -36,7 +36,7 @@ metadata:
 - 이미지 기반 PNG 슬라이드(Baoyu Slide Deck 또는 Ian Handdrawn PPT)는 [제작 백엔드 선택](references/backend-selection.md)에서 선택한 백엔드의 산출물과 이미지 생성 조건을 확인합니다.
 - 모션 그래픽과 캐릭터 애니메이션은 [모션 제작](references/motion/workflow.md)을 읽습니다. 렌더한 MP4와 피드백용 HTML을 함께 전달합니다.
 - 데모·설명 영상, MP4/GIF 및 원본 캡처 조립은 [영상](references/video/workflow.md)을 읽습니다.
-- 음성 합성, 지원 엔진·화자 확인은 [tk-tts](../tk-tts/SKILL.md)에 맡깁니다. 원고·장면·조립과 최종 검수는 제작 담당자가 유지합니다.
+- 새 음성 파일이 필요하면 내장 도구·CLI·외부 제작 백엔드가 합성하기 전에 [tk-tts](../tk-tts/SKILL.md)를 호출합니다. 기정 엔진·화자와 유효한 승인을 전달하고 검증한 파일·길이·고지 receipt를 받아 조립합니다. 기존 음원 재사용과 무음 제작은 선택한 제작 경로로 진행합니다. 원고·장면·조립과 최종 검수는 제작 담당자가 유지합니다.
 - 실제 래스터 이미지 생성·편집은 [tk-image-gen](../tk-image-gen/SKILL.md)의 백엔드 계약을 적용합니다. 기획·콘티·조판과 최종 검수는 해당 제작 분기가 담당합니다.
 - 그림·삽화·표지·다이어그램·인포그래픽·카드뉴스와 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
 - 단일 HTML 지식 도감은 [도감](references/atlas/workflow.md)을 읽습니다.
