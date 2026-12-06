@@ -113,6 +113,49 @@ RUNTIME = r'''() => {
     }
     checked++;
   }
+  // Check the rendered text, including the label background inherited from its toolbar.
+  const reportTools = document.querySelector('.rp-tools');
+  const themeLabels = [...(reportTools || document).querySelectorAll('[data-ht-theme-control] .ht-theme-option > span')]
+    .filter(label => label.offsetWidth && label.offsetHeight && getComputedStyle(label).visibility === 'visible');
+  if (reportTools && themeLabels.length !== 3)
+    errors.push('report theme toolbar must show system, light, and dark labels');
+  if (themeLabels.length) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const pixel = canvas.getContext('2d', {willReadFrequently:true});
+    const luminance = () => {
+      const channels = [...pixel.getImageData(0,0,1,1).data].slice(0,3).map(value => {
+        const c = value / 255;
+        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+    };
+    for (const label of themeLabels) {
+      const layers = [];
+      for (let node = label; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.backgroundImage !== 'none') break;
+        layers.push(style.backgroundColor);
+      }
+      // Image backgrounds and a transparent document canvas require visual inspection.
+      pixel.clearRect(0,0,1,1);
+      for (const color of layers.reverse()) {
+        pixel.fillStyle = color;
+        pixel.fillRect(0,0,1,1);
+      }
+      if (pixel.getImageData(0,0,1,1).data[3] !== 255) {
+        warnings.push('theme label background needs visual inspection: ' + label.textContent.trim());
+        continue;
+      }
+      const background = luminance();
+      pixel.fillStyle = getComputedStyle(label).color;
+      pixel.fillRect(0,0,1,1);
+      const text = luminance();
+      const ratio = (Math.max(background,text)+.05)/(Math.min(background,text)+.05);
+      if (ratio < 4.5)
+        errors.push('theme label contrast below 4.5:1: ' + label.textContent.trim() + ' (' + ratio.toFixed(2) + ':1)');
+    }
+  }
   // Only validate the export icon after payload preparation has made it visible.
   for (const button of document.querySelectorAll('[data-ht-download]:not([hidden])')) {
     if (getComputedStyle(button).display === 'none') continue;

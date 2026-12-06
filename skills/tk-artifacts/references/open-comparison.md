@@ -42,6 +42,8 @@ HTML 오픈 테스트 갤러리나 문서는 위임하거나 템플릿을 구성
 
 ## 결과 갤러리
 
+측정 결과·요약·근거가 중심인 비교 페이지는 [공용 보고서 빌더와 테마 검증 계약](../../tk-doctor/references/writing/references/renderer-contract.md#decision-report-profile)을 적용합니다.
+
 비교 결과는 [로컬 HTML 제작 기준](local-html.md)에 따라 외부 서비스 없이 열리는 HTML로 제공합니다. 이미지와 영상은 상대 경로로 연결해 카드 안에 바로 표시하고, 선택하면 페이지 안에서 확대해 봅니다. 각 후보의 원본 결과, 입력 출처와 남긴 피드백을 확인할 수 있도록 기존 파일과 피드백 자료에 연결합니다. 영상 피드백은 [피드백 플레이어 계약](video/references/assembly.md#feedback-player)과 [모션 피드백 계약](motion/studio.md)을 따릅니다.
 
 - 요약 표에는 후보, 성공·차단 상태와 제작 시간·캐시 제외 토큰·API 추정액을 보여 줍니다. 토큰은 필요에 따라 1,000개 단위(k)로 표시하고 입력·출력·캐시 등 세부 내역은 근거에 둡니다.
