@@ -3,6 +3,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -63,21 +64,36 @@ def build_request(data):
             raise ValueError("bpm must be an integer from 20 to 300")
         request["bpm"] = bpm
 
-    if kind == "bgm":
-        if any(key in data for key in ("lyrics", "vocal_language", "vocal_description")):
-            raise ValueError("background music cannot include vocal fields")
-        request.update(caption=caption.strip() + " Instrumental only. No vocals, vocal chops, spoken words or samples.", lyrics="[Instrumental]")
+    caption = caption.strip()
+    lyrics = data.get("lyrics")
+    if isinstance(lyrics, str):
+        lyrics = lyrics.strip()
+    vocal_fields = {"vocal_language", "vocal_description"} & data.keys()
+    # Production callers carry vocal intent in structured fields.
+    instrumental_caption = re.search(r"\b(?:no vocals|instrumental only)\b|무보컬", caption, re.IGNORECASE)
+    vocal_caption = re.search(r"\b(?:male|female|vocals?|singers?)\b|보컬", caption, re.IGNORECASE)
+    if lyrics == "[Instrumental]" or (instrumental_caption and "lyrics" not in data) or (
+        kind == "bgm" and "lyrics" not in data and not vocal_fields and not vocal_caption
+    ):
+        if vocal_fields:
+            raise ValueError("remove vocal_language and vocal_description for instrumental music")
+        request.update(caption=caption + " Instrumental only. No vocals, vocal chops, spoken words or samples.", lyrics="[Instrumental]")
     else:
-        lyrics = data.get("lyrics")
+        if instrumental_caption:
+            raise ValueError("use lyrics='[Instrumental]' for no vocals, or remove the instrumental direction from caption")
         if not isinstance(lyrics, str) or not lyrics.strip():
-            raise ValueError("song lyrics must be non-empty text")
+            raise ValueError("provide non-empty lyrics for vocals, or set lyrics to '[Instrumental]' for no vocals")
         language = data.get("vocal_language", "ko")
-        voice = data.get("vocal_description", "Solo female lead")
-        if not isinstance(language, str) or not language.strip() or not isinstance(voice, str) or not voice.strip():
-            raise ValueError("vocal language and description must be non-empty text")
+        voice = data.get("vocal_description", "" if vocal_caption else "Solo female lead")
+        if not isinstance(language, str) or not language.strip():
+            raise ValueError("set vocal_language to a non-empty language code")
+        if not isinstance(voice, str) or ("vocal_description" in data and not voice.strip()):
+            raise ValueError("set vocal_description to non-empty text, or omit it to use the default")
+        if voice:
+            caption = f"{caption} {voice.strip()} sings the supplied lyrics clearly."
         request.update(
-            caption=f"{caption.strip()} {voice.strip()} sings the supplied lyrics clearly.",
-            lyrics=lyrics.strip(),
+            caption=caption,
+            lyrics=lyrics,
             vocal_language=language.strip(),
             timesignature="4",
             lm_seed=seed,
@@ -98,6 +114,8 @@ def inspect_audio(probe):
     container = probe.get("format") if isinstance(probe, dict) else None
     if not isinstance(streams, list) or not streams or not isinstance(container, dict):
         raise ValueError("WAV has no readable audio stream")
+    if container.get("format_name") != "wav":
+        raise ValueError("audio container must be WAV")
     stream = streams[0]
     try:
         rate = int(stream["sample_rate"])
@@ -224,7 +242,7 @@ def generate(input_path, output_path, lab_root=DEFAULT_LAB):
         probe = run_checked([
             ffprobe, "-v", "error", "-select_streams", "a:0",
             "-show_entries", "stream=codec_name,sample_rate,channels",
-            "-show_entries", "format=duration", "-of", "json", str(generated),
+            "-show_entries", "format=format_name,duration", "-of", "json", str(generated),
         ], timeout=120)
         audio = inspect_audio(json.loads(probe.stdout))
         os.link(generated, output)

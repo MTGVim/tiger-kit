@@ -25,7 +25,7 @@ ACE-Step 1.5 2B Turbo Q4_K_M의 검증된 Mac Metal GGUF 실행을 공통 합성
 
 ## 실행
 
-합성 전에 [통합 산출물 경로](../tk-artifacts/references/artifact-paths.md)에서 새 출력 위치를 정하고 필요한 등록 출처를 보관합니다. 실행 입력은 UTF-8 JSON입니다. `kind`는 `bgm` 또는 `song`, `caption`은 장르·분위기·악기·사용 문맥, `duration`은 초 단위 정수입니다. `song`에는 `lyrics`를 넣습니다. `seed`와 `bpm`은 선택 항목이며, `vocal_language`와 `vocal_description`은 보컬 요청에서 필요할 때 지정합니다. `song`의 기본 화자 설명은 `Solo female lead`이고, 명시한 다른 보컬 지시가 있으면 전달합니다.
+합성 전에 [통합 산출물 경로](../tk-artifacts/references/artifact-paths.md)에서 새 출력 위치를 정하고 필요한 등록 출처를 보관합니다. 실행 입력은 UTF-8 JSON입니다. `kind`는 `bgm` 또는 `song`, `caption`은 장르·분위기·악기·사용 문맥, `duration`은 초 단위 정수입니다. `kind`에는 배경음악 또는 곡이라는 사용 용도를 담습니다. 보컬을 요청하면 용도에 관계없이 `lyrics`에 가사를 넣고 명시한 보컬 지시는 `vocal_description`으로 전달합니다. 무보컬은 `lyrics: "[Instrumental]"`로 지정합니다. `seed`와 `bpm`은 선택 항목이며, `vocal_language`와 `vocal_description`은 보컬 요청에서 필요할 때 지정합니다. `song`의 기본 화자 설명은 `Solo female lead`이고, 명시한 다른 보컬 지시가 있으면 전달합니다.
 
 `scripts/generate.py`는 입력 구조와 사용자가 지정한 설치·모델 파일의 SHA-256을 먼저 확인합니다. 기본 경로는 `~/.tigerkit/artifacts/lab/`이며, Lab에서 검증한 ACE-Step·GGML revision, 바이너리와 GGUF 파일을 사용합니다. 2B Turbo Q4_K_M이 없거나 해시가 다르면 합성을 중단하고, 설치·다운로드에 필요한 별도 범위를 `tk-doctor`에 돌려보냅니다.
 

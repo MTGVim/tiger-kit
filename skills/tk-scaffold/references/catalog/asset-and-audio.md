@@ -1,6 +1,6 @@
 # 에셋과 오디오
 
-2D·3D 에셋이나 효과음을 구성할 때 읽습니다. 게임에서 새 배경음악을 요청하면 프로젝트 문맥을 그대로 사용해 [tk-artifacts](../../../tk-artifacts/SKILL.md)의 제작 흐름에서 [tk-music](../../../tk-music/SKILL.md)을 호출합니다. 기존 음악 파일은 재사용 경로를 따르고, 말하는 대사는 tk-tts를 사용합니다. 엔진 가이드는 [게임 개발](gamedev.md#godogen)에 있습니다.
+2D·3D 에셋이나 효과음을 구성할 때 읽습니다. 게임에서 새 배경음악을 요청하면 프로젝트 문맥을 그대로 사용해 [tk-artifacts](../../../tk-artifacts/SKILL.md)의 제작 흐름에서 [tk-music](../../../tk-music/SKILL.md)을 호출합니다. 보컬이 지정되어 있으면 가사와 보컬 지시를 `lyrics`와 `vocal_description`으로 전달하고, 무보컬 요청은 `lyrics: "[Instrumental]"`로 전달합니다. 기존 음악 파일은 재사용 경로를 따르고, 말하는 대사는 tk-tts를 사용합니다. 엔진 가이드는 [게임 개발](gamedev.md#godogen)에 있습니다.
 
 2026-12-03 KST에 조회했습니다. 수치는 GitHub star/fork, 활동은 기본 브랜치 HEAD 시각(UTC)과 제목입니다. 공식 README·라이선스·해당 npm 배포 메타데이터를 확인했습니다. 개별 항목에서 확인한 조건 외에 실제 호스트 로드와 실행, 기능별 비용·권한·인증은 미검증입니다. 설치 대상은 [선택 기준](../selection-policy.md)에 따라 다시 고정합니다.
 
