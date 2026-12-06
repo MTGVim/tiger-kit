@@ -12,6 +12,7 @@
         "tk-explain",
         "tk-handoff",
         "tk-image-gen",
+        "tk-music",
         "tk-pr-media",
         "tk-tts",
         "tk-verify",
@@ -108,6 +109,14 @@
       "requires": [
         "tk-artifacts",
         "tk-doctor"
+      ]
+    },
+    "tk-music": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor",
+        "tk-questioning",
+        "tk-writing"
       ]
     },
     "tk-pr-media": {
