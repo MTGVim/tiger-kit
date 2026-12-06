@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).with_name("route_mode.py")
 DEFAULTS = SCRIPT.parent.parent / "references" / "route-defaults.json"
@@ -125,7 +126,7 @@ class RouteModeTests(unittest.TestCase):
         self.assertEqual(before, self.path.read_bytes())
 
 
-    def test_codex_sync_preserves_profiles_and_requires_complete_catalog(self):
+    def setup_codex_profile(self):
         from route_mode import rule_block
 
         codex = self.root / ".codex"
@@ -171,7 +172,11 @@ for line in sys.stdin:
     print(json.dumps({"id": request["id"], "result": result}), flush=True)
 """, encoding="utf-8")
         fake.chmod(0o700)
+        return target, original
 
+    def test_codex_sync_preserves_profiles_and_requires_complete_catalog(self):
+        target, original = self.setup_codex_profile()
+        agents = target.parent
         self.assertIn("would update", self.run_cli("codex-profiles").stdout)
         self.assertEqual(target.read_bytes(), original)
         backups = self.root / "backups"
@@ -209,6 +214,55 @@ for line in sys.stdin:
         self.assertEqual(list(backups.glob("*/tier-standard.toml")), [saved])
         (agents / "tier-top.toml").symlink_to(other)
         self.assertNotEqual(self.run_cli("codex-profiles", "--apply", ok=False).returncode, 0)
+
+    def assert_protected_profile(self, target, original):
+        before = target.stat()
+        for args in ((), ("--apply",)):
+            with self.subTest(args=args):
+                result = self.run_cli("codex-profiles", *args, ok=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("tier-standard: failed profile validation or write", result.stdout)
+                self.assertEqual(target.read_bytes(), original)
+                after = target.stat()
+                self.assertEqual((after.st_ino, after.st_mode), (before.st_ino, before.st_mode))
+                self.assertFalse((self.root / "backups").exists())
+        sync = subprocess.run(
+            [sys.executable, "-B", "-c", "import sync; sync.codex_profiles(True)"],
+            cwd=SCRIPT.parents[3] / "scripts", env=self.env, capture_output=True, text=True,
+        )
+        self.assertNotEqual(sync.returncode, 0)
+        self.assertIn("RuntimeError:", sync.stderr)
+        self.assertIn("tier-standard: failed profile validation or write", sync.stderr)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS extended ACL")
+    def test_codex_sync_preserves_extended_acl(self):
+        target, original = self.setup_codex_profile()
+        subprocess.run(["/bin/chmod", "+a", "everyone deny write", target], check=True)
+        command = ["/bin/ls", "-lde", target]
+        before = subprocess.check_output(command)
+        self.assertIn(b"deny write", before)
+        self.assert_protected_profile(target, original)
+        self.assertEqual(subprocess.check_output(command), before)
+
+    def test_codex_sync_preserves_owner_read_only_file(self):
+        target, original = self.setup_codex_profile()
+        target.chmod(0o400)
+        self.assert_protected_profile(target, original)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS extended ACL")
+    def test_codex_sync_rechecks_acl_before_replace(self):
+        from route_mode import atomic_write
+
+        target, original = self.setup_codex_profile()
+        expected = target.stat()
+        with patch("route_mode.os.fsync", side_effect=lambda _: subprocess.run(
+            ["/bin/chmod", "+a", "everyone deny write", target], check=True,
+        )):
+            with self.assertRaisesRegex(ValueError, "ACL"):
+                atomic_write(target, b"replacement", expected=expected)
+        self.assertEqual(target.read_bytes(), original)
+        self.assertEqual(target.stat().st_ino, expected.st_ino)
+        self.assertFalse(list(target.parent.glob(".route-mode-*")))
 
 if __name__ == "__main__":
     unittest.main()

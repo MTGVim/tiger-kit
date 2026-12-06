@@ -66,15 +66,48 @@ def atomic_write(path, data, mode=0o600, *, expected=None):
             os.fsync(stream.fileno())
         safe_path(p)
         if expected is not None:
-            current = p.stat()
-            fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_size", "st_mtime_ns", "st_ctime_ns")
-            if any(getattr(current, field) != getattr(expected, field) for field in fields):
-                raise ValueError("프로필 조회 이후 파일이 변경되었습니다")
+            # shortcut: same-user metadata changes after this check can race rename;
+            # coordinate with other writers if concurrent profile edits are supported.
+            check_profile_write(p, expected)
         os.replace(name, p)
     finally:
         if os.path.exists(name):
             os.unlink(name)
     return p
+
+
+def check_profile_write(path, expected):
+    fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+              "st_size", "st_mtime_ns", "st_ctime_ns", "st_flags")
+    if not stat.S_ISREG(expected.st_mode) or not expected.st_mode & stat.S_IWUSR:
+        raise ValueError("프로필에 소유자 쓰기 권한이 없습니다")
+    if sys.platform == "darwin":
+        import ctypes
+        import errno
+
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.acl_get_fd_np.argtypes = (ctypes.c_int, ctypes.c_int)
+        libc.acl_get_fd_np.restype = ctypes.c_void_p
+        libc.acl_free.argtypes = (ctypes.c_void_p,)
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            # Darwin reports ENOENT when the open file has no extended ACL.
+            ctypes.set_errno(0)
+            acl = libc.acl_get_fd_np(fd, 0x100)  # ACL_TYPE_EXTENDED
+            if acl:
+                libc.acl_free(acl)
+                raise ValueError("프로필에 macOS 확장 ACL이 있습니다")
+            if ctypes.get_errno() != errno.ENOENT:
+                raise ValueError("프로필의 macOS ACL을 확인할 수 없습니다")
+            current = os.fstat(fd)
+            if any(getattr(current, field, None) != getattr(expected, field, None)
+                   for field in fields):
+                raise ValueError("프로필 조회 이후 파일이 변경되었습니다")
+        finally:
+            os.close(fd)
+    current = path.lstat()
+    if any(getattr(current, field, None) != getattr(expected, field, None) for field in fields):
+        raise ValueError("프로필 조회 이후 파일이 변경되었습니다")
 
 
 def save(data, path=None):
@@ -434,8 +467,12 @@ def sync_codex_profiles(table, *, config, dry_run):
                 info = folder.stat()
                 if info.st_uid != os.getuid() or info.st_mode & 0o022:
                     raise ValueError("unsafe profile directory")
-            info = path.stat()
-            original = path.read_bytes()
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, "rb") as stream:
+                info = os.fstat(stream.fileno())
+                if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:
+                    raise ValueError("unsafe profile file")
+                original = stream.read()
             source = original.decode("utf-8")
             profile = tomllib.loads(source)
             if profile.get("name") != name or not all(
@@ -460,6 +497,7 @@ def sync_codex_profiles(table, *, config, dry_run):
                 results.append(f"{name}: unchanged")
                 continue
 
+            check_profile_write(path, info)
             if catalog is None:
                 try:
                     catalog = codex_catalog(home)
