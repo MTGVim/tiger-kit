@@ -19,11 +19,7 @@ Playwright CLI는 실행 소유의 고유한 `-s=<run-id>`와 실제 설정으�
 실행 부트스트랩 후에도 유효한 headless 모드나 소유권을 입증할 수 없으면 `Unverifiable`을
 반환하고, 화면이 보이는 브라우저로 재시도하지 않습니다.
 
-저장소 로컬 근거에 처음 쓰기 전에 `git ls-files -- .tigerkit/`이 추적 경로를 반환하지 않고
-`git check-ignore -q -- .tigerkit/`가 성공함을 입증합니다. `git check-ignore -v`의 일치 규칙을
-`per-directory | info-exclude | user-level`로 분류하고 절대 사용자 수준 경로를 노출하지 않은 채
-패턴을 기록합니다. 제외 범위가 없으면 소유 SKILL.md의 산출물 경로 설정을 사용합니다.
-검사가 계속 실패하면 근거를 생성하거나 외부 경로로 전환하지 말고 `Unverifiable`을 반환합니다.
+처음 근거를 쓰기 전에 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)를 확인합니다. 검증한 현재 worktree에 귀속된 상태 루트와 실행 소유 경로를 사용합니다. 해당 경로가 차단되면 근거 파일 분기를 `Unverifiable`로 반환합니다.
 
 바이너리 근거는 상위 작업이 제공했거나 독립 실행이 소유한 근거 디렉터리에 둡니다.
 제한된 `README.md` AC와 파일 간 근거 색인만 함께 둘 수 있으며, Markdown 수명주기 원장을
@@ -63,7 +59,7 @@ DPR, 폰트, UI 상태, 대상 환경과 재생 조건을 독립적으로 재현
 2. 실행이 만든 컨텍스트를 정리합니다.
 3. 이 실행이 직접 시작한 브라우저 인스턴스를 정리합니다.
 4. 실행 소유 개발 서버를 정리합니다(먼저 정상 종료하고, 필요하면 검증된 정확한 소유 PID/핸들을 사용합니다).
-5. 서버가 중지된 뒤 실행 소유 `.tigerkit/tmp/tk-browser-verify/<run-id>/baseline-source/` 트리를 정리합니다.
+5. 서버가 중지된 뒤 실행 소유 `<state-root>/tmp/tk-browser-verify/<run-id>/baseline-source/` 트리를 정리합니다.
 
 파일시스템 정리 삭제에는 이 실행에서 이미 기록한, 완전히 해석된 실행 소유 절대 경로를 리터럴로
 씁니다. 명령 치환, 다시 읽은 경로 파일 또는 `head`나 `tail`로 파이프한 glob에서 삭제 대상을

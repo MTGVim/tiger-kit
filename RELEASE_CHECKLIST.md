@@ -12,7 +12,11 @@
 ```bash
 python3 skills/tk-doctor/scripts/skill_dependencies.py validate \
   --root . --catalog skills/tk-doctor/references/install-catalog.json
-PYTHONPYCACHEPREFIX=.tigerkit/tmp/compile-cache python3 -m compileall -q skills scripts
+(
+  pycache_dir=$(mktemp -d) || exit
+  trap 'rm -rf -- "$pycache_dir"' EXIT
+  PYTHONPYCACHEPREFIX="$pycache_dir" python3 -m compileall -q skills scripts
+)
 find skills -type f \( -name '*.mjs' -o -name '*.js' \) \
   -exec bash -c 'for file; do node --check "$file" || exit; done' bash {} +
 git diff --check
@@ -58,7 +62,7 @@ python3 skills/tk-doctor/scripts/skill_dependencies.py build-catalog \
 - 공통 자원 경로: tk-doctor에 배포되는 글쓰기 HTML assets/scripts와 검증 registry/설정 도우미를 정확한 설치 소유자에서 읽고, 문서 링크·CLI 예제·직접 의존성·bundled catalog를 함께 확인합니다. 구 소비자 사본이나 wrapper로 누락을 가리지 않습니다.
 - 라이선스 중복 정리: 파일별 고유 완전 고지, 저작권·attribution과 다른 법적 본문을 전후 비교합니다. 독립 배포 패키지 사이의 필요한 고지는 제거하지 않습니다.
 - 실행 도우미 변경: 실제 CLI의 정상 출력·상태 변화와 바뀐 실패 조건을 재현합니다. HTML 등 표현 자원 이동은 이전/이후 출력 바이트를 비교하고, 표현 동작이 달라지면 해당 browser/app verifier를 사용합니다.
-- 근거는 실행 위치·revision·명령·실제 exit·관찰 결과와 함께 `.tigerkit/evidence/`에 둡니다. 구문 검사나 reviewer 의견을 런타임 실행 증거로 바꾸지 않습니다. 수행하지 못한 것은 `Unverifiable`로 남깁니다.
+- 근거는 실행 위치·revision·명령·실제 exit·관찰 결과와 함께 확인한 worktree 상태 루트의 `evidence/`에 둡니다. 구문 검사나 reviewer 의견을 런타임 실행 증거로 바꾸지 않습니다. 수행하지 못한 것은 `Unverifiable`로 남깁니다.
 
 ## 문서와 반영
 

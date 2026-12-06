@@ -53,7 +53,7 @@ Discover → Define → Structure → Behavior → Appearance → Integrate
 
 ## 산출물 소유권
 
-설계 산출물은 작업이 승인된 뒤 Git 제외 경로 `.tigerkit/designs/<slug>/`에 둘 수 있습니다. `SPEC.md`는 설계 진행 상태와 출처, 결정 표, 기능·정보, 공간·반응형·행동 규칙, 선택한 시제품, 인수 기준, 위임 범위와 미결 사항을 소유합니다. 시각 언어를 사용한다면 정본 `DESIGN.md`를 가리킵니다. `DESIGN.md`는 시각 방향과 디자인 토큰만 소유하며 기능·공간·행동 인수 조건을 중복하지 않습니다.
+설계 산출물은 작업이 승인된 뒤 worktree 상태 경로 `<state-root>/designs/<slug>/`에 둘 수 있습니다. `SPEC.md`는 설계 진행 상태와 출처, 결정 표, 기능·정보, 공간·반응형·행동 규칙, 선택한 시제품, 인수 기준, 위임 범위와 미결 사항을 소유합니다. 시각 언어를 사용한다면 정본 `DESIGN.md`를 가리킵니다. `DESIGN.md`는 시각 방향과 디자인 토큰만 소유하며 기능·공간·행동 인수 조건을 중복하지 않습니다.
 
 프로젝트에 적용 가능한 `DESIGN.md`, 디자인 시스템 또는 공식 가이드가 있으면 원문을 열어 범위와 버전을 확인하고 참조합니다. 대체 명세를 만들어 덮어쓰지 않습니다. 시각 언어가 필요하고 적용할 명세가 없을 때만 Google [`DESIGN.md`](https://github.com/google-labs-code/design.md/blob/db977b3c1d1f309269f43d5d17ae828d54bd6ae3/docs/spec.md) alpha 규격에 맞춰 작성합니다. 비시각 설계는 `DESIGN.md` 없이 끝냅니다.
 

@@ -3,7 +3,7 @@
 
 직접적인 영상 요청과 상위 작업의 인계를 포함하여, 영상·내레이션을 처음 선택하기 전에 읽습니다.
 선택적인 `evidenceMedia` 필드는 각각 독립적으로 다음 우선순위에 따라 높은 쪽부터 결정합니다. 현재 명시적 요청
-또는 현재 실행에서 답변한 선택 > Git에서 제외된 `.tigerkit/repository.json` > 사용자
+또는 현재 실행에서 답변한 선택 > [현재 worktree 상태](../../repository/references/worktree-state.md)의 `repository.json` > 사용자
 `${XDG_CONFIG_HOME:-~/.config}/tigerkit/settings.json` > 팀 `tigerkit.config.json` > 기본값입니다.
 상위 계층에 없는 필드는 하위 값을 유지합니다. 기존 파일을 생성하지 않고 검사합니다.
 각 값이 요청, 저장된 필드, 대체값 중 어디에서 왔는지 보존합니다. 대체값은 사용자가 답변한 선택이 아닙니다.

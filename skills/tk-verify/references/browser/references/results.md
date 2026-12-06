@@ -4,14 +4,9 @@
 최종 판정 분기의 런타임 근거를 저장하거나 실행한 검증 단계를 반환하기 전에 읽습니다.
 명시적 접근성 감사의 범위·완료·발견 반환은 [접근성 결함 탐색](accessibility-audit.md)을 따릅니다.
 
-`.tigerkit/evidence/` 아래에 처음 쓰기 전에
-`git ls-files -- .tigerkit/`가 추적 경로를 하나도 반환하지 않고
-`git check-ignore -q -- .tigerkit/`가 성공하는지 확인합니다. `git check-ignore -v`에서는 일치한 출처 유형과
-패턴만 기록하고 사용자 수준의 절대 경로는 가립니다. 제외 범위가 부족하면 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)의
-제외 설정을 적용합니다. 그래도 검사가 실패하면 파일을 쓰거나 외부 대체 경로를 사용하지 말고
-`Unverifiable`을 반환합니다.
+첫 근거를 쓰기 전에 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)에 따라 현재 worktree의 상태 루트와 실행 소유 경로를 확인합니다. 경로를 안전하게 확인할 수 없으면 파일 쓰기를 보류하고 `Unverifiable`을 반환합니다.
 
-바이너리 근거는 이번 실행이 소유한 `.tigerkit/evidence/tk-browser-verify/<run-id>/`에 저장할 수 있습니다. 변경 전 기준 비교에는
+바이너리 근거는 이번 실행이 소유한 `<state-root>/evidence/tk-browser-verify/<run-id>/`에 저장할 수 있습니다. 변경 전 기준 비교에는
 `baseline/`, `after/`와 변경 불가능한 `failed-<attempt>/` 하위 디렉터리를 사용합니다. **첫 스크린샷 전에** 실행 소유
 `README.md`를 생성하고 첫 줄에 `sensitive_regions: <selector 목록 | none(이유)>`를 실제 값으로
 기록합니다. 민감 영역 목록은 캡처 전 DOM/화면 상태의 안전한 점검으로 정하며 미가공 시험 이미지를

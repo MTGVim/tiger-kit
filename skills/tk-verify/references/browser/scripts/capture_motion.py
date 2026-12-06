@@ -14,6 +14,7 @@ import signal
 import stat
 import subprocess
 import sys
+from worktree_evidence import evidence_writer, state_arguments
 
 # Only the public CLI transports this payload. No browser launch, attach or Node imports.
 CODE = r"""async (page) => {
@@ -72,18 +73,20 @@ CODE = r"""async (page) => {
 """
 
 
-def plain(path: Path, directory: bool = False) -> Path:
+def plain(path: Path) -> Path:
     absolute = path.absolute()
     if absolute != absolute.resolve() or any(p.is_symlink() for p in (absolute, *absolute.parents)):
         raise ValueError("path must not contain symlinks")
     info = absolute.stat()
-    if not (stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode) and info.st_nlink == 1):
-        raise ValueError("expected an ordinary directory or single-link file")
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError("expected an ordinary single-link file")
     return absolute
 
 
 def git(root: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True)
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                          check=True, env=env, timeout=15)
 
 
 def write(path: Path, value: bytes) -> None:
@@ -154,7 +157,8 @@ def main() -> int:
     parser.add_argument("--cli", required=True, type=Path)
     parser.add_argument("--session", required=True, help="existing non-default run-owned named session")
     parser.add_argument("--scenario", required=True, type=Path, help="approved async (page) => ... expression")
-    parser.add_argument("--output-dir", required=True, type=Path, help="new directory in ignored repository evidence")
+    parser.add_argument("--output-dir", required=True, type=Path, help="new directory under worktree evidence")
+    state_arguments(parser)
     parser.add_argument("--timeout-ms", type=int, default=15000)
     parser.add_argument("--max-frames", type=int, default=600)
     parser.add_argument("--max-base64-bytes", type=int, default=32*1024*1024)
@@ -173,15 +177,12 @@ def main() -> int:
     if scenario_path.stat().st_size > 65536:
         raise ValueError("scenario exceeds 64KiB")
     scenario = scenario_path.read_text(encoding="utf-8").strip()
-    target = args.output_dir.absolute()
-    parent = plain(target.parent, directory=True)
-    repository = Path(git(parent, "rev-parse", "--show-toplevel").stdout.strip()).resolve()
-    relative = target.relative_to(repository).parts
-    if len(relative) < 4 or relative[:2] != (".tigerkit", "evidence"):
-        raise ValueError("output must be inside repository .tigerkit/evidence/<owner>/<run>")
-    if git(repository, "ls-files", "--", ".tigerkit/").stdout:
-        raise ValueError("tracked .tigerkit files are not allowed")
-    git(repository, "check-ignore", "-q", "--", ".tigerkit/")
+    with evidence_writer(args.repo, args.state_resolver, args.output_dir, existing=False) as target:
+        repository = Path(git(args.repo, "rev-parse", "--show-toplevel").stdout.removesuffix("\n")).resolve()
+        return capture(args, target, repository, cli, scenario)
+
+
+def capture(args: argparse.Namespace, target: Path, repository: Path, cli: Path, scenario: str) -> int:
     listing = subprocess.run([str(cli), "list", "--json"], cwd=repository,
                              capture_output=True, text=True, check=True, timeout=10)
     matches = [row for row in json.loads(listing.stdout)["browsers"] if row.get("name") == args.session]

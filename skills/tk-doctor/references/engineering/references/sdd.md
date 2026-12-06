@@ -8,7 +8,7 @@
 <a id="entry-conditions-and-seed-grammar"></a>
 ## 진입 조건과 `Seed` 문법
 
-SDD에는 현재 작업 식별자가 일치하는 승인된 Ready `.tigerkit/SEED.md`가 필요합니다. 기존 소문자 파일의 호환성과 identity·충돌은 [Ready Seed 파일 이름과 충돌 처리](seed-files.md)를 따릅니다. 코드 fence 밖에서 다음 문법을 정확히 한 번 사용합니다.
+SDD에는 현재 작업 식별자가 일치하는 승인된 Ready `<state-root>/SEED.md`가 필요합니다. 기존 소문자 파일의 호환성과 identity·충돌은 [Ready Seed 파일 이름과 충돌 처리](seed-files.md)를 따릅니다. 코드 fence 밖에서 다음 문법을 정확히 한 번 사용합니다.
 
 Seed를 만들거나 갱신하는 SDD writer는 승인을 기다릴 동안 lock을 잡지 않습니다. 승인 뒤 공통 Seed 계약의 같은-checkout writer lock을 얻고, 현재 ID/hash·task·scope·owner·approval을 다시 확인한 뒤에만 publish·legacy cleanup을 진행합니다. SDD Unit이나 PR 후속 writer도 별도 lock을 만들지 않고 같은 per-checkout 경로를 사용합니다. 협조를 입증할 수 없거나 이전 승인 snapshot이 달라졌으면 Seed 변경을 `Blocked`로 돌립니다.
 
@@ -80,7 +80,7 @@ Seed, 현재 맥락과 로컬 commit이 일반적인 복구 소스입니다. 일
 <a id="artifact-transport"></a>
 ## 산출물 전달
 
-전달 형식을 선택할 때 [산출물 전달](sdd-transport.md)을 읽습니다. 짧은 계약·판정은 직접 전달하고 큰 diff·로그·원문은 담당 자식에게 파일로 직접 전달합니다. 비밀이나 외부 임시 대체 경로 없이 `.tigerkit/` 아래에서 실행이 소유하고 무시되도록 유지합니다. 전달은 새로운 권한을 부여하지 않습니다.
+전달 형식을 선택할 때 [산출물 전달](sdd-transport.md)을 읽습니다. 짧은 계약·판정은 직접 전달하고 큰 diff·로그·원문은 담당 자식에게 파일로 직접 전달합니다. 비밀을 제외하고 현재 실행이 소유하는 worktree 상태 경로에 둡니다. 전달은 새로운 권한을 부여하지 않습니다.
 
 <a id="evidence-backed-preflight"></a>
 ## 근거 기반 사전 점검

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resolve optional durable artifact and legacy learning paths for one Git repository."""
+"""Resolve independent artifact bundles and worktree learning paths."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 
 
@@ -56,15 +57,18 @@ def status():
 
 
 def git(repo,*args):
-    result=subprocess.run(['git','-C',str(repo),*args],capture_output=True,check=False)
+    env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    env['LC_ALL'] = 'C'
+    result=subprocess.run(['git','-C',str(repo),*args],capture_output=True,check=False,
+                          env=env,timeout=15)
     if result.returncode:raise ValueError('cannot identify repository: '+result.stderr.decode('utf-8','replace').strip())
     return result.stdout
 
 
 def repository(repo):
     repo=Path(repo).absolute()
-    top=Path(os.fsdecode(git(repo,'rev-parse','--show-toplevel')).strip()).resolve()
-    common_text=os.fsdecode(git(top,'rev-parse','--git-common-dir')).strip()
+    top=Path(os.fsdecode(git(repo,'rev-parse','--show-toplevel')).removesuffix('\n')).resolve()
+    common_text=os.fsdecode(git(top,'rev-parse','--git-common-dir')).removesuffix('\n')
     common=Path(common_text)
     if not common.is_absolute():common=top/common
     common=common.resolve()
@@ -74,6 +78,20 @@ def repository(repo):
     raw=git(top,'worktree','list','--porcelain','-z')
     worktrees=[Path(os.fsdecode(part[len(b'worktree '):])).resolve() for part in raw.split(b'\0') if part.startswith(b'worktree ')]
     return top,common,name+'-'+digest,worktrees
+
+
+def optional_repository(repo):
+    path = Path(repo).resolve(strict=True)
+    if not path.is_dir():
+        raise ValueError('repository context must be a directory')
+    try:
+        return repository(path)
+    except FileNotFoundError:
+        return None
+    except ValueError as error:
+        if 'not a git repository' not in str(error):
+            raise
+        return None
 
 
 def outside(root,top,common,worktrees):
@@ -134,9 +152,51 @@ ARTIFACT_KINDS = ('explanations','documents','slides','motions','videos','audio'
 FILE_KINDS = ('explanations','atlases')
 
 
-def resolve(repo,kind,slug,explicit=None,create=False):
+def study_state(repo, resolver, *, create=False, write_guard=False):
+    if resolver is None:
+        raise ValueError('pass --state-resolver from the installed tk-doctor package for worktree study')
+    path = safe_path(str(resolver))
+    if path.parts[-3:] != ('tk-doctor', 'scripts', 'worktree_state.py') or not path.is_file():
+        raise ValueError('expected the installed tk-doctor worktree state resolver')
+    identity = safe_path(str(path.parents[1] / 'SKILL.md'))
+    frontmatter = identity.read_text(encoding='utf-8').split('---', 2)
+    if (len(frontmatter) != 3 or frontmatter[0] != ''
+            or not re.search(r'(?m)^name:[ \t]*tk-doctor[ \t]*$', frontmatter[1])):
+        raise ValueError('tk-doctor package identity mismatch')
+    command = [sys.executable, '-E', '-s', str(path), 'create' if create else 'resolve',
+               '--repo', str(repo)]
+    if create or write_guard:
+        command.extend(('--scope', 'teach', '--scope', 'study'))
+    result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+    if result.returncode:
+        raise ValueError('worktree state resolution failed: ' + result.stderr.strip())
+    return safe_path(result.stdout.removesuffix('\n'))
+
+
+def bundle_path(base, slug, create):
+    base = safe_path(str(base))
+    if create:
+        make_private_directory(base)
+    candidate = base / slug
+    number = 2
+    while True:
+        if create:
+            try:
+                candidate.mkdir(mode=0o700)
+                break
+            except FileExistsError:
+                pass
+        elif not os.path.lexists(candidate):
+            break
+        candidate = base / f'{slug}-{number}'
+        number += 1
+    return safe_path(str(candidate))
+
+
+def resolve(repo,kind,slug,explicit=None,create=False,resolver=None):
     if kind not in (*ARTIFACT_KINDS,'study'):raise ValueError('unsupported artifact kind')
-    top,common,key,worktrees=repository(repo)
+    context = repository(repo) if kind == 'study' else optional_repository(repo)
+    top = context[0] if context is not None else Path(repo).resolve()
     setting=status()
     if explicit is not None:
         expanded=os.path.expanduser(explicit)
@@ -151,56 +211,40 @@ def resolve(repo,kind,slug,explicit=None,create=False):
         if raw.resolve(strict=False)!=target:raise ValueError('explicit path must not traverse a symlink')
         return {'path':str(target),'source':'explicit','settings':setting}
     check_slug(slug)
+    if slug.startswith('.') or ':' in slug:
+        raise ValueError('unsafe bundle slug')
     if kind != 'study':
-        if slug.startswith('.') or ':' in slug:raise ValueError('unsafe library slug')
         root=safe_path(str(Path.home()/'.tigerkit'/'artifacts'))
-        outside(root,top,common,worktrees)
-        base=root/kind
-        source='library'
-        safe_path(str(base))
-        # All new library items use a bundle directory, including single HTML.
-        candidate=base/slug
-        number=2
-        if create:
-            make_private_directory(base)
-            while True:
-                try: candidate.mkdir(mode=0o700);break
-                except FileExistsError:
-                    candidate=base/f'{slug}-{number}';number+=1
+        if context is not None:
+            _, common, key, worktrees = context
+            outside(root, top, common, worktrees)
         else:
-            while candidate.exists() or candidate.is_symlink():
-                candidate=base/f'{slug}-{number}';number+=1
-        safe_path(str(candidate))
+            key = None
+        # All new library items use a bundle directory, including single HTML.
+        candidate = bundle_path(root / kind, slug, create)
         target=candidate/(slug+'.html') if kind in FILE_KINDS else candidate
-        return {'path':str(target),'bundle':str(candidate),'source':source,'repo_key':key,'settings':setting}
-    if setting['status']=='configured':
+        return {'path':str(target),'bundle':str(candidate),'source':'library','repo_key':key,'settings':setting}
+    state = study_state(top, resolver, create=create)
+    if create:
+        lock = state / '.worktree-write.lock'
+        lock.mkdir(mode=0o700)
         try:
-            root=safe_path(setting['root']);outside(root,top,common,worktrees)
-            base=root/key/'study' if kind=='study' else root/key/'artifacts'/kind
-            safe_path(str(base));source='durable'
-        except (ValueError,OSError) as error:
-            setting={'status':'invalid','needs_choice':False,'warning':str(error)}
-    if setting['status']!='configured':
-        base=top/'.tigerkit'/'teach' if kind=='study' else top/'.tigerkit'/'artifacts'/kind;source='repository'
-    safe_path(str(base))
-    candidate=base/(slug+'.html' if kind in FILE_KINDS else slug)
-    number=2
-    while candidate.exists() or candidate.is_symlink():
-        candidate=base/(f'{slug}-{number}.html' if kind in FILE_KINDS else f'{slug}-{number}');number+=1
-    if source=='durable' and create:
-        make_private_directory(candidate.parent)
-        if kind not in FILE_KINDS:
-            while True:
-                try: candidate.mkdir(mode=0o700); break
-                except FileExistsError:
-                    candidate=base/f'{slug}-{number}';number+=1
-        safe_path(str(candidate))
-    return {'path':str(candidate),'source':source,'repo_key':key,'settings':setting}
+            if study_state(top, resolver, write_guard=True) != state:
+                raise ValueError('worktree state changed before study creation')
+            target = bundle_path(state / 'teach', slug, True)
+        finally:
+            lock.rmdir()
+    else:
+        target = bundle_path(state / 'teach', slug, False)
+    return {'path':str(target),'source':'worktree','repo_key':context[2],'settings':setting}
 
 
-def resume_homes(repo,slug=None):
+def resume_homes(repo,slug=None,resolver=None):
     if slug is not None:check_slug(slug)
     top,common,key,worktrees=repository(repo);result=[];warnings=[];setting=status();parents=[]
+    if resolver is not None:
+        state = study_state(top, resolver)
+        parents.extend(state / name for name in ('teach', 'study'))
     if setting['status']=='configured':
         try:
             root=safe_path(setting['root']);outside(root,top,common,worktrees)
@@ -223,16 +267,19 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='action',required=True)
     sub.add_parser('status')
     c=sub.add_parser('choose');group=c.add_mutually_exclusive_group(required=True);group.add_argument('--root');group.add_argument('--disable',action='store_true');c.add_argument('--repo',default='.')
-    r=sub.add_parser('resolve');r.add_argument('--repo',default='.');r.add_argument('--kind',choices=(*ARTIFACT_KINDS,'study'),required=True);r.add_argument('--slug');r.add_argument('--explicit');r.add_argument('--create',action='store_true')
+    r=sub.add_parser('resolve');r.add_argument('--repo',default='.');r.add_argument('--kind',choices=(*ARTIFACT_KINDS,'study'),required=True);r.add_argument('--slug');r.add_argument('--explicit');r.add_argument('--create',action='store_true');r.add_argument('--state-resolver')
     h=sub.add_parser('resume');h.add_argument('--repo',default='.');h.add_argument('--slug')
+    mode=h.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--state-resolver')
+    mode.add_argument('--legacy-only',action='store_true',help='explicitly skip worktree state discovery')
     args=parser.parse_args()
     try:
         if args.action=='status': result=status()
         elif args.action=='choose':result=choose(args.root,args.disable,args.repo)
-        elif args.action=='resolve':result=resolve(args.repo,args.kind,args.slug,args.explicit,args.create)
+        elif args.action=='resolve':result=resolve(args.repo,args.kind,args.slug,args.explicit,args.create,args.state_resolver)
         else:
-            result=resume_homes(args.repo,args.slug)
+            result=resume_homes(args.repo,args.slug,args.state_resolver)
         print(json.dumps(result,ensure_ascii=False));return 0
-    except (OSError,ValueError) as error:parser.exit(1,str(error)+'\n')
+    except (OSError,ValueError,subprocess.SubprocessError) as error:parser.exit(1,str(error)+'\n')
 
 if __name__=='__main__':raise SystemExit(main())

@@ -82,7 +82,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-doctor/refe
 값의 출처를 질문받으면 실제 대입, 저장된 입력, 변환과 외부 경계를 추적합니다.
 
 `not found`와 `absent`를 구분하고 부재를 판정하는 근거가 확인된 뒤에만 `absent`로 보고합니다.
-저장소의 최신 상태·존재 여부를 조사할 때는 현재 작업 저장소를 포함해 기존 clone의 원격 식별과 작업 상태를 먼저 확인하고 해당 원격을 fetch합니다. 질문이 고정한 commit이나 현재 worktree 자체에 관한 것이면 그 범위를 보존하며 원격 최신 상태로 바꿔 답하지 않습니다. 확인한 원격 revision과 로컬 HEAD의 차이를 밝히고 대상 revision의 tree/blob을 읽습니다. pull·checkout·reset·merge로 사용자 작업을 갱신하지 않습니다. 다른 저장소의 clone이 없으면 식별된 원격을 조사 전용 bare clone으로 확보합니다. 어느 분기든 부재 판정 전에 확인한 revision의 전체 tree 경로와 파일 내용을 로컬 검색합니다. 부재는 확인한 revision의 전체 tree와 파일 내용 검색 결과로 판정합니다. bare clone은 `.tigerkit/tmp/tk-ask-repo/<run-id>/` 아래 소유권·nonsymlink 경계·기존 파일 미덮어쓰기와 이미 유효한 Git 제외를 직접 확인한 실행 소유 위치에만 씁니다. 안전한 목적지가 없거나 fetch·clone·전체 검색이 실패하면 그 단계와 확인한 revision·검색 범위를 밝히고 `Unverifiable`로 남기며, 낡은 clone이나 검색 실패를 부재 근거로 쓰지 않습니다. 전체 검색을 완료해도 부재 주장은 확인한 revision과 검색 범위에 한정합니다.
+저장소의 최신 상태·존재 여부를 조사할 때는 현재 작업 저장소를 포함해 기존 clone의 원격 식별과 작업 상태를 먼저 확인하고 해당 원격을 fetch합니다. 질문이 고정한 commit이나 현재 worktree 자체에 관한 것이면 그 범위를 보존하며 원격 최신 상태로 바꿔 답하지 않습니다. 확인한 원격 revision과 로컬 HEAD의 차이를 밝히고 대상 revision의 tree/blob을 읽습니다. pull·checkout·reset·merge로 사용자 작업을 갱신하지 않습니다. 다른 저장소의 clone이 없으면 식별된 원격을 조사 전용 bare clone으로 확보합니다. 어느 분기든 부재 판정 전에 확인한 revision의 전체 tree 경로와 파일 내용을 로컬 검색합니다. 부재는 확인한 revision의 전체 tree와 파일 내용 검색 결과로 판정합니다. bare clone은 `<state-root>/tmp/tk-ask-repo/<run-id>/` 아래 소유권·nonsymlink 경계·기존 파일 미덮어쓰기를 확인한 실행 소유 위치에만 씁니다. 안전한 목적지가 없거나 fetch·clone·전체 검색이 실패하면 그 단계와 확인한 revision·검색 범위를 밝히고 `Unverifiable`로 남기며, 낡은 clone이나 검색 실패를 부재 근거로 쓰지 않습니다. 전체 검색을 완료해도 부재 주장은 확인한 revision과 검색 범위에 한정합니다.
 현재 기준, 관련 진행 중 변경, 조건부 경로와 가능한 동적 연결을 확인합니다.
 가능 여부를 판정할 때는 같은 도메인의 이웃 화면이나 기능이 필요한 데이터를 어떻게 얻는지 소비 코드부터 추적하고,
 실제 API 호출, 반환 필드의 의미와 변환을 대조한 뒤 부재를 판단합니다. 대상마다 요청해야 한다고 결론 내리기 전에는
@@ -176,4 +176,4 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-doctor/refe
 <a id="artifact-paths"></a>
 ## 산출물 경로
 
-이 스킬은 산출물을 만들지 않습니다. 조사용 bare clone을 만들기 전에 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽되, 이 스킬에서는 이미 유효한 Git 제외가 있어야 하며 제외 규칙을 새로 수정하지 않습니다. 소유 스킬 누락·안전한 목적지 부재는 clone 분기만 차단합니다. 조사 원칙에서 허용한 fetch·조사 전용 bare clone의 Git 메타데이터 외에는 이번 호출을 위한 임시 파일·보고서를 쓰지 않고 대화로 결과를 반환합니다. 이 예외로 일반 checkout 생성이나 사용자 파일 변경을 허용하지 않습니다. 실행 소유 clone만 정리하며 무관한 기존 clone은 보존합니다.
+이 스킬은 산출물을 만들지 않습니다. 조사용 bare clone을 만들기 전에 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽고 worktree에 귀속된 실행 소유 경로를 사용합니다. 소유 스킬 누락·안전한 목적지 부재는 clone 분기만 차단합니다. 조사 원칙에서 허용한 fetch·조사 전용 bare clone의 Git 메타데이터 외에는 이번 호출을 위한 임시 파일·보고서를 쓰지 않고 대화로 결과를 반환합니다. 이 예외로 일반 checkout 생성이나 사용자 파일 변경을 허용하지 않습니다. 실행 소유 clone만 정리하며 무관한 기존 clone은 보존합니다.

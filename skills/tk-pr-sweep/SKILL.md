@@ -104,7 +104,7 @@ $XDG_CONFIG_HOME/tigerkit/pr-triage.json
 
 정확한 병합 가능 상태와 base/head SHA에는 [PR base 및 rebase 준비 상태](../tk-doctor/references/pr/references/rebase-readiness.md)를 적용합니다. 이 참조를 공통 평가 기준으로 유지합니다. 다중 PR 인벤토리와 순서는 계속 Sweep이 소유합니다.
 
-캐시된 사용자 제공 목록이나 이전 `.tigerkit/pr-sweep.md`를 현재 사실로 취급하지 않습니다.
+캐시된 사용자 제공 목록이나 이전 `<state-root>/pr-sweep.md`를 현재 사실로 취급하지 않습니다.
 
 ## `report`
 
@@ -219,5 +219,5 @@ Git 변경이 필요한 자식 경로 전에 [승인된 실행](references/execu
 <a id="artifact-paths"></a>
 ## 산출물 경로
 
-승인된 산출물 쓰기, checkout/전송/ignore 설정 또는 임시 입력 사용 전에 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽습니다. 저장소 임시 파일에는 안전한 소유 nonsymlink 경로와 입증된 Git 제외를 사용합니다. 검사가 실패하면 해당 파일 분기를 중단합니다. 명시적인 최종 목적지와 담당자별 기본값을 보존합니다. 미리 채운 입력은 완료된 입력이 아닙니다.
+승인된 산출물 쓰기, checkout·전송 또는 임시 입력 사용 전에 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽습니다. 저장소 임시 파일에는 안전한 소유 nonsymlink 경로를 사용합니다. 검사가 실패하면 해당 파일 분기를 중단합니다. 명시적인 최종 목적지와 담당자별 기본값을 보존합니다. 미리 채운 입력은 완료된 입력이 아닙니다.
 정리는 기록된 리터럴의 해석 완료된 실행 소유 절대 경로만 대상으로 합니다. cwd 상대 경로나 glob은 사용하지 않습니다.

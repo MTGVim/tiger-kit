@@ -8,14 +8,14 @@
 ## 격리
 
 자식 담당자의 `tk-pr-respond` 코드 변경 실행에서 명시적으로 승인된 index-only 경로도 격리로 인정합니다. 정확한 PR/head/행 식별 정보와 실행 소유권을 전달하고, workspace 경로를 요구하지 않은 채 해당 담당자가 보호 조건을 입증하게 합니다.
-다른 코드 변경 및 Git 변경 자식에는 새로 확립한 전용 workspace가 필요합니다. 답글만 수행하는 자식은 격리만을 위해 workspace를 만들지 않습니다. 부모의 `main` 또는 `develop` 작업 파일, 실제 index, HEAD와 로컬 branch ref를 보존합니다. index-only는 담당자의 무시된 실행 파일과 object store 쓰기만 허용합니다.
+다른 코드 변경 및 Git 변경 자식에는 새로 확립한 전용 workspace가 필요합니다. 답글만 수행하는 자식은 격리만을 위해 workspace를 만들지 않습니다. 부모의 `main` 또는 `develop` 작업 파일, 실제 index, HEAD와 로컬 branch ref를 보존합니다. index-only는 담당자의 worktree 외부 실행 파일과 object store 쓰기만 허용합니다.
 
 workspace를 만들기 전에 행의 Git 상태를 조사합니다. `git rev-parse --show-superproject-working-tree`로 submodule을 제외한 뒤에만 `GIT_DIR != GIT_COMMON`을 linked-worktree 신호로 취급합니다. 이것은 행 소유권을 입증하지 않습니다. 호스트가 만든 workspace는 경로, 정확한 PR head, 행 식별 정보와 전용 출처가 최신이고 모호하지 않을 때만 재사용합니다.
 
 workspace를 만들거나 자식을 배정하기 전에 아래 **자원 제한**에 따라 setup과 실행 동시성 범위를 선택합니다.
 새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../../tk-doctor/references/pr/references/workspace-setup.md)를 읽습니다. Orca가 설치되어 있으면 [저장소 workspace 설정](workspace-setup.md)도 읽습니다. 수동 생성 경로에서 setup hook을 직접 실행하지 말고 공통 폴백의 결정을 받습니다. 중복 의존성 설치를 추가하거나 lifecycle을 우회하지 않습니다.
 
-`EnterWorktree`, `WorktreeCreate`, `/worktree` 또는 `--worktree`처럼 에이전트가 호출할 수 있는 네이티브 기능이 있으면 우선하고, 이후 경로, 브랜치 또는 detached 상태와 HEAD를 새로 읽습니다. 안전한 네이티브 기능이 없을 때만 수동 `git worktree`를 사용합니다. 승인된 head에서 시작하고 충돌과 무관한 작업을 피하며 결과를 검증합니다. 격리를 위해 무관한 ignore 편집을 하거나 setup commit을 만들지 않습니다. 승인된 `.tigerkit/` workspace에 제외 설정이 필요할 때만 담당 SKILL.md의 산출물 경로 설정을 사용합니다.
+`EnterWorktree`, `WorktreeCreate`, `/worktree` 또는 `--worktree`처럼 에이전트가 호출할 수 있는 네이티브 기능이 있으면 우선하고, 이후 경로, 브랜치 또는 detached 상태와 HEAD를 새로 읽습니다. 안전한 네이티브 기능이 없을 때만 수동 `git worktree`를 사용합니다. 승인된 head에서 시작하고 충돌과 무관한 작업을 피하며 결과를 검증합니다. 격리를 위해 setup commit을 만들지 않습니다.
 
 workspace 자식은 입증된 workspace를 전달받고 사용할 때만 격리된 것입니다. 각 행은 해당 PR에 결합된 workspace만 사용합니다. 격리를 입증할 수 없으면 해당 PR만 `Held` 또는 `Blocked`로 보류하고 부모 checkout에서 변경하지 않습니다. 호스트가 관리하는 workspace lifecycle을 보존하고 정리는 명시적으로 승인된 실행 소유 범위로 한정합니다.
 
@@ -24,7 +24,7 @@ workspace 자식은 입증된 workspace를 전달받고 사용할 때만 격리�
 
 Sweep은 PR 큐 컨트롤러이며 작업 수준 SDD 컨트롤러가 아닙니다. PR 담당자가 하나의 workspace 안에서 Unit과 검토자를 처리합니다. 중첩 컨트롤러가 늘어나지 않도록 담당자가 SDD를 선택한 행은 기본적으로 순차 실행합니다. 다른 모든 행에는 아래 자원 제한을 적용합니다. setup 소유권, 완료 근거와 실행 동시성 범위를 각 자식에게 전달합니다.
 
-Sweep 전체 Seed를 만들지 않습니다. 자식은 담당자가 지속 맥락이나 SDD를 선택할 때만 현재 작업의 마커와 정확한 PR/head를 가진 Ready `.tigerkit/SEED.md`를 사용합니다. 읽기·쓰기는 [공통 Seed 경로 계약](../../tk-doctor/references/engineering/references/seed-files.md)을 따릅니다. Seed를 쓰는 자식은 사용자 승인 대기 중 lock을 잡지 않고, 승인 후 같은 workspace의 공통 writer lock으로 현재 file ID/hash·PR/head·task/owner·approval을 다시 확인한 뒤 publish와 legacy cleanup까지 lock을 유지합니다. 다른 자식과 lock을 공유할 수 없거나 snapshot이 달라졌으면 파일을 바꾸지 않고 `Blocked`로 돌려보냅니다. 답글만 수행하는 작업은 Seed도 격리만을 위한 workspace도 사용하지 않습니다. 순수 rebase는 담당자의 격리 계약을 따릅니다. Seed에는 피드백, 목표, 결정, 접근법, AC, 검증과 발행 경계를 포함합니다. 화면에 보이는 UI 텍스트에는 정확히 렌더링된 문자열 또는 검증된 진입 경로와 근거를 전달합니다. 의역, 식별자, enum 추론 또는 검증되지 않은 묶음 주장은 전달하지 않습니다.
+Sweep 전체 Seed를 만들지 않습니다. 자식은 담당자가 지속 맥락이나 SDD를 선택할 때만 현재 작업의 마커와 정확한 PR/head를 가진 Ready `<state-root>/SEED.md`를 사용합니다. 읽기·쓰기는 [공통 Seed 경로 계약](../../tk-doctor/references/engineering/references/seed-files.md)을 따릅니다. Seed를 쓰는 자식은 사용자 승인 대기 중 lock을 잡지 않고, 승인 후 같은 workspace의 공통 writer lock으로 현재 file ID/hash·PR/head·task/owner·approval을 다시 확인한 뒤 publish와 legacy cleanup까지 lock을 유지합니다. 다른 자식과 lock을 공유할 수 없거나 snapshot이 달라졌으면 파일을 바꾸지 않고 `Blocked`로 돌려보냅니다. 답글만 수행하는 작업은 Seed도 격리만을 위한 workspace도 사용하지 않습니다. 순수 rebase는 담당자의 격리 계약을 따릅니다. Seed에는 피드백, 목표, 결정, 접근법, AC, 검증과 발행 경계를 포함합니다. 화면에 보이는 UI 텍스트에는 정확히 렌더링된 문자열 또는 검증된 진입 경로와 근거를 전달합니다. 의역, 식별자, enum 추론 또는 검증되지 않은 묶음 주장은 전달하지 않습니다.
 
 `pr-sweep.md`, `pr-respond.md` 또는 worker 영수증을 만들지 않습니다. Seed나 `sdd.md`는 현재 PR 식별 정보와 일치하는 경우에만 재사용합니다.
 

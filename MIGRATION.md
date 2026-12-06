@@ -1,4 +1,13 @@
 <a id="doctor-migration"></a>
+<a id="worktree-state-migration"></a>
+## Worktree 상태를 사용자 홈으로 이전
+
+`tk-doctor migrate`는 현재 worktree의 레거시 `.tigerkit/`와 새 홈 상태의 경로, 이전할 수 있는 파일과 충돌을 보여줍니다. 설치된 관련 스킬을 같은 판본으로 갱신하고 구 writer를 종료한 뒤 진행합니다. 계획에 승인하면 파일을 복사하고 확인합니다. 원본 정리가 필요하면 `tk-doctor migrate cleanup`으로 복사 검증 결과와 참조를 다시 확인하고 정리할 경로를 별도로 승인합니다. Git 추적 파일과 다른 도구의 자료는 원래 위치에 보존합니다.
+
+`tk-doctor cleanup`은 worktree와 연결 상태를 확인하고, 삭제가 확인된 worktree의 홈 기록을 보여줍니다. 고른 기록은 승인 후 홈의 worktree 휴지통으로 옮기며 `tk-doctor cleanup restore <key>`로 복원할 수 있습니다. 같은 절대 경로에 worktree를 다시 만들 계획이라면 홈 기록을 보존한 채 기존 작업과 현재 상태를 대조합니다. 기존 ignore 규칙과 독립 Artifact Library 및 Lab은 이 과정에서 유지됩니다.
+
+[공통 worktree 상태 경로](skills/tk-doctor/references/repository/references/worktree-state.md)에 설치본 명령, 승인 범위와 중단 후 확인 절차를 정리했습니다. 아래 이전 버전의 설치 기록에 적힌 worktree 내부 경로는 당시 상태를 설명합니다.
+
 ## #584 설치 전환과 보관
 
 기존 설치가 사용하던 호스트와 범위를 먼저 확인합니다. 과거 선택 설치를 시작할 때는 당시의 신뢰 checkout에서 `skills@1.7.4 add <과거 checkout> --skill tk-setup-skills --agent <호스트> --copy`를 사용했습니다. 새 활성 설치는 아래 tk-doctor 명령으로 시작합니다. Codex의 탐색 위치는 .agents/skills, Claude Code는 .claude/skills, Hermes Agent는 .hermes/skills입니다. 프로젝트 범위는 대상 프로젝트 아래, 전역 범위는 실제 사용자 홈 아래입니다. 다른 경로를 사용하는 환경은 현재 호스트의 지원 경로를 확인합니다.
@@ -407,7 +416,7 @@ session.md routing
 python3 scripts/skill_dependencies.py plan --upgrade --root /absolute/new-tiger-kit --source /absolute/new-tiger-kit --target /absolute/project --agent codex --scope project --skill tk-brainstorm tk-develop
 python3 scripts/skill_dependencies.py plan --root /absolute/new-tiger-kit --source /absolute/new-tiger-kit --target /absolute/project --agent codex --scope project --skill tk-brainstorm tk-develop
 python3 scripts/skill_dependencies.py check --root /absolute/new-tiger-kit --installed-root /absolute/project/.agents/skills --skill tk-brainstorm tk-develop
-python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --target /absolute/project --agent codex --scope project --skill tk-prototype tk-prep --replacement tk-brainstorm tk-develop --backup /absolute/project/.tigerkit/archived-skills --preview
+python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --target /absolute/project --agent codex --scope project --skill tk-prototype tk-prep --replacement tk-brainstorm tk-develop --backup /absolute/approved-backup-parent/archived-skills --preview
 ```
 
 `check --root`는 선택한 전체 closure의 설치 사본과 지정한 trusted source의 모든 package file bytes를 대조합니다. Replacement를 포함한 `retire --preview`와 apply도 실행 helper와 동일한 tracked Git checkout root를 요구합니다. Git `HEAD`·running entrypoint·helper/catalog/retirement policy hash·checkout identity, replacement closure와 전체 package 지문이 모두 확인된 경우에만 구 사본을 eligible로 표시하며, `.git` 없는 추출 복사본과 다른 checkout은 지원하지 않습니다. 미리보기에서 source path·closure·fingerprints·설치 경로·구 사본별 `matched_revisions`·외부 소비자·보존 및 이동 후보를 확인합니다. 일부 파일만 있는 패키지, 수정 사본, 타사 링크, 사용자 파일, symlink, 다른 source의 active dependency와 불명확한 소유권은 기존 복사본을 eligible로 만들지 않으며 보존합니다. `tk-brainstorm`은 새 catalog의 활성 스킬이므로 preview 선택·archive 대상에 넣지 않습니다. `tk-prototype` pristine 사본은 `tk-brainstorm`, `tk-prep` pristine 사본은 `tk-develop`으로 각각 대응합니다. 기존 `.tigerkit/prototypes/<slug>/`의 artifact와 receipt는 원래 경로·소유권·승인을 유지하며 `.tigerkit/designs/<slug>/`로 옮기지 않습니다. Source path·closure·fingerprint·scope 중 하나라도 바뀌면 preview approval을 다시 받습니다. 이동은 승인된 미리보기의 정확한 지문을 별도 사용자 승인으로 확인한 후에만 수행합니다. #587의 역사적 기준 `035c1654d780832676847e127e53c5accf8611ba`는 당시 카탈로그 전체의 지문과 `tk-prototype`·`tk-prep`의 보관 기준을 제공합니다. `7df2958aa297b7713db8cac9bdd2de65b942a880`은 이후 바뀐 활성 `tk-doctor`·`tk-route-mode`의 업그레이드 지문을 추가합니다. `67ee8d3ac7d13b0b859342e7f401c4425353fca9`와 `a2a389d5773d143d2ae2c78d8148abe09377be44`에는 각각 질문 지침 변경 및 위임 설정 통합으로 바뀐 활성 `tk-doctor`의 지문이 추가됩니다. 이 후속 revision에서도 #587의 두 퇴역 사본은 035와 바이트가 같아 `matched_revisions`에 035가 표시됩니다. `tk-brainstorm`의 035 지문은 동일 ID로 유지·업데이트할 기존 active package를 식별하며 퇴역 대상으로 만들지 않습니다. 이전 `tk-grill → tk-brainstorm` 안내는 그 당시 유효한 별도 migration 기록입니다.

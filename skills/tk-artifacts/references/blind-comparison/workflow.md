@@ -21,7 +21,7 @@
 1. 이용 가능한 근거로 공통 비교 질문, 후보, 항목과 동등한 원본 입력을 확인합니다. 최소 두 후보가 필요하며 실패한 출력도 보존합니다.
    [manifest와 명령](references/manifest.md)을 읽습니다. 원본을 불변으로 유지하고 콘텐츠 revision을 기록합니다. 변경된 출력에는 새 평가가 필요하며 변경되지 않은 출력은 평가를 유지합니다.
    갤러리 점수 평가를 기본값으로 유지합니다. 명시적인 일대일 비교 요청에서는 [versus 비교](references/versus.md)를 읽습니다. 동률에서 단일 우승자를 강제하지 않습니다.
-2. 쓰기 전에 산출물 경로 기준을 적용합니다. HTML, 표시용 사본과 별도 정답 키는 공통 경로 결정 도우미의 `--kind comparisons`로 정한 최종 묶음(기본 `.tigerkit/artifacts/comparisons/<slug>/`)에 두고, 정답 키의 비공개·배포 제외 계약을 유지합니다. 임시 작업은 `.tigerkit/tmp/tk-artifacts/comparisons/<run-id>/`, 반환된 평가와 요약은 `.tigerkit/evidence/tk-artifacts/comparisons/<run-id>/`에 둡니다.
+2. 쓰기 전에 산출물 경로 기준을 적용합니다. HTML, 표시용 사본과 별도 정답 키는 공통 경로 결정 도우미의 `--kind comparisons`로 정한 최종 묶음(기본 `~/.tigerkit/artifacts/comparisons/<slug>/`)에 두고, 정답 키의 비공개·배포 제외 계약을 유지합니다. 임시 작업은 `<state-root>/tmp/tk-artifacts/comparisons/<run-id>/`, 반환된 평가와 요약은 `<state-root>/evidence/tk-artifacts/comparisons/<run-id>/`에 둡니다.
    명시적인 목적지를 존중합니다. [HTML 출력](../../../tk-doctor/references/writing/references/html-output.md)을 읽고 설치된 글쓰기 공통 참조 theme 자원을 인라인으로 포함합니다. 문서 탐색 기능을 추가하지 않고 갤러리 interface를 유지합니다.
 3. 신원 단서가 없는 표시용 사본을 준비합니다. 해당하는 [오디오](references/audio.md), [이미지와 UI 캡처](references/images.md), [텍스트](references/text.md) 또는 [동영상](references/video.md) 참조만 읽습니다. versus HTML은 manifest 미리보기 계약에 따라 신원 단서가 없는 자체 완결 사본을 준비합니다.
    manifest 계약에 따라 선택적인 중립 원본/mobile 링크와 공개 주석을 포함합니다.
@@ -43,7 +43,7 @@
 <a id="artifact-paths"></a>
 ## 산출물 경로
 
-승인된 산출물 쓰기, checkout/전송/제외 설정 또는 임시 입력 소비 전에 [산출물 경로](../artifact-paths.md)를 읽습니다. 저장소 임시 자원에는 안전한 소유 경로로서 symlink가 아닌 경로와 입증된 Git 제외를 사용합니다. 점검에 실패하면 해당 파일 분기를 중단합니다. 명시적인 최종 목적지와 소유자별 기본값을 보존합니다. 미리 채워진 입력은 완성된 입력이 아닙니다.
+승인된 산출물 쓰기, checkout·전송 또는 임시 입력 소비 전에 [산출물 경로](../artifact-paths.md)를 읽습니다. 저장소 임시 자원에는 안전한 소유 경로로서 symlink가 아닌 경로를 사용합니다. 점검에 실패하면 해당 파일 분기를 중단합니다. 명시적인 최종 목적지와 소유자별 기본값을 보존합니다. 미리 채워진 입력은 완성된 입력이 아닙니다.
 정리는 cwd 상대 경로나 glob 대신 기록된 literal로서 해석이 완료된 실행 소유 절대 경로만 대상으로 합니다.
 
 갤러리 builder에 별도 `--evidence-dir`을 넘겨 원본을 보존하고 기본 피드백 주입본을 생성하며 split ZIP에 포함하므로 이를 다시 중복 주입하지 않습니다. 명시적 제외 요청에만 `--no-feedback-studio`를 넘겨 공통 studio 없는 갤러리를 전달합니다. 비교의 선택·채점·메모·결과 복사 인터페이스는 보존합니다. 기본 링크는 single의 `gallery.html`, split의 `index.html`이며 정답 키를 별도 보존합니다. HTML을 사람에게 전달할 때는 현재 설치된 글쓰기 공통 참조의 [공통 피드백 후처리](../../../tk-doctor/references/writing/references/feedback-studio.md)를 적용하고 확정한 전달 모드의 `<stem>.html` 한 벌을 열람본으로 안내합니다. 원본·receipt는 근거 폴더에 보존하고, 기존 전용 인터페이스·검증 의무와 두 검증 상태의 구분을 유지합니다.

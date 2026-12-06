@@ -100,7 +100,7 @@ foundation/types/schema
 
 각 계층에서 파일은 하나의 확정적인 상태를 가져야 합니다. 새 제품 코드를 작성하지 않고는 경로 수준 재구성으로 의도한 중간 상태를 표현할 수 없다면, 표현할 수 있을 때까지 관심사를 합칩니다.
 
-`.tigerkit/pr-open.md`의 스택 섹션을 다음의 정확한 필드로 기록합니다.
+`<state-root>/pr-open.md`의 스택 섹션을 다음의 정확한 필드로 기록합니다.
 
 ```text
 Source branch: <preserved original branch>

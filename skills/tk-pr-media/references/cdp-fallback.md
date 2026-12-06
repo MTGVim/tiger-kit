@@ -8,13 +8,9 @@
 <a id="preparation-and-browser-identification"></a>
 ## 준비와 브라우저 식별
 
-`git check-ignore`로 Git이 `.tigerkit/`을 실제로 제외하고 있음을 입증하고 `git ls-files`로
-그 아래에 추적 경로가 없음을 확인한 뒤,
-실행 소유 staging 디렉터리로 `.tigerkit/tmp/tk-pr-media/<run-id>/`를
-만듭니다. 이미지 대체 텍스트에는 안전하고 설명적인 파일명을 사용합니다. 경로가
-제외되지 않았다면 담당 SKILL.md의 산출물 경로 설정을 적용하고 다시 확인합니다. 여전히
-제외되지 않거나, 쓸 수 없거나, 브라우저가 접근할 수 없다면 외부 임시 경로로 우회하지 말고
-`Unverifiable`을 반환합니다.
+공통 worktree 상태 루트와 경로의 nonsymlink 소유권을 확인합니다. 이 확인을 통과한 경우에만
+실행 소유 staging 디렉터리로 `<state-root>/tmp/tk-pr-media/<run-id>/`를
+만듭니다. 이미지 대체 텍스트에는 안전하고 설명적인 파일명을 사용합니다. 안전하게 쓸 수 없거나 브라우저가 그 경로에 접근할 수 없다면 파일 분기를 `Unverifiable`로 반환합니다.
 
 [제공자 선택](../../tk-doctor/references/verification/references/provider-selection.md)과 선택한 제공자의
 [연동 지식](../../tk-doctor/references/verification/references/provider-knowledge.md)을 읽습니다.

@@ -185,5 +185,5 @@ merge, close, tag, release, 일반 force push 또는 무관한 스레드 해결 
 <a id="artifact-paths"></a>
 ## 산출물 경로
 
-승인된 산출물 쓰기, checkout/전송/ignore 설정 또는 임시 입력 사용 전에 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽습니다. 저장소 임시 파일에는 안전한 소유 nonsymlink 경로와 입증된 Git 제외를 사용합니다. 검사가 실패하면 해당 파일 분기를 중단합니다. 명시적인 최종 목적지와 담당자별 기본값을 보존합니다. 미리 채운 입력은 완료된 입력이 아닙니다.
+승인된 산출물 쓰기, checkout·전송 또는 임시 입력 사용 전에 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽습니다. 저장소 임시 파일에는 안전한 소유 nonsymlink 경로를 사용합니다. 검사가 실패하면 해당 파일 분기를 중단합니다. 명시적인 최종 목적지와 담당자별 기본값을 보존합니다. 미리 채운 입력은 완료된 입력이 아닙니다.
 정리는 기록된 리터럴의 해석 완료된 실행 소유 절대 경로만 대상으로 합니다. cwd 상대 경로나 glob은 사용하지 않습니다.

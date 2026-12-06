@@ -6,10 +6,10 @@
 
 - 시제품은 승인된 가설·비교 범위·인수 기준만 검증합니다. 사용자 선택이나 제품 변경 승인을 대신하지 않고, 시제품 코드를 제품으로 자동 승격하거나 commit하지 않습니다.
 - 같은 작업에서 이미 유효한 승인을 턴과 하위 단계에 이어 적용하고, 기존 소유자가 승인한 범위만 진행합니다. 상위 실행에 필요한 결정과 근거를 반환하며 새 중요 결정·범위·권한 변화·사용자만 제공할 입력이 생겼을 때만 다시 묻습니다. 정확한 원격 전송과 파괴적 실행은 대상·행동의 별도 승인을 받습니다.
-- 저장소에서 실행하는 기본 산출물과 receipt 경로는 `.tigerkit/prototypes/<slug>/`입니다. 이 경로는 기존 시제품과 결과를 읽기 위한 경로이기도 합니다. 기존 파일과 receipt를 이름 변경하거나 `.tigerkit/designs/<slug>/`로 자동 이동하지 않습니다.
-- 제품 설계를 지속하는 `SPEC.md`와 `DESIGN.md`는 승인된 경우 `.tigerkit/designs/<slug>/`에 둡니다. 시제품은 두 문서를 대신하지 않습니다. 독립 prototype 요청은 prototype만 검증하며 전체 설계 문서를 요구하지 않습니다.
-- 쓰기 전에 저장소 root, `.tigerkit/`의 Git 제외·비추적 상태와 모든 경로의 nonsymlink 소유권을 확인합니다. 적용할 제외가 없으면 [`tk-artifacts` 산출물 경로 규칙](../../../../tk-artifacts/references/artifact-paths.md)의 안전한 제외 설정 절차를 따르고 다시 검사합니다. `.tigerkit/`에 추적 파일이 있거나 소유권·경로 경계가 불분명하면 쓰기를 멈춥니다. 의존성, manifest, lockfile 또는 기존 제품 route를 바꾸지 않습니다.
-- `.tigerkit/prototypes/<slug>/`를 쓰지 않고 호스트 인라인 HTML을 전달하는 예외는 해당 호스트의 시각화 스킬이 실제 활성화되어 있고 지정 출력 경로의 소유권·쓰기 가능성을 확인했을 때만 적용합니다. Orca에서는 `orca-native-chat:orca-chat-visuals`와 `ORCA_CHAT_SCRATCH_DIR`가 모두 확인되어야 합니다. 환경변수 이름만으로 호스트 계약이나 경로 안전성을 추정하지 않습니다. 이 예외는 제품 route, 실제 데이터·네트워크 연동, 보존할 사용자 피드백 또는 사용자가 파일을 요청한 경우에는 적용하지 않습니다.
+- 저장소에서 실행하는 기본 산출물과 receipt 경로는 `<state-root>/prototypes/<slug>/`입니다. 이 경로는 기존 시제품과 결과를 읽기 위한 경로이기도 합니다. 기존 파일과 receipt를 이름 변경하거나 `<state-root>/designs/<slug>/`로 자동 이동하지 않습니다.
+- 제품 설계를 지속하는 `SPEC.md`와 `DESIGN.md`는 승인된 경우 `<state-root>/designs/<slug>/`에 둡니다. 시제품은 두 문서를 대신하지 않습니다. 독립 prototype 요청은 prototype만 검증하며 전체 설계 문서를 요구하지 않습니다.
+- 쓰기 전에 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)에 따라 worktree 상태 루트와 경로의 nonsymlink 소유권을 확인합니다. 경로가 안전하게 확인될 때만 진행합니다. 의존성, manifest, lockfile 또는 기존 제품 route를 보존합니다.
+- `<state-root>/prototypes/<slug>/`를 쓰지 않고 호스트 인라인 HTML을 전달하는 예외는 해당 호스트의 시각화 스킬이 실제 활성화되어 있고 지정 출력 경로의 소유권·쓰기 가능성을 확인했을 때만 적용합니다. Orca에서는 `orca-native-chat:orca-chat-visuals`와 `ORCA_CHAT_SCRATCH_DIR`가 모두 확인되어야 합니다. 환경변수 이름만으로 호스트 계약이나 경로 안전성을 추정하지 않습니다. 이 예외는 제품 route, 실제 데이터·네트워크 연동, 보존할 사용자 피드백 또는 사용자가 파일을 요청한 경우에는 적용하지 않습니다.
 - mock과 실제 통합을 분리합니다. mock 결과는 mock 범위만 입증합니다. 승인되지 않은 계정, 인증, 설치, 전송, 원격 발행이나 사용자 데이터를 사용하지 않습니다.
 
 <a id="reference-structure-comparison"></a>

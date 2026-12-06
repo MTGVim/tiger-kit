@@ -1,8 +1,8 @@
 ---
 name: tk-doctor
-description: "[user/auto] 에이전트 환경의 스킬 설치·갱신, 위임 모델 설정, 기존 스킬·규칙·메모리·런타임 진단, 외부 스킬·플러그인의 설치·갱신을 요청할 때 사용합니다. 독립 정적 검토는 tk-skill-vet을 사용합니다. 일반 제품 개발이나 코드 오류 진단은 해당 업무 흐름에서 처리합니다."
+description: "[user/auto] 에이전트 환경의 스킬 설치·갱신, 위임 모델 설정, 기존 스킬·규칙·메모리·런타임 진단, 외부 스킬·플러그인의 설치·갱신과 worktree 상태 이전·정리를 요청할 때 사용합니다. 독립 정적 검토는 tk-skill-vet을 사용합니다. 일반 제품 개발이나 코드 오류 진단은 해당 업무 흐름에서 처리합니다."
 disable-model-invocation: false
-argument-hint: "[install <스킬|하려는 일> | sync [--full] [-f] | route-mode | audit [범위] [apply] | vet <대상> [revision]]"
+argument-hint: "[install <스킬|하려는 일> | sync [--full] [-f] | route-mode | migrate [cleanup] | cleanup [restore <key>] | audit [범위] [apply] | vet <대상> [revision]]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -39,7 +39,7 @@ metadata:
 
 - **인자 없는 첫 호출**에서는 호스트(Claude Code·Codex·Hermes), 현재 작업 디렉터리, 기존 설치 위치·스킬 및 설정 상태를 가능한 범위에서 읽기 전용으로 먼저 조사합니다. 인증 정보·비밀 값은 읽지 않고, 확인하지 못한 값은 미확인으로 표시합니다. 사용자의 목적이 이미 명확하면 메뉴 질문을 생략하고 해당 분기를 수행합니다.
 - Hermes의 설치 버전, 스킬 로딩 또는 위임 상태를 확인할 때는 [Hermes 환경 확인](references/grooming/runtime-evidence.md#hermes-environment-check)을 읽습니다.
-- 인자 없는 호출은 읽기 전용 환경 점검·추천과 `install`, `sync`, `route-mode`, `audit`, `vet` 호출 안내를 함께 제공하고 종료합니다. 목적이 명확한 자연어 호출은 해당 분기로 연결합니다.
+- 인자 없는 호출은 읽기 전용 환경 점검과 상황에 맞는 호출 안내를 제공하고 종료합니다. 목적이 명확한 자연어 호출은 해당 분기로 연결합니다.
 - **사용자가 내부 식별자를 조사하게 하지 않습니다.** 스킬의 용도를 설명하면 설치된 목록·카탈로그·실제 SKILL.md에서 후보와 정확한 ID를 조사합니다. 출처·revision·절대 경로·호스트·범위는 현재 환경·설치 lock·신뢰할 수 있는 출처에서 확인 가능한 것부터 채웁니다. 조회 불가한 값은 미확인으로 유지합니다.
 - 호스트가 하나로 확인되면 이를 제안하고, 기존 설치 범위가 명확하면 유지합니다. 신규 설치는 작업 프로젝트가 확인되면 `project`를, 여러 프로젝트 공통 사용 요청이면 `global`을 우선 제안합니다. 어느 쪽이든 정확한 대상과 범위를 설치 계획에 표시합니다. 서로 경쟁하는 후보나 신뢰할 출처처럼 **사용자의 결정이 꼭 필요한 항목만** 질문합니다.
 - 상태 점검·사용법 확인은 안전하게 조회 가능한 사실을 직접 조사한 뒤 필요한 안내로 마칩니다. 설치나 설정 변경은 사용자가 해당 행동을 요청한 경우에만 진행합니다.
@@ -85,3 +85,8 @@ motion-graphics와 baoyu-skills 등 외부 패키지 설치 요청은 [외부 �
 ## 통합 산출물 경로 확인
 
 산출물 라이브러리 관련 진단이나 sync에서 홈의 `~/.tigerkit/artifacts/` 쓰기 가능 여부와 심볼릭 링크 경계를 확인합니다. 필요한 경우 정확한 경로와 호스트 권한을 안내하고 승인 없이 권한이나 sandbox 설정을 확대하지 않습니다. 기존 저장소 산출물 및 legacy durableRoot 설정은 자동 이동·삭제하지 않습니다. 라이브러리 생성·등록·관리 요청은 tk-artifacts에 인계합니다.
+
+
+## Worktree 상태 이전과 정리
+
+`migrate`는 현재 worktree의 저장소 내부 레거시 파일 이전을, `migrate cleanup`은 복사 검증이 끝난 원본 정리를 준비합니다. `cleanup`은 사용자 홈의 worktree 기록을 조사하고, `cleanup restore <key>`는 선택한 기록의 복원을 준비합니다. 이 인자나 명시적인 같은 요청에서만 [공통 worktree 상태 경로](references/repository/references/worktree-state.md)의 해당 분기를 읽고 정확한 설치본의 도우미를 실행합니다. 읽기 전용 계획과 확인 결과를 먼저 보여주고, 사용자가 정확한 대상과 행동을 승인하면 계획을 재검증하고 적용합니다. 인자 없는 점검은 자동 이전이나 정리를 실행하지 않습니다.

@@ -53,4 +53,4 @@ Stickman Code Engine은 선택한 B 스타일의 [공식 제작 절차](https://
 
 YouTube용 영상은 [업로드용 패키징](../video/references/youtube-packaging.md)을 필요할 때만 제안합니다.
 
-최종 묶음은 공통 경로 결정 도우미의 `--kind motions`로 정합니다(기본 `.tigerkit/artifacts/motions/<slug>/`). 선택한 백엔드의 편집 원본과 MP4·피드백 플레이어·필요한 내레이션을 함께 보존하고 중간 렌더 및 검증 근거는 공통 tmp/evidence 경로를 사용합니다.
+최종 묶음은 공통 경로 결정 도우미의 `--kind motions`로 정합니다(기본 `~/.tigerkit/artifacts/motions/<slug>/`). 선택한 백엔드의 편집 원본과 MP4·피드백 플레이어·필요한 내레이션을 함께 보존하고 중간 렌더 및 검증 근거는 공통 tmp/evidence 경로를 사용합니다.

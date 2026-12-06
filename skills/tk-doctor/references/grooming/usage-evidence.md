@@ -3,7 +3,7 @@
 
 승인된 감사 범위에 사용 빈도나 비활성이 있을 때만 읽습니다. 현재 호스트의 읽기 전용 근거를
 사용합니다. telemetry를 켜거나, 감사 대상 코드를 실행하거나, counter를 갱신하거나,
-`.tigerkit/`에 사용 registry를 만들지 않습니다.
+worktree 상태 경로에 사용 registry를 만들지 않습니다.
 
 <a id="classify-before-interpreting"></a>
 ## 해석 전에 분류하기

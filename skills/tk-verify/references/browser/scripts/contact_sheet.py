@@ -12,6 +12,7 @@ import stat
 import subprocess
 import warnings
 from contextlib import contextmanager
+from worktree_evidence import evidence_writer, state_arguments
 
 BLOCK = re.compile(r"^```contact-sheet-captures\n(.*?)\n```$", re.M | re.S)
 MAX_CAPTURES = 120
@@ -49,26 +50,6 @@ def regular_file(root: Path, relative: str, limit: int) -> bytes:
             if len(data) > limit:
                 raise ValueError("evidence file grew beyond size bound")
             return data
-
-
-def run_root(path: Path) -> Path:
-    absolute = path.absolute()
-    if absolute != absolute.resolve() or absolute.is_symlink():
-        raise ValueError("run directory must not contain symlinks")
-    repository = subprocess.run(["git", "-C", str(absolute), "rev-parse", "--show-toplevel"],
-                                check=True, capture_output=True, text=True).stdout.strip()
-    repo = Path(repository).resolve()
-    relative = absolute.relative_to(repo).parts
-    if (len(relative) != 4 or relative[:3] != (".tigerkit", "evidence", "tk-browser-verify")
-            or not absolute.is_dir()):
-        raise ValueError("expected a run-owned browser evidence directory")
-    tracked = subprocess.run(["git", "-C", str(repo), "ls-files", "--", ".tigerkit/"],
-                             check=True, capture_output=True, text=True).stdout
-    ignored = subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", "--", ".tigerkit/"],
-                             capture_output=True).returncode == 0
-    if tracked or not ignored:
-        raise ValueError("evidence directory must be untracked and ignored")
-    return absolute
 
 
 def capture_rows(index: bytes) -> list[dict]:
@@ -119,11 +100,15 @@ def draw_sheet(Image, ImageDraw, tiles):
     return buffer.getvalue()
 
 
-def build(path: Path, *, single: bool = False) -> dict:
+def build(path: Path, *, repo: Path, resolver: Path, single: bool = False) -> dict:
     if (not all(hasattr(os, name) for name in ("O_DIRECTORY", "O_NOFOLLOW"))
             or os.open not in os.supports_dir_fd):
         return {"status": "Skipped", "reason": "safe directory handles unavailable", "sheets": []}
-    root = run_root(path)
+    with evidence_writer(repo, resolver, path, existing=True, owner="tk-browser-verify") as root:
+        return build_sheet(root, single=single)
+
+
+def build_sheet(root: Path, *, single: bool) -> dict:
     original_index = regular_file(root, "README.md", 512_000)
     rows = capture_rows(original_index)
     if not rows or len(rows) == 1 and not single:
@@ -187,10 +172,11 @@ def build(path: Path, *, single: bool = False) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, required=True)
+    state_arguments(parser)
     parser.add_argument("--single", action="store_true", help="explicitly request a one-capture sheet")
     args = parser.parse_args()
     try:
-        result = build(args.run_dir, single=args.single)
+        result = build(args.run_dir, repo=args.repo, resolver=args.state_resolver, single=args.single)
     except (OSError, ValueError, subprocess.SubprocessError, Warning) as exc:
         # Do not echo image contents, source labels or arbitrary external paths.
         result = {"status": "Skipped", "reason": type(exc).__name__, "sheets": []}

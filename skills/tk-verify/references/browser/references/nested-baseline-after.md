@@ -29,16 +29,14 @@
   [헤드리스 인증](headless-auth.md)과 [환경](environment.md)으로 전환합니다.
 - 동일하게 재현할 viewport, DPR, zoom, font, UI 상태·locale, baseline 출처와 재생 절차.
   모호하거나 비교 조건이 다르면 `Unverifiable`입니다.
-- 경로의 실제 소유권·비심볼릭 링크 여부, `git ls-files -- .tigerkit/`에 추적 파일 없음,
-  `git check-ignore -q -- .tigerkit/` 성공. 실패하면 쓰지 않고
-  [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)로 전환합니다.
+- 현재 worktree의 상태 루트와 실행 소유 경로의 실제 소유권·nonsymlink 경계를 확인합니다. 실패하면 쓰기를 보류하고 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)로 전환합니다.
 
 ## 2. 캡처 이전: 가림 선언이 먼저입니다
 
 제품에 상호작용하기 전에 공유 clipboard·사용자 파일·알림·계정·외부 네트워크를 **변경하지 않음**을 확인합니다.
 실행 소유 브라우저/서버만 열고 헤드리스를 재확인합니다. 민감한 화면의 선택자를 원시
 스크린샷 없이 DOM/사전 계획으로 식별합니다. README를 처음 작성하기 전에 [근거 README 형식](../../../../tk-doctor/references/verification/references/verification.md#evidence-readme-format)을 읽습니다. **첫 캡처 전에** 근거
-`.tigerkit/evidence/tk-browser-verify/<run-id>/README.md`를 생성하고,
+`<state-root>/evidence/tk-browser-verify/<run-id>/README.md`를 생성하고,
 **첫 줄**을 `sensitive_regions: <selector 목록 | none(이유)>`의 실제 값으로 씁니다.
 없음을 확인한 경우에만 구체적인 `none(확인 근거)`를 사용합니다. 누락·불확실·무효 값은
 계약 위반이므로 **캡처하지 않고** `Unverifiable`로 중단합니다. 이후 화면이 달라지면

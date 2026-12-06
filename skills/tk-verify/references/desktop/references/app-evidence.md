@@ -1,7 +1,7 @@
 <a id="native-app-evidence"></a>
 # native 앱 근거
 
-캡처, 근거 쓰기 또는 실행한 단계의 반환 전에 읽습니다. [공통 검증 계약](../../../../tk-doctor/references/verification/references/verification.md)과 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)를 적용합니다. native 근거는 URL/DOM이 아니라 창에 연결됩니다. 실행 소유 근거는 `.tigerkit/evidence/tk-app-verify/<run-id>/` 아래에 저장하고, 해당할 때 `baseline/`, `after/` 및 불변 `failed-<attempt>/` 캡처를 둡니다. 필수적인 범위 한정 `README.md`가 유일한 Markdown AC/근거 색인이며 수명 주기 장부가 아닙니다. 표현 형식과 인계 전 점검은 [근거 README 형식](../../../../tk-doctor/references/verification/references/verification.md#evidence-readme-format)을 따릅니다. 첫 캡처 전에 README 첫 줄에 실제 민감 영역 또는 근거 있는 `none`을 기록하고 다음 캡처 전에 해당 화면과 대조합니다.
+캡처, 근거 쓰기 또는 실행한 단계의 반환 전에 읽습니다. [공통 검증 계약](../../../../tk-doctor/references/verification/references/verification.md)과 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)를 적용합니다. native 근거는 URL/DOM이 아니라 창에 연결됩니다. 실행 소유 근거는 `<state-root>/evidence/tk-app-verify/<run-id>/` 아래에 저장하고, 해당할 때 `baseline/`, `after/` 및 불변 `failed-<attempt>/` 캡처를 둡니다. 필수적인 범위 한정 `README.md`가 유일한 Markdown AC/근거 색인이며 수명 주기 장부가 아닙니다. 표현 형식과 인계 전 점검은 [근거 README 형식](../../../../tk-doctor/references/verification/references/verification.md#evidence-readme-format)을 따릅니다. 첫 캡처 전에 README 첫 줄에 실제 민감 영역 또는 근거 있는 `none`을 기록하고 다음 캡처 전에 해당 화면과 대조합니다.
 
 <a id="capture-and-annotations"></a>
 ## 캡처와 주석

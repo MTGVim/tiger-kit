@@ -56,7 +56,7 @@
               "text": "Only the unexercised branch remains",
               "provenance": "observed",
               "verification": "partial",
-              "evidence": {"ref": ".tigerkit/evidence/tk-browser-verify/run-123", "head": "abc123"},
+              "evidence": {"ref": "/home/example/.tigerkit/worktrees/app-0123456789abcdef01234567/evidence/tk-browser-verify/run-123", "head": "abc123"},
               "indent": 1
             },
             {"text": "Source-only trigger and expected behavior", "provenance": "code-only", "indent": 1},

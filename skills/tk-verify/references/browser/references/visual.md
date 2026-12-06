@@ -33,7 +33,7 @@ mockup이나 변경된 시각 AC가 없어도 해당 분기의 적용 조건을 
 `baseline/` 아래에 직접 캡처하며 after 호출에 쓸 run ID를 보존합니다. 후보 편집 후 baseline 없이
 호출되면 승인된 변경 범위와 저장소 근거에서 정확한 변경 전 소스를 식별하고, 현재 checkout,
 commit, ref나 공유 Git 메타데이터를 수정하지 않은 채 실행 소유
-`.tigerkit/tmp/tk-browser-verify/<run-id>/baseline-source/` 트리에 안전하게 구체화한 뒤
+`<state-root>/tmp/tk-browser-verify/<run-id>/baseline-source/` 트리에 안전하게 구체화한 뒤
 baseline을 먼저 캡처합니다. 확인된 변경 전 ref의 동일한 비교 영역으로 baseline을 확보합니다.
 기존 작업 때문에 해당 소스가 모호하거나 변경 전 트리를 실행할 수 없거나 비교 가능한 조건을
 재현할 수 없으면 제한과 미검증 상태를 기록합니다.
@@ -99,7 +99,7 @@ origin 없는 정확한 `display_route`, 안정적인 selector 또는 검증된 
 
 baseline과 after에서 같은 색인 절차를 재생합니다. 탐색, 스크롤, 상태, 폰트 준비, 캡처 경계 또는
 결정적 콘텐츠가 다르면 viewport 일치만으로 충분하지 않습니다. 각 단계가 worktree에서 빌드되면
-단계 사이에 생성된 실행 소유 `.tigerkit/` 파일을 포함하여 비제품 untracked/ignored 입력과
+단계 사이에 생성된 worktree 내부의 비제품 untracked/ignored 입력과
 빌드 스캔 제외의 동등성을 검증합니다. 기존 저장소 승인 스캔 경계로 해당 산출물을 제외하는 것을
 우선합니다. 그렇지 않으면 동일한 스캔 경로/내용을 기록하고 깨끗한 CI checkout과의 차이를
 공개합니다. 재생 색인과 결과에 제외 또는 입력 동등성 근거를 기록합니다. Git 제외 성공만으로

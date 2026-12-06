@@ -22,9 +22,17 @@ HTML 생성에는 명시적인 브라우저 요청 경계를 그대로 적용합
 ]
 ```
 
-설치된 패키지의 `scripts/contact_sheet.py --run-dir <absolute-run-directory>`를 실행합니다.
+설치된 패키지에서 다음을 실행합니다.
+
+```bash
+python3 <tk-verify>/references/browser/scripts/contact_sheet.py \
+  --repo "$WORKTREE_ROOT" --state-resolver <tk-doctor>/scripts/worktree_state.py \
+  --run-dir "$EVIDENCE_RUN_DIRECTORY"
+```
+
+도우미가 시트와 색인을 쓸 동안 공통 writer lock을 확보합니다. 호출자는 이 명령을 실행할 때 같은 lock을 보유하지 않습니다.
 이 도우미는 브라우저/canvas 의존성이나 외부 서비스 대신 선택적으로 기존 Pillow를 사용합니다.
-Git에서 무시되고 추적되지 않는 `.tigerkit/evidence/tk-browser-verify/<run-id>/` 디렉터리만 허용됩니다.
+확인된 worktree 상태의 `<state-root>/evidence/tk-browser-verify/<run-id>/` 디렉터리만 허용됩니다.
 간결한 ASCII 레이블을 사용하고(메타데이터 필드마다 64자, 경로는 160자), 사람이 읽을 수 있는 전체
 출처 정보는 일반 색인에 보존합니다. 경로는 각자 해당하는 `baseline/`, `after/` 또는
 `failed-<attempt>/` 단계 아래에 색인된 PNG를 가리켜야 합니다. 일반 색인에 쌍을 이루는 재생의

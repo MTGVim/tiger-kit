@@ -30,7 +30,7 @@
 <a id="baseline-authentication-and-replay"></a>
 ## 변경 전 기준, 인증과 재현
 
-승인 전에 선택한 검증 담당자, 대상/빌드/환경, 통과 조건, 비교 가능한 baseline/replay와 근거 위치를 런타임 검증 계획에 연결합니다. 렌더링에 영향을 주는 후보는 변경 전의 정확한 출처를 식별하고 첫 제품 편집 전에 해당 검증 담당자의 baseline을 수행하도록 계획합니다. 이후 대응하는 after 캡처를 `.tigerkit/evidence/<verifier>/<run-id>/baseline|after/` 아래에서 수행합니다. baseline을 확보할 수 없으면 승인 전에 한계를 밝히고 회귀가 없다는 주장을 금지합니다. 네이티브 대상에는 앱/창 식별 정보, 크기/배율, 초기 상태와 허용된 상호작용을 포함합니다. 앱 검증 담당자가 기존 권한 안에서 provider 선택, lifecycle과 foreground 격상 결정을 소유합니다.
+승인 전에 선택한 검증 담당자, 대상/빌드/환경, 통과 조건, 비교 가능한 baseline/replay와 근거 위치를 런타임 검증 계획에 연결합니다. 렌더링에 영향을 주는 후보는 변경 전의 정확한 출처를 식별하고 첫 제품 편집 전에 해당 검증 담당자의 baseline을 수행하도록 계획합니다. 이후 대응하는 after 캡처를 `<state-root>/evidence/<verifier>/<run-id>/baseline|after/` 아래에서 수행합니다. baseline을 확보할 수 없으면 승인 전에 한계를 밝히고 회귀가 없다는 주장을 금지합니다. 네이티브 대상에는 앱/창 식별 정보, 크기/배율, 초기 상태와 허용된 상호작용을 포함합니다. 앱 검증 담당자가 기존 권한 안에서 provider 선택, lifecycle과 foreground 격상 결정을 소유합니다.
 
 브라우저에 보이는 AC는 대상 URL/환경, 통과 조건, headless viewport/상태, 안전한 인증 bootstrap, 서버 명령/cwd/준비 상태, 스크린샷/민감 정보 가림 근거와 `tk-verify` 인계를 확정합니다. 기본값은 headless입니다.
 사용자 이름, 비밀번호, token, OTP, cookie 또는 session 값을 대화/Seed/산출물에 저장하지 않습니다.
