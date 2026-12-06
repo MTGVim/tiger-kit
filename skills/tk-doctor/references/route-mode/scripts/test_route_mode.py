@@ -17,7 +17,7 @@ class RouteModeTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()
         self.path = self.root / "routes.json"
         self.env = {**os.environ, "ROUTE_MODE_CONFIG": str(self.path)}
 
@@ -124,6 +124,91 @@ class RouteModeTests(unittest.TestCase):
         self.assertNotEqual(denied.returncode, 0)
         self.assertEqual(before, self.path.read_bytes())
 
+
+    def test_codex_sync_preserves_profiles_and_requires_complete_catalog(self):
+        from route_mode import rule_block
+
+        codex = self.root / ".codex"
+        agents = codex / "agents"
+        agents.mkdir(parents=True)
+        (codex / "AGENTS.md").write_text(rule_block(), encoding="utf-8")
+        target = agents / "tier-standard.toml"
+        original = (
+            b'name = "tier-standard"\r\n'
+            b'description = "standard"\r\n'
+            b'developer_instructions = "keep me"\r\n'
+            b"model = 'gpt-6-luna' # keep this comment\r\n"
+            b'model_reasoning_effort = "max"\r\n'
+            b'[other]\r\nkey = 7\r\n'
+        )
+        target.write_bytes(original)
+        target.chmod(0o640)
+        self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:low")
+        self.env.update(HOME=str(self.root), CODEX_HOME=str(codex),
+                        PATH=str(self.root) + os.pathsep + self.env["PATH"])
+        fake = self.root / "codex"
+        fake.write_text(f"#!{sys.executable}\n" + """
+import json
+import os
+import sys
+for line in sys.stdin:
+    request = json.loads(line)
+    if "id" not in request:
+        continue
+    result = {}
+    if request["method"] == "model/list":
+        params = request["params"]
+        assert params["includeHidden"]
+        if "cursor" not in params:
+            result = {"data": [{"model": "gpt-6.2-sol",
+                       "supportedReasoningEfforts": [{"reasoningEffort": "low"}]}],
+                      "nextCursor": "next"}
+        elif os.getenv("TEST_PARTIAL_CATALOG"):
+            print(json.dumps({"id": request["id"], "error": {"message": "private"}}), flush=True)
+            continue
+        else:
+            result = {"data": [], "nextCursor": None}
+    print(json.dumps({"id": request["id"], "result": result}), flush=True)
+""", encoding="utf-8")
+        fake.chmod(0o700)
+
+        self.assertIn("would update", self.run_cli("codex-profiles").stdout)
+        self.assertEqual(target.read_bytes(), original)
+        backups = self.root / "backups"
+        before = list(backups.glob("*/*"))
+        self.env["TEST_PARTIAL_CATALOG"] = "1"
+        blocked = self.run_cli("codex-profiles", "--apply", ok=False)
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn("unverified", blocked.stdout)
+        self.assertNotIn("private", blocked.stdout + blocked.stderr)
+        self.assertEqual(target.read_bytes(), original)
+        self.assertEqual(list(backups.glob("*/*")), before)
+        del self.env["TEST_PARTIAL_CATALOG"]
+
+        other = agents / "tier-light.toml"
+        other.write_bytes(original.replace(b"tier-standard", b"custom"))
+        sync = subprocess.run(
+            [sys.executable, "-B", "-c",
+             "import sync; print(sync.codex_profiles(False)); print(sync.codex_profiles(True))"],
+            cwd=SCRIPT.parents[3] / "scripts", env=self.env, capture_output=True, text=True,
+        )
+        self.assertEqual(sync.returncode, 0, sync.stderr)
+        self.assertIn("skip: Codex is outside", sync.stdout)
+        self.assertIn("tier-standard: updated", sync.stdout)
+        self.assertIn("user profile", sync.stdout)
+        self.assertEqual(other.read_bytes(), original.replace(b"tier-standard", b"custom"))
+        self.assertEqual(target.read_bytes(), original.replace(
+            b"'gpt-6-luna'", b'"gpt-6.2-sol"').replace(b'"max"', b'"low"'))
+        self.assertEqual(target.stat().st_mode & 0o777, 0o640)
+        saved, = backups.glob("*/tier-standard.toml")
+        self.assertEqual(saved.read_bytes(), original)
+        self.assertEqual(saved.stat().st_mode & 0o777, 0o600)
+        before = target.stat()
+        self.assertIn("unchanged", self.run_cli("codex-profiles", "--apply").stdout)
+        self.assertEqual(target.stat().st_ino, before.st_ino)
+        self.assertEqual(list(backups.glob("*/tier-standard.toml")), [saved])
+        (agents / "tier-top.toml").symlink_to(other)
+        self.assertNotEqual(self.run_cli("codex-profiles", "--apply", ok=False).returncode, 0)
 
 if __name__ == "__main__":
     unittest.main()

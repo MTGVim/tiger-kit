@@ -41,7 +41,20 @@ def route():
     for host, path in (("claude-code",HOME/".claude/CLAUDE.md"),("codex",HOME/".codex/AGENTS.md"),("hermes-agent",HOME/".hermes/SOUL.md")):
         if path.is_file() and "TIGERKIT_ROUTE_MODE_BEGIN" in safe(path).read_text():
             run([sys.executable,helper,"rule","on","--file",path,"--host",host])
-    return "effective map checked and existing managed rules reapplied; host agent profiles not recreated (verified host adapter required)"
+    return "effective map checked and existing managed rules reapplied"
+
+
+def codex_profiles(selected):
+    if not selected:
+        return "skip: Codex is outside the TigerKit sync selection"
+    helper = ROOT/"references/route-mode/scripts/route_mode.py"
+    try:
+        detail = run([sys.executable, helper, "codex-profiles", "--apply"], True).strip()
+        if not all(row.startswith("skip:") for row in detail.split("; ")):
+            return "Codex profiles: " + detail
+        return detail
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError((exc.stdout or "").strip() or "Codex tier profiles: unverified") from None
 
 def skill_candidates(output, lock):
     """Treat CLI output as hints; only lock-backed GitHub sources are queried."""
@@ -375,6 +388,7 @@ def main():
     for agent in HOSTS:
         stage("user-guidance:"+agent, lambda agent=agent: guidance(agent))
     stage("route-mode", route)
+    stage("route-mode:codex-profiles", lambda: codex_profiles("codex" in selections))
     for agent, ids in selections.items():
         stage("dependencies:"+agent, lambda agent=agent,ids=ids: run([sys.executable, HOSTS[agent]/"tk-doctor/scripts/skill_dependencies.py","check","--installed-root",HOSTS[agent],"--skill",*ids]))
     artifact_hosts = [agent for agent, ids in selections.items() if "tk-artifacts" in ids]

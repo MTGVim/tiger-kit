@@ -50,19 +50,26 @@ def read_json(path):
     return json.loads(p.read_text(encoding="utf-8"), object_pairs_hook=unique)
 
 
-def atomic_write(path, data, mode=0o600):
+def atomic_write(path, data, mode=0o600, *, expected=None):
     p = safe_path(path)
     p.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if p.exists():
         mode = stat.S_IMODE(p.stat().st_mode)
     fd, name = tempfile.mkstemp(prefix=".route-mode-", dir=p.parent)
     try:
-        os.fchmod(fd, mode)
         with os.fdopen(fd, "wb") as stream:
+            if expected is not None and os.fstat(stream.fileno()).st_gid != expected.st_gid:
+                os.fchown(stream.fileno(), -1, expected.st_gid)
+            os.fchmod(stream.fileno(), mode)
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
         safe_path(p)
+        if expected is not None:
+            current = p.stat()
+            fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_size", "st_mtime_ns", "st_ctime_ns")
+            if any(getattr(current, field) != getattr(expected, field) for field in fields):
+                raise ValueError("프로필 조회 이후 파일이 변경되었습니다")
         os.replace(name, p)
     finally:
         if os.path.exists(name):
@@ -330,6 +337,152 @@ def rule_apply(path, action, host, prefix="tier-", config=None):
     return action
 
 
+def codex_catalog(home):
+    """Read the active provider's entire catalog without logging server output."""
+    from queue import Empty, Queue
+    import subprocess
+    from threading import Thread
+    from time import monotonic
+
+    try:
+        with subprocess.Popen(["codex", "app-server"], cwd=home,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL) as server:
+            lines = Queue()
+            def read():
+                try:
+                    for line in server.stdout:
+                        lines.put(line)
+                finally:
+                    lines.put(None)
+            Thread(target=read, daemon=True).start()
+            deadline = monotonic() + 30
+            request_id = 0
+
+            def send(message):
+                server.stdin.write((json.dumps(message) + "\n").encode())
+                server.stdin.flush()
+
+            def request(method, params):
+                nonlocal request_id
+                request_id += 1
+                send({"id": request_id, "method": method, "params": params})
+                while monotonic() < deadline:
+                    line = lines.get(timeout=max(0, deadline - monotonic()))
+                    if line is None:
+                        break
+                    message = json.loads(line)
+                    if message.get("id") == request_id and "method" not in message:
+                        return message["result"]
+                raise ValueError
+
+            try:
+                request("initialize", {"clientInfo": {"name": "tigerkit_doctor", "version": "1"}})
+                send({"method": "initialized"})
+                catalog = set()
+                cursors = set()
+                params = {"includeHidden": True, "limit": 100}
+                while True:
+                    page = request("model/list", params)
+                    if not isinstance(page["data"], list):
+                        raise ValueError
+                    for row in page["data"]:
+                        model = row["model"]
+                        efforts = row.get("supportedReasoningEfforts")
+                        if not isinstance(model, str) or (efforts is not None and not isinstance(efforts, list)):
+                            raise ValueError
+                        for effort in efforts or []:
+                            catalog.add((model, effort["reasoningEffort"]))
+                    cursor = page["nextCursor"]
+                    if cursor is None:
+                        return catalog
+                    if not isinstance(cursor, str) or not cursor or cursor in cursors:
+                        raise ValueError
+                    cursors.add(cursor)
+                    params["cursor"] = cursor
+            finally:
+                server.kill()
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, Empty):
+        raise RuntimeError("Codex model/list: unverified") from None
+
+
+def sync_codex_profiles(table, *, config, dry_run):
+    from datetime import datetime, timezone
+    home = Path.home()
+    codex = home / ".codex"
+    agents = codex / "agents"
+    if os.environ.get("CODEX_HOME") and Path(os.environ["CODEX_HOME"]).expanduser() != codex:
+        return ["skip: Codex CODEX_HOME override is outside the global sync target"], False
+    guide = safe_path(codex / "AGENTS.md")
+    if not guide.exists() or rule_span(guide.read_text(encoding="utf-8")) is None:
+        return ["skip: Codex managed route rule absent"], False
+    try:
+        import tomllib
+    except ImportError:
+        raise RuntimeError("Codex profiles: unverified (Python 3.11+ required)") from None
+    results = []
+    failed = False
+    catalog = None
+    for tier in TIERS:
+        name = f"tier-{tier}"
+        try:
+            path = safe_path(agents / f"{name}.toml")
+            if not path.exists():
+                results.append(f"skip: {name} profile absent")
+                continue
+            for folder in (codex, agents):
+                info = folder.stat()
+                if info.st_uid != os.getuid() or info.st_mode & 0o022:
+                    raise ValueError("unsafe profile directory")
+            info = path.stat()
+            original = path.read_bytes()
+            source = original.decode("utf-8")
+            profile = tomllib.loads(source)
+            if profile.get("name") != name or not all(
+                isinstance(profile.get(key), str) and profile[key].strip()
+                for key in ("description", "developer_instructions", "model", "model_reasoning_effort")
+            ):
+                results.append(f"skip: {name} user profile does not match the managed tier")
+                continue
+            cell = table[tier]
+            desired = {"model": cell["model"], "model_reasoning_effort": cell["effort"]}
+            updated = source
+            for key, value in desired.items():
+                if profile[key] == value:
+                    continue
+                pattern = rf"""(?m)^([ \t]*{key}[ \t]*=[ \t]*)(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|'[^'\r\n]*')(?=[ \t]*(?:#|\r?$))"""
+                updated, count = re.subn(pattern, lambda match: match[1] + json.dumps(value, ensure_ascii=False), updated)
+                if count != 1:
+                    raise ValueError("unsupported formatting for managed key")
+            if tomllib.loads(updated) != {**profile, **desired}:
+                raise ValueError("profile contains unsupported managed key placement")
+            if updated == source:
+                results.append(f"{name}: unchanged")
+                continue
+
+            if catalog is None:
+                try:
+                    catalog = codex_catalog(home)
+                except RuntimeError:
+                    catalog = set()
+            if (cell["model"], cell["effort"]) not in catalog:
+                results.append(f"{name}: unverified model/effort")
+                failed = True
+                continue
+            if dry_run:
+                results.append(f"{name}: would update")
+                continue
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
+            backup = config.parent / "backups" / stamp / path.name
+            atomic_write(backup, original)
+            atomic_write(path, updated.encode("utf-8"), expected=info)
+            results.append(f"{name}: updated")
+        except (OSError, ValueError):
+            results.append(f"{name}: failed profile validation or write")
+            failed = True
+    return results, failed
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="route_mode", description="단일 위임 대응표 조회·검증·승인된 설정 변경")
     ap.add_argument("--config", help="단일 대응표 (기본: $ROUTE_MODE_CONFIG 또는 ~/.config/route-mode/routes.json)")
@@ -338,6 +491,8 @@ def main(argv=None):
     status.add_argument("--provider")
     status.add_argument("--host")
     status.add_argument("--rule-file")
+    profiles = sub.add_parser("codex-profiles", help="기존 Codex 위임 티어 프로필 점검")
+    profiles.add_argument("--apply", action="store_true")
     sub.add_parser("effective", help="최신 기본값과 사용자 override 합성 (읽기 전용 JSON)")
     sub.add_parser("path", help="설정 및 레거시 파일 위치 확인")
     sub.add_parser("validate", help="단일 대응표와 별칭 검사 (읽기 전용)")
@@ -398,7 +553,7 @@ def main(argv=None):
             print("saved:", save(candidate, pth))
         return 0
     data, meta = load_config(pth)
-    if args.cmd == "effective":
+    if args.cmd in ("effective", "codex-profiles"):
         if meta["legacy"]:
             raise ValueError("migration required")
         result = _default()
@@ -411,6 +566,10 @@ def main(argv=None):
         errors, warnings = validate(result)
         if errors:
             raise ValueError("; ".join(errors))
+        if args.cmd == "codex-profiles":
+            rows, failed = sync_codex_profiles(result["providers"]["openai"], config=pth, dry_run=not args.apply)
+            print("; ".join(rows))
+            return int(failed)
         print(json.dumps(result, ensure_ascii=False))
         return 0
     errors, warnings = validate(data)
