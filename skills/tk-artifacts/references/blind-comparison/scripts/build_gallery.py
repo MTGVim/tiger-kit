@@ -173,11 +173,11 @@ def prepare(manifest, source, previous=None, mode="gallery"):
                 used_inputs.append(path)
                 data = path.read_bytes()
                 require(bool(data), "empty prepared media")
-                content = f"data:{MIME[kind][path.suffix.lower()]};base64," + base64.b64encode(data).decode()
                 filename = f"item-{i:04d}-slot-{slot:04d}{path.suffix.lower()}"
                 files.append((filename, data))
-                card["src"] = content
+                card["src"] = filename
                 if kind == "image":
+                    card["src"] = f"data:{MIME[kind][path.suffix.lower()]};base64," + base64.b64encode(data).decode()
                     card["display_file"] = filename
                 fingerprint_bytes = data
             else:
@@ -246,6 +246,10 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
             if not isinstance(read_manifest(COLLECTION, owner), list):
                 raise TypeError('invalid dependency manifest result')
         resources = [WRITING / 'assets' / name for name in ('html-theme.css', 'html-theme.js')]
+        has_media = any(card["kind"] in {"audio", "video"} and not card["failed"]
+                        for item in public["items"] for card in item["cards"])
+        if has_media:
+            resources.append(WRITING / 'assets/media-playback.js')
         resources.extend(PACKAGE / 'assets' / name for name in
                          ('gallery.html', 'versus.js' if mode == 'versus' else 'gallery.js'))
         if external_key or mode == 'versus':
@@ -274,7 +278,10 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
                     content = f'<img src="{card["src"]}" alt="{card["label"]} 비교 이미지">'
                 else:
                     tag = card["kind"]
-                    content = f'<{tag} controls preload="metadata" src="{card["src"]}" aria-label="{card["label"]} 재생"></{tag}>'
+                    content = (f'<{tag} data-media-src="{card["src"]}" preload="none" playsinline '
+                               f'aria-label="{card["label"]}"></{tag}>'
+                               f'<p><a data-media-download download="{card["src"].rsplit("/", 1)[-1]}" '
+                               f'href="{card["src"]}">원본 다운로드</a></p>')
             html_src = card.get("html_src") if mode == "versus" else None
             if mode == "versus" and not card["failed"] and not html_src:
                 html_src = next((link["href"] for link in card.get("links", []) if link["href"].endswith(".html")), None)
@@ -334,6 +341,9 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
         template = template[:help_start] + '<details class="versus-management"><summary>관리</summary>' + toolbar + navigation + help_text + footer + '</details>' + template[help_end:]
         template = template.replace('</style></head>', (PACKAGE / 'assets/versus.css').read_text(encoding='utf-8') + '\n</style></head>')
         template = template.replace('점수·메모·저장·결과 공개', '대결·저장·결과 공개').replace('평가 복사', '선택 복사').replace('평가 JSON', '선택 JSON')
+    if has_media:
+        playback = (WRITING / 'assets/media-playback.js').read_text(encoding='utf-8')
+        template = template.replace('</body>', '<script>' + playback + '</script></body>', 1)
     theme_attr = f'data-default-theme="{theme}"' + (f' data-theme="{theme}"' if theme != 'system' else '')
     values = {"THEME_ATTR": theme_attr, "TITLE": html.escape(public["title"]),
               "VERSION": html.escape(public["version"]), "COUNT": str(public["candidate_count"]),
@@ -370,13 +380,13 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
         public["revision"] = hashlib.sha256(json.dumps([public["study"], public["version"], public["title"], public["transformations"], [{k: v for k, v in item.items() if k != "cards"} for item in public["items"]], roster], sort_keys=True).encode()).hexdigest()
         key["comparison"] = {"revision": public["revision"], "items": roster}
     if delivery == "split":
-        media_files = {name.rsplit(".", 1)[0]: name for name, _ in files}
-        for i, item in enumerate(public["items"], 1):
-            for slot, card in enumerate(item["cards"], 1):
-                if "src" in card:
-                    card["src"] = "assets/" + media_files[f"item-{i:04d}-slot-{slot:04d}"]
+        for item in public["items"]:
+            for card in item["cards"]:
                 if "display_file" in card:
                     card["display_file"] = "assets/" + card["display_file"]
+                    card["src"] = card["display_file"]
+                elif "src" in card:
+                    card["src"] = "assets/" + card["src"]
                 if "html_src" in card:
                     card["html_src"] = "assets/" + card["html_src"]
                 for link in card.get("links", []):
@@ -393,6 +403,10 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
         asset_dir.mkdir()
     for filename, data in files:
         (asset_dir / filename).write_bytes(data)
+        if Path(filename).suffix in MIME["audio"] or Path(filename).suffix in MIME["video"]:
+            evidence_asset = evidence / (asset_dir / filename).relative_to(dest)
+            evidence_asset.parent.mkdir(exist_ok=True)
+            evidence_asset.write_bytes(data)
     (dest / 'answer-key.json').write_text(json.dumps(key, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     page_name = 'index.html' if delivery == "split" else 'gallery.html'
     original = evidence / page_name
@@ -408,6 +422,20 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
             raise SharedOwnerError('Shared studio generation failed; raw gallery preserved in evidence; check tk-doctor installation')
     else:
         (dest / page_name).write_bytes(original.read_bytes())
+    if delivery == "single":
+        media_types = MIME["audio"] | MIME["video"]
+        embedded = {
+            name: f"data:{media_types[Path(name).suffix]};base64," + base64.b64encode(data).decode("ascii")
+            for name, data in files if Path(name).suffix in media_types
+        }
+        if embedded:
+            gallery = dest / page_name
+            web = gallery.read_text(encoding="utf-8")
+            (dest / "gallery-web.html").write_text(web, encoding="utf-8")
+            payload = '<script id="tk-offline-media" type="application/json">' + safe_json(embedded) + '</script>'
+            start, end = web.rsplit("</body>", 1)
+            gallery.write_text("<!-- tigerkit-offline-gallery-media -->\n" + start + payload + "</body>" + end,
+                               encoding="utf-8")
     if delivery == "split":
         with zipfile.ZipFile(dest / 'comparison.zip', 'w', compression=zipfile.ZIP_DEFLATED) as archive:
             archive.write(dest / page_name, page_name)

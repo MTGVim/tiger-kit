@@ -117,7 +117,7 @@
 <main>
   <section>
     <div class="card">
-      <div id="frameWrap" style="position:relative;display:grid;place-items:center"><video id="video" controls preload="metadata" playsinline></video><div id="regionLayer" hidden style="position:absolute;touch-action:none;cursor:crosshair"><div id="regionBox" hidden style="position:absolute;border:2px solid #ffb000;background:#ffb00022;pointer-events:none"></div></div></div>
+      <div id="frameWrap" style="position:relative;display:grid;place-items:center"><video id="video" preload="none" playsinline aria-label="영상"></video><div id="regionLayer" hidden style="position:absolute;touch-action:none;cursor:crosshair"><div id="regionBox" hidden style="position:absolute;border:2px solid #ffb000;background:#ffb00022;pointer-events:none"></div></div></div>
       <fieldset id="regionInputs" hidden><legend>영역 좌표 (%)</legend><label>x <input id="regionX" type="number" min="0" max="100" value="10"></label> <label>y <input id="regionY" type="number" min="0" max="100" value="10"></label> <label>w <input id="regionW" type="number" min="1" max="100" value="30"></label> <label>h <input id="regionH" type="number" min="1" max="100" value="30"></label> <button id="regionApply" type="button">영역 선택</button></fieldset>
       <div class="nowline" aria-live="off"><span class="t" id="nowTime">00:00</span><span class="cue" id="nowCue"></span>
         <span class="speed" role="group" aria-label="재생 속도"><span class="lbl">배속</span>
@@ -248,19 +248,20 @@ __SHARED_HTML_CONTROLS__
   document.title = DATA.title + ' 피드백';
   $('videoName').textContent = DATA.video;
   $('missingName').textContent = DATA.video;
-  video.src = DATA.video_url;
   if (DATA.poster_url) video.poster = DATA.poster_url;
-  video.addEventListener('error', () => { $('missing').hidden = false; });
-  let pickedURL = null;
+  const startVideo = window.bindMediaPlayback(video, DATA.video_url);
+  video.addEventListener('inline-media-error', () => { $('missing').hidden = false; });
+  video.addEventListener('inline-media-ready', () => {
+    $('missing').hidden = true;
+    layoutRegion();
+  });
   $('pick').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
-    if (pickedURL) URL.revokeObjectURL(pickedURL);
-    pickedURL = URL.createObjectURL(f);
-    video.src = pickedURL;
-    $('missing').hidden = true;
+    e.target.value = '';
+    startVideo({file: f});
   });
-  function seek(ms) { video.currentTime = ms / 1000; }
+  function seek(ms, play = false) { startVideo({seconds: ms / 1000, play}); }
 
   // === TRANSCRIPT: click to seek, highlight current cue, follow playback unless turned off ===
   const cuesEl = $('cues');
@@ -270,7 +271,7 @@ __SHARED_HTML_CONTROLS__
     row.innerHTML = '<span class="ts"></span><span class="tx"></span><span class="badge"></span>';
     row.querySelector('.ts').textContent = fmt(c.start_ms);
     row.querySelector('.tx').textContent = c.text;
-    row.addEventListener('click', () => { seek(c.start_ms); video.play().catch(() => {}); });
+    row.addEventListener('click', () => { seek(c.start_ms, true); });
     row.addEventListener('keydown', (e) => { if (e.key === 'Enter') { seek(c.start_ms); } });
     cuesEl.appendChild(row);
     return row;
@@ -445,10 +446,11 @@ __SHARED_HTML_CONTROLS__
     const typing = e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement;
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k === 'k' || (k === ' ' && e.target === document.body)) { e.preventDefault(); video.paused ? video.play().catch(() => {}) : video.pause(); }
+    if (k === 'k' || (k === ' ' && e.target === document.body)) { e.preventDefault(); video.paused ? startVideo() : video.pause(); }
     else if (e.key === '?') { e.preventDefault(); toggleShortcuts(); }
-    else if (k === 'j') { seek(Math.max(0, nowMs() - 5000)); }
-    else if (k === 'l') { seek(nowMs() + 5000); }
+    else if ((k === 'j' || k === 'l') && video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      seek(Math.max(0, nowMs() + (k === 'j' ? -5000 : 5000)));
+    }
     else if (k === 'n') { e.preventDefault(); ta.focus(); }
     else if (e.key === '>' || e.key === '<') { e.preventDefault(); stepRate(e.key === '>' ? 1 : -1); }
   });

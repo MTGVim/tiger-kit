@@ -623,8 +623,11 @@
       const missing = () => { box.dataset.missing = 'true'; box.querySelector('.fs-video-missing').hidden = false; };
       btns.forEach((b) => b.addEventListener('click', () => set(Number(b.dataset.rate))));
       v.addEventListener('ratechange', show);
-      v.addEventListener('error', missing);
-      if (v.error) missing(); // the load may have failed before this script ran
+      v.addEventListener('inline-media-error', missing);
+      v.addEventListener('inline-media-ready', () => {
+        delete box.dataset.missing;
+        box.querySelector('.fs-video-missing').hidden = true;
+      });
       v.playbackRate = saved; v.defaultPlaybackRate = saved;
       show();
     });

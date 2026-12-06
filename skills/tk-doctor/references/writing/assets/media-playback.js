@@ -1,0 +1,177 @@
+(() => {
+  const style = document.createElement('style');
+  style.textContent = `
+    .tk-media-load { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:.5rem 0; }
+    .tk-media-load[hidden] { display:none; }
+    .tk-media-load button { font:inherit; padding:.4em .75em; cursor:pointer; }
+    .tk-media-load button[aria-disabled="true"] { cursor:progress; }
+    .tk-media-load button[aria-disabled="true"]::before {
+      content:""; display:inline-block; width:.8em; height:.8em; margin-inline-end:.4em;
+      border:.12em solid currentColor; border-inline-end-color:transparent; border-radius:50%;
+      animation:tk-media-spin .8s linear infinite;
+    }
+    @keyframes tk-media-spin { to { transform:rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) {
+      .tk-media-load button[aria-disabled="true"]::before { animation:none; }
+    }
+    .tk-media-load + audio:not([controls]) { display:none; }
+  `;
+  document.head.append(style);
+
+  let offlineData;
+  let offlineSources;
+  function readOfflineSource(source) {
+    if (!offlineData) return undefined;
+    offlineSources ??= JSON.parse(offlineData.textContent);
+    return offlineSources[source];
+  }
+
+  function bindMediaPlayback(media, source) {
+    const url = new URL(source, document.baseURI);
+    const local = location.protocol === 'file:' && url.protocol === 'file:';
+    const panel = document.createElement('div');
+    panel.className = 'tk-media-load';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = '재생';
+    const label = media.getAttribute('aria-label');
+    if (label) button.setAttribute('title', label);
+    const status = document.createElement('span');
+    status.setAttribute('role', 'status');
+    status.textContent = '재생을 누르면 파일 전체를 불러옵니다.';
+    if (local) status.textContent = offlineData ? '재생을 누르면 이 HTML에 포함된 미디어를 엽니다.'
+      : '재생을 누르면 함께 받은 미디어 파일을 엽니다.';
+    panel.append(button, status);
+    media.before(panel);
+
+    let request, objectURL, ready = false;
+    let seekTo, playAfterLoad;
+
+    function reset() {
+      ready = false;
+      media.controls = false;
+      media.removeAttribute('src');
+      media.load();
+      if (objectURL) URL.revokeObjectURL(objectURL);
+      objectURL = undefined;
+    }
+
+    function failed() {
+      reset();
+      panel.hidden = false;
+      button.textContent = '다시 시도';
+      status.textContent = '파일을 불러오지 못했습니다. 다시 시도해 주세요.';
+      media.dispatchEvent(new Event('inline-media-error'));
+    }
+
+    async function start({seconds, play = true, file} = {}) {
+      if (file) {
+        request?.abort();
+        playAfterLoad = false;
+      } else {
+        seekTo = seconds;
+        playAfterLoad = play;
+      }
+      if (ready && !file) {
+        if (seconds !== undefined) media.currentTime = seconds;
+        if (play) media.play().catch(() => {});
+        return;
+      }
+      if (request && !file) return;
+      reset();
+      const controller = new AbortController();
+      request = controller;
+      button.setAttribute('aria-disabled', 'true');
+      button.textContent = '불러오는 중';
+      status.textContent = local || file ? '로컬 파일을 열고 있습니다.' : '파일 전체를 불러오고 있습니다.';
+      try {
+        let playbackURL = url.href;
+        // Browsers block fetch for adjacent file: URLs. Native controls support local seeking.
+        const embedded = readOfflineSource(source);
+        if (file || embedded || !local) {
+          let blob = file;
+          if (!blob && embedded) {
+            const comma = embedded.indexOf(',');
+            const bytes = Uint8Array.from(atob(embedded.slice(comma + 1)), char => char.charCodeAt(0));
+            blob = new Blob([bytes], {type: embedded.slice(5, embedded.indexOf(';'))});
+          }
+          if (!blob) {
+            const response = await fetch(url, {
+              mode: 'same-origin', redirect: 'error', cache: 'no-store', signal: controller.signal,
+            });
+            if (response.status !== 200) throw new Error('Expected a complete media response');
+            blob = await response.blob();
+          }
+          if (!blob.size) throw new Error('Empty media file');
+          controller.signal.throwIfAborted();
+          objectURL = URL.createObjectURL(blob);
+          playbackURL = objectURL;
+        }
+        await new Promise((resolve, reject) => {
+          const listeners = new AbortController();
+          const finish = (callback, value) => {
+            listeners.abort();
+            callback(value);
+          };
+          const options = {signal: listeners.signal};
+          media.addEventListener('loadedmetadata', () => finish(resolve), options);
+          media.addEventListener('error', () => finish(reject, media.error), options);
+          controller.signal.addEventListener('abort', () => finish(reject, controller.signal.reason), options);
+          media.preload = 'metadata';
+          media.src = playbackURL;
+          media.load();
+        });
+        controller.signal.throwIfAborted();
+        if (seekTo !== undefined) media.currentTime = seekTo;
+        const restoreFocus = document.activeElement === button;
+        media.controls = true;
+        ready = true;
+        panel.hidden = true;
+        status.textContent = '';
+        media.dispatchEvent(new Event('inline-media-ready'));
+        if (restoreFocus) media.focus();
+        if (playAfterLoad && media.getClientRects().length) {
+          try {
+            await media.play();
+          } catch (error) {
+            if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') throw error;
+          }
+        }
+      } catch {
+        if (!controller.signal.aborted) failed();
+      } finally {
+        if (request === controller) {
+          request = undefined;
+          button.removeAttribute('aria-disabled');
+        }
+      }
+    }
+
+    button.addEventListener('click', () => {
+      if (!request) start({seconds: seekTo, play: playAfterLoad ?? true});
+    });
+    media.addEventListener('error', () => { if (ready && !request) failed(); });
+    addEventListener('pagehide', event => {
+      if (event.persisted) return;
+      request?.abort();
+      if (objectURL) URL.revokeObjectURL(objectURL);
+    });
+    return start;
+  }
+
+  window.bindMediaPlayback = bindMediaPlayback;
+  function wireMedia() {
+    offlineData = location.protocol === 'file:' && document.getElementById('tk-offline-media');
+    document.querySelectorAll('video[data-media-src], audio[data-media-src]').forEach(media => {
+      bindMediaPlayback(media, media.dataset.mediaSrc);
+    });
+    if (offlineData) document.querySelectorAll('a[data-media-download]').forEach(link => {
+      link.addEventListener('click', () => {
+        const embedded = readOfflineSource(link.getAttribute('href'));
+        if (embedded) link.href = embedded;
+      }, {once: true});
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireMedia);
+  else wireMedia();
+})();

@@ -29,6 +29,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "feedback-studio.js")
+PLAYBACK = Path(SCRIPT).parent.parent / "assets/media-playback.js"
 MARK = "<!-- feedback-studio -->"
 RATES = ("0.75", "1", "1.25", "1.5", "2")
 
@@ -38,7 +39,7 @@ def video_wrap(rel):
     src = htmllib.escape(quote(rel, safe="/"), quote=True)
     speed = "".join(f'<button type="button" data-rate="{r}">{r}×</button>' for r in RATES)
     # "interactive": archify hides it without JS and strips it from exports/print, so the image shows there
-    return (f'<div class="fs-root fs-vwrap interactive" data-fs-video hidden><video controls preload="metadata" playsinline src="{src}"></video>'
+    return (f'<div class="fs-root fs-vwrap interactive" data-fs-video hidden><video preload="none" playsinline data-media-src="{src}"></video>'
             f'<div class="fs-speed" role="group" aria-label="재생 속도"><span class="fs-hint">배속</span>{speed}</div>'
             f'<p class="fs-video-missing" hidden>영상 파일({htmllib.escape(rel)})을 찾지 못해 이미지를 보여 줍니다. 이 HTML과 같은 폴더에 두면 재생됩니다.</p></div>')
 
@@ -161,6 +162,8 @@ def inject(page, js, videos=()):
     end = page.lower().rfind("</body>")
     if end < 0:
         raise ValueError("page has no </body>")
+    if videos:
+        js = PLAYBACK.read_text(encoding="utf-8") + "\n" + js
     page = page[:end] + MARK + image_assets(page) + "\n<script>\n" + js + "\n</script>\n" + page[end:]
     targets = [target for target, _ in videos]
     if len(set(targets)) != len(targets):
@@ -264,7 +267,7 @@ def main(argv=None):
         if '<!-- tk-writing:shared-theme -->' not in page:
             result = result.replace(MARK, MARK + theme_assets(), 1)
         result = theme_default(result, a.theme)
-    except ValueError as e:
+    except (OSError, ValueError) as e:
         print(str(e), file=sys.stderr)
         return 2
     try:
@@ -283,7 +286,8 @@ def selftest():
     out = inject(generic, js)
     assert out.count(MARK) == 1 and out.index(MARK) < out.lower().rindex("</body>") and out.endswith("</BODY></html>")
     out = inject(generic, js, [("a", 'v "1".mp4')])
-    assert out.index("data-fs-video") < out.index('<img src="a.png"') and 'src="v%20%221%22.mp4"' in out
+    assert out.index("data-fs-video") < out.index('<img src="a.png"')
+    assert ' data-media-src="v%20%221%22.mp4"' in out and ' src="v%20%221%22.mp4"' not in out
     try:
         inject(generic, js, [("b", "v.mp4")])  # section b has no image: must not borrow a later one
         raise AssertionError("accepted a target without an image")

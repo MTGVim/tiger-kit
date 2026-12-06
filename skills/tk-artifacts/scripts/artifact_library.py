@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""One-shot local artifact library. No server, third-party dependencies or auto-deletion."""
+"""One-shot local artifact library with installed-owner validation for direct media."""
 from __future__ import annotations
 import argparse
 import base64
 import contextlib
 import hashlib
+import importlib.util
 from html import escape
 from html.parser import HTMLParser
 import json
@@ -12,6 +13,7 @@ import os
 from pathlib import Path
 import posixpath
 import re
+import runpy
 import shutil
 import subprocess
 import tempfile
@@ -22,6 +24,8 @@ from urllib.parse import quote, unquote, urlsplit
 
 ROOT = Path.home() / ".tigerkit" / "artifacts"
 TEMPLATE = Path(__file__).with_name("library.html")
+DOCTOR = Path(__file__).resolve().parents[2] / "tk-doctor"
+PLAYBACK = DOCTOR / "references/writing/assets/media-playback.js"
 KINDS = {"explanations","documents","slides","motions","videos","audio","images","comics","atlases","whiteboards","data","comparisons","lab"}
 MANIFEST = "artifact.json"
 
@@ -43,6 +47,31 @@ def regular(p):
     if not p.is_file() or p.is_symlink() or p.stat().st_nlink != 1:
         raise ValueError("not a regular unshared file: " + str(p))
     return p
+
+def validate_playback_owner():
+    identity = regular(safe(Path(__file__).resolve().with_name("check_skill_identity.py")))
+    owner = DOCTOR / "SKILL.md"
+    if importlib.util.find_spec("yaml") is not None:
+        runpy.run_path(str(identity))["check_identity"](owner, "tk-doctor")
+        return
+    uv = shutil.which("uv")
+    if not uv:
+        raise ValueError("tk-doctor owner verification requires an existing PyYAML environment; use tk-doctor")
+    check = (
+        "import runpy, sys\n"
+        "from pathlib import Path\n"
+        "try:\n"
+        "    runpy.run_path(sys.argv[1])['check_identity'](Path(sys.argv[2]), 'tk-doctor')\n"
+        "except ValueError as error:\n"
+        "    raise SystemExit(str(error)) from None\n"
+    )
+    result = subprocess.run(
+        [uv, "run", "--offline", "--no-config", "--no-project", "--no-python-downloads",
+         "--with", "PyYAML", "python", "-I", "-B", "-c", check, str(identity), str(owner)],
+        capture_output=True, text=True, timeout=15,
+    )
+    if result.returncode:
+        raise ValueError(f"tk-doctor owner verification failed: {result.stderr.strip()}")
 
 def private_dir(p):
     p = safe(p)
@@ -320,6 +349,11 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
     names = dict.fromkeys([entry, *manifest["exports"], *assets])
     thumbnail = manifest["thumbnail"]
     suffix = Path(entry).suffix.lower()
+    if suffix in {".html", ".htm"}:
+        offline_gallery = b"<!-- tigerkit-offline-gallery-media -->\n"
+        with regular(within(folder, entry)).open("rb") as stream:
+            if stream.read(len(offline_gallery)) == offline_gallery:
+                raise ValueError("register gallery-web.html as --primary or use the split gallery; list its media with --page-asset")
     if thumbnail and manifest["type"] in {"motions", "videos"} and suffix in {".html", ".htm"}:
         poster = VideoPoster(entry, thumbnail)
         poster.feed(regular(within(folder, entry)).read_text(encoding="utf-8"))
@@ -346,10 +380,21 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
         receipt = base64.b64encode(json_bytes(assets)).decode("ascii")
         page_html = (f'<!doctype html><meta charset="utf-8"><title>{title}</title>'
                      f'<!-- tigerkit-page-assets: {receipt} -->')
-        if manifest["type"] in {"motions", "videos"} and suffix in {".gif", ".mp4", ".jpg", ".jpeg", ".png", ".webp"}:
-            page_html += '<style>video,img{display:block;max-width:100%;max-height:85vh}</style>'
-            if suffix == ".mp4":
-                page_html += f'<video src="{href}" controls aria-label="{title}"></video>'
+        tag = None
+        if manifest["type"] in {"motions", "videos"}:
+            if suffix in {".mp4", ".webm", ".m4v", ".mov"}:
+                tag = "video"
+            elif suffix in {".gif", ".jpg", ".jpeg", ".png", ".webp"}:
+                tag = "img"
+        elif manifest["type"] == "audio" and suffix in {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus"}:
+            tag = "audio"
+        if tag:
+            page_html += '<style>video,img{display:block;max-width:100%;max-height:85vh}audio{max-width:100%}</style>'
+            if tag != "img":
+                validate_playback_owner()
+                page_html += (f'<{tag} data-media-src="{href}" preload="none" playsinline '
+                              f'aria-label="{title}"></{tag}>')
+                page_html += '<script>' + regular(safe(PLAYBACK)).read_text(encoding="utf-8") + '</script>'
             else:
                 page_html += f'<img src="{href}" alt="{title}">'
             for original in manifest["exports"]:

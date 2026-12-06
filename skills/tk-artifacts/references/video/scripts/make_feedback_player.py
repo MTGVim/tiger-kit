@@ -71,7 +71,8 @@ def load_controls(root):
     identity = collection / 'tk-artifacts/scripts/check_skill_identity.py'
     controls = root / 'scripts/html_controls.py'
     editor_path = root / 'scripts/feedback-editor.js'
-    resources = (controls, editor_path, root / 'assets/html-theme.css', root / 'assets/html-theme.js')
+    playback = root / 'assets/media-playback.js'
+    resources = (controls, editor_path, playback, root / 'assets/html-theme.css', root / 'assets/html-theme.js')
     expected = doctor / 'references/writing'
     if root != expected.resolve():
         raise ValueError(f'root mismatch: {root}; expected {expected}')
@@ -89,7 +90,7 @@ def load_controls(root):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     editor = editor_path.read_text(encoding='utf-8')
-    return module, module.theme_assets() + '<script>' + editor + '</script>'
+    return module, module.theme_assets() + '<script>' + editor + '\n' + playback.read_text(encoding='utf-8') + '</script>'
 
 
 def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None):

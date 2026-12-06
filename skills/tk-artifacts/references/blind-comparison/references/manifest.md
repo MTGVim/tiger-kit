@@ -51,7 +51,7 @@ helper는 준비된 파일을 하나의 오프라인 HTML에 data URL로 포함�
 링크는 준비된 PNG/JPEG/WebP, HTML, TXT 또는 PDF 사본을 허용합니다. 연결된 HTML은 자체 완결적으로 만듭니다. build 전에 문서 metadata, 제목, script, alt text, embedded 콘텐츠와 눈에 보이는 신원 단서를 정규화합니다. builder는 annotation, 레이블과 UTF-8 HTML/TXT 내용(디코딩한 HTML entity 포함)의 literal 후보 이름/ID를 점검합니다. binary metadata, PDF 텍스트, 인코딩/pixel/의미상 신원은 여전히 수동 확인이 필요합니다. 압축된 byte는 텍스트가 아닙니다. 공개 링크에는 익명화한 표시용 사본만 제공합니다.
 원본 파일명은 비공개로 유지하고 복사 이름은 `item-NNNN-slot-NNNN-link-NNNN.ext`를 사용합니다.
 
-이미지 카드는 언제나 중립 표시용 사본을 원본 크기로 새 tab에 여는 링크를 제공합니다. 이 로컬 링크를 위해 HTML과 표시용 사본을 함께 유지합니다. 주요 embedded media는 HTML만 이동해도 작동합니다. annotation은 escape된 텍스트이며 HTML이 아닙니다. 원본 파일은 그대로 보존합니다.
+이미지 카드는 언제나 중립 표시용 사본을 원본 크기로 새 tab에 여는 링크를 제공합니다. 원본 크기와 추가 근거 링크를 사용하려면 HTML과 중립 사본을 함께 유지합니다. annotation은 escape된 텍스트이며 HTML이 아닙니다. 원본 파일은 그대로 보존합니다.
 이 필드가 없는 기존 출력은 정확히 같은 fingerprint 알고리즘을 유지합니다. 공개 근거를 추가/변경하면 해당 카드의 fingerprint가 바뀌므로 변경된 평가 대상에 이전 점수를 말없이 적용할 수 없습니다. 변경되지 않은 근거를 다시 build하면 fingerprint가 보존됩니다.
 
 
@@ -65,7 +65,7 @@ builder는 literal 이름/ID(디코딩한 entity 포함)를 점검하고 byte를
 script, metadata, 인코딩된 단서와 의미상 단서를 수동으로 확인하고 외부 요청이 없는지 확인합니다.
 현재 쌍의 preview만 `sandbox="allow-scripts allow-popups"` iframe으로 mount합니다. `allow-same-origin`, 부모 DOM 접근, form이나 최상위 탐색은 허용하지 않습니다. 숨겨진 frame은 단순히 숨기지 않고 제거합니다. 단일 우승자는 preview 하나를 유지할 수 있지만 공동 우승자 목록은 모든 우승자를 로드하지 않습니다. 다시 방문한 preview는 새로 시작합니다. 후보의 상호작용 상태는 비교 storage가 아닙니다. 이 sandbox는 격리 수단이며 sanitizer나 암호학적 익명성이 아닙니다.
 로컬 iframe 실행을 사용할 수 없으면 카드의 캡처 toggle이나 중립 원본 링크를 사용합니다.
-single 전달에서도 HTML과 복사 자원을 함께 유지합니다. `gallery.html`만 이동하면 embedded screenshot/media는 유지되지만 연결된 대화형 문서는 유지할 수 없습니다.
+single의 `gallery.html`을 로컬에서 열면 포함된 영상·음원 중 재생을 누른 표본만 디코딩합니다. 해당 표본은 같은 화면에서 재생하고 `원본 다운로드`로 저장할 수 있습니다. 연결된 대화형 문서와 추가 근거 링크에는 별도 파일이 필요합니다.
 
 ```bash
 python3 <package>/scripts/build_gallery.py build manifest.json --output <new-run-directory> --evidence-dir <new-evidence-run-directory> --mode versus --theme system
@@ -73,8 +73,8 @@ python3 <package>/scripts/build_gallery.py build manifest.json --output <new-run
 python3 <package>/scripts/build_gallery.py build manifest.json --output <new-run-directory> --evidence-dir <new-evidence-run-directory> --delivery split --theme system
 ```
 
-single 전달은 피드백 주입본 `gallery.html` 한 벌, 중립 표시/링크 파일과 `answer-key.json`을 유지합니다.
-기본 single-gallery 렌더링과 평가 schema는 기존 인코딩 공개 매핑을 포함하여 변경되지 않습니다. 기본 single-versus 전달은 인코딩된 최소 정답 키(이름과 검증 명단/revision만 포함하며 비공개 진단은 제외)를 포함합니다. 명시적 공개 전에는 눈에 보이는 DOM/콘텐츠 밖에 유지됩니다. 오프라인 인코딩은 소스 검토에 대한 비밀 보장이 아닙니다.
+single 전달은 피드백 주입본 `gallery.html`, 중립 표시·링크 파일과 `answer-key.json`을 유지합니다. 영상·음원이 있는 single 빌드는 등록과 웹 전달용 `gallery-web.html`도 생성합니다. 웹에서는 `gallery-web.html`이나 split의 `index.html`과 중립 자원을 함께 제공하며, 재생을 누른 파일만 모두 받은 뒤 같은 화면에서 재생합니다.
+기본 single-gallery는 기존 인코딩 공개 매핑과 평가 schema를 사용합니다. 기본 single-versus 전달은 인코딩된 최소 정답 키(이름과 검증 명단/revision만 포함하며 비공개 진단은 제외)를 포함합니다. 명시적 공개 전에는 눈에 보이는 DOM/콘텐츠 밖에 유지됩니다. 오프라인 인코딩은 소스 검토에 대한 비밀 보장이 아닙니다.
 우승자 화면의 `결과 보기`는 선택한 파일과 같은 loader로 embedded 키를 검증한 뒤 한 번의 행동으로 결과 표를 공개합니다. 완료/reload 후 자동 공개하지 않습니다.
 
 다른 평가자나 separate-key single HTML에는 `--answer-key separate`를 사용합니다. split 전달은 항상 별도 키를 사용하며 `--answer-key embedded`를 거부합니다. 결과 버튼은 계속 활성 상태입니다. 로드된 키가 없으면 분리를 설명하고 파일 선택기를 엽니다. 해당 공개 행동에서 일치하는 키를 선택하면 결과 표로 이어집니다(필요하면 부분 비교 확인을 거칩니다). 관리 기능에서 키를 수동 선택하는 것만으로는 여전히 이름을 공개하지 않습니다. 취소되거나 유효하지 않은 파일 선택은 기록과 노출 상태를 보존합니다. 평가자 ZIP과 별도 키를 함께 배포하지 않습니다. 명시적인 자기 평가 전달에서는 embedded 경로를 사용할 수 있습니다.
