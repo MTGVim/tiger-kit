@@ -138,7 +138,7 @@ def register(root, args):
     if not folder.is_dir():
         raise ValueError("artifact folder must exist")
     path = folder / MANIFEST
-    old = path.read_bytes() if path.exists() else None
+    old = regular(safe(path)).read_bytes() if path.exists() or path.is_symlink() else None
     if old is not None:
         regular(path)
         previous = json.loads(old)
@@ -163,7 +163,7 @@ def register(root, args):
 
 def selected(root, request):
     ids = request.get("items")
-    if not isinstance(ids,list) or not ids or len(ids)>1000:
+    if request.get("version") != 1 or not isinstance(ids,list) or not ids or len(ids)>1000:
         raise ValueError("invalid selection")
     seen=set()
     result=[]
