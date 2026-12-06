@@ -94,6 +94,16 @@
         "tk-doctor"
       ]
     },
+    "tk-lab": {
+      "requires": [
+        "tk-artifacts",
+        "tk-delegation",
+        "tk-doctor",
+        "tk-questioning",
+        "tk-research",
+        "tk-skill-vet"
+      ]
+    },
     "tk-merge-conflict": {
       "requires": [
         "tk-artifacts",
