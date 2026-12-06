@@ -172,7 +172,7 @@ def register(root, args):
     primary = args.primary if args.primary is not None else previous.get("primary")
     if primary:
         m["primary"] = primary
-    studio = m["studio"] if m["studio"] != primary else ""
+    studio = "" if m["studio"] == primary == previous.get("studio") else m["studio"]
     for f in [m["entry"],args.primary,m["thumbnail"],studio,*m["exports"]]:
         if f:
             regular(within(folder,f))
