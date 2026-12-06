@@ -13,33 +13,40 @@ h2{font-size:16px;margin:0;overflow-wrap:anywhere}
 p{margin:4px 0;color:var(--muted)}
 main{max-width:1350px;margin:auto;padding:24px}
 button,input,select{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 12px}
+input::placeholder{color:var(--muted);opacity:1}
 button{cursor:pointer}
 button:disabled{opacity:.55;cursor:default}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .bar,.selection{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bar{margin:10px 0}
 .search{flex:1;min-width:160px}
+.bar select{max-width:100%}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;margin-top:20px}
 .card{position:relative;display:grid;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .card.selected{background:var(--selected);border-color:var(--accent)}
 .card-link{display:flex;flex-direction:column;border-radius:inherit;color:var(--fg);text-decoration:none}
 .card-link:hover h2{text-decoration:underline}
 .card-info{padding:14px}
-.card-link:not(.has-thumbnail) .card-info{display:grid;align-content:center;min-height:9rem;padding:16px 54px 16px 14px}
+.card-link:not(.has-thumbnail) .card-info{display:grid;align-content:center;min-height:9rem}
+.selecting .card-link:not(.has-thumbnail) .card-info{padding-right:54px}
+.card:has(.card-detail) .card-link{padding-bottom:44px}
+.card-detail{position:absolute;bottom:0;left:14px;display:flex;align-items:center;min-height:44px;color:var(--accent)}
+.project{margin:4px 0 0;color:var(--muted);overflow-wrap:anywhere}
 .tag{font-size:12px;color:var(--muted)}
 .thumbnail{position:relative;aspect-ratio:16/9;background:var(--bg);border-radius:10px 10px 0 0;overflow:hidden}
 .thumbnail img{position:absolute;width:100%;height:100%;object-fit:contain}
-.card-check{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.card-check{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:44px;height:44px;cursor:pointer;background:var(--surface);border-radius:7px}
 .card-check input{width:18px;height:18px;margin:0;cursor:pointer}
 .selection{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .selection label{display:inline-flex;align-items:center;gap:6px}
+main:not(.selecting) :is(.selection,.card-check){display:none}
 #notice{white-space:pre-wrap;overflow-wrap:anywhere}
 input[type=checkbox]{accent-color:var(--accent)}
 @media(max-width:500px){header{padding:14px}main{padding:12px}}
 </style></head><body>
 <header><h1>TigerKit Artifacts</h1><button id="theme">테마 전환</button></header>
-<main><div class="bar"><input class="search" id="query" placeholder="제목 · 프로젝트 · 태그 검색" aria-label="검색"><select id="type" aria-label="유형"><option value="">모든 유형</option></select><select id="sort" aria-label="정렬"><option value="new">최근 수정순</option><option value="old">오래된순</option><option value="size">용량순</option><option value="name">이름순</option></select><button id="trash">휴지통</button></div>
-<div class="selection"><label><input id="all" type="checkbox">표시된 항목 전체 선택</label><span id="count"></span><button id="move">휴지통 이동 요청</button></div>
+<main id="library"><div class="bar"><input class="search" id="query" placeholder="제목 · 프로젝트 · 태그 검색" aria-label="검색"><select id="project" aria-label="프로젝트"><option value="">모든 프로젝트</option></select><select id="type" aria-label="유형"><option value="">모든 유형</option></select><select id="sort" aria-label="정렬"><option value="new">최근 수정순</option><option value="old">오래된순</option><option value="size">용량순</option><option value="name">이름순</option></select><button id="trash">휴지통</button><button id="mode" aria-controls="selection">항목 선택</button></div>
+<div id="selection" class="selection"><label><input id="all" type="checkbox">표시된 항목 전체 선택</label><span id="count" aria-live="polite"></span><button id="move">휴지통 이동 요청</button></div>
 <p id="notice" role="status"></p><section id="grid" class="grid" aria-label="산출물"></section>
 </main><script type="application/json" id="data">__LIBRARY_DATA__</script><script>
 "use strict";
@@ -49,7 +56,21 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefine
 const save=(name,obj)=>{const a=el("a");const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 const labels={explanations:"설명",documents:"문서",slides:"슬라이드",motions:"모션",videos:"영상",audio:"음악·음성",images:"이미지",comics:"만화",atlases:"도감",whiteboards:"화이트보드",data:"데이터",comparisons:"비교",lab:"Lab"};
 for(const t of [...new Set(data.items.map(i=>i.type))].sort()){const o=el("option",labels[t]||t);o.value=t;$("type").append(o)}
-function visible(){let q=$("query").value.toLowerCase(),t=$("type").value;return data.items.filter(i=>i.trashed===trash&&(!t||i.type===t)&&[i.title,i.project,...(i.tags||[])].join(" ").toLowerCase().includes(q)).sort((a,b)=>$("sort").value==="size"?b.bytes-a.bytes:$("sort").value==="name"?a.title.localeCompare(b.title):$("sort").value==="old"?a.updated.localeCompare(b.updated):b.updated.localeCompare(a.updated))}
+const projectName = item => typeof item.project === "string" ? item.project.trim() : "";
+for (const name of [...new Set(data.items.map(projectName))].sort((a, b) => a.localeCompare(b))) {
+  const option = el("option", name || "프로젝트 없음");
+  option.value = "project:" + name;
+  $("project").append(option);
+}
+const filters = ["query", "project", "type", "sort"];
+function visible() {
+  const query = $("query").value.toLowerCase(), project = $("project").value, type = $("type").value;
+  return data.items.filter(item => item.trashed === trash
+    && (!project || project === "project:" + projectName(item))
+    && (!type || item.type === type)
+    && [item.title, item.project, ...(item.tags || [])].join(" ").toLowerCase().includes(query))
+    .sort((a,b)=>$("sort").value==="size"?b.bytes-a.bytes:$("sort").value==="name"?a.title.localeCompare(b.title):$("sort").value==="old"?a.updated.localeCompare(b.updated):b.updated.localeCompare(a.updated));
+}
 function updateSelection() {
   const cards = Array.from($("grid").querySelectorAll(".card"));
   for (const card of cards) {
@@ -62,6 +83,24 @@ function updateSelection() {
   $("all").indeterminate = selected.size > 0 && selected.size < cards.length;
   $("all").disabled = cards.length === 0;
   $("move").disabled = selected.size === 0;
+}
+function setSelectionMode(active) {
+  $("library").classList.toggle("selecting", active);
+  $("mode").textContent = active ? "선택 종료" : "항목 선택";
+  $("mode").setAttribute("aria-expanded", String(active));
+  if (!active) selected.clear();
+  updateSelection();
+}
+function rememberNavigation(event, item, linkClass) {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  history.replaceState({
+    filters: filters.map(id => $(id).value),
+    trash,
+    selecting: $("library").classList.contains("selecting"),
+    selected: [...selected],
+    scroll: window.scrollY,
+    focus: {id: item.id, linkClass},
+  }, "");
 }
 function render() {
   const rows = visible(), grid = $("grid");
@@ -79,11 +118,15 @@ function render() {
     const title = el("h2", item.title);
     title.id = "artifact-title-" + index;
     const info = el("div", undefined, "card-info");
-    info.append(el("div", labels[item.type] || item.type, "tag"), title);
+    const project = el("p", projectName(item) || "프로젝트 없음", "project");
+    project.id = "artifact-project-" + index;
+    info.append(el("div", labels[item.type] || item.type, "tag"), title, project);
 
     const entry = el("a", undefined, "card-link");
-    entry.href = item.entryUrl;
+    entry.href = item.primaryUrl || item.entryUrl;
     entry.setAttribute("aria-labelledby", title.id);
+    entry.setAttribute("aria-describedby", project.id);
+    entry.onclick = event => rememberNavigation(event, item, "card-link");
     entry.append(info);
     const thumbnailUrl = item.thumbnailUrl || (item.type === "images" ? item.entryUrl : "");
     if (thumbnailUrl) {
@@ -108,7 +151,16 @@ function render() {
       updateSelection();
     };
     control.append(checkbox);
-    card.append(entry, control);
+    card.append(entry);
+    const detailUrl = entry.getAttribute("href") !== item.entryUrl ? item.entryUrl : item.studioUrl;
+    if (detailUrl && detailUrl !== entry.getAttribute("href")) {
+      const detail = el("a", "상세 기록", "card-detail");
+      detail.href = detailUrl;
+      detail.setAttribute("aria-label", item.title + " 상세 기록");
+      detail.onclick = event => rememberNavigation(event, item, "card-detail");
+      card.append(detail);
+    }
+    card.append(control);
     grid.append(card);
   }
   if (!rows.length) grid.append(el("p", "표시할 산출물이 없습니다."));
@@ -116,9 +168,15 @@ function render() {
 }
 function request(action,items){if(!items.length)return;if(action==="trash"&&!confirm(items.length+"개 산출물의 휴지통 이동 요청을 만들까요? Lab 기록도 함께 이동됩니다."))return;save("artifact-"+action+"-request.json",{version:1,action,items:items.map(i=>({id:i.id,revision:i.revision}))});$("notice").textContent="요청 파일을 저장했습니다. 에이전트에게 전달해 실행 및 인덱스 갱신을 요청하세요. 아직 파일은 변경되지 않았습니다."}
 $("query").oninput = render;
-$("type").onchange = render;
-$("sort").onchange = render;
+$("project").onchange = $("type").onchange = $("sort").onchange = render;
 $("trash").onclick = () => { trash = !trash; selected.clear(); render(); };
+$("mode").onclick = () => setSelectionMode(!$("library").classList.contains("selecting"));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && $("library").classList.contains("selecting")) {
+    setSelectionMode(false);
+    $("mode").focus();
+  }
+});
 $("all").onchange = () => {
   selected.clear();
   if ($("all").checked) {
@@ -129,5 +187,26 @@ $("all").onchange = () => {
 $("move").onclick = () => request(trash ? "restore" : "trash", visible().filter(item => selected.has(item.id)));
 $("theme").onclick=()=>{let dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"light":"dark"};
 if (data.warnings.length) $("notice").textContent = data.warnings.join("\n");
+const saved = performance.getEntriesByType("navigation")[0]?.type === "back_forward" ? history.state : null;
+if (saved?.focus) {
+  filters.forEach((id, index) => {
+    const control = $(id), value = saved.filters[index];
+    if (control.tagName === "INPUT" || Array.from(control.options).some(option => option.value === value)) {
+      control.value = value;
+    }
+  });
+  trash = saved.trash;
+  for (const id of saved.selected) selected.add(id);
+}
 render();
+setSelectionMode(saved?.selecting === true);
+window.addEventListener("pageshow", event => {
+  const state = event.persisted ? history.state : saved;
+  if (!state?.focus) return;
+  requestAnimationFrame(() => {
+    const card = $("grid").querySelector(`[data-id="${CSS.escape(state.focus.id)}"]`);
+    card?.getElementsByClassName(state.focus.linkClass)[0]?.focus({preventScroll:true});
+    window.scrollTo(0, state.scroll);
+  });
+});
 </script></body></html>

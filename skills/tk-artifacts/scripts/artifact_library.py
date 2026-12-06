@@ -94,7 +94,9 @@ def read_manifest(root, ident, trash=False):
     for key in ("title", "entry", "created", "updated"):
         if not isinstance(m.get(key), str) or not m[key]:
             raise ValueError("missing " + key)
-    for key in ("entry","thumbnail","studio"):
+    if not isinstance(m.get("primary", ""), str):
+        raise ValueError("invalid primary entry")
+    for key in ("entry","primary","thumbnail","studio"):
         if m.get(key):
             regular(within(folder, m[key]))
     exports = m.get("exports")
@@ -120,7 +122,14 @@ def inventory(root, trash=False):
             try:
                 folder, m = read_manifest(root, kind + "/" + p.name, trash)
                 prefix = folder.relative_to(root).as_posix()
-                items.append({**m, "entryUrl": quote(prefix + "/" + m["entry"]), "thumbnailUrl": quote(prefix + "/" + m["thumbnail"]) if m.get("thumbnail") else "", "studioUrl": quote(prefix + "/" + m["studio"]) if m.get("studio") else "", "downloadUrls": [{"name":f,"url":quote(prefix+"/"+f)} for f in m["exports"]], "bytes": sum((folder / f).stat().st_size for f in m["exports"]), "path":str(folder), "trashed":trash})
+                links = {key + "Url": quote(f"{prefix}/{m[key]}") if m.get(key) else ""
+                         for key in ("entry", "primary", "thumbnail", "studio")}
+                items.append({
+                    **m, **links,
+                    "downloadUrls": [{"name": f, "url": quote(f"{prefix}/{f}")} for f in m["exports"]],
+                    "bytes": sum((folder / f).stat().st_size for f in m["exports"]),
+                    "path": str(folder), "trashed": trash,
+                })
             except (ValueError, OSError, TypeError, KeyError) as e:
                 warnings.append(kind + "/" + p.name + ": " + str(e))
     return items, warnings
@@ -147,7 +156,10 @@ def register(root, args):
     else:
         previous = {}
     m = {"id":args.id,"type":args.id.split("/")[0],"title":args.title,"project":args.project,"entry":args.entry,"thumbnail":args.thumbnail,"studio":args.studio,"exports":args.export,"tags":args.tag,"created":previous.get("created",now()),"updated":now(),"revision":uuid.uuid4().hex}
-    for f in [m["entry"],m["thumbnail"],m["studio"],*m["exports"]]:
+    primary = args.primary if args.primary is not None else previous.get("primary")
+    if primary:
+        m["primary"] = primary
+    for f in [m["entry"],primary,m["thumbnail"],m["studio"],*m["exports"]]:
         if f:
             regular(within(folder,f))
     atomic(path,json_bytes(m))
@@ -226,6 +238,7 @@ def main():
     r.add_argument("--id",required=True);r.add_argument("--title",required=True)
     r.add_argument("--project",default="");r.add_argument("--entry",required=True)
     r.add_argument("--thumbnail",default="");r.add_argument("--studio",default="")
+    r.add_argument("--primary")
     r.add_argument("--export",action="append",required=True);r.add_argument("--tag",action="append",default=[])
     for name in ("inspect","apply"):
         q=sub.add_parser(name);q.add_argument("request",type=Path)
