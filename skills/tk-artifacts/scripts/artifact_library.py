@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""One-shot local artifact library. No server, third-party dependencies or auto-deletion."""
+from __future__ import annotations
+import argparse
+import contextlib
+import hashlib
+import html
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import tempfile
+import uuid
+import zipfile
+from datetime import datetime, timezone
+from urllib.parse import quote
+
+ROOT = Path.home() / ".tigerkit" / "artifacts"
+TEMPLATE = Path(__file__).with_name("library.html")
+KINDS = {"explanations","documents","slides","motions","videos","audio","images","comics","atlases","whiteboards","data","comparisons","lab"}
+MANIFEST = "artifact.json"
+
+def safe(path):
+    p = Path(os.path.abspath(path))
+    if p.resolve() != p:
+        raise ValueError("symlink path: " + str(p))
+    return p
+
+def within(base, name):
+    if not isinstance(name, str) or not name or "\\" in name:
+        raise ValueError("invalid relative path")
+    parts = name.split("/")
+    if any(x in ("", ".", "..") for x in parts) or ":" in name:
+        raise ValueError("invalid relative path: " + name)
+    return safe(base.joinpath(*parts))
+
+def regular(p):
+    if not p.is_file() or p.is_symlink() or p.stat().st_nlink != 1:
+        raise ValueError("not a regular unshared file: " + str(p))
+    return p
+
+def private_dir(p):
+    p = safe(p)
+    p.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not p.is_dir():
+        raise ValueError("not a directory: " + str(p))
+    if hasattr(os, "getuid") and p.stat().st_uid != os.getuid():
+        raise ValueError("directory ownership mismatch")
+    return p
+
+def atomic(p, data):
+    safe(p)
+    if p.exists():
+        regular(p)
+    fd, tmp = tempfile.mkstemp(prefix=".tk-write-", dir=p.parent)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(tmp, p)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+def json_bytes(value):
+    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+
+@contextlib.contextmanager
+def locked(root):
+    lock = root / ".library-lock"
+    try:
+        lock.mkdir(mode=0o700)
+    except FileExistsError:
+        raise ValueError("library busy; inspect lock owner before manual recovery") from None
+    try:
+        (lock / "owner").write_text(str(os.getpid()), encoding="utf-8")
+        yield
+    finally:
+        (lock / "owner").unlink(missing_ok=True)
+        lock.rmdir()
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+def bundle(root, ident, trash=False):
+    parts = ident.split("/")
+    if len(parts) != 2 or parts[0] not in KINDS or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", parts[1]):
+        raise ValueError("invalid artifact ID")
+    return within(root / ".trash" if trash else root, ident)
+
+def read_manifest(root, ident, trash=False):
+    folder = bundle(root, ident, trash)
+    m = json.loads(regular(folder / MANIFEST).read_text(encoding="utf-8"))
+    if m.get("id") != ident or m.get("type") != ident.split("/")[0]:
+        raise ValueError("manifest identity mismatch")
+    for key in ("title", "entry", "created", "updated"):
+        if not isinstance(m.get(key), str) or not m[key]:
+            raise ValueError("missing " + key)
+    for key in ("entry","thumbnail","studio"):
+        if m.get(key):
+            regular(within(folder, m[key]))
+    exports = m.get("exports")
+    if not isinstance(exports, list) or not exports or len(set(exports)) != len(exports):
+        raise ValueError("explicit unique original export files required")
+    for f in exports:
+        p = regular(within(folder, f))
+        if p == folder / MANIFEST or f == m.get("studio") or any(x.lower() in {"feedback","feedback.json","feedback.md",".feedback"} for x in f.split("/")):
+            raise ValueError("feedback or metadata in original exports")
+    return folder, m
+
+def inventory(root, trash=False):
+    base = root / ".trash" if trash else root
+    items, warnings = [], []
+    for kind in sorted(KINDS):
+        parent = base / kind
+        if not parent.exists():
+            continue
+        safe(parent)
+        for p in sorted(parent.iterdir()):
+            if not p.is_dir() or p.is_symlink() or not (p / MANIFEST).exists():
+                continue
+            try:
+                folder, m = read_manifest(root, kind + "/" + p.name, trash)
+                prefix = folder.relative_to(root).as_posix()
+                items.append({**m, "entryUrl": quote(prefix + "/" + m["entry"]), "thumbnailUrl": quote(prefix + "/" + m["thumbnail"]) if m.get("thumbnail") else "", "studioUrl": quote(prefix + "/" + m["studio"]) if m.get("studio") else "", "downloadUrls": [{"name":f,"url":quote(prefix+"/"+f)} for f in m["exports"]], "bytes": sum((folder / f).stat().st_size for f in m["exports"]), "path":str(folder), "trashed":trash})
+            except (ValueError, OSError, TypeError, KeyError) as e:
+                warnings.append(kind + "/" + p.name + ": " + str(e))
+    return items, warnings
+
+def rebuild(root):
+    a, w = inventory(root)
+    b, z = inventory(root, True)
+    data = json.dumps({"items":a+b,"warnings":w+z}, ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+    atomic(root / "index.html", TEMPLATE.read_text(encoding="utf-8").replace("__LIBRARY_DATA__", data).encode())
+    return {"index":str(root / "index.html"),"count":len(a),"trash":len(b),"warnings":w+z}
+
+def register(root, args):
+    folder = bundle(root, args.id)
+    safe(folder)
+    if not folder.is_dir():
+        raise ValueError("artifact folder must exist")
+    path = folder / MANIFEST
+    old = path.read_bytes() if path.exists() else None
+    if old is not None:
+        regular(path)
+        previous = json.loads(old)
+        if previous.get("id") != args.id:
+            raise ValueError("manifest identity mismatch")
+    else:
+        previous = {}
+    m = {"id":args.id,"type":args.id.split("/")[0],"title":args.title,"project":args.project,"entry":args.entry,"thumbnail":args.thumbnail,"studio":args.studio,"exports":args.export,"tags":args.tag,"created":previous.get("created",now()),"updated":now(),"revision":uuid.uuid4().hex}
+    for f in [m["entry"],m["thumbnail"],m["studio"],*m["exports"]]:
+        if f:
+            regular(within(folder,f))
+    atomic(path,json_bytes(m))
+    try:
+        read_manifest(root,args.id)
+    except Exception:
+        if old is None:
+            path.unlink()
+        else:
+            atomic(path,old)
+        raise
+    return rebuild(root)
+
+def selected(root, request):
+    ids = request.get("items")
+    if not isinstance(ids,list) or not ids or len(ids)>1000:
+        raise ValueError("invalid selection")
+    seen=set()
+    result=[]
+    for i in ids:
+        ident=i["id"]
+        if ident in seen:
+            raise ValueError("duplicate selection")
+        seen.add(ident)
+        folder,m=read_manifest(root,ident,request["action"]=="restore")
+        if m.get("revision")!=i.get("revision"):
+            raise ValueError("stale selection: "+ident)
+        result.append((folder,m))
+    return result
+
+def apply(root, request, confirmed):
+    action=request.get("action")
+    if action not in {"export","trash","restore"}:
+        raise ValueError("unsupported action")
+    entries=selected(root,request)
+    if action=="export":
+        outdir=private_dir(root / ".exports")
+        target=outdir / ("artifacts-"+uuid.uuid4().hex+".zip")
+        try:
+            with zipfile.ZipFile(target,"x",compression=zipfile.ZIP_DEFLATED,allowZip64=True) as z:
+                for folder,m in entries:
+                    for f in m["exports"]:
+                        z.write(regular(within(folder,f)),m["id"]+"/"+f)
+            with zipfile.ZipFile(target) as z:
+                if z.testzip() is not None:
+                    raise ValueError("ZIP integrity check failed")
+        except Exception:
+            target.unlink(missing_ok=True)
+            raise
+        return {"export":str(target),"count":len(entries)}
+    if not confirmed:
+        raise ValueError("trash or restore requires explicit --confirm after inspecting selection")
+    destinations=[]
+    for folder,m in entries:
+        dest=bundle(root,m["id"],action=="trash")
+        if dest.exists() or dest.is_symlink():
+            raise ValueError("destination already exists: "+str(dest))
+        destinations.append(dest)
+    moved=[]
+    try:
+        for (folder,m),dest in zip(entries,destinations):
+            private_dir(dest.parent)
+            folder.rename(dest)
+            moved.append((folder,dest))
+    except Exception:
+        for folder,dest in reversed(moved):
+            dest.rename(folder)
+        raise
+    return rebuild(root)
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    sub=p.add_subparsers(dest="command",required=True)
+    sub.add_parser("rebuild")
+    r=sub.add_parser("register")
+    r.add_argument("--id",required=True);r.add_argument("--title",required=True)
+    r.add_argument("--project",default="");r.add_argument("--entry",required=True)
+    r.add_argument("--thumbnail",default="");r.add_argument("--studio",default="")
+    r.add_argument("--export",action="append",required=True);r.add_argument("--tag",action="append",default=[])
+    for name in ("inspect","apply"):
+        q=sub.add_parser(name);q.add_argument("request",type=Path)
+        if name=="apply":q.add_argument("--confirm",action="store_true")
+    a=p.parse_args()
+    try:
+        root=private_dir(ROOT)
+        with locked(root):
+            if a.command=="rebuild":result=rebuild(root)
+            elif a.command=="register":result=register(root,a)
+            else:
+                req=json.loads(regular(safe(a.request)).read_text(encoding="utf-8"))
+                if req.get("action") not in {"export","trash","restore"}:raise ValueError("unsupported action")
+                if a.command=="inspect":result={"action":req["action"],"items":[{"path":str(f),"title":m["title"],"type":m["type"]} for f,m in selected(root,req)]}
+                else:result=apply(root,req,a.confirm)
+        print(json.dumps(result,ensure_ascii=False))
+    except (OSError,ValueError,KeyError,TypeError) as e:
+        p.exit(1,str(e)+"\n")
+
+if __name__=="__main__":main()
