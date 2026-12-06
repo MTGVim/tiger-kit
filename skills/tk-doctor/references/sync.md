@@ -4,11 +4,11 @@
 
 패키지 루트에서 `python3 scripts/sync.py [--full] [-f]`를 실행합니다. 셸 래퍼는 실제 설치 경로를 지정한 한 줄 호출이면 충분합니다. 최신 설치기 계약은 [planner CLI](planner-cli.md)를 따릅니다. 원격 HEAD가 마지막 성공값과 같으면 TigerKit 재설치를 생략하며 -f는 강제 재설치합니다. 기존 전역 컬렉션에서 TigerKit 출처로 확인된 스킬을 대상으로 --copy -y를 사용합니다.
 
-순서: TigerKit 재설치 → npx skills update -g → gh extension upgrade --all 및 출처·핀 점검 → 공통 지침 갱신 → route-mode 실효값 재적용 → 기존 의존성 check → Open Artifacts CLI 및 데몬 점검 → --full일 때 sync.d 실행. 단계별 성공·실패·건너뜀을 집계하고 ~/.config/tiger-kit/sync-history.jsonl에 기록합니다. gh 확장 기준은 tk-pr-media/references/gh-attach.md 및 tk-pr-open/references/split-to-stack.md에서 읽으며 불일치는 자동 수정하지 않습니다. 공통 도구는 TigerKit 스킬이 이름을 들어 요구하는 도구로 한정합니다.
+순서: TigerKit 재설치 → npx skills update -g → gh extension upgrade --all 및 출처·핀 점검 → 공통 지침 갱신 → route-mode 실효값 재적용 → 기존 의존성 check → Open Artifacts CLI, 데몬 및 선택 연동 점검 → --full일 때 sync.d 실행. 단계별 성공·실패·건너뜀을 집계하고 ~/.config/tiger-kit/sync-history.jsonl에 기록합니다. gh 확장 기준은 tk-pr-media/references/gh-attach.md 및 tk-pr-open/references/split-to-stack.md에서 읽으며 불일치는 자동 수정하지 않습니다. 공통 도구는 TigerKit 스킬이 이름을 들어 요구하는 도구로 한정합니다.
 
 `open-artifacts-check` 단계는 동기화 대상에 `tk-artifacts`가 있는 경우, 현재 PATH의 CLI를 찾아 `open-artifacts --version`을 최대 5초간 실행합니다. 누락되거나 버전 확인에 실패하면 별도 실패 상태와 다음 조치를 기록합니다. CLI 설치는 별도로 진행합니다.
 
-CLI 확인에 성공하면 `open-artifacts-daemon` 단계에서 `open-artifacts daemon status`를 최대 5초간 실행합니다. CLI가 반환한 실행 중과 정지 상태는 모두 조회 성공으로 기록하며, 명령 실패나 해석할 수 없는 응답은 조회 오류로 기록합니다. 현재 CLI의 상태 응답은 검증에 사용할 뷰 주소를 제공하지 않으므로 뷰 endpoint는 미검증으로 표시합니다. 이 단계의 실행 범위는 데몬 상태 조회입니다.
+CLI 확인에 성공하면 `open-artifacts-daemon` 단계에서 `open-artifacts daemon status`를 최대 5초간 실행합니다. CLI가 반환한 실행 중과 정지 상태는 모두 조회 성공으로 기록하며, 명령 실패나 해석할 수 없는 응답은 조회 오류로 기록합니다. 데몬이 실행 중이면 상태 응답의 버전을 표시하고 CLI와 비교합니다. 같은 응답에서 등록 세션 수와 연결 어댑터 수도 확인합니다. 버전이 응답에 없거나 형식이 다르면 조회 불가로 기록합니다.
 
 사용 목적에 맞춰 [공식 도구 설명](https://open-artifacts.ai/docs/integrating/tools/)과 해당 환경의 공식 연동 README를 확인합니다.
 
@@ -16,7 +16,11 @@ CLI 확인에 성공하면 `open-artifacts-daemon` 단계에서 `open-artifacts 
 - 에이전트에서 Open Artifacts 도구를 직접 호출하려면 해당 에이전트가 지원하는 MCP 또는 플러그인 연동을 확인합니다.
 - Orca 탭에서 산출물을 열고 댓글을 에이전트에 전달하려면 [공식 Orca 플러그인 README](https://github.com/openartifactsai/open-artifacts-orca#readme)를 확인합니다.
 
-MCP와 플러그인 상태는 해당 연동을 사용할 환경에서 확인합니다. 기본 sync의 공통 판정은 CLI와 데몬 상태 조회까지입니다.
+동기화 대상에 `tk-artifacts`가 있으면 `open-artifacts-integrations:<host>` 단계에서 선택 연동을 읽기 전용으로 조회합니다. Codex는 공식 플러그인 목록과 독립 MCP 목록을 조회합니다. 공식 플러그인이 있으면 설치본의 훅과 MCP 선언도 확인합니다. 훅 승인 상태는 Codex의 `/hooks`에서 확인합니다. [공식 Codex README](https://github.com/openartifactsai/open-artifacts-codex#readme)
+
+Orca는 현재 Mac 또는 로컬 호스트의 플러그인과 MCP 레지스트리를 조회합니다. 에이전트 훅은 해당 에이전트 환경에서 확인합니다. 그 외 호스트에서 자동 조회를 지원하지 않으면 [공식 호스트별 README](https://github.com/openartifactsai/open-artifacts/tree/main/plugins#readme)를 확인합니다.
+
+설치본 선언과 MCP 등록은 세션에서 훅이 발화하거나 MCP가 연결됐다는 근거와 구별합니다. 목록을 읽을 수 없으면 조회 불가로 기록합니다. 선택 연동의 상태는 참고용으로 기록합니다. 기본 sync와 정적 Page는 기존 CLI 및 데몬 조건을 따릅니다. 이 단계의 실행 범위는 상태 조회입니다.
 
 sync.d는 사용자 소유의 실행 가능한 일반 파일만 이름순으로 실행합니다. 코드 그래프·세션 기록 등 개인 환경 도구는 여기에 둡니다. 링크나 비소유 파일은 실행하지 않습니다. 사용자 스크립트의 원시 출력·비밀은 기록에 저장하지 않습니다. route-mode의 자동 적용이 입증되지 않은 호스트는 건너뛰고 미검증으로 표시합니다.
 

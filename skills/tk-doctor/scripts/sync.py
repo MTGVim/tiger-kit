@@ -118,10 +118,13 @@ def update_skills():
     return skill_candidates(result.stdout,json.loads(lock_path.read_text(encoding="utf-8")))
 
 
-def open_artifacts_check(selections):
-    hosts = [agent for agent, ids in selections.items() if "tk-artifacts" in ids]
-    if not hosts:
-        return "skip: tk-artifacts가 동기화 대상에 없어요"
+def public_version(value):
+    if isinstance(value, str) and re.fullmatch(r"v?[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}(?:[-+][a-zA-Z0-9.+-]{1,32})?", value):
+        return value
+    return None
+
+
+def open_artifacts_version():
     cli = shutil.which("open-artifacts")
     if cli is None:
         raise ValueError("PATH에 open-artifacts가 없어요. 공식 @openartifactsai/cli를 설치하고 sync를 다시 실행하세요.")
@@ -134,13 +137,13 @@ def open_artifacts_check(selections):
         raise ValueError("open-artifacts를 실행할 수 없어요. PATH의 CLI와 Node.js 설치를 확인하세요.") from exc
     if result.returncode:
         raise ValueError(f"open-artifacts --version 종료 코드 {result.returncode}. CLI와 Node.js 설치를 확인하세요.")
-    version = result.stdout.strip()
-    if not re.fullmatch(rb"v?\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.+-]+)?", version):
+    version = public_version(result.stdout.decode("ascii", errors="replace").strip())
+    if version is None:
         raise ValueError("open-artifacts --version 출력에서 버전을 확인할 수 없어요. PATH의 CLI를 확인하세요.")
-    return f"open-artifacts {version.decode('ascii')} ({', '.join(hosts)})"
+    return version
 
 
-def open_artifacts_daemon_check():
+def open_artifacts_daemon_check(cli_version):
     try:
         result = subprocess.run(["open-artifacts", "daemon", "status"], cwd=HOME,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -155,9 +158,137 @@ def open_artifacts_daemon_check():
         raise ValueError("데몬 상태 조회 오류. JSON 응답을 읽을 수 없어요.") from exc
     if not isinstance(status, dict) or type(status.get("running")) is not bool:
         raise ValueError("데몬 상태 조회 오류. 응답에서 running 값을 확인할 수 없어요.")
-    # The status command reports daemon state, not a supported view URL.
-    state = "데몬 실행 중" if status["running"] else "데몬 정지"
-    return f"{state}, 뷰 endpoint 미검증"
+    if not status["running"]:
+        return "데몬 정지"
+    version = public_version(status.get("version"))
+    activity = []
+    for key, label in (("sessions", "등록 세션"), ("adapters", "연결 어댑터")):
+        entries = status.get(key)
+        activity.append(f"{label} {len(entries)}개" if isinstance(entries, list) else f"{label} 조회 불가")
+    availability = ", ".join(activity)
+    if version is None:
+        return f"데몬 실행 중, 실제 버전 조회 불가, {availability}"
+    comparison = "CLI와 일치" if version.removeprefix("v") == cli_version.removeprefix("v") else "CLI와 다름"
+    return f"데몬 실행 중, {version} ({comparison}), {availability}"
+
+
+def optional_inventory(argv, *keys, identity):
+    if shutil.which(argv[0]) is None:
+        raise ValueError("도구 미설치 또는 PATH에서 조회 불가")
+    try:
+        result = subprocess.run(argv, cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=5, check=True)
+        data = json.loads(result.stdout)
+        if argv[0] == "orca" and data["ok"] is not True:
+            raise ValueError
+        for key in keys:
+            data = data[key]
+        if not isinstance(data, list) or any(
+            not isinstance(row, dict) or not isinstance(row.get(identity), str) for row in data
+        ):
+            raise ValueError
+        return data
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError):
+        raise ValueError("호스트 명령 미지원 또는 조회 실패") from None
+
+
+def optional_component(argv, keys, identity, matches, describe, absent):
+    try:
+        rows = optional_inventory(argv, *keys, identity=identity)
+        found = [row for row in rows if matches(row)]
+        if len(found) > 1:
+            return "동일 식별자 중복, 상태 조회 불가"
+        return describe(found[0]) if found else absent
+    except ValueError as exc:
+        return str(exc)
+
+
+def mcp_configuration(row):
+    enabled = row.get("enabled")
+    if enabled is False:
+        return "등록됨, 비활성"
+    if enabled is True:
+        return "등록됨, 설정에서 활성, 실제 연결 근거 없음"
+    return "등록됨, 활성 및 실제 연결 조회 불가"
+
+
+def component_version(row):
+    return "버전 " + (public_version(row.get("version")) or "조회 불가")
+
+
+def codex_plugin(row):
+    enabled = row.get("enabled")
+    state = {True: "활성", False: "비활성"}.get(enabled, "조회 불가") if type(enabled) is bool else "조회 불가"
+    return f"설치됨, 설정 {state}, {component_version(row)}"
+
+
+def codex_bundle(row, filename, key, required):
+    version = public_version(row.get("version"))
+    if version is None:
+        return "설치본 선언 조회 불가"
+    codex_home = Path(os.environ.get("CODEX_HOME") or HOME / ".codex").expanduser()
+    path = codex_home / "plugins/cache/open-artifacts/open-artifacts" / version / filename
+    try:
+        entries = json.loads(safe(path).read_text(encoding="utf-8"))[key]
+        if not isinstance(entries, dict):
+            raise ValueError
+    except FileNotFoundError:
+        return "설치본 선언 파일 없음"
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        return "설치본 선언 조회 불가"
+    if not required.issubset(entries):
+        return "설치본에서 공식 선언 미확인"
+    if row.get("enabled") is False:
+        return f"설치본에 선언됨 ({version}), 플러그인 비활성"
+    return f"설치본에 선언됨 ({version}), 실제 활성 또는 연결 근거 없음"
+
+
+def orca_plugin(row):
+    states = {"running": "실행 중", "idle": "대기 중", "pending": "승인 대기",
+              "disabled": "비활성", "errored": "오류", "invalid": "유효하지 않음"}
+    status = row.get("status")
+    state = states.get(status, "조회 불가") if isinstance(status, str) else "조회 불가"
+    return f"설치됨, {state}, {component_version(row)}"
+
+
+def open_artifacts_integrations(host):
+    if host == "codex":
+        bundle = []
+
+        def describe(row):
+            bundle.extend([
+                codex_bundle(row, "hooks/hooks.json", "hooks", {"SessionStart", "UserPromptSubmit", "Stop"}),
+                codex_bundle(row, "mcp.json", "mcpServers", {"open-artifacts"}),
+            ])
+            return codex_plugin(row)
+
+        plugin = optional_component(
+            ["codex", "plugin", "list", "--marketplace", "open-artifacts", "--json"],
+            ("installed",), "pluginId", lambda row: row["pluginId"] == "open-artifacts@open-artifacts",
+            describe, "미설치")
+        mcp = optional_component(
+            ["codex", "mcp", "list", "--json"], (), "name",
+            lambda row: row["name"] == "open-artifacts", mcp_configuration, "미등록")
+        if bundle:
+            hook, bundled_mcp = bundle
+            hook += " (/hooks에서 승인 확인)"
+        elif plugin == "미설치":
+            hook = bundled_mcp = "공식 플러그인 미설치"
+        else:
+            hook = bundled_mcp = plugin
+        return f"플러그인 {plugin} / 독립 MCP {mcp} / 플러그인 MCP {bundled_mcp} / 플러그인 훅 {hook}"
+    if host == "orca":
+        plugin = optional_component(
+            ["orca", "plugin", "list", "--environment", "local", "--json"], ("result", "plugins"),
+            "pluginKey", lambda row: row.get("repository") in (
+                "https://github.com/openartifactsai/open-artifacts-orca",
+                "https://github.com/openartifactsai/open-artifacts-orca.git"),
+            orca_plugin, "미설치")
+        mcp = optional_component(
+            ["orca", "mcp", "list", "--environment", "local", "--json"], ("result", "servers"),
+            "name", lambda row: row["name"] == "open-artifacts", mcp_configuration, "미등록")
+        return f"플러그인 {plugin} / MCP {mcp} / 훅은 에이전트 호스트에서 확인"
+    return "플러그인, MCP, 훅 자동 조회 미지원. 해당 호스트의 공식 Open Artifacts README를 확인하세요."
 
 
 def main():
@@ -246,9 +377,22 @@ def main():
     stage("route-mode", route)
     for agent, ids in selections.items():
         stage("dependencies:"+agent, lambda agent=agent,ids=ids: run([sys.executable, HOSTS[agent]/"tk-doctor/scripts/skill_dependencies.py","check","--installed-root",HOSTS[agent],"--skill",*ids]))
-    cli_status = stage("open-artifacts-check", lambda: open_artifacts_check(selections))
-    stage("open-artifacts-daemon", open_artifacts_daemon_check if cli_status == "success"
+    artifact_hosts = [agent for agent, ids in selections.items() if "tk-artifacts" in ids]
+    cli_version = None
+
+    def check_cli():
+        nonlocal cli_version
+        if not artifact_hosts:
+            return "skip: tk-artifacts가 동기화 대상에 없어요"
+        cli_version = open_artifacts_version()
+        return f"open-artifacts {cli_version} ({', '.join(artifact_hosts)})"
+
+    stage("open-artifacts-check", check_cli)
+    stage("open-artifacts-daemon", (lambda: open_artifacts_daemon_check(cli_version)) if cli_version
           else lambda: "skip: Open Artifacts CLI 확인을 완료한 동기화 대상이 없어요")
+    if artifact_hosts:
+        for host in dict.fromkeys([*artifact_hosts, "orca"]):
+            stage("open-artifacts-integrations:" + host, lambda host=host: open_artifacts_integrations(host))
     if args.full:
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
