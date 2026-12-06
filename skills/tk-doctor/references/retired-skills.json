@@ -10,14 +10,11 @@
     "tk-experience-review",
     "tk-illustrate",
     "tk-pr-guidance",
-    "tk-questioning",
     "tk-repository-guidance",
     "tk-route-mode",
-    "tk-tts",
     "tk-ui-evidence",
     "tk-verification-guidance",
-    "tk-video",
-    "tk-writing"
+    "tk-video"
   ],
   "fingerprints": {
     "tk-adhd": "825e59f1daf8bca3e3b26c9066ad05e7a6bf732cee3e515531c13106325ce926",
@@ -76,7 +73,6 @@
         "tk-grooming",
         "tk-ralplan",
         "tk-setup-skills",
-        "tk-skill-vet",
         "tk-ui-pattern"
       ],
       "fingerprints": {
@@ -280,12 +276,6 @@
     "tk-setup-skills": [
       "tk-doctor"
     ],
-    "tk-skill-vet": [
-      "tk-doctor"
-    ],
-    "tk-tts": [
-      "tk-artifacts"
-    ],
     "tk-ui-evidence": [
       "tk-doctor"
     ],
@@ -299,12 +289,6 @@
     ],
     "tk-video": [
       "tk-artifacts"
-    ],
-    "tk-writing": [
-      "tk-doctor"
-    ],
-    "tk-questioning": [
-      "tk-doctor"
     ],
     "tk-route-mode": [
       "tk-doctor"

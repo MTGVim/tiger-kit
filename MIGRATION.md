@@ -425,3 +425,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 설계 결정과 독립 UI·로직 시제품은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)을 선택합니다. 구현을 진행 중이면 [tk-develop](skills/tk-develop/SKILL.md)이 같은 작업에서 결정을 이어받습니다. 두 작업에서 쓰는 [UI 배치 비교](skills/tk-doctor/references/engineering/references/ui-layout-comparison.md)는 tk-doctor와 함께 설치됩니다.
 
 새 설치에는 `tk-design`을 포함하지 않습니다. 기존 설치는 먼저 `tk-brainstorm`·`tk-develop`의 최신 closure와 설치본을 대조한 뒤, 기존 보관 절차에서 `--skill tk-design --replacement tk-brainstorm tk-develop --preview`로 보관 후보를 확인합니다. 정확한 사본 지문과 별도 승인으로 확인된 사본만 옮깁니다. 기존 설계·시제품 경로는 유지합니다.
+
+## 공용 역량 진입점 복원 및 추가 (2026-12-06)
+
+[ADR 0021](docs/adr/0021-model-invocable-cross-skill-capabilities.md)에 따라 `tk-image-gen`, `tk-tts`, `tk-writing`, `tk-questioning`, `tk-delegation`, `tk-skill-vet`을 활성 선택으로 제공합니다. 복원 ID는 폐기·대체 대상에서 제외하고 기존 지문은 역사적 업그레이드 비교에 보존합니다. 기존 선택 설치는 필요한 신규 ID와 의존성을 승인된 tk-doctor install로 준비하고 기존 범위에서 갱신합니다. 구 사본을 자동 삭제하지 않습니다. User Guidance도 승인된 갱신으로 반영합니다. 기존 참조 경로와 로컬 TTS 캐시는 유지합니다.

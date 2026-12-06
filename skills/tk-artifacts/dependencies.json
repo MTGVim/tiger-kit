@@ -1,10 +1,12 @@
 {
   "version": 1,
   "requires": [
+    "tk-doctor",
     "tk-explain",
     "tk-handoff",
+    "tk-image-gen",
     "tk-pr-media",
-    "tk-doctor",
+    "tk-tts",
     "tk-verify",
     "tk-wizard"
   ]

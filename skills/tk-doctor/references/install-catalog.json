@@ -11,7 +11,9 @@
         "tk-doctor",
         "tk-explain",
         "tk-handoff",
+        "tk-image-gen",
         "tk-pr-media",
+        "tk-tts",
         "tk-verify",
         "tk-wizard"
       ]
@@ -44,6 +46,11 @@
         "tk-doctor"
       ]
     },
+    "tk-delegation": {
+      "requires": [
+        "tk-doctor"
+      ]
+    },
     "tk-develop": {
       "requires": [
         "tk-artifacts",
@@ -70,6 +77,12 @@
       ]
     },
     "tk-handoff": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-image-gen": {
       "requires": [
         "tk-artifacts",
         "tk-doctor"
@@ -124,6 +137,11 @@
         "tk-doctor"
       ]
     },
+    "tk-questioning": {
+      "requires": [
+        "tk-doctor"
+      ]
+    },
     "tk-research": {
       "requires": [
         "tk-artifacts",
@@ -160,6 +178,17 @@
         "tk-wizard"
       ]
     },
+    "tk-skill-vet": {
+      "requires": [
+        "tk-doctor"
+      ]
+    },
+    "tk-tts": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
     "tk-verify": {
       "requires": [
         "tk-artifacts",
@@ -170,6 +199,11 @@
     "tk-wizard": {
       "requires": [
         "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
+    "tk-writing": {
+      "requires": [
         "tk-doctor"
       ]
     }
