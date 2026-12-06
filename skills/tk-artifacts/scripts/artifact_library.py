@@ -86,7 +86,7 @@ def bundle(root, ident, trash=False):
         raise ValueError("invalid artifact ID")
     return within(root / ".trash" if trash else root, ident)
 
-def read_manifest(root, ident, trash=False):
+def read_manifest(root, ident, trash=False, *, require_primary=False):
     folder = bundle(root, ident, trash)
     m = json.loads(regular(folder / MANIFEST).read_text(encoding="utf-8"))
     if m.get("id") != ident or m.get("type") != ident.split("/")[0]:
@@ -94,10 +94,22 @@ def read_manifest(root, ident, trash=False):
     for key in ("title", "entry", "created", "updated"):
         if not isinstance(m.get(key), str) or not m[key]:
             raise ValueError("missing " + key)
-    if not isinstance(m.get("primary", ""), str):
+    primary = m.get("primary", "")
+    if not isinstance(primary, str):
         raise ValueError("invalid primary entry")
-    for key in ("entry","primary","thumbnail","studio"):
-        if m.get(key):
+    missing_primary = ""
+    if primary:
+        path = within(folder, primary)
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            if require_primary:
+                raise
+            missing_primary = primary
+        else:
+            regular(path)
+    for key in ("entry", "thumbnail", "studio"):
+        if m.get(key) and not (key == "studio" and m[key] == missing_primary):
             regular(within(folder, m[key]))
     exports = m.get("exports")
     if not isinstance(exports, list) or not exports or len(set(exports)) != len(exports):
@@ -106,7 +118,7 @@ def read_manifest(root, ident, trash=False):
         p = regular(within(folder, f))
         if p == folder / MANIFEST or f == m.get("studio") or any(x.lower() in {"feedback","feedback.json","feedback.md",".feedback"} for x in f.split("/")):
             raise ValueError("feedback or metadata in original exports")
-    return folder, m
+    return folder, m, missing_primary
 
 def inventory(root, trash=False):
     base = root / ".trash" if trash else root
@@ -120,9 +132,10 @@ def inventory(root, trash=False):
             if not p.is_dir() or p.is_symlink() or not (p / MANIFEST).exists():
                 continue
             try:
-                folder, m = read_manifest(root, kind + "/" + p.name, trash)
+                folder, m, missing_primary = read_manifest(root, kind + "/" + p.name, trash)
                 prefix = folder.relative_to(root).as_posix()
-                links = {key + "Url": quote(f"{prefix}/{m[key]}") if m.get(key) else ""
+                links = {key + "Url": quote(f"{prefix}/{m[key]}")
+                         if m.get(key) and m[key] != missing_primary else ""
                          for key in ("entry", "primary", "thumbnail", "studio")}
                 items.append({
                     **m, **links,
@@ -159,12 +172,13 @@ def register(root, args):
     primary = args.primary if args.primary is not None else previous.get("primary")
     if primary:
         m["primary"] = primary
-    for f in [m["entry"],primary,m["thumbnail"],m["studio"],*m["exports"]]:
+    studio = m["studio"] if m["studio"] != primary else ""
+    for f in [m["entry"],args.primary,m["thumbnail"],studio,*m["exports"]]:
         if f:
             regular(within(folder,f))
     atomic(path,json_bytes(m))
     try:
-        read_manifest(root,args.id)
+        read_manifest(root, args.id, require_primary=bool(args.primary))
     except Exception:
         if old is None:
             path.unlink()
@@ -184,7 +198,7 @@ def selected(root, request):
         if ident in seen:
             raise ValueError("duplicate selection")
         seen.add(ident)
-        folder,m=read_manifest(root,ident,request["action"]=="restore")
+        folder,m,_=read_manifest(root,ident,request["action"]=="restore")
         if m.get("revision")!=i.get("revision"):
             raise ValueError("stale selection: "+ident)
         result.append((folder,m))
