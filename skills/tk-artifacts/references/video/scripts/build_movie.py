@@ -557,20 +557,22 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         if notices:
             # Measure glyph coverage in the selected libass font before any encoding.
             metrics = presentation.TextMetrics(ffmpeg, stage, env)
-            notice_size = max(12, min(22, round(height * .018)))
+            short_edge = min(width, height)
+            notice_size = max(10, min(16, round(short_edge / 60)))
+            outline = max(1, notice_size / 10)
             margin = max(12, round(height * .025))
             if any("\n" in notice or "\r" in notice for notice in notices):
                 raise ValueError("TTS disclosure must be a single line")
             # Multiple receipts share one bottom-right line instead of overlapping.
             notice_line = " · ".join(notices)
             ink_width, ink_height, _, _ = metrics.line(notice_line, notice_size)
-            if ink_width > width - margin * 2 or ink_height > height - margin * 2:
+            if ink_width + 2 * outline > width - margin * 2 or ink_height + 2 * outline > height - margin * 2:
                 raise ValueError("TTS disclosure does not fit the output; shorten the notice")
-            # Applied after zoom, band and captions: no card, outline or position drift.
+            # Anchor to the final canvas after zoom, band and captions.
             output_height = height + (layout["band_px"] if burn and band else 0)
-            tags = (f"{{\\an3\\pos({width-margin},{output_height-margin})"
-                    f"\\fs{notice_size}\\1c&HFFFFFF&\\1a&H00&"
-                    "\\bord7\\shad0\\q2}")
+            bottom_margin = max(4, round(short_edge * .008)) if burn and caption_style == "band" else margin
+            tags = (f"{{\\an3\\pos({width-margin},{output_height-bottom_margin})"
+                    f"\\fs{notice_size}\\bord{outline:g}\\q2}}")
             (stage / "disclosure.ass").write_text(
                 presentation.document(width, output_height, [
                     presentation.event(0, end, 10, tags + presentation.literal(notice_line), "Disclosure")
