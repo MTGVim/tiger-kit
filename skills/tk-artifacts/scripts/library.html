@@ -5,29 +5,129 @@
 @media(prefers-color-scheme:dark){:root{--bg:#14191f;--surface:#20262e;--fg:#f1f5f9;--muted:#b4c0cd;--line:#556171;--accent:#b6efac;--selected:#293e30}}
 :root[data-theme=light]{color-scheme:light;--bg:#f6f7f9;--surface:#fff;--fg:#172333;--muted:#475569;--line:#cbd5e1;--accent:#14532d;--selected:#dcfce7}
 :root[data-theme=dark]{color-scheme:dark;--bg:#14191f;--surface:#20262e;--fg:#f1f5f9;--muted:#b4c0cd;--line:#556171;--accent:#b6efac;--selected:#293e30}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,sans-serif}header{background:var(--surface);border-bottom:1px solid var(--line);padding:22px 5vw;display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:24px;margin:0}h2{font-size:16px;margin:0;overflow-wrap:anywhere}p{margin:4px 0;color:var(--muted)}main{max-width:1350px;margin:auto;padding:24px}button,input,select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 12px}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}a{color:var(--accent)}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.search{flex:1;min-width:160px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;margin-top:20px}.card{border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}.card.selected{background:var(--selected);border-color:var(--accent)}.preview{display:grid;place-items:center;aspect-ratio:16/9;background:var(--bg);color:var(--muted);overflow:hidden;text-decoration:none;font-size:22px}.preview img{width:100%;height:100%;object-fit:contain}.body{padding:14px}.small{font-size:12px;overflow-wrap:anywhere}.tag{font-size:12px;color:var(--accent)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.actions a,.actions button{font-size:12px}.selection{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}dialog{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:10px;max-width:600px;width:90%}textarea{width:100%;min-height:120px}#notice{white-space:pre-wrap;overflow-wrap:anywhere}label{display:inline-flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--accent)}@media(max-width:500px){header{padding:14px}main{padding:12px}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:22px 5vw;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:24px;margin:0}
+h2{font-size:16px;margin:0;overflow-wrap:anywhere}
+p{margin:4px 0;color:var(--muted)}
+main{max-width:1350px;margin:auto;padding:24px}
+button,input,select{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 12px}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bar,.selection{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar{margin:10px 0}
+.search{flex:1;min-width:160px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;margin-top:20px}
+.card{position:relative;display:grid;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.card.selected{background:var(--selected);border-color:var(--accent)}
+.card-link{display:flex;flex-direction:column;border-radius:inherit;color:var(--fg);text-decoration:none}
+.card-link:hover h2{text-decoration:underline}
+.card-info{padding:14px}
+.card-link:not(.has-thumbnail) .card-info{display:grid;align-content:center;min-height:9rem;padding:16px 54px 16px 14px}
+.tag{font-size:12px;color:var(--muted)}
+.thumbnail{position:relative;aspect-ratio:16/9;background:var(--bg);border-radius:10px 10px 0 0;overflow:hidden}
+.thumbnail img{position:absolute;width:100%;height:100%;object-fit:contain}
+.card-check{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.card-check input{width:18px;height:18px;margin:0;cursor:pointer}
+.selection{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.selection label{display:inline-flex;align-items:center;gap:6px}
+#notice{white-space:pre-wrap;overflow-wrap:anywhere}
+input[type=checkbox]{accent-color:var(--accent)}
+@media(max-width:500px){header{padding:14px}main{padding:12px}}
 </style></head><body>
-<header><div><h1>TigerKit Artifacts</h1><p>로컬 산출물 라이브러리</p></div><button id="theme">테마 전환</button></header>
+<header><h1>TigerKit Artifacts</h1><button id="theme">테마 전환</button></header>
 <main><div class="bar"><input class="search" id="query" placeholder="제목 · 프로젝트 · 태그 검색" aria-label="검색"><select id="type" aria-label="유형"><option value="">모든 유형</option></select><select id="sort" aria-label="정렬"><option value="new">최근 수정순</option><option value="old">오래된순</option><option value="size">용량순</option><option value="name">이름순</option></select><button id="trash">휴지통</button></div>
-<div class="selection"><label><input id="all" type="checkbox">표시된 항목 전체 선택</label><span id="count"></span><button id="export">ZIP 내보내기 요청</button><button id="move">휴지통 이동 요청</button></div>
+<div class="selection"><label><input id="all" type="checkbox">표시된 항목 전체 선택</label><span id="count"></span><button id="move">휴지통 이동 요청</button></div>
 <p id="notice" role="status"></p><section id="grid" class="grid" aria-label="산출물"></section>
-<p>ZIP·삭제·복원은 요청 파일을 내보낸 뒤 에이전트에게 전달합니다. 브라우저는 원본을 직접 변경하지 않습니다. 원본 다운로드에는 피드백이 포함되지 않습니다.</p>
-<dialog id="feedback"><form method="dialog"><h2 id="feedback-title">피드백</h2><p>원본과 분리된 피드백 파일을 내보냅니다.</p><textarea id="note" aria-label="피드백 내용" placeholder="수정할 점이나 감상"></textarea><div class="bar"><button value="cancel">취소</button><button id="save-note" value="save">피드백 내보내기</button></div></form></dialog>
 </main><script type="application/json" id="data">__LIBRARY_DATA__</script><script>
 "use strict";
 const data=JSON.parse(document.getElementById("data").textContent), $=id=>document.getElementById(id);
-const selected=new Set();let trash=false,current=null;
+const selected=new Set();let trash=false;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
-const link=(name,url,download=false)=>{const a=el("a",name);a.href=url;if(download)a.download="";else{a.target="_blank";a.rel="noopener noreferrer"}return a};
 const save=(name,obj)=>{const a=el("a");const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 const labels={explanations:"설명",documents:"문서",slides:"슬라이드",motions:"모션",videos:"영상",audio:"음악·음성",images:"이미지",comics:"만화",atlases:"도감",whiteboards:"화이트보드",data:"데이터",comparisons:"비교",lab:"Lab"};
 for(const t of [...new Set(data.items.map(i=>i.type))].sort()){const o=el("option",labels[t]||t);o.value=t;$("type").append(o)}
 function visible(){let q=$("query").value.toLowerCase(),t=$("type").value;return data.items.filter(i=>i.trashed===trash&&(!t||i.type===t)&&[i.title,i.project,...(i.tags||[])].join(" ").toLowerCase().includes(q)).sort((a,b)=>$("sort").value==="size"?b.bytes-a.bytes:$("sort").value==="name"?a.title.localeCompare(b.title):$("sort").value==="old"?a.updated.localeCompare(b.updated):b.updated.localeCompare(a.updated))}
-function render(){const rows=visible(),g=$("grid");g.replaceChildren();$("count").textContent=selected.size+"개 선택 · "+rows.length+"개 표시";$("all").checked=rows.length>0&&rows.every(i=>selected.has(i.id));$("export").disabled=!selected.size||trash;$("move").disabled=!selected.size;$("move").textContent=trash?"복원 요청":"휴지통 이동 요청";$("trash").textContent=trash?"라이브러리":"휴지통";
-for(const i of rows){const c=el("article",undefined,"card"+(selected.has(i.id)?" selected":""));const preview=link("",i.entryUrl);preview.className="preview";if(i.thumbnailUrl){const img=el("img");img.src=i.thumbnailUrl;img.alt=i.title;preview.append(img)}else if(i.type==="images"){const img=el("img");img.src=i.entryUrl;img.alt=i.title;preview.append(img)}else preview.textContent=labels[i.type]||i.type;c.append(preview);
-const b=el("div",undefined,"body"),l=el("label"),ch=el("input");ch.type="checkbox";ch.checked=selected.has(i.id);ch.setAttribute("aria-label",i.title+" 선택");ch.onchange=()=>{ch.checked?selected.add(i.id):selected.delete(i.id);render()};l.append(ch,el("span",labels[i.type]||i.type,"tag"));b.append(l,el("h2",i.title),el("p",[i.project,new Date(i.updated).toLocaleDateString(),(i.bytes/1048576).toFixed(2)+" MB"].filter(Boolean).join(" · "),"small"),el("p",i.path,"small"));
-const actions=el("div",undefined,"actions");actions.append(link("열기",i.entryUrl));if(!trash){if(i.studioUrl)actions.append(link("피드백 스튜디오",i.studioUrl));const f=el("button","피드백");f.onclick=()=>{current=i;$("feedback-title").textContent=i.title+" · 피드백";$("note").value="";$("feedback").showModal()};actions.append(f);if(i.downloadUrls.length===1)actions.append(link("원본 저장",i.downloadUrls[0].url,true));else{const ex=el("button","원본 묶음 요청");ex.onclick=()=>request("export",[i]);actions.append(ex)}}b.append(actions);c.append(b);g.append(c)}
-if(!rows.length)g.append(el("p","표시할 산출물이 없습니다."));}
+function updateSelection() {
+  const cards = Array.from($("grid").querySelectorAll(".card"));
+  for (const card of cards) {
+    const checked = selected.has(card.dataset.id);
+    card.querySelector("input").checked = checked;
+    card.classList.toggle("selected", checked);
+  }
+  $("count").textContent = selected.size + "개 선택 · " + cards.length + "개 표시";
+  $("all").checked = cards.length > 0 && selected.size === cards.length;
+  $("all").indeterminate = selected.size > 0 && selected.size < cards.length;
+  $("all").disabled = cards.length === 0;
+  $("move").disabled = selected.size === 0;
+}
+function render() {
+  const rows = visible(), grid = $("grid");
+  const visibleIds = new Set(rows.map(item => item.id));
+  for (const id of selected) {
+    if (!visibleIds.has(id)) selected.delete(id);
+  }
+  grid.replaceChildren();
+  $("move").textContent = trash ? "복원 요청" : "휴지통 이동 요청";
+  $("trash").textContent = trash ? "라이브러리" : "휴지통";
+  for (const [index, item] of rows.entries()) {
+    const card = el("article", undefined, "card");
+    card.dataset.id = item.id;
+
+    const title = el("h2", item.title);
+    title.id = "artifact-title-" + index;
+    const info = el("div", undefined, "card-info");
+    info.append(el("div", labels[item.type] || item.type, "tag"), title);
+
+    const entry = el("a", undefined, "card-link");
+    entry.href = item.entryUrl;
+    entry.setAttribute("aria-labelledby", title.id);
+    entry.append(info);
+    const thumbnailUrl = item.thumbnailUrl || (item.type === "images" ? item.entryUrl : "");
+    if (thumbnailUrl) {
+      const preview = el("div", undefined, "thumbnail");
+      const img = el("img");
+      img.alt = "";
+      img.onload = () => {
+        entry.classList.add("has-thumbnail");
+        entry.prepend(preview);
+      };
+      preview.append(img);
+      img.src = thumbnailUrl;
+    }
+
+    const control = el("label", undefined, "card-check");
+    const checkbox = el("input");
+    checkbox.type = "checkbox";
+    checkbox.setAttribute("aria-label", item.title + " 선택");
+    checkbox.onchange = () => {
+      if (checkbox.checked) selected.add(item.id);
+      else selected.delete(item.id);
+      updateSelection();
+    };
+    control.append(checkbox);
+    card.append(entry, control);
+    grid.append(card);
+  }
+  if (!rows.length) grid.append(el("p", "표시할 산출물이 없습니다."));
+  updateSelection();
+}
 function request(action,items){if(!items.length)return;if(action==="trash"&&!confirm(items.length+"개 산출물의 휴지통 이동 요청을 만들까요? Lab 기록도 함께 이동됩니다."))return;save("artifact-"+action+"-request.json",{version:1,action,items:items.map(i=>({id:i.id,revision:i.revision}))});$("notice").textContent="요청 파일을 저장했습니다. 에이전트에게 전달해 실행 및 인덱스 갱신을 요청하세요. 아직 파일은 변경되지 않았습니다."}
-$("query").oninput=render;$("type").onchange=render;$("sort").onchange=render;$("trash").onclick=()=>{trash=!trash;selected.clear();render()};$("all").onchange=()=>{for(const i of visible())$("all").checked?selected.add(i.id):selected.delete(i.id);render()};$("export").onclick=()=>request("export",data.items.filter(i=>!i.trashed&&selected.has(i.id)));$("move").onclick=()=>request(trash?"restore":"trash",data.items.filter(i=>i.trashed===trash&&selected.has(i.id)));$("theme").onclick=()=>{let dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"light":"dark"};$("save-note").onclick=e=>{if(!current||!$("note").value.trim()){e.preventDefault();return}save("artifact-feedback.json",{version:1,id:current.id,revision:current.revision,note:$("note").value,created:new Date().toISOString()})};if(data.warnings.length)$("notice").textContent=data.warnings.join("\n");render();
+$("query").oninput = render;
+$("type").onchange = render;
+$("sort").onchange = render;
+$("trash").onclick = () => { trash = !trash; selected.clear(); render(); };
+$("all").onchange = () => {
+  selected.clear();
+  if ($("all").checked) {
+    for (const item of visible()) selected.add(item.id);
+  }
+  updateSelection();
+};
+$("move").onclick = () => request(trash ? "restore" : "trash", visible().filter(item => selected.has(item.id)));
+$("theme").onclick=()=>{let dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"light":"dark"};
+if (data.warnings.length) $("notice").textContent = data.warnings.join("\n");
+render();
 </script></body></html>

@@ -38,7 +38,7 @@ Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치
 
 Seed·인수인계·검증 근거는 사용자 홈의 worktree별 폴더에 저장합니다. 같은 Git 저장소에서 같은 경로를 다시 만들면 기존 기록을 찾을 수 있습니다. 이전 자료는 `tk-doctor migrate`로, 연결이 끊긴 worktree의 홈 기록은 `tk-doctor cleanup`으로 확인합니다. [기존 자료 이전과 복구](MIGRATION.md#worktree-state-migration)를 참고합니다.
 
-새 독립 제작물과 Lab 실험은 `~/.tigerkit/artifacts/`에 모이며, `index.html`에서 탐색합니다. `using tk-artifacts, 라이브러리 갱신`으로 목록을 재생성할 수 있습니다. ZIP·휴지통 요청 파일은 tk-artifacts에 전달합니다.
+새 독립 제작물과 Lab 실험은 `~/.tigerkit/artifacts/`에 모입니다. `index.html`에서 카드를 눌러 산출물을 엽니다. 항목을 선택해 휴지통 이동이나 복원을 요청한 경우, 저장된 요청 파일을 tk-artifacts에 전달합니다. `using tk-artifacts, 라이브러리 갱신`으로 목록을 재생성할 수 있습니다.
 
 ### 대표 사용 예시
 
