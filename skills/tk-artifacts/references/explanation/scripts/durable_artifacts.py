@@ -130,7 +130,7 @@ def check_slug(slug):
     return slug
 
 
-ARTIFACT_KINDS = ('explanations','documents','slides','motions','videos','audio','images','comics','atlases','whiteboards','data','comparisons')
+ARTIFACT_KINDS = ('explanations','documents','slides','motions','videos','audio','images','comics','atlases','whiteboards','data','comparisons','lab')
 FILE_KINDS = ('explanations','atlases')
 
 
@@ -151,6 +151,27 @@ def resolve(repo,kind,slug,explicit=None,create=False):
         if raw.resolve(strict=False)!=target:raise ValueError('explicit path must not traverse a symlink')
         return {'path':str(target),'source':'explicit','settings':setting}
     check_slug(slug)
+    if kind != 'study':
+        root=safe_path(str(Path.home()/'.tigerkit'/'artifacts'))
+        outside(root,top,common,worktrees)
+        base=root/kind
+        source='library'
+        safe_path(str(base))
+        # All new library items use a bundle directory, including single HTML.
+        candidate=base/slug
+        number=2
+        if create:
+            make_private_directory(base)
+            while True:
+                try: candidate.mkdir(mode=0o700);break
+                except FileExistsError:
+                    candidate=base/f'{slug}-{number}';number+=1
+        else:
+            while candidate.exists() or candidate.is_symlink():
+                candidate=base/f'{slug}-{number}';number+=1
+        safe_path(str(candidate))
+        target=candidate/(slug+'.html') if kind in FILE_KINDS else candidate
+        return {'path':str(target),'bundle':str(candidate),'source':source,'repo_key':key,'settings':setting}
     if setting['status']=='configured':
         try:
             root=safe_path(setting['root']);outside(root,top,common,worktrees)
