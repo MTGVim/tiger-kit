@@ -14,6 +14,8 @@ TigerKit이 worktree의 `.tigerkit/`에 저장한 인계, Seed와 검증 근거�
 
 [ADR 0019](0019-progressive-product-design-and-seed-path.md)의 로컬 Seed와 설계 저장 위치를 이 결정으로 갱신합니다. Ready Seed 이름, 승인 및 동시 쓰기 계약은 이어집니다. [ADR 0007](0007-retire-tk-goal-use-ralphex-plan.md)의 폐기된 실행 기록은 원래 위치에 보존합니다.
 
+독립 산출물과 Lab의 보관 경로를 유지하면서 신규 결과의 기본 열람 목록은 [ADR 0023](0023-open-artifacts-page-backend.md)에서 Open Artifacts로 갱신합니다.
+
 ## 결과
 
 worktree 제거와 TigerKit 상태 보존을 독립적으로 처리할 수 있습니다. 상태가 사용자 홈에 있으므로 다른 사용자나 컴퓨터로 프로젝트를 복제해도 같은 기록을 자동으로 공유하지 않습니다. worktree가 이동했거나 저장소 식별이 불확실할 때는 `tk-doctor`로 이전 경로와 기록을 확인합니다. 구 설치의 writer는 새 lock을 쓰지 않으므로 이전 전에 관련 소비 스킬을 갱신하고 기존 writer를 종료합니다. 실행 계약은 [공통 worktree 상태 경로](../../skills/tk-doctor/references/repository/references/worktree-state.md)에 둡니다.

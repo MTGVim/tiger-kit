@@ -34,7 +34,7 @@ metadata:
 
 - 독립 문서·조사 페이지·DAG·화이트보드는 [로컬 HTML](references/local-html.md)을 읽습니다.
 - 이미지 기반 PNG 슬라이드(Baoyu Slide Deck 또는 Ian Handdrawn PPT)는 [제작 백엔드 선택](references/backend-selection.md)에서 선택한 백엔드의 산출물과 이미지 생성 조건을 확인합니다.
-- 모션 그래픽과 캐릭터 애니메이션은 [모션 제작](references/motion/workflow.md)을 읽습니다. 렌더한 MP4와 피드백용 HTML을 함께 전달합니다.
+- 모션 그래픽과 캐릭터 애니메이션은 [모션 제작](references/motion/workflow.md)을 읽습니다. 렌더한 MP4와 피드백용 HTML을 함께 전달합니다. 사용자가 네이티브 타입을 선택한 경우에는 [선택한 백엔드의 전달 계약](references/backend-selection.md#선택과-질문)을 적용합니다.
 - 데모·설명 영상, MP4/GIF 및 원본 캡처 조립은 [영상](references/video/workflow.md)을 읽습니다.
 - 새 음성 파일이 필요하면 내장 도구·CLI·외부 제작 백엔드가 합성하기 전에 [tk-tts](../tk-tts/SKILL.md)를 호출합니다. 기정 엔진·화자와 유효한 승인을 전달하고 검증한 파일·길이·고지 receipt를 받아 조립합니다. 기존 음원 재사용과 무음 제작은 선택한 제작 경로로 진행합니다. 원고·장면·조립과 최종 검수는 제작 담당자가 유지합니다.
 - 실제 래스터 이미지 생성·편집은 [tk-image-gen](../tk-image-gen/SKILL.md)의 백엔드 계약을 적용합니다. 기획·콘티·조판과 최종 검수는 해당 제작 분기가 담당합니다.
@@ -45,7 +45,7 @@ metadata:
 
 최종 산출물은 공통 [산출물 경로](references/artifact-paths.md)의 `~/.tigerkit/artifacts/<type>/<slug>/` 계약과 경로 결정 도우미를 사용합니다. 명시적 목적지와 상위 담당자의 증거 경로를 우선합니다. 쓰기 전에 [산출물 경로](references/artifact-paths.md)를, 비밀이나 인증이 필요한 분기에서는 [설정 조회 중 비밀 보호](references/artifact-paths.md#secret-safe-inspection) 및 [인증](references/authentication.md)을 읽습니다. 사용자가 직접 자격 증명을 입력해야 하면 승인된 앱과 경계를 확인하고 tk-wizard에 인계합니다. 제작 중 안전 규칙만 필요한 다른 업무는 해당 참조를 직접 읽습니다.
 
-통합 라이브러리에 등록할 새 독립 산출물은 제작 시작 전에 [통합 라이브러리](references/library.md)의 출처 캡처를 실행하고 그 값을 등록 단계까지 보관합니다. 등록·목록 갱신 및 원본과 피드백의 분리도 같은 참조를 따릅니다. 라이브러리 관리 요청도 이 참조를 사용합니다. 최종 전달 경로는 홈 축약이나 상대 경로 없이 실제 존재하는 절대 경로로 안내합니다.
+새 독립 산출물은 제작 시작 전에 [통합 라이브러리](references/library.md)의 출처 캡처를 실행하고 그 값을 등록 단계까지 보관합니다. 완성한 로컬 묶음은 같은 참조의 등록 명령으로 Open Artifacts Page에 표시합니다. 사용자가 선택한 네이티브 타입은 해당 타입의 URL로 전달합니다. 로컬 경로를 전달할 때는 실제 존재하는 절대 경로를 사용합니다.
 
 최종 파일 또는 URL, 적용한 실제 정적·화면·동작 검사, 차단 또는 미검증 범위를 전달합니다. 설치된 [채팅 전달 기준](../tk-doctor/references/writing/references/delivery.md)을 따릅니다. 외부 전송이나 발행은 별도로 승인된 범위에서 수행합니다.
 

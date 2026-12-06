@@ -2,11 +2,15 @@
 """One-shot local artifact library. No server, third-party dependencies or auto-deletion."""
 from __future__ import annotations
 import argparse
+import base64
 import contextlib
 import hashlib
+from html import escape
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
+import posixpath
 import re
 import shutil
 import subprocess
@@ -225,6 +229,160 @@ def parse_source(snapshot):
     raise ValueError("--source requires the capture-source output")
 
 
+def oa_call(action, **arguments):
+    response = subprocess.run(
+        ["open-artifacts", "artifact", json.dumps({"action": action, **arguments})],
+        capture_output=True, text=True, timeout=30,
+    )
+    try:
+        result = json.loads(response.stdout)
+    except ValueError:
+        raise ValueError(response.stderr.strip() or f"{action}: invalid CLI response") from None
+    if not isinstance(result, dict):
+        raise ValueError(f"{action}: expected a CLI response object")
+    if response.returncode or "error" in result:
+        raise ValueError(f"{action}: {result.get('error') or response.returncode}")
+    return result
+
+
+class VideoPoster(HTMLParser):
+    def __init__(self, entry, thumbnail):
+        super().__init__()
+        self.entry = entry
+        self.thumbnail = thumbnail
+        self.matches = False
+        self.in_player_data = False
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "script":
+            self.in_player_data = attributes.get("id") == "fp-data" and attributes.get("type") == "application/json"
+        if tag == "video":
+            self.match_poster(attributes.get("poster"))
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.in_player_data = False
+
+    def handle_data(self, data):
+        if self.in_player_data:
+            try:
+                player = json.loads(data)
+            except ValueError:
+                return
+            if isinstance(player, dict):
+                self.match_poster(player.get("poster_url"))
+
+    def match_poster(self, poster):
+        if isinstance(poster, str) and poster:
+            url = urlsplit(poster)
+            if not url.scheme and not url.netloc and not url.path.startswith("/"):
+                relative = posixpath.join(posixpath.dirname(self.entry), unquote(url.path))
+                self.matches |= posixpath.normpath(relative) == self.thumbnail
+
+
+def page_link(item, page):
+    artifact = re.fullmatch(r"open-artifacts://artifact/(art_[a-zA-Z0-9]+)", item["url"])
+    view = urlsplit(item["view_url"])
+    if (item["root"] != str(page) or not artifact or view.scheme != "http"
+            or view.hostname not in {"localhost", "127.0.0.1", "::1"}
+            or view.username is not None or view.port is None
+            or view.path != "/a/" + artifact[1] or view.query or view.fragment):
+        raise ValueError("Open Artifacts returned an invalid local Page identity or URL")
+    return {"url": item["url"], "view_url": item["view_url"]}
+
+
+def register_page(root, folder, manifest, missing_primary, requested_assets):
+    page_type = "open-artifacts://type/page"
+    entry = (None if missing_primary else manifest.get("primary")) or manifest["entry"]
+    # The official inventory maps the stable local folder to its OA ID, including on retry.
+    key = hashlib.sha256(manifest["id"].encode()).hexdigest()
+    page = safe(root / ".open-artifacts" / key)
+    inventory = oa_call("list", scope="all")
+    if inventory.get("total", 0) > len(inventory["artifacts"]):
+        raise ValueError("Open Artifacts returned an incomplete inventory")
+    matches = [item for item in inventory["artifacts"]
+               if item.get("root") == str(page)]
+    if len(matches) > 1 or (matches and matches[0].get("type") != "page"):
+        raise ValueError("conflicting Open Artifacts registration")
+    link = page_link(matches[0], page) if matches else None
+    index = safe(page / "index.html")
+    assets = requested_assets if requested_assets is not None else manifest.get("page_assets", [])
+    if requested_assets is None and link and index.exists():
+        active = re.search(
+            rb"<!-- tigerkit-page-assets: ([A-Za-z0-9+/=]+) -->",
+            regular(index).read_bytes(),
+        )
+        if active:
+            assets = json.loads(base64.b64decode(active[1], validate=True))
+    if not isinstance(assets, list) or any(not isinstance(name, str) for name in assets):
+        raise ValueError("invalid page asset list")
+    names = dict.fromkeys([entry, *manifest["exports"], *assets])
+    thumbnail = manifest["thumbnail"]
+    suffix = Path(entry).suffix.lower()
+    if thumbnail and manifest["type"] in {"motions", "videos"} and suffix in {".html", ".htm"}:
+        poster = VideoPoster(entry, thumbnail)
+        poster.feed(regular(within(folder, entry)).read_text(encoding="utf-8"))
+        if poster.matches:
+            names[thumbnail] = None
+    for name in names:
+        if any(part.startswith(".") or part in {
+            MANIFEST, "secret-input", "input.json", "feedback", "feedback.json", "feedback.md",
+        } for part in name.lower().split("/")):
+            raise ValueError(f"private or reserved page file: {name}")
+        regular(within(folder, name))
+
+    private_dir(page.parent)
+    version = "files-" + manifest["revision"]
+    with tempfile.TemporaryDirectory(prefix=".page-", dir=page.parent) as staging:
+        prepared = Path(staging) / version
+        for name in names:
+            target = within(prepared, name)
+            private_dir(target.parent)
+            shutil.copyfile(regular(within(folder, name)), target)
+        href = version + "/" + quote(entry)
+        title = escape(manifest["title"])
+        # Commit the selected assets with the active entry even if the local manifest write is interrupted.
+        receipt = base64.b64encode(json_bytes(assets)).decode("ascii")
+        page_html = (f'<!doctype html><meta charset="utf-8"><title>{title}</title>'
+                     f'<!-- tigerkit-page-assets: {receipt} -->')
+        if manifest["type"] in {"motions", "videos"} and suffix in {".gif", ".mp4", ".jpg", ".jpeg", ".png", ".webp"}:
+            page_html += '<style>video,img{display:block;max-width:100%;max-height:85vh}</style>'
+            if suffix == ".mp4":
+                page_html += f'<video src="{href}" controls aria-label="{title}"></video>'
+            else:
+                page_html += f'<img src="{href}" alt="{title}">'
+            for original in manifest["exports"]:
+                page_html += f'<p><a download href="{version}/{quote(original)}">{escape(original)} 다운로드</a></p>'
+        else:
+            page_html += (
+                '<style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block}</style>'
+                f'<iframe src="{href}" title="{title}"></iframe>'
+            )
+        if not page.exists():
+            atomic(Path(staging) / "index.html", page_html.encode())
+            Path(staging).rename(page)
+            # TemporaryDirectory only owns the old staging name after this move.
+        else:
+            installed = page / version
+            prepared.rename(installed)
+            try:
+                atomic(index, page_html.encode())
+            except (OSError, ValueError):
+                installed.rename(prepared)
+                raise
+        if link is None:
+            link = page_link(oa_call(
+                "publish", title=manifest["title"], type_url=page_type,
+                capabilities={}, open="never", folder=str(page),
+            ), page)
+    # After switching index.html the previous generation is no longer needed.
+    for old in page.iterdir():
+        if old.name != version and re.fullmatch(r"files-[0-9a-f]{32}", old.name):
+            shutil.rmtree(safe(old))
+    return link, assets
+
+
 def register(root, args):
     folder = bundle(root, args.id)
     safe(folder)
@@ -247,20 +405,36 @@ def register(root, args):
     primary = args.primary if args.primary is not None else previous.get("primary")
     if primary:
         m["primary"] = primary
+    if "open_artifacts" in previous:
+        m["open_artifacts"] = previous["open_artifacts"]
+    if "page_assets" in previous:
+        m["page_assets"] = previous["page_assets"]
+    requested_assets = [] if args.page_asset == [""] else args.page_asset
+    if "open_artifacts" not in m and requested_assets is not None:
+        m["page_assets"] = requested_assets
     studio = "" if m["studio"] == primary == previous.get("studio") else m["studio"]
     for f in [m["entry"],args.primary,m["thumbnail"],studio,*m["exports"]]:
         if f:
             regular(within(folder,f))
     atomic(path,json_bytes(m))
     try:
-        read_manifest(root, args.id, require_primary=bool(args.primary))
+        _, _, missing_primary = read_manifest(root, args.id, require_primary=bool(args.primary))
     except Exception:
         if old is None:
             path.unlink()
         else:
             atomic(path,old)
         raise
-    return rebuild(root)
+    result = {"id": args.id, "entry": str(within(folder, m["entry"])), "manifest": str(path)}
+    try:
+        link, assets = register_page(root, folder, m, missing_primary, requested_assets)
+        m.update(open_artifacts=link, page_assets=assets)
+        atomic(path, json_bytes(m))
+        result["open_artifacts"] = link
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
+        result["open_artifacts_error"] = str(error)
+        result.update(rebuild(root))
+    return result
 
 def selected(root, request):
     ids = request.get("items")
@@ -331,6 +505,7 @@ def main():
     r.add_argument("--thumbnail",default="");r.add_argument("--studio",default="")
     r.add_argument("--primary")
     r.add_argument("--source")
+    r.add_argument("--page-asset", action="append")
     r.add_argument("--export",action="append",required=True);r.add_argument("--tag",action="append",default=[])
     for name in ("inspect","apply"):
         q=sub.add_parser(name);q.add_argument("request",type=Path)
