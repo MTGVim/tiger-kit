@@ -40,7 +40,7 @@ metadata:
 - 실제 래스터 이미지 생성·편집은 [tk-image-gen](../tk-image-gen/SKILL.md)의 백엔드 계약을 적용합니다. 기획·콘티·조판과 최종 검수는 해당 제작 분기가 담당합니다.
 - 그림·삽화·표지·다이어그램·인포그래픽·카드뉴스와 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
 - 단일 HTML 지식 도감은 [도감](references/atlas/workflow.md)을 읽습니다.
-- 스킬이나 백엔드로 같은 과제를 만들어 비교할 때는 [오픈 테스트](references/open-comparison.md)를 읽습니다. 후보명을 가리는 비교를 요청했거나 청취 갤러리를 만들 때는 [블라인드 비교](references/blind-comparison/workflow.md)를 읽습니다.
+- 스킬이나 백엔드로 같은 과제를 만들어 비교할 때는 [오픈 테스트](references/open-comparison.md)를 읽습니다. HTML 갤러리를 전달하기 전에는 그 문서의 최종 색상 검증을 실제 전달본에서 마칩니다. 후보명을 가리는 비교를 요청했거나 청취 갤러리를 만들 때는 [블라인드 비교](references/blind-comparison/workflow.md)를 읽습니다.
 - 설명 자료를 제작하거나 수정할 때만 [설명 자료 제작과 정확성](references/explanation/workflow.md)을 함께 읽습니다. 설명의 기존 근거와 목적지를 인계받아 사용합니다.
 
 최종 산출물은 공통 [산출물 경로](references/artifact-paths.md)의 `.tigerkit/artifacts/<type>/` 계약과 경로 결정 도우미를 사용합니다. 명시적 목적지와 상위 담당자의 증거 경로를 우선합니다. 쓰기 전에 [산출물 경로](references/artifact-paths.md)를, 비밀이나 인증이 필요한 분기에서는 [설정 조회 중 비밀 보호](references/artifact-paths.md#secret-safe-inspection) 및 [인증](references/authentication.md)을 읽습니다. 사용자가 직접 자격 증명을 입력해야 하면 승인된 앱과 경계를 확인하고 tk-wizard에 인계합니다. 제작 중 안전 규칙만 필요한 다른 업무는 해당 참조를 직접 읽습니다.
