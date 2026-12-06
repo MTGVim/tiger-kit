@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 import sys
 
-import qwen3 as common
+import tts_common as common
 
 VOICE_STYLES = {'F1': 'voice_styles/F1.json', 'F2': 'voice_styles/F2.json'}
 

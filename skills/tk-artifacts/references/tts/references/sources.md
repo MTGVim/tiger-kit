@@ -1,15 +1,17 @@
 <a id="tts-sources-and-distillation"></a>
 # TTS 출처와 증류
 
-- TigerKit `68b14419cdef1ac9c2c93766c3926f0a192e2098`: 엔진을 중복하지 않고 기존 Qwen CLI, 고정, MLX/PyTorch, 캐시/오프라인, 디코딩과 무음이 아님을 확인하는 계약을 추출합니다.
+다음 Qwen3-TTS·ppaso 출처와 청취 판단은 이전 실험 기록입니다. 두 모델은 현재 설치·생성 선택지에서 퇴역했습니다. 기존 모델 캐시, 가중치와 합성 결과는 보존합니다. 당시 CLI와 manifest는 TigerKit Git 이력에서 확인할 수 있습니다.
+
+- TigerKit `68b14419cdef1ac9c2c93766c3926f0a192e2098`에서 당시 Qwen CLI의 모델 고정, 캐시, 오프라인 로딩, WAV 디코딩과 무음 검사 계약을 추출했습니다.
 - [Qwen CustomVoice MLX 5bit](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-5bit/tree/ea57eb1094e142071162f79568581c9315dfd2e7):
-  Apple Silicon 권장 경로로 적용합니다. 작은 파일의 SHA256은 고정된 바이트에서 계산했고 큰 weight 해시는 공식 LFS 메타데이터에서 가져왔습니다. `049ef77fe8816b536193c0c25f9a214d17921282`의 명시적 8bit 호환성과 공식 PyTorch 고정을 유지합니다.
+  당시 Apple Silicon 권장 경로였습니다. 작은 파일의 SHA256은 고정된 바이트에서 계산했고 큰 weight 해시는 공식 LFS 메타데이터에서 가져왔습니다. `049ef77fe8816b536193c0c25f9a214d17921282`의 명시적 8bit 호환성과 공식 PyTorch 버전을 고정했습니다.
 - [ppaso](https://huggingface.co/akamotaco/ppaso-tts-v1/tree/53d09664c4f636a5fb6f2ebe3ec22cd83ee249b9):
-  ONNX CPU/핵심 한국어 합성만 적용합니다. 정확한 모델/런타임/lexicon 바이트와 Apache/MIT/BSD 고지를 유지합니다. 샘플 avatar, 선택적 그래픽, RKNN, lipsync와 서버는 제외합니다.
+  당시 ONNX CPU 한국어 합성에서 모델·런타임·lexicon 바이트와 Apache·MIT·BSD 고지를 보존했습니다.
 - [Supertonic 3 보관 모델](https://huggingface.co/supertone-oss-archive/supertonic-3/tree/aafc6e32416a594460b32413efc49d7fe4ce6d46)
   및 [공식 Python 도우미/예시](https://github.com/supertone-oss-archive/supertonic/tree/1e9799e964ea4c0dad7cde993b65c3c813a7b373/py):
   CPUExecutionProvider, 한국어/F1 기본과 opt-in F2, native chunk 분할, 8단계와 speed 1.05를 유지합니다. 고정된 오프라인 로딩을 적용하고 디코딩한 각 chunk를 자른 후 연결합니다. 이 revision의 도우미, 예시, requirements, 모델 카드와 두 라이선스를 검사합니다. 모델/런타임 SHA256 값과 플랫폼 wheel 메타데이터는 `supertonic3-files.json`에 있습니다. OpenRAIL-M Attachment A(e) 고지는 선택 전 사용자 안내와 receipt 필드로 유지합니다. 후속 영상은 tk-video의 고지 게이트가 소비하며 실제 프레임 확인은 별도로 남깁니다. 코드 upstream은 보관 처리되었으며 개발/지원이 종료되었습니다. SDK/서버, 자동 다운로드, 복제와 다른 언어는 제외합니다. TTS 패키지에 영상 validator를 중복 구현하지 않습니다. 소스 검사와 adapter 테스트는 음향 품질을 입증하지 않습니다. Native smoke와 사람의 청취를 별도로 보고합니다.
-- 제공된 2026-10-21/22 사용자 실험은 청취자 1명과 문장당 샘플 1개를 바탕으로 Qwen5bit와 ppaso를 선택했습니다. 이는 지원 정책의 참고이며 보편적인 품질 순위가 아닙니다. 실제 모델 revision은 없었습니다. 이 최신 소스 고정값을 벤치마크로 테스트한 고정값이라고 표시하지 않습니다.
+- 제공된 2026-10-21/22 사용자 실험은 청취자 1명과 문장당 샘플 1개를 바탕으로 Qwen5bit와 ppaso를 선택했습니다. 이는 지원 정책의 참고이며 보편적인 품질 순위가 아닙니다. 청취 실험에서 모델 revision을 확인하지 못했습니다.
 - [NeMo 한국어 기수와 단위 명사 정규화](https://github.com/NVIDIA/NeMo-text-processing/blob/ddadfb2a38d2bc6b8cc6232c4f915eb60f500688/nemo_text_processing/text_normalization/ko/taggers/cardinal.py#L277-L374)
   및 [기수 fixture](https://github.com/NVIDIA/NeMo-text-processing/blob/ddadfb2a38d2bc6b8cc6232c4f915eb60f500688/tests/nemo_text_processing/ko/data_text_normalization/test_cases_cardinal.txt):
   맥락에 따른 수량/개별 숫자/단위 명사 구별을 직접 작성하는 낭독 원고 준비에 적용합니다. 소스 literal과 원시 벤치마크 입력을 유지합니다. 고정된 0/구분자 규칙을 복사하지 않습니다.
@@ -29,7 +31,7 @@
 <a id="setup-transparency-2026-10-29"></a>
 ## 설정 투명성(2026-10-29)
 
-TigerKit `e672abcc0fedc8b91766266c8117a21496f02cbe`에서 현재 패키지 로컬 `ppaso-files.json`의 핵심 의존성/wheel 해시와 `list_options.py` 탐색 동작을 검사했습니다. 핵심 고정값 5개를 유지합니다. 해시를 만들어 내거나 완전한 재현성을 주장하는 대신 완전한 하위 의존성 lock이 없음을 고지합니다. 제공된 macOS arm64/Python 3.12 관찰값(venv와 모델 약 406MB)을 출처가 명확한 용량 참고값으로 적용합니다. 이는 새로 수행한 native 설치 측정이 아닙니다. 모델/런타임 업그레이드, 숨겨진 엔진 제외와 크기 확인만을 위한 자동 설정은 제외합니다. 선택지 탐색은 오프라인으로 유지하며 엔진을 import하지 않습니다.
+TigerKit `e672abcc0fedc8b91766266c8117a21496f02cbe`에서 ppaso의 핵심 의존성 다섯 개와 wheel 해시, 당시 `list_options.py` 탐색 동작을 검사했습니다. macOS arm64와 Python 3.12에서 venv와 모델을 합쳐 약 406MB였다는 사용자 제공 관찰값이 남아 있습니다. 이 값은 퇴역한 구성의 기록입니다.
 
 ## 문장 속도와 고지 소비 (2026-11-03)
 

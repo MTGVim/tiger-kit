@@ -1,19 +1,12 @@
-#!/usr/bin/env python3
-"""Optional Qwen3 narration. Download only with --download; inference is offline."""
+"""File, cache and WAV helpers for local narration."""
 from __future__ import annotations
 
-import argparse
-import contextlib
 import hashlib
-import importlib.metadata
-import importlib.util
-import json
 import os
 from pathlib import Path
 import platform
 import re
 import shutil
-import sys
 import tempfile
 import urllib.request
 
@@ -22,23 +15,11 @@ try:
 except ImportError:
     resource = None
 
-MANIFEST = Path(__file__).with_name("qwen3-files.json")
 SYNTHETIC_SPEECH_NOTICE = "이 음성은 AI로 합성되었습니다."
 
 
 def disclosure_fields(notice: str = SYNTHETIC_SPEECH_NOTICE) -> dict:
     return {"disclosure_required": True, "disclosure_notice": notice}
-
-
-def manifest() -> dict:
-    data = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if (data["repository"] != "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
-            or data["revision"] != "85e237c12c027371202489a0ec509ded67b5e4b5"):
-        raise ValueError("unreviewed Qwen3 source")
-    for name, digest in data["files"].items():
-        if Path(name).is_absolute() or ".." in Path(name).parts or not re.fullmatch("[0-9a-f]{64}", digest):
-            raise ValueError("invalid pinned file manifest")
-    return data
 
 
 def digest(path: Path) -> str:
@@ -56,9 +37,8 @@ def safe_directory(root: Path) -> Path:
     return root
 
 
-def verify(root: Path, data: dict | None = None, optional_files: tuple[str, ...] = ()) -> dict:
+def verify(root: Path, data: dict, optional_files: tuple[str, ...] = ()) -> dict:
     root = safe_directory(root)
-    data = manifest() if data is None else data
     actual = set()
     for path in root.rglob("*"):
         if path.is_symlink():
@@ -76,13 +56,12 @@ def verify(root: Path, data: dict | None = None, optional_files: tuple[str, ...]
     return data
 
 
-def download(root: Path, data: dict | None = None, optional_files: tuple[str, ...] = ()) -> None:
+def download(root: Path, data: dict, optional_files: tuple[str, ...] = ()) -> None:
     root = root.absolute()
     if root.resolve() != root:
         raise ValueError("unsafe model destination")
     root.mkdir(parents=True, exist_ok=True)
     safe_directory(root)
-    data = manifest() if data is None else data
     cache = local_hub_cache() / ("models--" + data["repository"].replace("/", "--"))
     for name, expected in data["files"].items():
         path = root / name
@@ -95,7 +74,7 @@ def download(root: Path, data: dict | None = None, optional_files: tuple[str, ..
         path.parent.mkdir(parents=True, exist_ok=True)
         url = data.get("file_urls", {}).get(name, f"https://huggingface.co/{data['repository']}/resolve/{data['revision']}/{name}")
         # Stream large weights; interrupted downloads never become accepted snapshot files.
-        with tempfile.TemporaryDirectory(prefix="qwen3-download-", dir=root.parent) as directory:
+        with tempfile.TemporaryDirectory(prefix="narration-download-", dir=root.parent) as directory:
             candidate = Path(directory) / "file"
             cached = cache / "snapshots" / data["revision"] / name
             # HF snapshots may link into blobs. Copy only regular bytes inside this repository's cache.
@@ -116,37 +95,6 @@ def local_hub_cache() -> Path:
     xdg = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
     home = Path(os.environ.get("HF_HOME", str(xdg / "huggingface")))
     return Path(os.environ.get("HF_HUB_CACHE", os.environ.get("HUGGINGFACE_HUB_CACHE", str(home / "hub")))).expanduser()
-
-
-def verify_runtime(engine: str, data: dict) -> None:
-    modules = ["numpy", "soundfile", "cffi"] + (["mlx", "mlx_audio"] if engine == "mlx" else ["torch", "qwen_tts"])
-    for name in modules:
-        if importlib.util.find_spec(name) is None:
-            raise ModuleNotFoundError(name=name)
-    packages = {data["package"]["name"]: data["package"]["version"],
-                "soundfile": data["dependencies"]["soundfile"]["version"]}
-    if engine == "mlx":
-        packages["mlx"] = data["mlx_version"]
-    # Package versions are diagnostic, not model-integrity gates.
-    # Required imports and actual synthesis still enforce runtime compatibility.
-    for name in packages:
-        importlib.metadata.version(name)
-
-
-def selected_engine(engine: str) -> str:
-    if engine not in {"auto", "pytorch", "mlx"}:
-        raise ValueError("unsupported narration engine")
-    apple = platform.system() == "Darwin" and platform.machine() == "arm64"
-    if engine == "mlx" and not apple:
-        raise ValueError("MLX narration requires native Apple Silicon")
-    return ("mlx" if apple else "pytorch") if engine == "auto" else engine
-
-
-def mlx_adapter():
-    spec = importlib.util.spec_from_file_location("tigerkit_mlx_narration", Path(__file__).with_name("mlx_backend.py"))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def sentences(text: str) -> list[str]:
@@ -254,100 +202,3 @@ def trim_leading_silence(audio, rate: int):
     if onset is None:
         raise ValueError("silent narration")
     return samples[onset:], onset / rate
-
-
-def synthesize(root: Path, text_file: Path, output: Path, speaker: str = "sohee", device: str = "auto") -> dict:
-    if speaker not in {"serena", "sohee"}:
-        raise ValueError("speaker must be serena or sohee")
-    if device not in {"auto", "cpu", "mps", "cuda"}:
-        raise ValueError("unsupported device")
-    data = verify(root)
-    verify_runtime("pytorch", data)
-    rows, output = script_inputs(text_file, output)
-    before, scan_limits = cache_inventory()
-    cache = configure_runtime(root)
-    import numpy as np
-    import soundfile  # Check libsndfile/CFFI before loading model weights.
-    import torch
-    from qwen_tts import Qwen3TTSModel
-
-    if device == "auto":
-        device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
-    dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float16 if device == "cuda" else torch.float32
-    model = Qwen3TTSModel.from_pretrained(str(root.absolute()), device_map=device, dtype=dtype,
-                                         attn_implementation="eager", local_files_only=True)
-    parts, trimmed = [], 0.0
-    rate = None
-    try:
-        for text in rows:
-            audio, current_rate = model.generate_custom_voice(text=text, language="Korean", speaker=speaker)
-            if not isinstance(current_rate, int) or current_rate <= 0 or (rate is not None and rate != current_rate):
-                raise ValueError("invalid or inconsistent narration sample rate")
-            rate = current_rate
-            samples, removed = trim_leading_silence(audio[0], rate)
-            parts.append(samples); trimmed += removed
-    finally:
-        del model
-    samples = np.concatenate(parts)
-    write_audio(samples, rate, output)
-    return {"path": str(output), "duration_seconds": len(samples) / rate, "trimmed_leading_seconds": trimmed,
-            "speaker": speaker, "device": device, "engine": "pytorch", "sentence_count": len(rows),
-            "revision": data["revision"], "human_action": "listen", **disclosure_fields(), **memory_metrics(),
-            **cache_report(before, scan_limits, cache)}
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", choices=["auto", "pytorch", "mlx"], default="auto")
-    parser.add_argument("--quantization", type=int, choices=[5, 8], default=5)
-    parser.add_argument("--model-dir", type=Path)
-    parser.add_argument("--download", action="store_true", help="Download pinned files after user approval")
-    parser.add_argument("--verify", action="store_true")
-    parser.add_argument("--speaker", choices=["serena", "sohee"], default="sohee")
-    parser.add_argument("--device", choices=["auto", "cpu", "mps", "cuda"], default="auto")
-    parser.add_argument("--text-file", type=Path)
-    parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
-    before, scan_limits = cache_inventory()
-    owned_cache = None
-    try:
-        engine = selected_engine(args.engine)
-        backend = mlx_adapter() if engine == "mlx" else None
-        data = backend.manifest(args.quantization) if backend else manifest()
-        cache = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "tigerkit/tts" / ("mlx" if backend else "qwen3")
-        model_dir = args.model_dir or cache / "snapshots" / data["revision"]
-        owned_cache = runtime_cache(model_dir)
-        if args.verify or args.text_file or args.output:
-            verify_runtime(engine, data)
-        if args.download:
-            download(model_dir, data)
-        if args.verify:
-            result = verify(model_dir, data)
-            print(json.dumps({"verified_files": len(result["files"]), "revision": result["revision"]}))
-        if args.text_file or args.output:
-            if not args.text_file or not args.output:
-                raise ValueError("text-file and output are required together")
-            with contextlib.redirect_stdout(sys.stderr):
-                if backend:
-                    if args.device != "auto":
-                        raise ValueError("MLX uses Metal GPU; select --engine pytorch for an explicit PyTorch device")
-                    result = backend.synthesize(model_dir, args.text_file, args.output, args.speaker, sys.modules[__name__], args.quantization)
-                else:
-                    result = synthesize(model_dir, args.text_file, args.output, args.speaker, args.device)
-            print(json.dumps(result))
-        elif not args.verify and not args.download:
-            raise ValueError("select verify, download or synthesis")
-        return 0
-    except Exception as exc:
-        # Dependency/network diagnostics may contain local paths or request details.
-        detail = str(exc) if isinstance(exc, ValueError) else "narration unavailable; no audio accepted"
-        if isinstance(exc, ModuleNotFoundError) and isinstance(exc.name, str) and re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*", exc.name, flags=re.ASCII):
-            detail = "missing runtime module: " + exc.name
-        print(json.dumps({"narration_status": "unavailable", "error": type(exc).__name__,
-                          "detail": detail,
-                          **cache_report(before, scan_limits, owned_cache), **memory_metrics()}))
-        return 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
