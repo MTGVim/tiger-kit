@@ -43,7 +43,9 @@ metadata:
 - 스킬·백엔드·모델·실행 경로를 바꾸어 같은 과제를 비교할 때는 [오픈 테스트](references/open-comparison.md)를 읽습니다. HTML 갤러리를 전달하기 전에는 그 문서의 최종 색상 검증을 실제 전달본에서 마칩니다. 후보명을 가리는 비교를 요청했거나 청취 갤러리를 만들 때는 [블라인드 비교](references/blind-comparison/workflow.md)를 읽습니다.
 - 설명 자료를 제작하거나 수정할 때만 [설명 자료 제작과 정확성](references/explanation/workflow.md)을 함께 읽습니다. 설명의 기존 근거와 목적지를 인계받아 사용합니다.
 
-최종 산출물은 공통 [산출물 경로](references/artifact-paths.md)의 `.tigerkit/artifacts/<type>/` 계약과 경로 결정 도우미를 사용합니다. 명시적 목적지와 상위 담당자의 증거 경로를 우선합니다. 쓰기 전에 [산출물 경로](references/artifact-paths.md)를, 비밀이나 인증이 필요한 분기에서는 [설정 조회 중 비밀 보호](references/artifact-paths.md#secret-safe-inspection) 및 [인증](references/authentication.md)을 읽습니다. 사용자가 직접 자격 증명을 입력해야 하면 승인된 앱과 경계를 확인하고 tk-wizard에 인계합니다. 제작 중 안전 규칙만 필요한 다른 업무는 해당 참조를 직접 읽습니다.
+최종 산출물은 공통 [산출물 경로](references/artifact-paths.md)의 `~/.tigerkit/artifacts/<type>/<slug>/` 계약과 경로 결정 도우미를 사용합니다. 명시적 목적지와 상위 담당자의 증거 경로를 우선합니다. 쓰기 전에 [산출물 경로](references/artifact-paths.md)를, 비밀이나 인증이 필요한 분기에서는 [설정 조회 중 비밀 보호](references/artifact-paths.md#secret-safe-inspection) 및 [인증](references/authentication.md)을 읽습니다. 사용자가 직접 자격 증명을 입력해야 하면 승인된 앱과 경계를 확인하고 tk-wizard에 인계합니다. 제작 중 안전 규칙만 필요한 다른 업무는 해당 참조를 직접 읽습니다.
+
+새 독립 최종 산출물의 등록·통합 목록 갱신 및 원본/피드백 분리는 [통합 라이브러리](references/library.md)를 따릅니다. 라이브러리 관리 요청도 이 참조를 사용합니다. 최종 전달 경로는 홈 축약이나 상대 경로 없이 실제 존재하는 절대 경로로 안내합니다.
 
 최종 파일 또는 URL, 적용한 실제 정적·화면·동작 검사, 차단 또는 미검증 범위를 전달합니다. 설치된 [채팅 전달 기준](../tk-doctor/references/writing/references/delivery.md)을 따릅니다. 외부 전송이나 발행은 별도로 승인된 범위에서 수행합니다.
 
