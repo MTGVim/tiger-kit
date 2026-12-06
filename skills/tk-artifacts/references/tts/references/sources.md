@@ -35,3 +35,7 @@ TigerKit `e672abcc0fedc8b91766266c8117a21496f02cbe`에서 현재 패키지 로�
 
 사용자 제공 결함 묶음의 문장 속도 수치(중앙값 1.03배, 짧은 문장 3.6초/0.92배, atempo 하한 0.88)는 제작 경험에서 온 조정 출발값입니다. `keep`: 고정 adapter speed, 원본 WAV와 청취 대기를 유지합니다. `adapt`: 실제 낭독형 입력, 문장별 측정·상한 감속·재측정과 부모 alias 허용을 적용합니다. `omit`: 숫자 읽기 추측, 엔진 속도 변경과 12% 상한을 넘기는 자동 반복입니다. 첨부본을 그대로 배포하지 않고 실제 CLI의 안전한 새 출력과 남은 빠른 문장 보고를 구현합니다.
 고정 모델 revision `aafc6e32416a594460b32413efc49d7fe4ce6d46`의 LICENSE와 README를 다시 읽어 Attachment A(e)의 명시적 기계 생성 고지 요구를 확인했습니다. 위치·전 구간은 해당 조항의 직접 요구라고 주장하지 않으며 tk-video가 정한 누락 방지 계약입니다. TTS는 선택 전 안내와 receipt를 유지하고 영상 픽셀 검사는 소비자가 담당합니다.
+
+## 산출물의 Supertonic 3 기본 화자
+
+[공식 모델 revision](https://huggingface.co/supertone-oss-archive/supertonic-3/tree/aafc6e32416a594460b32413efc49d7fe4ce6d46)과 [공식 코드 revision](https://github.com/supertone-oss-archive/supertonic/tree/1e9799e964ea4c0dad7cde993b65c3c813a7b373)을 유지합니다. 위 청취 평가와 사용자 결정에 따라 tk-tts의 산출물 기본값에 F2를 적용합니다. 모델·런타임 pin과 adapter 직접 호출의 F1 기본값을 유지하고 자동 다운로드와 자동 대체는 도입하지 않습니다.

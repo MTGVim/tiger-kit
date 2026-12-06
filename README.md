@@ -136,7 +136,7 @@ using tk-doctor, sync
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-image-gen](skills/tk-image-gen/SKILL.md) | `hybrid` | 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다. |
-| [tk-tts](skills/tk-tts/SKILL.md) | `hybrid` | 텍스트에서 새 음성 파일을 만들기 전에 반드시 호출합니다. 영상·게임의 음성 제작과 TTS 엔진·화자 비교에도 사용합니다. |
+| [tk-tts](skills/tk-tts/SKILL.md) | `hybrid` | 텍스트에서 새 음성 파일을 만들기 전에 반드시 호출합니다. 산출물의 기본 TTS는 Supertonic 3 ONNX CPU/F2입니다. 현재 요청의 선택과 유효한 저장 선호를 우선합니다. |
 | [tk-writing](skills/tk-writing/SKILL.md) | `hybrid` | 사람이 읽는 글을 작성·수정·검수할 때 명확한 글쓰기, 저작 품질 및 전달 기준을 적용합니다. 외부 스킬과 일반 대화에도 사용합니다. |
 | [tk-questioning](skills/tk-questioning/SKILL.md) | `hybrid` | 사용자에게 명확화·결정·선택·확인·승인 또는 선행 조건을 질문할 때 호출합니다. 외부 스킬과 일반 대화의 질문 형식 및 검사에도 적용합니다. |
 | [tk-delegation](skills/tk-delegation/SKILL.md) | `hybrid` | 다른 에이전트에 작업을 위임하거나 역할·능력 티어·독립 리뷰·재수정 반복을 결정할 때 사용합니다. 외부 스킬의 위임에도 적용합니다. |

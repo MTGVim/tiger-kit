@@ -2,8 +2,7 @@
 # 선택한 내레이션 정렬
 
 제작자가 TTS를 선택했으면 새 음성 파일을 합성하기 전에 [tk-tts](../../../../tk-tts/SKILL.md)를 호출합니다. 상위 작업에서 확정한 엔진·화자와 발음 교정을 마친 원고를 전달하고, 검증한 음성 파일·실측 길이·고지 receipt를 받아 조립합니다.
-엔진(`ttsEngine`)과 화자(`voice`)는 [미디어 선호](../../../../tk-doctor/references/writing/references/media-preferences.md)에 따라 각각 현재 명시적 요청, 저장소 개인 선호, 사용자 설정, 팀 설정 순으로 결정합니다. 유효한 엔진 선호는 tk-tts에 전달하여 `list_options.py --preferred <id>`로 전달합니다. Supertonic 3 경로에서 유효한 저장 화자 선호도 있으면 `--preferred-voice <voice>`를 함께 전달합니다. 현재 명시적 엔진 선택이 없으면 저장 선호 엔진을 첫 추천으로 제시하고, 저장값도 없으면 플랫폼과 관계없이 Supertonic 3 ONNX CPU/F1을 첫 추천으로 제시하며 엔진 선택을 묻습니다. 저장되거나 명시된 `voice: F2`는 엔진 선택 우선순위를 바꾸지 않고, Supertonic 3이 선택됐을 때만 F2를 적용합니다. Supertonic 3 추천 바로 옆에는 upstream이 보관 처리되어 유지보수·보안 수정이 없다는 점을 알립니다. 모든 TTS 경로의 합성 음성 고지는 [공통 고지 계약](../../tts/workflow.md#synthetic-speech-disclosure)을 따릅니다. 모든 지원 경로와 준비 상태를 함께 보여 주고, 선호 엔진이 준비되지 않았으면 설치 안내와 대안을 제시하며 자동 대체하지 않습니다. 사용자가 확정한 엔진을 재사용하며 추천과 실제 선택을 구분합니다.
-화자 대체값 sohee는 Qwen 엔진에서, F1은 Supertonic 3에서만 적용합니다. 현재 실행의 명시적 화자 선택은 저장 선호보다 우선합니다. 다른 엔진에서는 저장된 voice를 무시하고 선택 질문에 그 사실을 표시합니다. voice만으로 Qwen이나 Supertonic 3을 선택하거나 엔진·음성 선호만으로 내레이션 자체, 설치·다운로드를 승인한 것으로 해석하지 않습니다. tk-tts에서 Supertonic 3을 실행할 때는 저장값 또는 명시적 F2를 `supertonic3.py --voice F2`로 전달합니다. 반환된 일반 WAV 경로와 측정한 길이를 사용합니다.
+새 내레이션을 합성해야 하면 [미디어 선호](../../../../tk-doctor/references/writing/references/media-preferences.md)에서 엔진과 호환 화자를 결정해 [tk-tts](../../../../tk-tts/SKILL.md)에 전달합니다. 현재 명시적 선택과 유효한 저장 선호를 우선하며, 둘 다 없으면 별도 엔진·화자 질문 없이 Supertonic 3 ONNX CPU/F2를 사용합니다. 반환된 WAV와 측정 길이, [합성 고지 receipt](../../tts/workflow.md#synthetic-speech-disclosure)를 조립에 사용하고 완료 보고에 실제 엔진과 화자를 적습니다.
 영상 조립에는 음성 모듈이 전달한 오디오 파일을 사용합니다. 제공된 원본 내레이션이 충분하면 재사용할 수 있습니다.
 자막은 원본 UI literal에 충실하게 유지합니다.
 

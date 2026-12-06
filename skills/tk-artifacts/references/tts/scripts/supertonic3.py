@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pinned Supertonic 3 Korean narration, CPU with F1 default and opt-in F2."""
+"""Pinned Supertonic 3 Korean narration, CPU with F1 as the direct CLI compatibility default."""
 from __future__ import annotations
 
 import argparse
