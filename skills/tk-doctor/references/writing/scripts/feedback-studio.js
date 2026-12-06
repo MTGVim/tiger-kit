@@ -283,8 +283,7 @@
     }
     for (const { button, range } of pinnedQuotes) placeQuote(button, range, bounds);
   }
-  const firstLine = range => Array.from(range.getClientRects()).find(rect => rect.width && rect.height);
-  function visibleQuoteRect(range) {
+  function* quoteFragments(range) {
     const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT);
     const fragment = document.createRange();
     let node = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer : walker.nextNode();
@@ -294,28 +293,41 @@
       if (!range.intersectsNode(node)) continue;
       fragment.setStart(node, node === range.startContainer ? range.startOffset : 0);
       fragment.setEnd(node, node === range.endContainer ? range.endOffset : node.length);
-      if (fragment.collapsed) continue;
+      if (!fragment.collapsed) yield fragment;
+    }
+  }
+  function* overflowAncestors(node) {
+    for (let parent = node.parentElement; parent && parent !== document.documentElement; parent = parent.parentElement) {
+      const { display, overflowX, overflowY } = getComputedStyle(parent);
+      if (display === 'inline' || display === 'contents' || (overflowX === 'visible' && overflowY === 'visible')) continue;
+      if (parent === document.body && getComputedStyle(document.documentElement).overflow === 'visible') break;
+      yield { parent, overflowX, overflowY };
+    }
+  }
+  function scrollport(parent) {
+    const box = parent.getBoundingClientRect();
+    // The border box includes ancestor scaling, while client metrics are in layout pixels.
+    // shortcut: axis-aligned positive scaling only, use transformed clip geometry if rotation or reflection is needed.
+    const scaleX = parent.offsetWidth ? box.width / parent.offsetWidth : 1;
+    const scaleY = parent.offsetHeight ? box.height / parent.offsetHeight : 1;
+    const left = box.left + parent.clientLeft * scaleX;
+    const top = box.top + parent.clientTop * scaleY;
+    return { left, top, right: left + parent.clientWidth * scaleX, bottom: top + parent.clientHeight * scaleY, scaleX, scaleY };
+  }
+  function visibleQuoteRect(range) {
+    for (const fragment of quoteFragments(range)) {
 
       // Text within one quote can belong to different scroll containers.
       let left = 0, top = 0, right = innerWidth, bottom = innerHeight;
-      for (let parent = node.parentElement; parent && parent !== document.documentElement; parent = parent.parentElement) {
-        const { display, overflowX, overflowY } = getComputedStyle(parent);
-        if (display === 'inline' || display === 'contents' || (overflowX === 'visible' && overflowY === 'visible')) continue;
-        if (parent === document.body && getComputedStyle(document.documentElement).overflow === 'visible') break;
-        const box = parent.getBoundingClientRect();
-        // The border box includes ancestor scaling, while client metrics are in layout pixels.
-        // shortcut: axis-aligned positive scaling only, use transformed clip geometry if rotation or reflection is needed.
-        const scaleX = parent.offsetWidth ? box.width / parent.offsetWidth : 1;
-        const scaleY = parent.offsetHeight ? box.height / parent.offsetHeight : 1;
+      for (const { parent, overflowX, overflowY } of overflowAncestors(fragment.startContainer)) {
+        const port = scrollport(parent);
         if (overflowX !== 'visible') {
-          const x = box.left + parent.clientLeft * scaleX;
-          left = Math.max(left, x);
-          right = Math.min(right, x + parent.clientWidth * scaleX);
+          left = Math.max(left, port.left);
+          right = Math.min(right, port.right);
         }
         if (overflowY !== 'visible') {
-          const y = box.top + parent.clientTop * scaleY;
-          top = Math.max(top, y);
-          bottom = Math.min(bottom, y + parent.clientHeight * scaleY);
+          top = Math.max(top, port.top);
+          bottom = Math.min(bottom, port.bottom);
         }
       }
       for (const rect of fragment.getClientRects()) {
@@ -346,16 +358,39 @@
     button.style.top = `${top}px`;
     bounds.push({ left, top, right: left + width, bottom: top + height });
   }
+  function nearestScroll(start, end, min, max) {
+    if (start < min && end > max) return 0;
+    if (start < min) return Math.max(start - min, end - max);
+    if (end > max) return Math.min(start - min, end - max);
+    return 0;
+  }
+  function scrollQuote(range) {
+    const firstLine = fragment => Array.from(fragment.getClientRects()).find(rect => rect.width && rect.height);
+    const scrollable = overflow => overflow !== 'visible' && overflow !== 'clip';
+    for (const fragment of quoteFragments(range)) {
+      let rect = firstLine(fragment);
+      if (!rect) continue;
+      for (const { parent, overflowX, overflowY } of overflowAncestors(fragment.startContainer)) {
+        const port = scrollport(parent);
+        const left = scrollable(overflowX) && parent.scrollWidth > parent.clientWidth
+          ? nearestScroll(rect.left, rect.right, port.left, port.right) / port.scaleX : 0;
+        const top = scrollable(overflowY) && parent.scrollHeight > parent.clientHeight
+          ? nearestScroll(rect.top, rect.bottom, port.top, port.bottom) / port.scaleY : 0;
+        if (left || top) {
+          parent.scrollBy({ left, top, behavior: 'instant' });
+          rect = firstLine(fragment);
+        }
+      }
+      const left = nearestScroll(rect.left, rect.right, 0, innerWidth);
+      const top = nearestScroll(rect.top, rect.bottom, 0, innerHeight);
+      if (left || top) window.scrollBy({ left, top, behavior: 'instant' });
+      return true;
+    }
+    return false;
+  }
   function jumpTo(it, range) {
-    const scroll = { behavior: 'instant', block: 'center', inline: 'nearest' };
-    if (range && firstLine(range)) {
-      const start = range.startContainer;
-      const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
-      element.scrollIntoView(scroll);
-      const rect = firstLine(range);
-      window.scrollBy({ top: rect.top + rect.height / 2 - innerHeight / 2, behavior: 'instant' });
-    } else {
-      (document.getElementById(it.id) || document.body).scrollIntoView(scroll);
+    if (!range || !scrollQuote(range)) {
+      (document.getElementById(it.id) || document.body).scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
     }
     scheduleQuotes();
   }
