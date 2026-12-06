@@ -120,8 +120,8 @@ def document(width, height, events):
             "-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n"
             "Style: Square,Noto Sans CJK KR,24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
             "-1,0,0,0,100,100,0,0,4,8,0,7,0,0,0,1\n"
-            "Style: Disclosure,Noto Sans CJK KR,16,&H00E6E1DE,&H00E6E1DE,&H00373230,&H00373230,"
-            "-1,0,0,0,100,100,0,0,1,1.5,0,3,0,0,0,1\n"
+            "Style: Disclosure,Noto Sans CJK KR,34,&H00E6E1DE,&H00E6E1DE,&H00373230,&H00373230,"
+            "600,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n"
             "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
             + "\n".join(events) + "\n")
 
@@ -132,15 +132,15 @@ class TextMetrics:
         self.ffmpeg, self.stage, self.env = ffmpeg, stage, env
         self.cache = {}
 
-    def line(self, text, size):
-        key = (text, size)
+    def line(self, text, size, style="Default", outline=0):
+        key = (text, size, style, outline)
         if key in self.cache:
             return self.cache[key]
         # Wide, bounded canvas; wrapping is explicit. Oversized candidates are split first.
         width = max(128, math.ceil(min(16384, (len(text)+2)*size*1.5)/2)*2)
         height = max(128, math.ceil(size*4/2)*2)
-        tags = f"{{\\an7\\pos(16,16)\\q2\\fs{size:.4f}\\bord0\\shad0}}"
-        (self.stage/"measure.ass").write_text(document(width, height, [event(0, 1000, 0, tags+literal(text))]), encoding="utf-8")
+        tags = f"{{\\an7\\pos(16,16)\\q2\\fs{size:.4f}\\bord{outline:g}\\3c&HFFFFFF&\\shad0}}"
+        (self.stage/"measure.ass").write_text(document(width, height, [event(0, 1000, 0, tags+literal(text), style)]), encoding="utf-8")
         process = subprocess.run([self.ffmpeg, "-v", "info", "-nostdin", "-f", "lavfi", "-i",
             f"color=c=black:s={width}x{height}:r=1:d=1", "-vf", "subtitles=filename=measure.ass",
             "-frames:v", "1", "-threads", "1", "-pix_fmt", "gray", "-f", "rawvideo", "-"],
@@ -301,6 +301,36 @@ def view(plan, t, width, height):
     return z, plan["x"]*ratio, plan["y"]*ratio
 
 
+def projected_rects(rects, width, height, z, x, y):
+    crop_w,crop_h = max(1,int(width*(1/z))),max(1,int(height*(1/z)))
+    x,y = min(math.ceil(x),width-crop_w),min(math.ceil(y),height-crop_h)
+    sx,sy = width/crop_w,height/crop_h
+    # Protect antialiasing and one pixel of FFmpeg crop rounding.
+    guard = max(2,sx,sy)
+    return [[(r[0]-x)*sx-guard,(r[1]-y)*sy-guard,r[2]*sx+2*guard,r[3]*sy+2*guard] for r in rects]
+
+
+def disclosure_obstacles(presentation, width, height, fps):
+    cards = [(rendered_interval(row), row["rect"]) for row in presentation["callout_boxes"]]
+    for row in presentation.get("highlight_boxes", []):
+        x,y,w,h = row["rect"]
+        stroke = row["width"]
+        cards.append(((row["start_ms"], row["end_ms"]), [x-stroke,y-stroke,w+2*stroke,h+2*stroke]))
+    occupied = [row["rect"] for row in presentation["caption_boxes"]]
+    occupied.extend(projected_rects([r for _, r in cards], width, height, 1, 0, 0))
+    for plan in presentation["zoom_plan"]:
+        if plan["scale"] <= 1:
+            continue
+        start,stop = plan["start_ms"],plan["end_ms"]
+        active = [(span, rect) for span, rect in cards if overlaps(span, (start,stop))]
+        if active:
+            for frame in range(math.ceil(start*fps/1000), math.ceil(stop*fps/1000)):
+                t = frame*1000/fps
+                rects = [rect for (a,b), rect in active if a <= t < b]
+                occupied.extend(projected_rects(rects, width, height, *view(plan,t,width,height)))
+    return occupied
+
+
 def zoom_filter(plans, width, height, fps):
     zooms, xs, ys = [], [], []
     for p in plans:
@@ -339,16 +369,9 @@ def caption_events(captions, style, metrics, width, height, size, plans, calls, 
         for frame in range(first,last+1):
             t = min(stop-.001,max(start,frame*1000/fps))
             plan = next((p for p in plans if p["start_ms"] <= t < p["end_ms"]),None)
-            z,x,y = view(plan,t,width,height)
-            crop_w,crop_h = max(1,int(width*(1/z))),max(1,int(height*(1/z)))
-            x,y = min(math.ceil(x),width-crop_w),min(math.ceil(y),height-crop_h)
-            sx,sy = width/crop_w,height/crop_h
-            # Protect edge antialiasing and a possible one-pixel floating-point crop
-            # difference in FFmpeg; at high zoom that is more than one output pixel.
-            guard = max(2,sx,sy)
             rects = list(plan["rects"]) if plan else []
             rects += [c["rect"] for c in calls if rendered_interval(c)[0] <= t < rendered_interval(c)[1]]
-            occupied.extend([[(r[0]-x)*sx-guard,(r[1]-y)*sy-guard,r[2]*sx+2*guard,r[3]*sy+2*guard] for r in rects])
+            occupied.extend(projected_rects(rects,width,height,*view(plan,t,width,height)))
         moved = any(intersects(bottom,r) for r in occupied)
         box = top if moved else bottom
         if moved:

@@ -323,6 +323,27 @@ def caption_text(value: str) -> str:
     return html.escape("\n".join(line.strip() for line in value.splitlines() if line.strip()), quote=False)
 
 
+def caption_srt(captions):
+    return "\n\n".join(f"{i+1}\n{srt_time(c['start_ms'])} --> {srt_time(c['end_ms'])}\n" +
+                       caption_text(c["text"]) for i, c in enumerate(captions)) + "\n"
+
+
+def band_caption_boxes(captions, band_filter, width, height, ffmpeg, stage, env):
+    # Sample once per change in active cues, including simultaneous captions.
+    spans = [(round(c["start_ms"]), round(c["end_ms"]), c["text"]) for c in captions]
+    times = {ms: i*1000 for i, ms in enumerate(sorted({ms for a,b,_ in spans for ms in (a,b)}))}
+    samples = [{"start_ms": times[a], "end_ms": times[b], "text": body} for a,b,body in spans]
+    (stage/"measure-captions.srt").write_text(caption_srt(samples), encoding="utf-8")
+    result = subprocess.run([ffmpeg, "-v", "info", "-nostdin", "-f", "lavfi", "-i",
+        f"color=c=black:s={width}x{height}:r=1", "-vf",
+        band_filter.replace("filename=captions.srt", "filename=measure-captions.srt") + ",bbox=min_val=24",
+        "-frames:v", str(len(times)-1), "-f", "null", "-"],
+        cwd=stage, env=env, capture_output=True, text=True, check=True)
+    guard = math.ceil(height / 144) + 2
+    return [[int(x)-guard,int(y)-guard,int(w)+2*guard,int(h)+2*guard]
+            for x,y,w,h in re.findall(r" x1:(\d+) x2:\d+ y1:(\d+) y2:\d+ w:(\d+) h:(\d+)", result.stderr)]
+
+
 def cached_scene_base(frames, end, rate, ffmpeg, ffprobe, stage, root, width, height):
     """Cache lossless, captionless still scenes; quantize boundaries once on the output clock."""
     cache = root / ".movie-cache"
@@ -421,9 +442,6 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         {**data, "disclosure_scene": [
             {"start_ms": 0, "end_ms": end, "text": notice} for notice in notices]},
         tts_receipts, end)
-    if notices:
-        disclosure_receipt["rendering"] = "fixed-bottom-right-overlay"
-
     source_warnings = []
     source_video = animation_source(data, root, ffprobe, source_warnings) if animation else None
     narration_requested = data.get("narration_requested", False)
@@ -472,6 +490,9 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     caption_style, callouts, highlights = presentation.validate(data, source_width, source_height, end)
     band = caption_style == "band" and (mode == "evidence" or (animation and burn))
     layout = caption_layout(source_height, band, caption_size, lines=3 if animation and burn else 1)
+    band_filter = (f"subtitles=filename=captions.srt:force_style='FontName=Noto Sans CJK KR,"
+                   f"FontSize={layout['font_size']:.6f},MarginV={layout['margin_v']:.6f},"
+                   f"Alignment=2,Outline={0 if band else 1},Bold=1'")
     enhanced = (burn and caption_style not in {"band", "none"}) or bool(callouts) or bool(highlights)
     if enhanced:
         for image, _ in frames[1:]:
@@ -558,20 +579,31 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             # Measure glyph coverage in the selected libass font before any encoding.
             metrics = presentation.TextMetrics(ffmpeg, stage, env)
             short_edge = min(width, height)
-            notice_size = max(10, min(16, round(short_edge / 60)))
-            outline = max(1, notice_size / 10)
+            notice_size = max(14, round(short_edge / 30))
+            outline = max(1, notice_size / 13)
             margin = max(12, round(height * .025))
             if any("\n" in notice or "\r" in notice for notice in notices):
                 raise ValueError("TTS disclosure must be a single line")
             # Multiple receipts share one bottom-right line instead of overlapping.
             notice_line = " · ".join(notices)
-            ink_width, ink_height, _, _ = metrics.line(notice_line, notice_size)
-            if ink_width + 2 * outline > width - margin * 2 or ink_height + 2 * outline > height - margin * 2:
-                raise ValueError("TTS disclosure does not fit the output; shorten the notice")
-            # Anchor to the final canvas after zoom, band and captions.
+            ink_width, ink_height, dx, dy = metrics.line(notice_line, notice_size, "Disclosure", outline)
             output_height = height + (layout["band_px"] if burn and band else 0)
             bottom_margin = max(4, round(short_edge * .008)) if burn and caption_style == "band" else margin
-            tags = (f"{{\\an3\\pos({width-margin},{output_height-bottom_margin})"
+            if ink_width > width - margin * 2 or ink_height > output_height - margin - bottom_margin:
+                raise ValueError("TTS disclosure does not fit the output; shorten the notice")
+            occupied = presentation.disclosure_obstacles(presentation_receipt, width, height, float(rate))
+            if burn and caption_style == "band":
+                occupied.extend(band_caption_boxes(captions, band_filter, width, output_height, ffmpeg, stage, env))
+            right, bottom = width-margin-ink_width, output_height-bottom_margin-ink_height
+            corners = [(right,bottom,"bottom-right"), (margin,bottom,"bottom-left"),
+                       (right,margin,"top-right"), (margin,margin,"top-left")]
+            for x,y,corner in corners:
+                if not any(presentation.intersects([x-2,y-2,ink_width+4,ink_height+4], rect) for rect in occupied):
+                    break
+            else:
+                raise ValueError("TTS disclosure overlaps captions, callouts or highlights at every corner; reframe the presentation")
+            disclosure_receipt["rendering"] = f"fixed-{corner}-overlay"
+            tags = (f"{{\\an7\\pos({x-dx},{y-dy})"
                     f"\\fs{notice_size}\\bord{outline:g}\\q2}}")
             (stage / "disclosure.ass").write_text(
                 presentation.document(width, output_height, [
@@ -603,10 +635,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
                     warnings.append("repeated evidence frames dominate the timeline; inspect stable or missing motion")
             (stage / "frames.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         if captions:
-            text = "\n\n".join(f"{i+1}\n{srt_time(c['start_ms'])} --> {srt_time(c['end_ms'])}\n" +
-                                  caption_text(c["text"])
-                                  for i, c in enumerate(captions))
-            (stage / "captions.srt").write_text(text + "\n", encoding="utf-8")
+            (stage / "captions.srt").write_text(caption_srt(captions), encoding="utf-8")
             if sidecar.exists() and sidecar.read_bytes() != (stage / "captions.srt").read_bytes():
                 raise ValueError("existing caption sidecar differs; it was preserved")
             if vtt_sidecar:
@@ -640,9 +669,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             if band:
                 filters += f",pad=iw:ih+{layout['band_px']}:0:0:black"
             if caption_style == "band":
-                filters += (",subtitles=filename=captions.srt:force_style='FontName=Noto Sans CJK KR,"
-                            f"FontSize={layout['font_size']:.6f},MarginV={layout['margin_v']:.6f},"
-                            f"Alignment=2,Outline={0 if band else 1},Bold=1'")
+                filters += "," + band_filter
             else:
                 filters += ",subtitles=filename=overlay-captions.ass"
         if notices:
