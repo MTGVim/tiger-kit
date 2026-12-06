@@ -3,13 +3,9 @@
 from __future__ import annotations
 import argparse
 import contextlib
-import hashlib
-import html
 import json
 import os
 from pathlib import Path
-import re
-import stat
 import tempfile
 import uuid
 import zipfile
@@ -86,7 +82,7 @@ def now():
 
 def bundle(root, ident, trash=False):
     parts = ident.split("/")
-    if len(parts) != 2 or parts[0] not in KINDS or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", parts[1]):
+    if len(parts) != 2 or parts[0] not in KINDS or not parts[1] or parts[1].startswith(".") or any(ord(c)<32 or c in ':\\\\' for c in parts[1]):
         raise ValueError("invalid artifact ID")
     return within(root / ".trash" if trash else root, ident)
 
