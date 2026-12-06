@@ -69,17 +69,27 @@ def build_request(data):
     if isinstance(lyrics, str):
         lyrics = lyrics.strip()
     vocal_fields = {"vocal_language", "vocal_description"} & data.keys()
-    # Production callers carry vocal intent in structured fields.
-    instrumental_caption = re.search(r"\b(?:no vocals|instrumental only)\b|무보컬", caption, re.IGNORECASE)
-    vocal_caption = re.search(r"\b(?:male|female|vocals?|singers?)\b|보컬", caption, re.IGNORECASE)
-    if lyrics == "[Instrumental]" or (instrumental_caption and "lyrics" not in data) or (
-        kind == "bgm" and "lyrics" not in data and not vocal_fields and not vocal_caption
-    ):
+    instrumental_caption = re.search(
+        r"\b(?:(?:no|without) vocals?(?![\w-]|\s+chops?\b)|instrumental only)\b|무보컬|보컬\s*없(?:이|음)",
+        caption, re.IGNORECASE,
+    )
+    positive_caption = re.sub(
+        r"\b(?:no|without|avoid)\s+(?:(?:male|female|lead)\s+)*(?:vocals?|singers?|lead)\b"
+        r"|무보컬|(?:(?:남성|여성)\s*)?(?:보컬|리드|가수)\s*(?:없이|없음|제외|금지)",
+        "", caption, flags=re.IGNORECASE,
+    )
+    vocal_caption = re.search(
+        r"\b(?:male|female|vocals?|singers?)\b|(?:남성|여성)\s*(?:리드|보컬|가수)|보컬",
+        positive_caption, re.IGNORECASE,
+    )
+    if lyrics == "[Instrumental]" or ("lyrics" not in data and not vocal_fields and (
+        instrumental_caption or (kind == "bgm" and not vocal_caption)
+    )):
         if vocal_fields:
             raise ValueError("remove vocal_language and vocal_description for instrumental music")
         request.update(caption=caption + " Instrumental only. No vocals, vocal chops, spoken words or samples.", lyrics="[Instrumental]")
     else:
-        if instrumental_caption:
+        if instrumental_caption and not vocal_fields:
             raise ValueError("use lyrics='[Instrumental]' for no vocals, or remove the instrumental direction from caption")
         if not isinstance(lyrics, str) or not lyrics.strip():
             raise ValueError("provide non-empty lyrics for vocals, or set lyrics to '[Instrumental]' for no vocals")

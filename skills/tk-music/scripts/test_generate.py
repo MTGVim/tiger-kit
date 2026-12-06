@@ -36,10 +36,10 @@ class GenerateTests(unittest.TestCase):
 
     def test_explicit_vocal_direction_wins(self):
         for kind in ("bgm", "song"):
-            for voice in ("Male lead vocal", "Female duet"):
+            for voice in ("Male lead vocal", "Female duet", "남성 리드", "여성 듀엣"):
                 with self.subTest(kind=kind, voice=voice):
                     request = build_request({
-                        "kind": kind, "caption": "Indie rock", "lyrics": "Sing this", "duration": 30,
+                        "kind": kind, "caption": "Indie rock, no vocals", "lyrics": "Sing this", "duration": 30,
                         "vocal_description": voice,
                     })
                     self.assertIn(voice, request["caption"])
@@ -50,7 +50,7 @@ class GenerateTests(unittest.TestCase):
         for kind in ("bgm", "song"):
             with self.subTest(kind=kind):
                 data = {"kind": kind, "caption": "Male vocals with guitar", "lyrics": "Sing this", "duration": 30}
-                for caption in ("Male vocals with guitar", "기타와 남성 보컬"):
+                for caption in ("Male vocals with guitar", "Female lead with guitar", "기타와 남성 리드", "기타와 여성 리드"):
                     data["caption"] = caption
                     self.assertEqual(build_request(data)["caption"], caption)
                 data.update(caption="Indie rock", lyrics="[Instrumental]")
@@ -58,8 +58,18 @@ class GenerateTests(unittest.TestCase):
                 self.assertIn("Instrumental only", request["caption"])
                 self.assertNotIn("lm_model", request)
                 del data["lyrics"]
-                data["caption"] = "Indie rock, no vocals"
-                self.assertEqual(build_request(data)["lyrics"], "[Instrumental]")
+                for caption in ("Indie rock, no vocals", "기타와 무보컬"):
+                    data["caption"] = caption
+                    self.assertEqual(build_request(data)["lyrics"], "[Instrumental]")
+
+    def test_negative_vocal_direction_keeps_defaults(self):
+        data = {"kind": "bgm", "caption": "Piano, no vocal chops", "duration": 30}
+        request = build_request(data)
+        self.assertEqual(request["lyrics"], "[Instrumental]")
+        self.assertNotIn("lm_model", request)
+
+        data.update(kind="song", lyrics="Sing this")
+        self.assertIn("Solo female lead", build_request(data)["caption"])
 
     def test_vocal_background_music_requires_lyrics(self):
         with self.assertRaisesRegex(ValueError, "provide non-empty lyrics"):
