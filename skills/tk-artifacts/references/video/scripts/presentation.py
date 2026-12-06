@@ -165,7 +165,7 @@ class TextMetrics:
         self.cache[key] = result
         return result
 
-    def wrap(self, text, size, limit):
+    def wrap(self, text, size, limit, style="Default", outline=0):
         if not isinstance(text, str) or not text.strip() or len(text) > 2000 or limit < size:
             raise ValueError("presentation text must fit its available width and contain 1-2000 characters")
         lines = []
@@ -175,11 +175,11 @@ class TextMetrics:
                 # Bound candidates before measuring; every accepted line is then measured in libass.
                 high = min(len(remaining), max(1, int(8000/size)))
                 candidate = remaining[:high]
-                if self.line(candidate, size)[0] > limit:
+                if self.line(candidate, size, style, outline)[0] > limit:
                     low = 0
                     while low+1 < high:
                         mid = (low+high)//2
-                        if self.line(remaining[:mid].rstrip(), size)[0] <= limit: low = mid
+                        if self.line(remaining[:mid].rstrip(), size, style, outline)[0] <= limit: low = mid
                         else: high = mid
                     high = low
                     if high == 0: raise ValueError("presentation glyph exceeds the available width")
@@ -187,7 +187,7 @@ class TextMetrics:
                     boundary = remaining.rfind(" ", 0, high+1)
                     if boundary > high*.5: high = boundary
                 line = remaining[:high].rstrip()
-                lines.append({"text": line, "metrics": self.line(line, size)})
+                lines.append({"text": line, "metrics": self.line(line, size, style, outline)})
                 remaining = remaining[high:].lstrip()
         gap = size*.25
         return {"lines": lines, "width": max(x["metrics"][0] for x in lines),
@@ -301,34 +301,69 @@ def view(plan, t, width, height):
     return z, plan["x"]*ratio, plan["y"]*ratio
 
 
-def projected_rects(rects, width, height, z, x, y):
+def crop_projection(width, height, z, x, y):
     crop_w,crop_h = max(1,int(width*(1/z))),max(1,int(height*(1/z)))
     x,y = min(math.ceil(x),width-crop_w),min(math.ceil(y),height-crop_h)
-    sx,sy = width/crop_w,height/crop_h
+    return x,y,width/crop_w,height/crop_h
+
+
+def projected_rects(rects, width, height, z, x, y):
+    x,y,sx,sy = crop_projection(width, height, z, x, y)
     # Protect antialiasing and one pixel of FFmpeg crop rounding.
     guard = max(2,sx,sy)
     return [[(r[0]-x)*sx-guard,(r[1]-y)*sy-guard,r[2]*sx+2*guard,r[3]*sy+2*guard] for r in rects]
 
 
-def disclosure_obstacles(presentation, width, height, fps):
-    cards = [(rendered_interval(row), row["rect"]) for row in presentation["callout_boxes"]]
-    for row in presentation.get("highlight_boxes", []):
-        x,y,w,h = row["rect"]
-        stroke = row["width"]
-        cards.append(((row["start_ms"], row["end_ms"]), [x-stroke,y-stroke,w+2*stroke,h+2*stroke]))
+def intersects_outline(rect, highlight):
+    x,y,w,h = highlight["rect"]
+    stroke = highlight["width"]
+    radius = min(highlight["radius"], w/2, h/2)
+    left,top,rw,rh = rect
+    cx,cy = x+w/2,y+h/2
+    near_x,near_y = max(left-cx,cx-left-rw,0),max(top-cy,cy-top-rh,0)
+    far_x,far_y = max(abs(left-cx),abs(left+rw-cx)),max(abs(top-cy),abs(top+rh-cy))
+
+    def distance(dx, dy):
+        dx,dy = dx-w/2+radius,dy-h/2+radius
+        return math.hypot(max(dx,0),max(dy,0))+min(max(dx,dy),0)-radius
+
+    # The nearest and farthest points bound the signed distance to the rounded path.
+    return distance(near_x,near_y) <= stroke and distance(far_x,far_y) >= -stroke
+
+
+def disclosure_blocked(presentation, width, height, fps, candidates):
+    cards = presentation["callout_boxes"]
+    highlights = presentation.get("highlight_boxes", [])
     occupied = [row["rect"] for row in presentation["caption_boxes"]]
-    occupied.extend(projected_rects([r for _, r in cards], width, height, 1, 0, 0))
+    blocked = {rect for rect in candidates if any(intersects(rect, other) for other in occupied)}
+
+    def check(calls, outlines, z, x, y):
+        x,y,sx,sy = crop_projection(width, height, z, x, y)
+        guard = max(2,sx,sy)
+        for rect in candidates - blocked:
+            left,top,w,h = rect
+            # Check in source coordinates, keeping zoom and antialiasing tolerance.
+            source = [x+(left-guard)/sx, y+(top-guard)/sy, (w+2*guard)/sx, (h+2*guard)/sy]
+            if (any(intersects(source, row["rect"]) for row in calls)
+                    or any(intersects_outline(source, row) for row in outlines)):
+                blocked.add(rect)
+
+    check(cards, highlights, 1, 0, 0)
     for plan in presentation["zoom_plan"]:
-        if plan["scale"] <= 1:
+        if plan["scale"] <= 1 or blocked == candidates:
             continue
         start,stop = plan["start_ms"],plan["end_ms"]
-        active = [(span, rect) for span, rect in cards if overlaps(span, (start,stop))]
-        if active:
+        active_cards = [(span, row) for row in cards if overlaps(span := rendered_interval(row), (start,stop))]
+        active_outlines = [(span, row) for row in highlights
+                           if overlaps(span := (row["start_ms"],row["end_ms"]), (start,stop))]
+        if active_cards or active_outlines:
             for frame in range(math.ceil(start*fps/1000), math.ceil(stop*fps/1000)):
                 t = frame*1000/fps
-                rects = [rect for (a,b), rect in active if a <= t < b]
-                occupied.extend(projected_rects(rects, width, height, *view(plan,t,width,height)))
-    return occupied
+                check([row for (a,b), row in active_cards if a <= t < b],
+                      [row for (a,b), row in active_outlines if a <= t < b], *view(plan,t,width,height))
+                if blocked == candidates:
+                    break
+    return blocked
 
 
 def zoom_filter(plans, width, height, fps):

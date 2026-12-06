@@ -584,31 +584,42 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             margin = max(12, round(height * .025))
             if any("\n" in notice or "\r" in notice for notice in notices):
                 raise ValueError("TTS disclosure must be a single line")
-            # Multiple receipts share one bottom-right line instead of overlapping.
             notice_line = " · ".join(notices)
-            ink_width, ink_height, dx, dy = metrics.line(notice_line, notice_size, "Disclosure", outline)
+            ink = metrics.line(notice_line, notice_size, "Disclosure", outline)
+            ink_width, ink_height = ink[:2]
+            lines = [{"text": notice_line, "metrics": ink}]
+            line_gap = 0
+            available_width = width - margin * 2
+            if ink_width > available_width:
+                wrapped = metrics.wrap("\n".join(notices), notice_size, available_width, "Disclosure", outline)
+                lines, ink_width, ink_height, line_gap = (wrapped["lines"], wrapped["width"],
+                    wrapped["height"], wrapped["gap"])
             output_height = height + (layout["band_px"] if burn and band else 0)
             bottom_margin = max(4, round(short_edge * .008)) if burn and caption_style == "band" else margin
-            if ink_width > width - margin * 2 or ink_height > output_height - margin - bottom_margin:
+            if ink_width > available_width or ink_height > output_height - margin - bottom_margin:
                 raise ValueError("TTS disclosure does not fit the output; shorten the notice")
-            occupied = presentation.disclosure_obstacles(presentation_receipt, width, height, float(rate))
-            if burn and caption_style == "band":
-                occupied.extend(band_caption_boxes(captions, band_filter, width, output_height, ffmpeg, stage, env))
             right, bottom = width-margin-ink_width, output_height-bottom_margin-ink_height
             corners = [(right,bottom,"bottom-right"), (margin,bottom,"bottom-left"),
                        (right,margin,"top-right"), (margin,margin,"top-left")]
-            for x,y,corner in corners:
-                if not any(presentation.intersects([x-2,y-2,ink_width+4,ink_height+4], rect) for rect in occupied):
+            bounds = [(x-2,y-2,ink_width+4,ink_height+4) for x,y,_ in corners]
+            blocked = presentation.disclosure_blocked(presentation_receipt, width, height, float(rate), set(bounds))
+            band_boxes = band_caption_boxes(captions, band_filter, width, output_height, ffmpeg, stage, env) if (
+                burn and caption_style == "band") else []
+            for (x,y,corner), rect in zip(corners, bounds):
+                if rect not in blocked and not any(presentation.intersects(rect, box) for box in band_boxes):
                     break
             else:
                 raise ValueError("TTS disclosure overlaps captions, callouts or highlights at every corner; reframe the presentation")
             disclosure_receipt["rendering"] = f"fixed-{corner}-overlay"
-            tags = (f"{{\\an7\\pos({x-dx},{y-dy})"
-                    f"\\fs{notice_size}\\bord{outline:g}\\q2}}")
+            events = []
+            for line in lines:
+                line_width,line_height,dx,dy = line["metrics"]
+                left = x + ink_width - line_width if corner.endswith("right") else x
+                tags = f"{{\\an7\\pos({left-dx},{y-dy})\\fs{notice_size}\\bord{outline:g}\\q2}}"
+                events.append(presentation.event(0, end, 10, tags + presentation.literal(line["text"]), "Disclosure"))
+                y += line_height + line_gap
             (stage / "disclosure.ass").write_text(
-                presentation.document(width, output_height, [
-                    presentation.event(0, end, 10, tags + presentation.literal(notice_line), "Disclosure")
-                ]), encoding="utf-8")
+                presentation.document(width, output_height, events), encoding="utf-8")
         if check_only:
             return {"media_status": "failed" if errors else "ready", "check_only": True, "output_created": False,
                     "media_validation": {"status": "fail" if errors else "pass", "errors": errors},
