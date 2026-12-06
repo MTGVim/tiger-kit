@@ -277,11 +277,13 @@
     quoteFrame = requestAnimationFrame(positionQuotes);
   }
   function positionQuotes() {
+    if (!floatingQuote && !pinnedQuotes.length) return;
     const bounds = [];
+    const viewportTop = quoteViewportTop();
     if (floatingQuote && !floatingQuote.button.hidden) {
-      placeQuote(floatingQuote.button, floatingQuote.range, bounds);
+      placeQuote(floatingQuote.button, floatingQuote.range, bounds, viewportTop);
     }
-    for (const { button, range } of pinnedQuotes) placeQuote(button, range, bounds);
+    for (const { button, range } of pinnedQuotes) placeQuote(button, range, bounds, viewportTop);
   }
   function* quoteFragments(range) {
     const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT);
@@ -314,11 +316,21 @@
     const top = box.top + parent.clientTop * scaleY;
     return { left, top, right: left + parent.clientWidth * scaleX, bottom: top + parent.clientHeight * scaleY, scaleX, scaleY };
   }
-  function visibleQuoteRect(range) {
+  function quoteViewportTop() {
+    let top = 0;
+    for (const bar of document.querySelectorAll('.rp-tools, .rp-tools .rp-title[data-shown]')) {
+      const bounds = bar.getBoundingClientRect();
+      if (bounds.width && bounds.height && bounds.top < innerHeight && getComputedStyle(bar).visibility === 'visible') {
+        top = Math.max(top, bounds.bottom);
+      }
+    }
+    return top;
+  }
+  function visibleQuoteRect(range, viewportTop) {
+    let visible;
     for (const fragment of quoteFragments(range)) {
-
       // Text within one quote can belong to different scroll containers.
-      let left = 0, top = 0, right = innerWidth, bottom = innerHeight;
+      let left = 0, top = viewportTop, right = innerWidth, bottom = innerHeight;
       for (const { parent, overflowX, overflowY } of overflowAncestors(fragment.startContainer)) {
         const port = scrollport(parent);
         if (overflowX !== 'visible') {
@@ -333,29 +345,32 @@
       for (const rect of fragment.getClientRects()) {
         const x = Math.max(left, rect.left), y = Math.max(top, rect.top);
         const width = Math.min(right, rect.right) - x;
-        if (width > 0 && Math.min(bottom, rect.bottom) > y) return { left: x, top: y, width };
+        const end = Math.min(bottom, rect.bottom);
+        if (width <= 0 || end <= y) continue;
+        if (!visible) visible = { left: x, top: y, width, bottom: end };
+        else visible.bottom = Math.max(visible.bottom, end);
       }
     }
+    return visible;
   }
-  function placeQuote(button, range, bounds) {
-    const rect = visibleQuoteRect(range);
-    if (!rect) {
-      button.style.visibility = 'hidden';
-      return;
-    }
-    button.style.visibility = '';
+  function placeQuote(button, range, bounds, viewportTop) {
+    const rect = visibleQuoteRect(range, viewportTop);
     const width = button.offsetWidth, height = button.offsetHeight;
     const right = innerWidth - width - 4;
+    if (!rect || right < 4) { button.style.visibility = 'hidden'; return; }
     let left = Math.max(4, Math.min(right, rect.left + (rect.width - width) / 2));
-    let top = Math.max(4, rect.top - height - 4);
+    const below = rect.bottom + 4;
+    let top = rect.top - height - 4;
+    if (top < viewportTop + 4) top = below;
     const overlaps = () => bounds.some(box => left < box.right + 4 && left + width + 4 > box.left && top < box.bottom + 4 && top + height + 4 > box.top);
-    while (overlaps()) {
+    while (top + height <= innerHeight && overlaps()) {
       left += width + 4;
-      if (left > right) { left = 4; top += height + 4; }
+      if (left > right) { left = 4; top = Math.max(below, top + height + 4); }
     }
     if (top + height > innerHeight) { button.style.visibility = 'hidden'; return; }
     button.style.left = `${left}px`;
     button.style.top = `${top}px`;
+    button.style.visibility = '';
     bounds.push({ left, top, right: left + width, bottom: top + height });
   }
   function nearestScroll(start, end, min, max) {
@@ -382,14 +397,7 @@
         }
       }
       const left = nearestScroll(rect.left, rect.right, 0, innerWidth);
-      let viewportTop = 0;
-      for (const bar of document.querySelectorAll('.rp-tools, .rp-tools .rp-title[data-shown]')) {
-        const bounds = bar.getBoundingClientRect();
-        if (bounds.width && bounds.height && bounds.top < innerHeight && getComputedStyle(bar).visibility === 'visible') {
-          viewportTop = Math.max(viewportTop, bounds.bottom);
-        }
-      }
-      const top = nearestScroll(rect.top, rect.bottom, viewportTop, innerHeight);
+      const top = nearestScroll(rect.top, rect.bottom, quoteViewportTop(), innerHeight);
       if (left || top) window.scrollBy({ left, top, behavior: 'instant' });
       return true;
     }
