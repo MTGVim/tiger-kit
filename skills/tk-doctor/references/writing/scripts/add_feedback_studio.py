@@ -259,7 +259,7 @@ def main(argv=None):
         js = js.replace('__FS_CONTEXT__', json.dumps(context, ensure_ascii=False).replace('<', '\\u003c'))
         editor = open(os.path.join(os.path.dirname(SCRIPT), 'feedback-editor.js'), encoding='utf-8').read()
         result = inject(page, editor + '\n' + js, videos)
-        if not re.search(r'\[data-theme\s*=\s*[\'\"]dark[\'\"]\]', ''.join(InlineAssets(page).assets['style'])):
+        if not re.search(r"""\[data-theme\s*=\s*(['"]?)dark\1\s*\]""", ''.join(InlineAssets(page).assets['style'])):
             raise ValueError('공용 셸로 조립한 페이지만 받습니다: [data-theme="dark"] 규칙이 없습니다')
         if '<!-- tk-writing:shared-theme -->' not in page:
             result = result.replace(MARK, MARK + theme_assets(), 1)
@@ -325,11 +325,13 @@ def selftest():
             stream.write(generic)
         assert main(["--input", source, "--output", invalid]) == 2
         assert not os.path.exists(invalid)
-        valid = generic.replace("</head>", '<style>:root[data-theme="dark"] { color: white; }</style></head>')
-        with open(source, "w", encoding="utf-8") as stream:
-            stream.write(valid)
-        assert main(["--input", source, "--output", os.path.join(d, "valid.html")]) == 0
-        assert os.path.isfile(os.path.join(d, "valid.html"))
+        for i, selector in enumerate(('[data-theme="dark"]', "[data-theme=dark]")):
+            valid = generic.replace("</head>", f'<style>:root{selector} {{ color: white; }}</style></head>')
+            with open(source, "w", encoding="utf-8") as stream:
+                stream.write(valid)
+            output = os.path.join(d, f"valid-{i}.html")
+            assert main(["--input", source, "--output", output]) == 0
+            assert os.path.isfile(output)
     print("selftest ok")
     return 0
 

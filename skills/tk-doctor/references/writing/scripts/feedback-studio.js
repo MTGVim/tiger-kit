@@ -5,8 +5,8 @@
     - archify:  an archify 3.x explainer (has section.panel + .ask-dialog). Adds "목록에 담기" to archify's own
                 Ask dialog, so its panel buttons and drag-to-quote keep working; items go to the tray instead of
                 being copied one by one. The list action replaces the single-question copy button.
-    - generic:  any other single-file HTML. Adds a drag-to-quote floating button, a small "피드백" button on
-                each anchored section, and its own dialog.
+    - generic:  any other single-file HTML. Adds a drag-to-quote floating button, a global feedback button
+                and its own dialog.
   Sections (search "// ==="): CONFIG, STORE, STYLE, ANCHORS, FORMAT, TRAY, DIALOG, ARCHIFY, GENERIC, VIDEO, INIT.
   Coupling note — shortcut: archify mode reads archify 3.2 DOM classes (.panel, .panel-id, .panel-head,
   .ask-dialog, .ask-where, .ask-button, .ask-floating); if archify renames them, the page falls back to generic mode.
@@ -58,35 +58,45 @@
     font:14px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;color:var(--fs-ink)}
   @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .fs-root{--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}}
   html[data-theme="dark"] .fs-root{--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}
-  .fs-root button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--fs-line);background:var(--fs-bg);color:var(--fs-ink);padding:5px 10px}
+  .fs-root{--fs-shadow:0 2px 6px rgb(0 0 0/.16),0 8px 24px rgb(0 0 0/.19);
+    --fs-left:max(12px,env(safe-area-inset-left,0px));--fs-right:max(12px,env(safe-area-inset-right,0px))}
+  .fs-root button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--fs-line-strong);background:var(--fs-bg);color:var(--fs-ink);padding:5px 10px}
+  .fs-root button:hover{background:var(--fs-accent-bg);border-color:var(--fs-accent)}
   .fs-root button:focus-visible,.fs-root textarea:focus-visible{outline:2px solid var(--fs-accent);outline-offset:2px}
   .fs-root button.fs-primary{background:var(--fs-accent);border-color:var(--fs-accent);color:var(--fs-on-accent)}
   .fs-root button.fs-danger{color:var(--fs-danger)}
-  .fs-controls{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 32px)}
-  .fs-tray-btn{box-shadow:0 4px 16px rgb(0 0 0/.18);border-radius:8px!important;padding:8px 14px!important;background:var(--fs-accent)!important;color:var(--fs-on-accent)!important;border:0!important}
-  .fs-tray-btn[data-empty="true"]{background:var(--fs-bg)!important;color:var(--fs-ink2)!important;border:1px solid var(--fs-line)!important}
-  .fs-drawer{position:fixed;right:16px;bottom:64px;z-index:2147483000;width:min(440px,calc(100vw - 32px));max-height:min(70vh,640px);display:flex;flex-direction:column;
-    background:var(--fs-bg);border:1px solid var(--fs-line);border-radius:12px;box-shadow:0 10px 32px rgb(0 0 0/.22)}
+  .fs-controls{position:fixed;right:var(--fs-right);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:calc(100vw - var(--fs-left) - var(--fs-right))}
+  .fs-controls button{min-height:44px;box-shadow:var(--fs-shadow)}
+  .fs-drawer{position:fixed;right:var(--fs-right);bottom:64px;z-index:2147483000;box-sizing:border-box;width:min(440px,calc(100vw - var(--fs-left) - var(--fs-right)));max-height:min(70vh,640px);display:flex;flex-direction:column;overflow:auto;
+    background:var(--fs-bg);border:1px solid var(--fs-line-strong);border-radius:12px;box-shadow:var(--fs-shadow)}
   .fs-root [hidden]{display:none!important}
   .fs-drawer header,.fs-drawer footer{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap}
   .fs-drawer header{border-bottom:1px solid var(--fs-line)} .fs-drawer footer{border-top:1px solid var(--fs-line)}
-  .fs-drawer h2{font-size:14px;margin:0;flex:1}
+  .fs-root :is(.fs-drawer,.fs-dialog) h2{font-size:14px;line-height:1.4;color:var(--fs-ink);margin:0;padding:0;border:0}
+  .fs-drawer h2{flex:1}
   .fs-list{list-style:none;margin:0;padding:4px 12px;overflow:auto}
   .fs-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px solid var(--fs-line)}
   .fs-item:first-child{border-top:0}
+  .fs-item:focus{outline:2px solid var(--fs-accent);outline-offset:-2px;border-radius:4px;background:var(--fs-accent-bg)}
   .fs-item>input,.fs-item>button{align-self:start}
-  .fs-where{font-size:12px;color:var(--fs-accent);background:none!important;border:0!important;padding:0!important;text-align:left}
-  .fs-quote{font-size:12px;color:var(--fs-ink2);border-left:2px solid var(--fs-line);padding-left:6px;margin:2px 0}
+  .fs-root .fs-where{font-size:12px;color:var(--fs-accent);background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+  .fs-quote{font-size:12px;color:var(--fs-ink2);border-left:2px solid var(--fs-line-strong);padding-left:6px;margin:2px 0;overflow-wrap:anywhere}
   .fs-text{white-space:pre-wrap;word-break:break-word}
   .fs-empty{color:var(--fs-ink2);padding:12px 0}
   .fs-hint{font-size:12px;color:var(--fs-ink2)}
-  .fs-float{position:absolute;z-index:2147483000;border-radius:8px!important;padding:3px 10px!important;font-size:12px!important;background:var(--fs-ink)!important;color:var(--fs-bg)!important;border:0!important;box-shadow:0 4px 14px rgb(0 0 0/.18)}
-  .fs-dialog{width:min(520px,calc(100vw - 32px));padding:0;border-radius:12px;border:1px solid var(--fs-line);background:var(--fs-bg);color:var(--fs-ink)}
+  .fs-storage-warning{font-size:12px;color:var(--fs-danger);margin:0;padding:8px 12px;border-top:1px solid var(--fs-line)}
+  .fs-root :is(.fs-float,.fs-marker){position:fixed;box-shadow:var(--fs-shadow)}
+  .fs-root .fs-float{z-index:2147483000;font-size:12px}
+  .fs-root .fs-marker{display:grid;place-items:center;z-index:9;width:36px;height:36px;padding:0;color:var(--fs-accent)}
+  .fs-marker span{position:relative;width:16px;height:12px;border:1.5px solid currentColor;border-radius:4px}
+  .fs-marker span::after{content:"";position:absolute;bottom:-4px;left:3px;width:5px;height:5px;border:solid currentColor;border-width:0 0 1.5px 1.5px;background:inherit;transform:skewY(-38deg);background-color:var(--fs-bg)}
+  .fs-marker:hover span::after{background-color:var(--fs-accent-bg)}
+  .fs-dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border-radius:12px;border:1px solid var(--fs-line-strong);background:var(--fs-bg);color:var(--fs-ink);box-shadow:var(--fs-shadow)}
   .fs-dialog form{display:flex;flex-direction:column;gap:10px;padding:14px}
-  .fs-dialog h2{font-size:15px;margin:0} .fs-dialog .fs-where-line{font-size:12px;color:var(--fs-ink2);margin:2px 0 0}
+  .fs-dialog .fs-where-line{font-size:12px;color:var(--fs-ink2);margin:2px 0 0}
   .fs-dialog textarea{font:inherit;color:var(--fs-ink);background:var(--fs-bg);border:1px solid var(--fs-line);border-radius:8px;padding:8px;min-height:90px;resize:vertical}
-  .fs-dialog footer{display:flex;gap:8px;justify-content:flex-end;align-items:center}
-  .fs-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483001;background:var(--fs-ink);color:var(--fs-bg);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .fs-dialog footer{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+  .fs-toast{position:fixed;left:50%;transform:translateX(-50%);z-index:2147483001;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);background:var(--fs-bg);color:var(--fs-ink);padding:8px 14px;border:1px solid var(--fs-line-strong);border-radius:8px;box-shadow:var(--fs-shadow);opacity:0;transition:opacity .2s;pointer-events:none}
   .fs-toast.fs-show{opacity:1}
   .fs-actions{display:flex;flex-direction:column;gap:4px;align-self:start}
   .fs-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.fs-chip[aria-pressed="true"]{outline:2px solid var(--fs-accent)}
@@ -106,7 +116,14 @@
   const style = document.createElement('style'); style.textContent = css; document.head.append(style);
   const root = document.createElement('div'); root.className = 'fs-root interactive'; document.body.append(root);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  function toast(msg) { const t = root.querySelector('.fs-toast') || root.appendChild(el('div', 'fs-toast')); t.setAttribute('role', 'status'); t.textContent = msg; t.classList.add('fs-show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('fs-show'), 2200); }
+  const status = el('div', 'fs-toast'); status.setAttribute('role', 'status'); root.append(status);
+  function toast(msg) {
+    status.textContent = msg;
+    status.classList.add('fs-show');
+    schedulePosition();
+    clearTimeout(toast.h);
+    toast.h = setTimeout(() => { status.classList.remove('fs-show'); status.textContent = ''; }, 2200);
+  }
 
   // === ANCHORS: where a feedback item points. archify: its panels. generic: nearest ancestor with an id ===
   const headText = (h) => { if (!h) return ''; const c = h.cloneNode(true); c.querySelectorAll('.fs-sec-btn,.ask-button').forEach((b) => b.remove()); return c.textContent.trim(); };
@@ -125,6 +142,50 @@
     const heading = anchor.matches('h1,h2,h3,h4') ? anchor : anchor.querySelector('h1,h2,h3,h4');
     const title = anchor.dataset.feedbackAnchor || headText(heading) || anchor.id;
     return { id: anchor.id || '', label: `「${title}」` };
+  }
+
+  const quoteText = text => (text || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  function boundary(node, offset) {
+    const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    const scope = element.closest('[id]') || document.body;
+    const path = [];
+    for (let current = node; current !== scope; current = current.parentNode) {
+      path.unshift(Array.prototype.indexOf.call(current.parentNode.childNodes, current));
+    }
+    return { id: scope.id, path, offset };
+  }
+  function selectedRange() {
+    const selection = getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return null;
+    const range = selection.getRangeAt(0);
+    if (!document.body.contains(range.commonAncestorContainer) || root.contains(range.startContainer) || root.contains(range.endContainer)) return null;
+    return range;
+  }
+  function quoteAnchor(range) {
+    return {
+      start: boundary(range.startContainer, range.startOffset),
+      end: boundary(range.endContainer, range.endOffset),
+      sample: quoteText(range.toString()),
+    };
+  }
+  function resolveQuote({ anchor }) {
+    if (!anchor?.sample) return null;
+    function resolve(point) {
+      if (!Array.isArray(point?.path) || !Number.isInteger(point.offset) || point.offset < 0) return null;
+      let node = point.id ? document.getElementById(point.id) : document.body;
+      for (const index of point.path) {
+        if (!Number.isInteger(index) || index < 0) return null;
+        node = node?.childNodes[index];
+      }
+      if (!node || root.contains(node) || point.offset > (node.nodeType === Node.TEXT_NODE ? node.length : node.childNodes.length)) return null;
+      return node;
+    }
+    const start = resolve(anchor.start), end = resolve(anchor.end);
+    if (!start || !end) return null;
+    const range = document.createRange();
+    range.setStart(start, anchor.start.offset);
+    range.setEnd(end, anchor.end.offset);
+    return !range.collapsed && quoteText(range.toString()) === anchor.sample ? range : null;
   }
 
   // === FORMAT: one message for N items, ordered as collected ===
@@ -157,10 +218,14 @@
 
   // === TRAY: floating counter + drawer with select / jump / delete / copy / clear ===
   const controls = el('div', 'fs-controls');
-  const trayBtn = el('button', 'fs-tray-btn'); trayBtn.type = 'button'; trayBtn.setAttribute('aria-expanded', 'false');
+  const trayBtn = el('button', 'fs-tray-btn fs-primary'); trayBtn.type = 'button'; trayBtn.setAttribute('aria-expanded', 'false');
+  const copyAll = el('button', 'fs-copy-all', '전체 복사'); copyAll.type = 'button';
+  copyAll.setAttribute('aria-label', '피드백 전체 복사');
   const drawer = el('section', 'fs-drawer'); drawer.hidden = true; drawer.setAttribute('aria-label', LIST_LABEL);
   drawer.innerHTML = '<header><h2></h2><label class="fs-hint"><input type="checkbox" class="fs-all" checked> 전체 선택</label></header><ul class="fs-list"></ul><footer><button type="button" class="fs-danger fs-clear">모두 지우기</button><span style="flex:1"></span><button type="button" class="fs-primary fs-copy">선택한 피드백 복사</button></footer><p class="fs-hint" style="margin:0;padding:0 12px 10px">페이지에서 모은 피드백을 한 번에 복사해 에이전트에게 붙여 넣으세요. 이 목록은 이 브라우저에만 저장됩니다. 보내려면 복사해서 전달해 주세요.</p>';
-  controls.append(trayBtn); root.append(drawer, controls);
+  const list = drawer.querySelector('.fs-list');
+  const markers = el('div', 'fs-markers');
+  controls.append(trayBtn, copyAll); root.append(markers, drawer, controls);
   function positionControls() {
     controls.style.bottom = '';
     const shell = document.querySelector('.ht-doc-controls');
@@ -171,33 +236,110 @@
     }
     const drawerBottom = innerHeight - controls.getBoundingClientRect().top + 8;
     drawer.style.bottom = `${drawerBottom}px`;
-    drawer.style.maxHeight = `min(70vh,640px,${Math.max(0, innerHeight - drawerBottom - 8)}px)`;
+    drawer.style.maxHeight = `min(70vh,640px,${Math.max(0, innerHeight - drawerBottom - 64)}px)`;
+    status.style.bottom = `${drawer.hidden ? drawerBottom : innerHeight - drawer.getBoundingClientRect().top + 8}px`;
   }
   let positionFrame;
   function schedulePosition() {
     cancelAnimationFrame(positionFrame);
-    positionFrame = requestAnimationFrame(positionControls);
+    positionFrame = requestAnimationFrame(() => { positionControls(); positionQuotes(); });
   }
   addEventListener('resize', schedulePosition);
+  addEventListener('scroll', scheduleQuotes, true);
+  addEventListener('load', scheduleQuotes, true);
   window.visualViewport?.addEventListener('resize', schedulePosition);
   if (typeof ResizeObserver !== 'undefined') {
     const observer = new ResizeObserver(schedulePosition);
     observer.observe(controls);
     const shell = document.querySelector('.ht-doc-controls');
     if (shell) observer.observe(shell);
+    new ResizeObserver(scheduleQuotes).observe(document.body);
   }
-  trayBtn.addEventListener('click', () => { drawer.hidden = !drawer.hidden; trayBtn.setAttribute('aria-expanded', String(!drawer.hidden)); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !drawer.hidden && !document.querySelector('dialog[open]')) { drawer.hidden = true; trayBtn.setAttribute('aria-expanded', 'false'); } });
+  document.fonts?.ready.then(scheduleQuotes);
+  function setDrawer(open) {
+    drawer.hidden = !open;
+    trayBtn.setAttribute('aria-expanded', String(open));
+    schedulePosition();
+  }
+  trayBtn.addEventListener('click', () => setDrawer(drawer.hidden));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !drawer.hidden && !document.querySelector('dialog[open]')) {
+      setDrawer(false); trayBtn.focus({ preventScroll: true });
+    }
+  });
+
+  const itemRows = new Map();
+  const pinnedQuotes = [];
+  let floatingQuote;
+  let quoteFrame;
+  function scheduleQuotes() {
+    cancelAnimationFrame(quoteFrame);
+    quoteFrame = requestAnimationFrame(positionQuotes);
+  }
+  function positionQuotes() {
+    const bounds = [];
+    if (floatingQuote && !floatingQuote.button.hidden) {
+      placeQuote(floatingQuote.button, floatingQuote.range, bounds);
+    }
+    for (const { button, range } of pinnedQuotes) placeQuote(button, range, bounds);
+  }
+  const firstLine = range => Array.from(range.getClientRects()).find(rect => rect.width && rect.height);
+  function placeQuote(button, range, bounds) {
+    const rect = firstLine(range);
+    if (!rect || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) {
+      button.style.visibility = 'hidden';
+      return;
+    }
+    button.style.visibility = '';
+    const width = button.offsetWidth, height = button.offsetHeight;
+    const right = innerWidth - width - 4;
+    let left = Math.max(4, Math.min(right, rect.left + (rect.width - width) / 2));
+    let top = Math.max(4, rect.top - height - 4);
+    const overlaps = () => bounds.some(box => left < box.right + 4 && left + width + 4 > box.left && top < box.bottom + 4 && top + height + 4 > box.top);
+    while (overlaps()) {
+      left += width + 4;
+      if (left > right) { left = 4; top += height + 4; }
+    }
+    if (top + height > innerHeight) { button.style.visibility = 'hidden'; return; }
+    button.style.left = `${left}px`;
+    button.style.top = `${top}px`;
+    bounds.push({ left, top, right: left + width, bottom: top + height });
+  }
+  function jumpTo(it, range) {
+    const scroll = { behavior: 'instant', block: 'center', inline: 'nearest' };
+    if (range && firstLine(range)) {
+      const start = range.startContainer;
+      const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
+      element.scrollIntoView(scroll);
+      const rect = firstLine(range);
+      window.scrollBy({ top: rect.top + rect.height / 2 - innerHeight / 2, behavior: 'instant' });
+    } else {
+      (document.getElementById(it.id) || document.body).scrollIntoView(scroll);
+    }
+    scheduleQuotes();
+  }
+  function addMarker(it, range, index) {
+    const button = el('button', 'fs-marker'); button.type = 'button';
+    button.setAttribute('aria-label', `피드백 ${index + 1} 열기 · ${it.label} · ${it.quote}`);
+    button.append(el('span'));
+    button.title = '인용 피드백 열기';
+    button.addEventListener('click', () => {
+      jumpTo(it, range);
+      setDrawer(true);
+      const row = itemRows.get(it);
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    markers.append(button);
+    pinnedQuotes.push({ button, range });
+  }
 
   let hadItems = items.length > 0;
   function render() {
     const emptied = hadItems && !items.length;
     const restoreFocus = emptied && (document.activeElement === trayBtn || drawer.contains(document.activeElement));
-    if (!items.length) {
-      drawer.hidden = true;
-      trayBtn.setAttribute('aria-expanded', 'false');
-    }
-    trayBtn.hidden = !items.length;
+    if (!items.length) setDrawer(false);
+    trayBtn.hidden = copyAll.hidden = !items.length;
     if (restoreFocus) {
       const target = document.querySelector('main') || document.body;
       if (!target.hasAttribute('tabindex')) {
@@ -209,17 +351,23 @@
     if (emptied) toast('피드백을 모두 지웠습니다.');
     hadItems = items.length > 0;
     trayBtn.textContent = items.length ? `피드백 ${items.length}건` : '피드백 0건';
-    trayBtn.dataset.empty = String(!items.length);
     drawer.querySelector('h2').textContent = `${LIST_LABEL} ${items.length}건`;
-    const list = drawer.querySelector('.fs-list'); list.innerHTML = '';
+    list.replaceChildren();
+    markers.replaceChildren();
+    itemRows.clear();
+    pinnedQuotes.length = 0;
     if (!items.length) list.append(el('li', 'fs-empty', '아직 담은 피드백이 없습니다.'));
-    items.forEach((it) => {
+    items.forEach((it, index) => {
       const li = el('li', 'fs-item');
+      li.tabIndex = -1;
+      itemRows.set(it, li);
+      const range = resolveQuote(it);
+      if (range) addMarker(it, range, index);
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = it.checked !== false; cb.setAttribute('aria-label', it.label + ' 선택');
       cb.addEventListener('change', () => { it.checked = cb.checked; persist(); syncAll(); });
       const body = el('div');
       const where = el('button', 'fs-where', it.label + (it.id ? ` · ${it.id}` : '')); where.type = 'button'; where.title = '이 위치로 이동';
-      where.addEventListener('click', () => { const t = it.id && document.getElementById(it.id); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+      where.addEventListener('click', () => { setDrawer(false); trayBtn.focus({ preventScroll: true }); jumpTo(it, range); });
       body.append(where);
       if (it.quote) body.append(el('div', 'fs-quote', it.quote));
       body.append(el('div', 'fs-text', it.text));
@@ -242,16 +390,17 @@
     if (!confirm(`모은 피드백 ${items.length}건을 모두 지울까요? 되돌릴 수 없습니다.`)) return;
     items = []; persist(); render();
   });
-  drawer.querySelector('.fs-copy').addEventListener('click', async () => {
-    const sel = items.filter((x) => x.checked !== false);
+  async function copyFeedback(sel) {
     if (!sel.length) { toast('복사할 피드백을 선택하세요.'); return; }
     toast((await copyText(asMessage(sel))) ? `피드백 ${sel.length}건을 복사했습니다.` : '복사하지 못했습니다. 브라우저 권한을 확인하세요.');
-  });
-  function add(where, quote, text) {
+  }
+  copyAll.addEventListener('click', () => copyFeedback(items));
+  drawer.querySelector('.fs-copy').addEventListener('click', () => copyFeedback(items.filter((x) => x.checked !== false)));
+  function add(where, quote, text, anchor) {
     text = (text || '').trim();
     if (!text) { toast('피드백 내용을 입력하세요.'); return false; }
     items.push({ id_: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: where.id, label: where.label,
-                 quote: (quote || '').replace(/\s+/g, ' ').trim().slice(0, 400), text, checked: true, created_at: new Date().toISOString() });
+                 quote: quoteText(quote), anchor, text, checked: true, created_at: new Date().toISOString() });
     persist(); render(); toast(`피드백을 담았습니다. 지금 ${items.length}건입니다.`);
     return true;
   }
@@ -270,18 +419,19 @@
   // === DIALOG (generic mode): quote + textarea, adds to the tray ===
   function makeDialog() {
     const d = document.createElement('dialog'); d.className = 'fs-dialog';
+    d.setAttribute('aria-label', '피드백 담기');
     d.innerHTML = `<form method="dialog"><div><h2>피드백 담기</h2><p class="fs-where-line"></p></div><blockquote class="fs-quote" hidden></blockquote><div class="fs-chips" role="group" aria-label="추천 피드백"></div><textarea aria-label="피드백" placeholder="무엇이 어색하거나 틀렸는지, 어떻게 바꾸면 좋을지 적어 주세요."></textarea><footer><span class="fs-hint">${MAC ? '⌘↵' : 'Ctrl+↵'} 목록에 담기</span><span style="flex:1"></span><button type="button" class="fs-cancel">취소</button><button type="submit" class="fs-primary">목록에 담기</button></footer></form>`;
     root.append(d);
     let ctx = null;
     const area = d.querySelector('textarea');
     CHIPS.forEach(text => { const chip = el('button', 'fs-chip', text); chip.type = 'button';
       chip.setAttribute('aria-pressed', 'false'); bindChip(chip, area); d.querySelector('.fs-chips').append(chip); });
-    const submit = () => { if (ctx && add(ctx.where, ctx.quote, area.value)) d.close(); };
+    const submit = () => { if (ctx && add(ctx.where, ctx.quote, area.value, ctx.anchor)) d.close(); };
     d.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
     d.querySelector('.fs-cancel').addEventListener('click', () => d.close());
     bindSubmitKey(area, submit);
-    return (where, quote) => {
-      ctx = { where, quote };
+    return (where, quote, anchor) => {
+      ctx = { where, quote, anchor };
       d.querySelector('.fs-where-line').textContent = where.label + (where.id ? ` · ${where.id}` : '');
       const q = d.querySelector('.fs-quote'); q.hidden = !quote; q.textContent = quote || '';
       d.querySelectorAll('.fs-chip').forEach(x => x.setAttribute('aria-pressed', 'false'));
@@ -295,11 +445,18 @@
     const footer = dialog.querySelector('footer');
     const area = dialog.querySelector('textarea');
     let panel = null;
-    const panelOfSelection = () => { const s = getSelection(); if (!s || !s.rangeCount) return null; const n = s.getRangeAt(0).commonAncestorContainer; return (n.nodeType === 1 ? n : n.parentElement)?.closest('section.panel') || null; };
+    let anchor;
     // capture phase: runs before archify's own click handlers open the dialog
     document.addEventListener('click', (e) => {
-      const ask = e.target.closest?.('.ask-button'); if (ask) panel = ask.closest('section.panel');
-      if (e.target.closest?.('.ask-floating')) panel = panelOfSelection() || panel;
+      const ask = e.target.closest?.('.ask-button');
+      if (ask) { panel = ask.closest('section.panel'); anchor = undefined; }
+      if (e.target.closest?.('.ask-floating')) {
+        const range = selectedRange();
+        const node = range?.commonAncestorContainer;
+        const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+        panel = element?.closest('section.panel');
+        anchor = range && quoteAnchor(range);
+      }
     }, true);
     dialog.querySelectorAll('[data-chip]').forEach((chip, i) => { if (CHIPS[i]) chip.textContent = CHIPS[i]; });
     area.placeholder = '무엇이 어색하거나 틀렸는지, 어떻게 바꾸면 좋을지 적어 주세요.';
@@ -313,7 +470,7 @@
     dialog.querySelector('form')?.addEventListener('submit', event => { event.preventDefault(); event.stopImmediatePropagation(); collect(); }, true);
     const collect = () => {
       const quote = dialog.querySelector('blockquote:not([hidden])')?.textContent || '';
-      if (add(describe(panel || document.getElementById('answer')), quote, area.value)) dialog.close();
+      if (add(describe(panel || document.getElementById('answer')), quote, area.value, quote ? anchor : undefined)) dialog.close();
     };
     addBtn.addEventListener('click', collect);
     // on this page ⌘/Ctrl+Enter collects into the list instead of copying a single question
@@ -326,7 +483,7 @@
   // === GENERIC: drag-to-quote and one keyboard-accessible page feedback entry ===
   function wireGeneric() {
     const open = makeDialog();
-    const addButton = el('button', 'fs-add-btn', '피드백 추가'); addButton.type = 'button';
+    const addButton = el('button', 'fs-add-btn', '전역 피드백 추가'); addButton.type = 'button';
     addButton.addEventListener('click', () => open({ id: '', label: '페이지 전체' }));
     controls.prepend(addButton);
     document.querySelectorAll('h1,h2,h3,h4').forEach((heading, index) => {
@@ -339,19 +496,23 @@
       heading.dataset.feedbackAnchor = headText(heading);
     });
     const floating = el('button', 'fs-float', '피드백'); floating.type = 'button'; floating.hidden = true; root.append(floating);
-    let selected = null;
+    let quote;
     document.addEventListener('selectionchange', () => {
-      const s = getSelection(); const text = s ? s.toString().replace(/\s+/g, ' ').trim() : '';
-      const inside = s && s.rangeCount && root.contains(s.getRangeAt(0).commonAncestorContainer);
-      if (!s || !s.rangeCount || text.length < 2 || inside || document.querySelector('dialog.fs-dialog[open]')) { floating.hidden = true; selected = null; return; }
-      const box = s.getRangeAt(0).getBoundingClientRect();
-      selected = { where: describe(s.getRangeAt(0).commonAncestorContainer), quote: text };
-      floating.style.left = `${Math.max(8, Math.min(innerWidth - 90, box.left + box.width / 2 - 30 + scrollX))}px`;
-      floating.style.top = `${Math.max(scrollY + 4, box.top + scrollY - 36)}px`;
-      floating.hidden = false;
+      const range = selectedRange();
+      quote = quoteText(getSelection()?.toString());
+      floating.hidden = !range || quote.length < 2 || !!document.querySelector('dialog[open]');
+      floatingQuote = floating.hidden ? null : { button: floating, range: range.cloneRange() };
+      scheduleQuotes();
     });
     floating.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection
-    floating.addEventListener('click', () => { if (selected) open(selected.where, selected.quote); floating.hidden = true; });
+    floating.addEventListener('click', () => {
+      if (!floatingQuote) return;
+      const { range } = floatingQuote;
+      floating.hidden = true;
+      floatingQuote = null;
+      open(describe(range.commonAncestorContainer), quote, quoteAnchor(range));
+      scheduleQuotes();
+    });
   }
 
   // === VIDEO: each video sits right before the image it replaces; that image is its poster and its fallback ===
