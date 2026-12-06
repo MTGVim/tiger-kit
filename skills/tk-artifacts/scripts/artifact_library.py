@@ -14,7 +14,7 @@ import tempfile
 import uuid
 import zipfile
 from datetime import datetime, timezone
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 ROOT = Path.home() / ".tigerkit" / "artifacts"
 TEMPLATE = Path(__file__).with_name("library.html")
@@ -160,10 +160,10 @@ def rebuild(root):
 
 def production_source(start):
     if not start.is_absolute():
-        raise ValueError("--source-cwd requires an absolute directory")
+        raise ValueError("capture-source requires an absolute directory")
     cwd = start.resolve(strict=True)
     if not cwd.is_dir():
-        raise ValueError("--source-cwd requires an absolute directory")
+        raise ValueError("capture-source requires an absolute directory")
 
     def git(*args):
         env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
@@ -185,6 +185,8 @@ def production_source(start):
                 try:
                     url = urlsplit(origin)
                     host, path = url.hostname or "", url.path
+                    if url.scheme == "file" and host in ("", "localhost"):
+                        host, path = "", unquote(path)
                     if url.port and (url.scheme, url.port) not in {("ssh", 22), ("https", 443), ("http", 80)}:
                         host += f":{url.port}"
                 except ValueError:
@@ -204,6 +206,25 @@ def production_source(start):
             return {"repository": repository, "name": repository_root.name, "ref": ref}
     return {"cwd": str(cwd)}
 
+def parse_source(snapshot):
+    try:
+        source = json.loads(snapshot)
+        if isinstance(source, dict) and all(isinstance(value, str) for value in source.values()):
+            if source.keys() == {"cwd"} and Path(source["cwd"]).is_absolute() and "\0" not in source["cwd"]:
+                return source
+            if (
+                source.keys() == {"repository", "name", "ref"}
+                and re.fullmatch(r"[0-9a-f]{64}", source["repository"])
+                and source["name"] and "/" not in source["name"] and "\0" not in source["name"]
+                and source["ref"].startswith("refs/heads/") and len(source["ref"]) > len("refs/heads/")
+                and not any(ord(char) <= 32 or ord(char) == 127 for char in source["ref"])
+            ):
+                return source
+    except ValueError:
+        pass
+    raise ValueError("--source requires the capture-source output")
+
+
 def register(root, args):
     folder = bundle(root, args.id)
     safe(folder)
@@ -221,8 +242,8 @@ def register(root, args):
     m = {"id":args.id,"type":args.id.split("/")[0],"title":args.title,"project":args.project,"entry":args.entry,"thumbnail":args.thumbnail,"studio":args.studio,"exports":args.export,"tags":args.tag,"created":previous.get("created",now()),"updated":now(),"revision":uuid.uuid4().hex}
     if "source" in previous:
         m["source"] = previous["source"]
-    elif old is None and getattr(args, "source_cwd", None) is not None:
-        m["source"] = production_source(args.source_cwd)
+    elif old is None and getattr(args, "source", None) is not None:
+        m["source"] = parse_source(args.source)
     primary = args.primary if args.primary is not None else previous.get("primary")
     if primary:
         m["primary"] = primary
@@ -302,18 +323,23 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("rebuild")
+    capture = sub.add_parser("capture-source")
+    capture.add_argument("--cwd", required=True, type=Path)
     r=sub.add_parser("register")
     r.add_argument("--id",required=True);r.add_argument("--title",required=True)
     r.add_argument("--project",default="");r.add_argument("--entry",required=True)
     r.add_argument("--thumbnail",default="");r.add_argument("--studio",default="")
     r.add_argument("--primary")
-    r.add_argument("--source-cwd", type=Path)
+    r.add_argument("--source")
     r.add_argument("--export",action="append",required=True);r.add_argument("--tag",action="append",default=[])
     for name in ("inspect","apply"):
         q=sub.add_parser(name);q.add_argument("request",type=Path)
         if name=="apply":q.add_argument("--confirm",action="store_true")
     a=p.parse_args()
     try:
+        if a.command == "capture-source":
+            print(json.dumps(production_source(a.cwd), ensure_ascii=True))
+            return
         root=private_dir(ROOT)
         with locked(root):
             if a.command=="rebuild":result=rebuild(root)

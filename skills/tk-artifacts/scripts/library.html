@@ -67,17 +67,28 @@ const sourceKey = item => {
   if (source?.repository && source.ref) return JSON.stringify([source.repository, source.ref]);
   return source?.cwd || "";
 };
-const sourceName = item => {
+const rawSourceName = item => {
   const source = item.source;
   if (source?.repository && source.ref) return source.name + " / " + source.ref.replace(/^refs\/heads\//, "");
   return source?.cwd || "";
 };
-const sources = new Map(data.items.filter(sourceKey).map(item => [sourceKey(item), sourceName(item)]));
-for (const [key, name] of [...sources].sort((a, b) => a[1].localeCompare(b[1]))) {
-  const option = el("option", name);
+const sources = new Map();
+for (const item of data.items) {
+  const key = sourceKey(item), name = rawSourceName(item);
+  if (key && (!sources.has(key) || name < sources.get(key))) sources.set(key, name);
+}
+const counts = new Map(), occurrences = new Map();
+for (const name of sources.values()) counts.set(name, (counts.get(name) || 0) + 1);
+for (const [key, name] of [...sources].sort(([a, x], [b, y]) => x.localeCompare(y) || a.localeCompare(b))) {
+  const occurrence = (occurrences.get(name) || 0) + 1;
+  occurrences.set(name, occurrence);
+  const label = counts.get(name) > 1 ? name + " (" + occurrence + ")" : name;
+  sources.set(key, label);
+  const option = el("option", label);
   option.value = key;
   $("source").append(option);
 }
+const sourceName = item => sources.get(sourceKey(item)) || "";
 const filters = ["query", "project", "type", "sort", "source"];
 function visible() {
   const query = $("query").value.toLowerCase(), project = $("project").value, type = $("type").value;
@@ -85,7 +96,7 @@ function visible() {
     && (!project || project === "project:" + projectName(item))
     && (!$("source").value || $("source").value === sourceKey(item))
     && (!type || item.type === type)
-    && [item.title, item.project, sourceName(item), ...(item.tags || [])].join(" ").toLowerCase().includes(query))
+    && [item.title, item.project, sourceName(item), rawSourceName(item), ...(item.tags || [])].join(" ").toLowerCase().includes(query))
     .sort((a,b)=>$("sort").value==="size"?b.bytes-a.bytes:$("sort").value==="name"?a.title.localeCompare(b.title):$("sort").value==="old"?a.updated.localeCompare(b.updated):b.updated.localeCompare(a.updated));
 }
 function updateSelection() {

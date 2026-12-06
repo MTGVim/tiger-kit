@@ -7,13 +7,15 @@
 [경로 계약](artifact-paths.md)에 따라 새 묶음을 확보하고 실제 결과를 검증한 뒤, 해당 묶음의 파일만 등록합니다. 명시적 외부 목적지와 저장소 검증 근거는 임의 복사하거나 이동하지 않습니다. 설치된 tk-artifacts의 scripts/artifact_library.py를 절대 경로로 실행합니다.
 
 ```bash
-python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id videos/topic --title "제목" --project "프로젝트" --source-cwd "$artifact_start_cwd" --entry player.html --studio player.html --thumbnail poster.png --export movie.mp4
+artifact_source=$(python3 <installed-tk-artifacts>/scripts/artifact_library.py capture-source --cwd "$(pwd -P)")
+
+python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id videos/topic --title "제목" --project "프로젝트" --source "$artifact_source" --entry player.html --studio player.html --thumbnail poster.png --export movie.mp4
 python3 <installed-tk-artifacts>/scripts/artifact_library.py rebuild
 ```
 
 명령의 id와 파일명은 예시입니다. 묶음 ID는 유형/안전한 slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 --tag를 반복합니다. thumbnail이나 studio가 없으면 생략합니다. 묶음 안 artifact.json을 등록 정본으로 사용하고, index.html은 이를 재생성한 목록입니다. 기존 등록 내용을 갱신할 때 원래 ID와 생성일을 보존합니다. 다른 실행의 묶음은 등록하지 않습니다. 파일 이름·태그·제목에 비밀을 넣지 않습니다.
 
-제작을 시작할 때 작업 디렉터리의 절대 경로를 `artifact_start_cwd=$(pwd -P)`로 기록하고, 임시 폴더에서 등록할 때도 `--source-cwd`에 그 경로를 전달합니다. 최초 등록은 Git 저장소 식별자와 브랜치 전체 ref를 저장합니다. 원격 주소가 있는 저장소는 주소에서 얻은 식별자의 해시를 저장합니다. 원격 주소가 없는 저장소는 Git 공통 디렉터리에서 실제 저장소 경로를 찾아 식별합니다. 브랜치에서 작업하지 않았거나 Git 저장소 밖에서 작업했다면 시작 디렉터리로 출처를 기록합니다. 기존 등록 명령에서는 이 옵션을 생략할 수 있습니다. 재등록은 첫 등록의 출처를 유지하며, 출처가 없는 기존 항목은 프로젝트로 탐색합니다.
+제작을 시작할 때 첫 명령을 실행해 그 시점의 출처를 확정합니다. 다른 셸에서 등록할 경우 출력 JSON을 작업 맥락에 보관했다가 `--source`에 전달합니다. 브랜치를 전환하거나 임시 폴더로 이동한 뒤에도 등록에는 시작 시점에 받은 값을 사용합니다. 최초 등록은 Git 저장소 식별자와 브랜치 전체 ref를 저장합니다. 원격 주소가 있는 저장소는 주소에서 얻은 식별자의 해시를 저장합니다. 원격 주소가 없는 저장소는 Git 공통 디렉터리에서 실제 저장소 경로를 찾아 식별합니다. 브랜치에서 작업하지 않았거나 Git 저장소 밖에서 작업했다면 시작 디렉터리로 출처를 기록합니다. 기존 등록 명령에서는 이 옵션을 생략할 수 있습니다. 재등록은 첫 등록의 출처를 유지하며, 출처가 없는 기존 항목은 프로젝트로 탐색합니다.
 
 카드에서 별도 대표 결과를 열려면 `--primary`에 묶음 안의 상대 경로를 지정합니다. 이 경우 기존 `entry`를 상세 기록으로 엽니다. 카드가 `entry`를 열고 다른 `studio`가 등록돼 있으면 해당 스튜디오를 상세 기록으로 엽니다. 기존 항목을 다시 등록할 때 `--primary`를 생략하면 지정한 대표 결과를 유지하고, `--primary ""`를 전달하면 카드에서 `entry`를 엽니다.
 
