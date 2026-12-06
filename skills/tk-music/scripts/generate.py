@@ -87,10 +87,12 @@ def build_request(data):
     )):
         if vocal_fields:
             raise ValueError("remove vocal_language and vocal_description for instrumental music")
+        if vocal_caption:
+            raise ValueError("remove the vocal direction from caption for instrumental music, or provide lyrics for vocals")
         request.update(caption=caption + " Instrumental only. No vocals, vocal chops, spoken words or samples.", lyrics="[Instrumental]")
     else:
-        if instrumental_caption and not vocal_fields:
-            raise ValueError("use lyrics='[Instrumental]' for no vocals, or remove the instrumental direction from caption")
+        if instrumental_caption:
+            raise ValueError("remove the instrumental direction from caption for vocals, or use lyrics='[Instrumental]' and omit vocal fields")
         if not isinstance(lyrics, str) or not lyrics.strip():
             raise ValueError("provide non-empty lyrics for vocals, or set lyrics to '[Instrumental]' for no vocals")
         language = data.get("vocal_language", "ko")

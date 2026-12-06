@@ -17,7 +17,7 @@ metadata:
 
 # 음악 합성
 
-ACE-Step 1.5 2B Turbo Q4_K_M의 검증된 Mac Metal GGUF 실행을 공통 합성 경로로 사용합니다. 새 배경음악은 인스트루멘탈로, 단독 보컬곡은 여성 리드 보컬로 기본 설정합니다. 사용자가 정한 보컬·무보컬 요청을 우선합니다. 가사는 사용자가 준 내용이 있으면 그대로 보존하고, 없으면 확정된 음악 설명에 맞춰 [tk-writing](../tk-writing/SKILL.md)의 저작 기준을 적용해 작성합니다.
+ACE-Step 1.5 2B Turbo Q4_K_M의 검증된 Mac Metal GGUF 실행을 공통 합성 경로로 사용합니다. 새 배경음악은 인스트루멘탈로, 단독 보컬곡은 여성 리드 보컬로 기본 설정합니다. 사용자가 보컬 여부를 지정하면 그에 맞춰 실행 입력을 구성합니다. 가사는 사용자가 준 내용이 있으면 그대로 보존하고, 없으면 확정된 음악 설명에 맞춰 [tk-writing](../tk-writing/SKILL.md)의 저작 기준을 적용해 작성합니다.
 
 영상·게임·다른 제작의 음악은 전달받은 문맥으로 용도, 분위기, 길이와 루프 요구를 채웁니다. 문맥만으로 핵심 조건을 정할 수 없을 때만 [tk-questioning](../tk-questioning/SKILL.md)과 [공통 질문 정본](../tk-doctor/references/questioning/references/questions.md)을 적용해 필요한 항목을 간단히 질문합니다. 단독 음악이 최종 결과인데 필수 조건이 빠진 경우에도 같은 기준을 적용합니다. 재사용할 기존 파일은 현재 재생·등록 경로에 전달합니다. 말하는 내레이션은 [tk-tts](../tk-tts/SKILL.md)를 사용합니다.
 
@@ -25,7 +25,7 @@ ACE-Step 1.5 2B Turbo Q4_K_M의 검증된 Mac Metal GGUF 실행을 공통 합성
 
 ## 실행
 
-합성 전에 [통합 산출물 경로](../tk-artifacts/references/artifact-paths.md)에서 새 출력 위치를 정하고 필요한 등록 출처를 보관합니다. 실행 입력은 UTF-8 JSON입니다. `kind`는 `bgm` 또는 `song`, `caption`은 장르·분위기·악기·사용 문맥, `duration`은 초 단위 정수입니다. `kind`에는 배경음악 또는 곡이라는 사용 용도를 담습니다. 보컬을 요청하면 용도에 관계없이 `lyrics`에 가사를 넣고 명시한 보컬 지시는 `vocal_description`으로 전달합니다. 무보컬은 `lyrics: "[Instrumental]"`로 지정합니다. `seed`와 `bpm`은 선택 항목이며, `vocal_language`와 `vocal_description`은 보컬 요청에서 필요할 때 지정합니다. 보컬 요청은 `vocal_description`을 우선 적용합니다. 이 필드를 생략하면 `caption`에 명시한 보컬 지시를 사용하며, 그런 지시가 없으면 `Solo female lead`를 적용합니다. 가사와 보컬 요청을 생략한 `bgm`은 인스트루멘탈로 생성합니다.
+합성 전에 [통합 산출물 경로](../tk-artifacts/references/artifact-paths.md)에서 새 출력 위치를 정하고 필요한 등록 출처를 보관합니다. 실행 입력은 UTF-8 JSON입니다. `kind`는 `bgm` 또는 `song`, `caption`은 장르·분위기·악기·사용 문맥, `duration`은 초 단위 정수입니다. `kind`에는 배경음악 또는 곡이라는 사용 용도를 담습니다. 보컬을 요청하면 용도에 관계없이 `lyrics`에 가사를 넣고 명시한 보컬 지시는 `vocal_description`으로 전달합니다. 무보컬은 `lyrics: "[Instrumental]"`로 지정합니다. `seed`와 `bpm`은 선택 항목이며, `vocal_language`와 `vocal_description`은 보컬 요청에서 필요할 때 지정합니다. `vocal_description`을 지정하면 보컬 지시를 합성 요청에 포함합니다. 이 필드를 생략하면 `caption`에 명시한 보컬 지시를 사용하며, 그런 지시가 없으면 `Solo female lead`를 적용합니다. `caption`의 명시적인 보컬 여부가 구조화 필드와 상충하면 제출 전에 오류를 반환합니다. 가사와 보컬 필드에 맞춰 `caption`의 상충하는 지시를 바로잡습니다. 가사와 보컬 요청을 생략한 `bgm`은 인스트루멘탈로 생성합니다.
 
 `scripts/generate.py`는 입력 구조와 사용자가 지정한 설치·모델 파일의 SHA-256을 먼저 확인합니다. 기본 경로는 `~/.tigerkit/artifacts/lab/`이며, Lab에서 검증한 ACE-Step·GGML revision, 바이너리와 GGUF 파일을 사용합니다. 2B Turbo Q4_K_M이 없거나 해시가 다르면 합성을 중단하고, 설치·다운로드에 필요한 별도 범위를 `tk-doctor`에 돌려보냅니다.
 

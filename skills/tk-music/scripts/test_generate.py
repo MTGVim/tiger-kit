@@ -34,17 +34,42 @@ class GenerateTests(unittest.TestCase):
         self.assertEqual(request["vocal_language"], "ko")
         self.assertEqual(request["lm_model"], "acestep-5Hz-lm-0.6B-Q8_0.gguf")
 
-    def test_explicit_vocal_direction_wins(self):
+    def test_explicit_vocal_direction_with_music_caption(self):
         for kind in ("bgm", "song"):
             for voice in ("Male lead vocal", "Female duet", "남성 리드", "여성 듀엣"):
                 with self.subTest(kind=kind, voice=voice):
                     request = build_request({
-                        "kind": kind, "caption": "Indie rock, no vocals", "lyrics": "Sing this", "duration": 30,
+                        "kind": kind, "caption": "Indie rock", "lyrics": "Sing this", "duration": 30,
                         "vocal_description": voice,
                     })
                     self.assertIn(voice, request["caption"])
                     self.assertNotIn("Solo female lead", request["caption"])
                     self.assertIn("lm_model", request)
+
+    def test_rejects_no_vocals_caption_with_vocal_input(self):
+        for fields in ({}, {"vocal_description": "Male lead"}, {"vocal_language": "en"}):
+            with self.subTest(fields=fields):
+                with self.assertRaisesRegex(ValueError, "remove the instrumental direction from caption"):
+                    build_request(dict(kind="song", caption="Piano, no vocals", duration=30,
+                                       lyrics="Hello", **fields))
+
+    def test_rejects_vocal_caption_with_instrumental_lyrics(self):
+        with self.assertRaisesRegex(ValueError, "remove the vocal direction from caption"):
+            build_request(dict(kind="bgm", caption="Piano, male lead", duration=30,
+                               lyrics="[Instrumental]"))
+
+    def test_accepts_matching_structured_input_and_caption(self):
+        data = dict(kind="song", caption="Piano, male lead", duration=30, lyrics="Hello",
+                    vocal_description="Male lead", vocal_language="en")
+        request = build_request(data)
+        self.assertEqual(request["vocal_language"], "en")
+        self.assertEqual(request["lyrics"], "Hello")
+        self.assertIn("Male lead sings", request["caption"])
+
+        request = build_request(dict(kind="bgm", caption="Piano, no vocals", duration=30,
+                                     lyrics="[Instrumental]"))
+        self.assertEqual(request["lyrics"], "[Instrumental]")
+        self.assertNotIn("lm_model", request)
 
     def test_caption_only_direction_and_explicit_instrumental(self):
         for kind in ("bgm", "song"):
