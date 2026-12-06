@@ -303,14 +303,19 @@
         if (display === 'inline' || display === 'contents' || (overflowX === 'visible' && overflowY === 'visible')) continue;
         if (parent === document.body && getComputedStyle(document.documentElement).overflow === 'visible') break;
         const box = parent.getBoundingClientRect();
-        const x = box.left + parent.clientLeft, y = box.top + parent.clientTop;
+        // The border box includes ancestor scaling, while client metrics are in layout pixels.
+        // shortcut: axis-aligned positive scaling only, use transformed clip geometry if rotation or reflection is needed.
+        const scaleX = parent.offsetWidth ? box.width / parent.offsetWidth : 1;
+        const scaleY = parent.offsetHeight ? box.height / parent.offsetHeight : 1;
         if (overflowX !== 'visible') {
+          const x = box.left + parent.clientLeft * scaleX;
           left = Math.max(left, x);
-          right = Math.min(right, x + parent.clientWidth);
+          right = Math.min(right, x + parent.clientWidth * scaleX);
         }
         if (overflowY !== 'visible') {
+          const y = box.top + parent.clientTop * scaleY;
           top = Math.max(top, y);
-          bottom = Math.min(bottom, y + parent.clientHeight);
+          bottom = Math.min(bottom, y + parent.clientHeight * scaleY);
         }
       }
       for (const rect of fragment.getClientRects()) {
