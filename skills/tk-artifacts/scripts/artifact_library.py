@@ -3,14 +3,18 @@
 from __future__ import annotations
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import shutil
+import subprocess
 import tempfile
 import uuid
 import zipfile
 from datetime import datetime, timezone
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 ROOT = Path.home() / ".tigerkit" / "artifacts"
 TEMPLATE = Path(__file__).with_name("library.html")
@@ -154,6 +158,52 @@ def rebuild(root):
     atomic(root / "index.html", TEMPLATE.read_text(encoding="utf-8").replace("__LIBRARY_DATA__", data).encode())
     return {"index":str(root / "index.html"),"count":len(a),"trash":len(b),"warnings":w+z}
 
+def production_source(start):
+    if not start.is_absolute():
+        raise ValueError("--source-cwd requires an absolute directory")
+    cwd = start.resolve(strict=True)
+    if not cwd.is_dir():
+        raise ValueError("--source-cwd requires an absolute directory")
+
+    def git(*args):
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        result = subprocess.run(
+            ("git", "-C", str(cwd), *args), env=env, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace",
+        )
+        return result.stdout.rstrip("\n") if result.returncode == 0 else ""
+
+    ref = git("symbolic-ref", "--quiet", "HEAD") if shutil.which("git") else ""
+    if ref.startswith("refs/heads/"):
+        common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+        if common:
+            common_dir = Path(common).resolve()
+            repository_root = common_dir.parent if common_dir.name == ".git" else common_dir
+            origin = git("config", "--get", "remote.origin.url")
+            remote = re.fullmatch(r"(?:[^@/]+@)?([^:/]+):(.+)", origin)
+            if "://" in origin:
+                try:
+                    url = urlsplit(origin)
+                    host, path = url.hostname or "", url.path
+                    if url.port and (url.scheme, url.port) not in {("ssh", 22), ("https", 443), ("http", 80)}:
+                        host += f":{url.port}"
+                except ValueError:
+                    host, path = "", ""
+            elif remote:
+                host, path = remote.groups()
+            else:
+                host, path = "", origin
+            if host:
+                identity = host.lower() + "/" + path.strip("/").removesuffix(".git")
+            elif path:
+                top = git("rev-parse", "--show-toplevel")
+                identity = str((Path(top) / path).resolve())
+            else:
+                identity = str(repository_root)
+            repository = hashlib.sha256(identity.encode()).hexdigest()
+            return {"repository": repository, "name": repository_root.name, "ref": ref}
+    return {"cwd": str(cwd)}
+
 def register(root, args):
     folder = bundle(root, args.id)
     safe(folder)
@@ -169,6 +219,10 @@ def register(root, args):
     else:
         previous = {}
     m = {"id":args.id,"type":args.id.split("/")[0],"title":args.title,"project":args.project,"entry":args.entry,"thumbnail":args.thumbnail,"studio":args.studio,"exports":args.export,"tags":args.tag,"created":previous.get("created",now()),"updated":now(),"revision":uuid.uuid4().hex}
+    if "source" in previous:
+        m["source"] = previous["source"]
+    elif old is None and getattr(args, "source_cwd", None) is not None:
+        m["source"] = production_source(args.source_cwd)
     primary = args.primary if args.primary is not None else previous.get("primary")
     if primary:
         m["primary"] = primary
@@ -253,6 +307,7 @@ def main():
     r.add_argument("--project",default="");r.add_argument("--entry",required=True)
     r.add_argument("--thumbnail",default="");r.add_argument("--studio",default="")
     r.add_argument("--primary")
+    r.add_argument("--source-cwd", type=Path)
     r.add_argument("--export",action="append",required=True);r.add_argument("--tag",action="append",default=[])
     for name in ("inspect","apply"):
         q=sub.add_parser(name);q.add_argument("request",type=Path)

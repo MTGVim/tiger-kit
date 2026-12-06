@@ -45,7 +45,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 @media(max-width:500px){header{padding:14px}main{padding:12px}}
 </style></head><body>
 <header><h1>TigerKit Artifacts</h1><button id="theme">테마 전환</button></header>
-<main id="library"><div class="bar"><input class="search" id="query" placeholder="제목 · 프로젝트 · 태그 검색" aria-label="검색"><select id="project" aria-label="프로젝트"><option value="">모든 프로젝트</option></select><select id="type" aria-label="유형"><option value="">모든 유형</option></select><select id="sort" aria-label="정렬"><option value="new">최근 수정순</option><option value="old">오래된순</option><option value="size">용량순</option><option value="name">이름순</option></select><button id="trash">휴지통</button><button id="mode" aria-controls="selection">항목 선택</button></div>
+<main id="library"><div class="bar"><input class="search" id="query" placeholder="제목 · 출처 · 프로젝트 · 태그 검색" aria-label="검색"><select id="project" aria-label="프로젝트"><option value="">모든 프로젝트</option></select><select id="source" aria-label="제작 출처"><option value="">모든 출처</option></select><select id="type" aria-label="유형"><option value="">모든 유형</option></select><select id="sort" aria-label="정렬"><option value="new">최근 수정순</option><option value="old">오래된순</option><option value="size">용량순</option><option value="name">이름순</option></select><button id="trash">휴지통</button><button id="mode" aria-controls="selection">항목 선택</button></div>
 <div id="selection" class="selection"><label><input id="all" type="checkbox">표시된 항목 전체 선택</label><span id="count" aria-live="polite"></span><button id="move">휴지통 이동 요청</button></div>
 <p id="notice" role="status"></p><section id="grid" class="grid" aria-label="산출물"></section>
 </main><script type="application/json" id="data">__LIBRARY_DATA__</script><script>
@@ -62,13 +62,30 @@ for (const name of [...new Set(data.items.map(projectName))].sort((a, b) => a.lo
   option.value = "project:" + name;
   $("project").append(option);
 }
-const filters = ["query", "project", "type", "sort"];
+const sourceKey = item => {
+  const source = item.source;
+  if (source?.repository && source.ref) return JSON.stringify([source.repository, source.ref]);
+  return source?.cwd || "";
+};
+const sourceName = item => {
+  const source = item.source;
+  if (source?.repository && source.ref) return source.name + " / " + source.ref.replace(/^refs\/heads\//, "");
+  return source?.cwd || "";
+};
+const sources = new Map(data.items.filter(sourceKey).map(item => [sourceKey(item), sourceName(item)]));
+for (const [key, name] of [...sources].sort((a, b) => a[1].localeCompare(b[1]))) {
+  const option = el("option", name);
+  option.value = key;
+  $("source").append(option);
+}
+const filters = ["query", "project", "type", "sort", "source"];
 function visible() {
   const query = $("query").value.toLowerCase(), project = $("project").value, type = $("type").value;
   return data.items.filter(item => item.trashed === trash
     && (!project || project === "project:" + projectName(item))
+    && (!$("source").value || $("source").value === sourceKey(item))
     && (!type || item.type === type)
-    && [item.title, item.project, ...(item.tags || [])].join(" ").toLowerCase().includes(query))
+    && [item.title, item.project, sourceName(item), ...(item.tags || [])].join(" ").toLowerCase().includes(query))
     .sort((a,b)=>$("sort").value==="size"?b.bytes-a.bytes:$("sort").value==="name"?a.title.localeCompare(b.title):$("sort").value==="old"?a.updated.localeCompare(b.updated):b.updated.localeCompare(a.updated));
 }
 function updateSelection() {
@@ -118,7 +135,7 @@ function render() {
     const title = el("h2", item.title);
     title.id = "artifact-title-" + index;
     const info = el("div", undefined, "card-info");
-    const project = el("p", projectName(item) || "프로젝트 없음", "project");
+    const project = el("p", sourceName(item) || projectName(item) || "프로젝트 없음", "project");
     project.id = "artifact-project-" + index;
     info.append(el("div", labels[item.type] || item.type, "tag"), title, project);
 
@@ -168,7 +185,7 @@ function render() {
 }
 function request(action,items){if(!items.length)return;if(action==="trash"&&!confirm(items.length+"개 산출물의 휴지통 이동 요청을 만들까요? Lab 기록도 함께 이동됩니다."))return;save("artifact-"+action+"-request.json",{version:1,action,items:items.map(i=>({id:i.id,revision:i.revision}))});$("notice").textContent="요청 파일을 저장했습니다. 에이전트에게 전달해 실행 및 인덱스 갱신을 요청하세요. 아직 파일은 변경되지 않았습니다."}
 $("query").oninput = render;
-$("project").onchange = $("type").onchange = $("sort").onchange = render;
+$("project").onchange = $("source").onchange = $("type").onchange = $("sort").onchange = render;
 $("trash").onclick = () => { trash = !trash; selected.clear(); render(); };
 $("mode").onclick = () => setSelectionMode(!$("library").classList.contains("selecting"));
 document.addEventListener("keydown", event => {
