@@ -60,10 +60,15 @@ main>section{flex:1;min-height:0;padding:16px 0 0;display:flex;flex-direction:co
   main,main>section{overflow:visible}
   main>section{height:auto;min-height:0;flex:none}
   .item-context{max-height:none;overflow:visible}
-  .sample-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;gap:8px;overflow:visible}
+  .sample-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;gap:4px;overflow:visible}
   .sample{height:auto}
   .sample-content{max-height:68dvh}
   .sample-content:has(>.tk-media-frame,>.sample-fallback:not([hidden])>.tk-media-frame){padding-inline:24px;overscroll-behavior:auto}
+  .sample-content:has(>.tk-media-frame:only-child){padding-block:4px}
+  .sample-content>.tk-media-frame:only-child{max-width:var(--versus-video-cap,100%);align-self:center}
+  .sample-choice{padding-block:4px}
+  .sample-choice button{min-height:44px}
+  .versus-actions>button{min-height:44px}
   .versus-mark{display:none}
   .versus-stage:has(>.versus-mark:not([hidden])) .sample-grid::after{
     content:"VS";content:"VS"/"";grid-row:2;justify-self:center;color:var(--accent);font-weight:900

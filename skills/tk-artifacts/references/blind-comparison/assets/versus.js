@@ -129,6 +129,32 @@
     if (Date.now()-gestureAt > 30000) {event.target.pause();return;}
     document.querySelectorAll('audio, video').forEach(media => {if(media!==event.target) media.pause();});
   }, true);
+  const main = document.querySelector('main');
+  const stacked = matchMedia('(max-width:500px)');
+  const fitStackedVideos = () => {
+    const stage = stacked.matches ? main.querySelector('section:not([hidden]) .versus-stage') : null;
+    const frames = stage?.querySelectorAll('.sample:not([hidden]) > .sample-content > .tk-media-frame:only-child');
+    let cap = '';
+    if (frames?.length === 2) {
+      const {top, bottom, height} = stage.getBoundingClientRect();
+      // Subtract the actual card chrome so the measurement does not depend on the current cap.
+      const chrome = height - frames[0].getBoundingClientRect().height - frames[1].getBoundingClientRect().height;
+      const clearance = parseFloat(getComputedStyle(document.body).paddingBottom);
+      const afterStage = Math.max(0, node('versus-controls').getBoundingClientRect().bottom - bottom);
+      const available = innerHeight - (top + scrollY) - clearance - afterStage - chrome;
+      if (available >= 2 * 136) cap = `${available * 8 / 9}px`;
+    }
+    if (main.style.getPropertyValue('--versus-video-cap') !== cap) {
+      main.style.setProperty('--versus-video-cap', cap);
+    }
+  };
+  let fitFrame;
+  const scheduleStackedVideos = () => {
+    cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(fitStackedVideos);
+  };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleStackedVideos).observe(main);
+  addEventListener('resize', scheduleStackedVideos);
   const render = () => {
     const focused = document.activeElement;
     const atFinal=state.active===FINAL, item=scope(), current=replay(item,item.events); if(atFinal&&state.final.skipped) current.done=true;
@@ -184,6 +210,7 @@
     if(atFinal){const summary=node('summary');summary.hidden=!showing;if(showing){const identity=names();summary.innerHTML='<h2>통합 결승 결과</h2><p>'+escape(state.final.skipped?'건너뜀':current.done?current.survivors.map(id=>identity[item.cards.find(c=>c.candidate===id).original].name).join(', '):'미완료')+'</p>';}}else renderResults(item,current);
     status.textContent = notice; status.hidden = !notice;
     node('reveal').setAttribute('aria-pressed',String(showing)); node('reveal').textContent = showing ? '결과 가리기' : '결과 보기';
+    scheduleStackedVideos();
   };
   const choose = event => {
     const item=scope(), current=replay(item,item.events);if(state.active!==FINAL&&finalLocked()||state.active===FINAL&&state.final.skipped)return;
