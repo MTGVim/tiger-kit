@@ -113,6 +113,7 @@
   .fs-vwrap video{width:100%;display:block;border-radius:12px;background:#000}
   .fs-vwrap:not([data-missing]) + img{display:none}
   .fs-vwrap[data-missing] video,.fs-vwrap[data-missing] .fs-speed{display:none}
+  .fs-vwrap[data-missing] .tk-media-frame .tk-media-load:not([hidden]){position:static}
   .fs-video-download{display:inline-grid;place-items:center;width:44px;height:44px}
   .fs-speed{display:flex;gap:4px;align-items:center;margin-top:8px;flex-wrap:wrap}
   .fs-speed .fs-hint{margin-right:2px}

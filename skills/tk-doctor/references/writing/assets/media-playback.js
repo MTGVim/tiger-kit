@@ -25,6 +25,29 @@
       .tk-media-load button[aria-disabled="true"]::before { animation:none; }
     }
     .tk-media-load + audio:not([controls]) { display:none; }
+    .tk-media-frame { position:relative; width:100%; border-radius:8px; background:#171b22; }
+    .tk-media-frame > video { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; border-radius:inherit; }
+    .tk-media-frame .tk-media-load:not([hidden]) {
+      position:absolute; inset:0; display:grid; align-content:safe center; justify-items:center; gap:3px;
+      box-sizing:border-box; overflow:auto; margin:0; padding:4px; border-radius:inherit;
+      background:rgb(23 27 34 / .78); color:#f7f8fa; text-align:center;
+    }
+    .tk-media-frame .tk-media-load button { color:#f7f8fa; background:#343e4d; border:1px solid #64748b; }
+    .tk-media-frame .tk-media-load button:focus-visible { outline:2px solid #b5d4ff; outline-offset:3px; }
+    .tk-media-frame .tk-media-start {
+      display:grid; place-items:center; box-sizing:border-box; width:48px; height:48px; min-height:48px;
+      padding:0; border-radius:50%; font-size:0;
+    }
+    .tk-media-frame .tk-media-load button.tk-media-start::before {
+      width:13px; height:15px; margin:0 0 0 2px; background:currentColor;
+      clip-path:polygon(0 0,100% 50%,0 100%);
+    }
+    .tk-media-frame .tk-media-load:has(.tk-media-start)::after {
+      content:""; position:absolute; inset:auto 10px 9px; height:2px;
+      border-radius:3px; background:#404957; pointer-events:none;
+    }
+    .tk-media-frame .tk-media-load [role="status"] { font-size:12px; line-height:1.25; overflow-wrap:anywhere; }
+    .tk-media-frame .tk-media-load [role="status"]:empty { position:absolute; }
   `;
   document.head.append(style);
 
@@ -46,14 +69,23 @@
     button.type = 'button';
     button.textContent = '재생';
     const label = media.getAttribute('aria-label');
-    if (label) button.setAttribute('title', label);
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
-    status.textContent = '재생을 누르면 파일 전체를 불러옵니다.';
-    if (dataURL || (local && offlineData)) status.textContent = '재생을 누르면 이 HTML에 포함된 미디어를 엽니다.';
-    else if (local) status.textContent = '재생을 누르면 함께 받은 미디어 파일을 엽니다.';
     panel.append(button, status);
-    media.before(panel);
+    if (media.tagName === 'VIDEO') {
+      button.classList.add('tk-media-start');
+      if (label) button.setAttribute('aria-description', label);
+      const frame = document.createElement('div');
+      frame.className = 'tk-media-frame';
+      media.before(frame);
+      frame.append(media, panel);
+    } else {
+      if (label) button.setAttribute('title', label);
+      status.textContent = '재생을 누르면 파일 전체를 불러옵니다.';
+      if (dataURL || (local && offlineData)) status.textContent = '재생을 누르면 이 HTML에 포함된 미디어를 엽니다.';
+      else if (local) status.textContent = '재생을 누르면 함께 받은 미디어 파일을 엽니다.';
+      media.before(panel);
+    }
 
     let request, objectURL, ready = false;
     let seekTo, playAfterLoad;
@@ -93,6 +125,7 @@
       reset();
       const controller = new AbortController();
       request = controller;
+      button.classList.remove('tk-media-start');
       button.setAttribute('aria-disabled', 'true');
       button.textContent = '불러오는 중';
       status.textContent = local || file ? '로컬 파일을 열고 있습니다.' : '파일 전체를 불러오고 있습니다.';
