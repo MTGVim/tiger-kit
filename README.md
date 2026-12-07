@@ -10,7 +10,7 @@
 npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
 ```
 
-기존 설치를 갱신하려면 `using tk-doctor, sync`를 요청하세요. 이전 버전에서 전환하는 경우 [설치 이전 안내](MIGRATION.md)를 참고하세요.
+기존 설치를 갱신하고 누락된 필수 도구를 설치하려면 `using tk-doctor, sync`를 요청하세요. `sync dry-run`으로 대상을 미리 확인할 수 있습니다. 이전 버전에서 전환하는 경우 [설치 이전 안내](MIGRATION.md)를 참고하세요.
 
 Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치 상태를 점검하고 필요한 스킬을 선택할 수 있습니다.
 

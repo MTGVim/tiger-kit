@@ -474,7 +474,7 @@ def codex_catalog(home):
         raise RuntimeError("Codex model/list: unverified") from None
 
 
-def sync_codex_profiles(table, *, config, dry_run):
+def sync_codex_profiles(table, *, config, dry_run, create_missing=False):
     from datetime import datetime, timezone
     home = Path.home()
     codex = home / ".codex"
@@ -482,7 +482,8 @@ def sync_codex_profiles(table, *, config, dry_run):
     if os.environ.get("CODEX_HOME") and Path(os.environ["CODEX_HOME"]).expanduser() != codex:
         return ["skip: Codex CODEX_HOME override is outside the global sync target"], False
     guide = safe_path(codex / "AGENTS.md")
-    if not guide.exists() or rule_span(guide.read_text(encoding="utf-8")) is None:
+    managed = guide.exists() and rule_span(guide.read_text(encoding="utf-8")) is not None
+    if not managed and not create_missing:
         return ["skip: Codex managed route rule absent"], False
     try:
         import tomllib
@@ -495,13 +496,55 @@ def sync_codex_profiles(table, *, config, dry_run):
         name = f"tier-{tier}"
         try:
             path = safe_path(agents / f"{name}.toml")
-            if not path.exists():
+            if path.exists():
+                if not managed:
+                    results.append(f"skip: {name} existing profile preserved without a managed route rule")
+                    continue
+            elif not create_missing:
                 results.append(f"skip: {name} profile absent")
                 continue
             for folder in (codex, agents):
+                if folder == agents and not folder.exists():
+                    if not dry_run:
+                        folder.mkdir(mode=0o700)
+                    continue
                 info = folder.stat()
                 if info.st_uid != os.getuid() or info.st_mode & 0o022:
-                    raise ValueError("unsafe profile directory")
+                    raise ValueError(f"{folder}: 소유자 또는 그룹/다른 사용자 쓰기 권한을 확인하세요")
+            if not path.exists():
+                cell = table[tier]
+                if catalog is None:
+                    try:
+                        catalog = codex_catalog(home)
+                    except RuntimeError:
+                        catalog = set()
+                if (cell["model"], cell["effort"]) not in catalog:
+                    results.append(f"{name}: unverified model/effort")
+                    failed = True
+                    continue
+                if dry_run:
+                    results.append(f"{name}: would create")
+                    continue
+                descriptions = {
+                    "light": "좁은 사실 수집, 탐색·분류, 기계적 검사",
+                    "standard": "구현과 독립 리뷰",
+                    "top": "아키텍처, 미지 문제 탐사와 연구",
+                }
+                fields = {"name": name, "description": descriptions[tier],
+                          "model": cell["model"], "model_reasoning_effort": cell["effort"],
+                          "developer_instructions": "프로필 설명에 해당하는 위임 작업을 요청받은 범위와 권한 안에서 수행합니다."}
+                content = "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n" for key, value in fields.items())
+                fd, temp = tempfile.mkstemp(prefix=".route-mode-", dir=agents)
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                        stream.write(content)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.link(temp, path)
+                finally:
+                    os.unlink(temp)
+                results.append(f"{name}: created")
+                continue
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(fd, "rb") as stream:
                 info = os.fstat(stream.fileno())
@@ -550,8 +593,9 @@ def sync_codex_profiles(table, *, config, dry_run):
             atomic_write(backup, original)
             atomic_write(path, updated.encode("utf-8"), expected=info)
             results.append(f"{name}: updated")
-        except (OSError, ValueError):
-            results.append(f"{name}: failed profile validation or write")
+        except (OSError, ValueError) as exc:
+            reason = str(exc) if not isinstance(exc, tomllib.TOMLDecodeError) else "잘못된 TOML 형식"
+            results.append(f"{name}: failed profile validation or write ({reason})")
             failed = True
     return results, failed
 
@@ -566,6 +610,7 @@ def main(argv=None):
     status.add_argument("--rule-file")
     profiles = sub.add_parser("codex-profiles", help="기존 Codex 위임 티어 프로필 점검")
     profiles.add_argument("--apply", action="store_true")
+    profiles.add_argument("--create-missing", action="store_true")
     sub.add_parser("effective", help="최신 기본값과 사용자 override 합성 (읽기 전용 JSON)")
     sub.add_parser("path", help="설정 및 레거시 파일 위치 확인")
     sub.add_parser("validate", help="단일 대응표와 별칭 검사 (읽기 전용)")
@@ -640,7 +685,7 @@ def main(argv=None):
         if errors:
             raise ValueError("; ".join(errors))
         if args.cmd == "codex-profiles":
-            rows, failed = sync_codex_profiles(result["providers"]["openai"], config=pth, dry_run=not args.apply)
+            rows, failed = sync_codex_profiles(result["providers"]["openai"], config=pth, dry_run=not args.apply, create_missing=args.create_missing)
             print("; ".join(rows))
             return int(failed)
         print(json.dumps(result, ensure_ascii=False))

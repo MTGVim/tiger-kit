@@ -131,7 +131,8 @@ class RouteModeTests(unittest.TestCase):
 
         codex = self.root / ".codex"
         agents = codex / "agents"
-        agents.mkdir(parents=True)
+        codex.mkdir(mode=0o700)
+        agents.mkdir(mode=0o700)
         (codex / "AGENTS.md").write_text(rule_block(), encoding="utf-8")
         target = agents / "tier-standard.toml"
         original = (
@@ -147,6 +148,8 @@ class RouteModeTests(unittest.TestCase):
         self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:low")
         self.env.update(HOME=str(self.root), CODEX_HOME=str(codex),
                         PATH=str(self.root) + os.pathsep + self.env["PATH"])
+        top = json.loads(DEFAULTS.read_text(encoding="utf-8"))["providers"]["openai"]["top"]
+        self.env.update(TEST_TOP_MODEL=top["model"], TEST_TOP_EFFORT=top["effort"])
         fake = self.root / "codex"
         fake.write_text(f"#!{sys.executable}\n" + """
 import json
@@ -168,7 +171,9 @@ for line in sys.stdin:
             print(json.dumps({"id": request["id"], "error": {"message": "private"}}), flush=True)
             continue
         else:
-            result = {"data": [], "nextCursor": None}
+            result = {"data": [{"model": os.environ["TEST_TOP_MODEL"],
+                       "supportedReasoningEfforts": [{"reasoningEffort": os.environ["TEST_TOP_EFFORT"]}]}],
+                      "nextCursor": None}
     print(json.dumps({"id": request["id"], "result": result}), flush=True)
 """, encoding="utf-8")
         fake.chmod(0o700)
@@ -177,7 +182,10 @@ for line in sys.stdin:
     def test_codex_sync_preserves_profiles_and_requires_complete_catalog(self):
         target, original = self.setup_codex_profile()
         agents = target.parent
+        top = agents / "tier-top.toml"
         self.assertIn("would update", self.run_cli("codex-profiles").stdout)
+        self.assertIn("tier-top: would create", self.run_cli("codex-profiles", "--create-missing", ok=False).stdout)
+        self.assertFalse(top.exists())
         self.assertEqual(target.read_bytes(), original)
         backups = self.root / "backups"
         before = list(backups.glob("*/*"))
@@ -200,6 +208,8 @@ for line in sys.stdin:
         self.assertEqual(sync.returncode, 0, sync.stderr)
         self.assertIn("skip: Codex is outside", sync.stdout)
         self.assertIn("tier-standard: updated", sync.stdout)
+        self.assertIn("tier-top: created", sync.stdout)
+        self.assertEqual(top.stat().st_mode & 0o777, 0o600)
         self.assertIn("user profile", sync.stdout)
         self.assertEqual(other.read_bytes(), original.replace(b"tier-standard", b"custom"))
         self.assertEqual(target.read_bytes(), original.replace(
@@ -212,7 +222,8 @@ for line in sys.stdin:
         self.assertIn("unchanged", self.run_cli("codex-profiles", "--apply").stdout)
         self.assertEqual(target.stat().st_ino, before.st_ino)
         self.assertEqual(list(backups.glob("*/tier-standard.toml")), [saved])
-        (agents / "tier-top.toml").symlink_to(other)
+        top.unlink()
+        top.symlink_to(other)
         self.assertNotEqual(self.run_cli("codex-profiles", "--apply", ok=False).returncode, 0)
 
     def assert_protected_profile(self, target, original):

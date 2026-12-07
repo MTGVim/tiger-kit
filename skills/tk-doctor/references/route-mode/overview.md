@@ -76,4 +76,4 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 
 `route_mode.py effective`는 최신 번들 기본값에 저장된 override만 합칩니다. 저장 파일은 변경하지 않습니다. sync는 이 결과로 기존 티어 프로필과 관리 규칙을 갱신합니다. 호스트별 모델 ID·effort 또는 안전한 적용 경로를 입증하지 못하면 해당 프로필은 건너뛰고 미검증을 보고합니다. 모델 조사·추천·override 변경은 route-mode에 남습니다.
 
-Codex 전역 설치에서 관리 블록이 활성화된 경우, `route_mode.py codex-profiles`로 기존 프로필의 변경 대상을 읽기 전용으로 확인합니다. Python 3.11 이상과 Codex App Server가 필요합니다. 승인된 sync는 내부적으로 `codex-profiles --apply`를 실행하고, 변경 직전 원본을 대응표 옆 `backups/`에 저장합니다. 값이 다른 기존 파일만 갱신합니다.
+Codex 전역 설치에서 `route_mode.py codex-profiles`로 관리 블록이 활성화된 기존 프로필의 변경 대상을 읽기 전용으로 확인합니다. Python 3.11 이상과 Codex App Server가 필요합니다. sync는 지원이 확인된 누락 프로필을 만들고, 관리 블록이 활성화된 경우 값이 다른 기존 파일을 갱신합니다. 갱신 전에 원본을 대응표 옆 `backups/`에 저장합니다.

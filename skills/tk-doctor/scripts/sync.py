@@ -49,7 +49,7 @@ def codex_profiles(selected):
         return "skip: Codex is outside the TigerKit sync selection"
     helper = ROOT/"references/route-mode/scripts/route_mode.py"
     try:
-        detail = run([sys.executable, helper, "codex-profiles", "--apply"], True).strip()
+        detail = run([sys.executable, helper, "codex-profiles", "--apply", "--create-missing"], True).strip()
         if not all(row.startswith("skip:") for row in detail.split("; ")):
             return "Codex profiles: " + detail
         return detail
@@ -87,9 +87,21 @@ def skill_candidates(output, lock):
             continue
         target = source + ("@" + ref if ref else "")
         try:
-            raw = run(["npx","skills","add",target,"--list","--json"], True)
-            data = json.loads(raw)
-            values = data if isinstance(data,list) else data.get("skills")
+            result = subprocess.run(["npx","skills","add",target,"--list","--json"], cwd=HOME,
+                                    text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL)
+            if "The --json flag cannot be combined with --list." in result.stdout:
+                raw = run(["npx","skills","add",target,"--list"], True)
+                clean_list = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", raw)
+                count = re.findall(r"Found (\d+) skills?", clean_list)
+                values = re.findall(r"(?m)^│    ([A-Za-z0-9][A-Za-z0-9._-]*)\s*$", clean_list)
+                if len(count) != 1 or "Available Skills" not in clean_list or int(count[0]) != len(values):
+                    raise ValueError("unrecognized plain list output")
+            else:
+                if result.returncode:
+                    raise ValueError("upstream list failed")
+                data = json.loads(result.stdout)
+                values = data if isinstance(data,list) else data.get("skills")
             if not isinstance(values,list):
                 raise ValueError("unknown list schema")
             names = set()
@@ -129,6 +141,106 @@ def update_skills():
     if not lock_path.is_file():
         return {"pending-add":[],"pending-remove":[],"unresolved":[{"reason":"global lock absent"}]}
     return skill_candidates(result.stdout,json.loads(lock_path.read_text(encoding="utf-8")))
+
+
+def gh_extensions():
+    output = run(["gh", "extension", "list"], True)
+    rows = {}
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) < 3 or fields[0] != "gh" or not re.fullmatch(r"[a-zA-Z0-9_-]+", fields[1]):
+            raise ValueError("gh extension list 형식을 확인할 수 없습니다")
+        name = fields[1]
+        if name in rows:
+            raise ValueError(f"중복된 gh 확장: {name}")
+        rows[name] = fields[2:]
+    return rows
+
+
+def sync_gh_extensions(selections, kind):
+    selected = {item for ids in selections.values() for item in ids}
+    needs_attach = kind == "attach" and "tk-pr-media" in selected
+    needs_stack = kind == "stack" and "tk-pr-open" in selected
+    if not needs_attach and not needs_stack:
+        return f"skip: gh {kind}을 사용하는 스킬이 없습니다"
+    if not shutil.which("gh"):
+        raise ValueError("gh가 PATH에 없습니다. GitHub CLI 설치가 필요합니다")
+    extensions = gh_extensions()
+    skill = "tk-pr-media" if needs_attach else "tk-pr-open"
+    source_root = next(HOSTS[host] / skill for host, ids in selections.items() if skill in ids)
+    reference = "references/gh-attach.md" if needs_attach else "references/split-to-stack.md"
+    reference = safe(source_root / reference)
+    if needs_attach:
+        if not reference.is_file():
+            raise ValueError("gh attach 검토 기준이 없습니다")
+        ref = reference.read_text(encoding="utf-8")
+        match = re.search(r"reviewed-upstream\s+REPO=([^\s]+)\s+VERSION=(v[^\s]+)\s+COMMIT=([0-9a-f]{40})", ref)
+        if not match:
+            raise ValueError("gh attach 검토 기준을 읽을 수 없습니다")
+        repo, version, commit = match.groups()
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo) or not re.fullmatch(r"v[\w.-]+", version):
+            raise ValueError("gh attach 출처 또는 태그가 올바르지 않습니다")
+        allowed = re.search(r"reviewed-fork \(existing installation only\)\s+REPO=([^\s]+)\s+VERSION=(v[^\s]+)\s+COMMIT=([0-9a-f]{40})", ref)
+        if "attach" in extensions and (repo not in extensions["attach"] or version not in extensions["attach"]):
+            if not allowed or not all(value in extensions["attach"] for value in allowed.groups()[:2]):
+                raise ValueError("gh attach 설치 출처나 버전이 다릅니다")
+            repo, version, commit = allowed.groups()
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo) or not re.fullmatch(r"v[\w.-]+", version):
+            raise ValueError("gh attach 출처 또는 태그가 올바르지 않습니다")
+        def verify_tag():
+            output = run(["git", "ls-remote", f"https://github.com/{repo}.git",
+                          f"refs/tags/{version}", f"refs/tags/{version}^{{}}"], True)
+            parsed = {}
+            for line in output.splitlines():
+                sha, name = line.split()
+                if name in parsed or not re.fullmatch(r"[0-9a-f]{40}", sha):
+                    raise ValueError("gh attach 태그가 모호합니다")
+                parsed[name] = sha
+            if parsed.get(f"refs/tags/{version}^{{}}", parsed.get(f"refs/tags/{version}")) != commit:
+                raise ValueError("gh attach 태그가 검토된 커밋과 다릅니다")
+        verify_tag()
+        installing = "attach" not in extensions
+        if installing:
+            run(["gh", "extension", "install", repo, "--pin", version])
+            extensions = gh_extensions()
+            verify_tag()
+        if "attach" not in extensions or repo not in extensions["attach"] or version not in extensions["attach"]:
+            raise ValueError("gh attach 설치 출처나 버전이 다릅니다")
+    if needs_stack:
+        if not reference.is_file():
+            raise ValueError("gh stack 출처 기준이 없습니다")
+        match = re.search(r"저장소가 정확히 `([^`]+)`", reference.read_text(encoding="utf-8"))
+        if not match or match.group(1) != "github/gh-stack":
+            raise ValueError("gh stack 출처 기준을 읽을 수 없습니다")
+        repo = match.group(1)
+        if "stack" not in extensions:
+            run(["gh", "extension", "install", repo])
+            extensions = gh_extensions()
+        if "stack" not in extensions or repo not in extensions["stack"]:
+            raise ValueError("gh stack 설치 출처가 다릅니다")
+        run(["gh", "extension", "upgrade", "stack"])
+    updated = gh_extensions()
+    if needs_attach:
+        if updated.get("attach") != extensions.get("attach"):
+            raise ValueError("gh attach가 검증 이후 변경됐습니다")
+        if not installing:
+            return "gh attach 출처와 태그를 검증했습니다. 기존 설치의 고정 여부는 GitHub CLI 목록에서 확인할 수 없습니다"
+        return "gh attach를 검토된 태그로 고정 설치했습니다"
+    if needs_stack and ("stack" not in updated or "github/gh-stack" not in updated["stack"]):
+        raise ValueError("gh stack 갱신 이후 출처를 확인할 수 없습니다")
+    return "필요한 gh 확장 설치와 출처 확인 완료"
+
+
+def upgrade_other_gh_extensions(selections):
+    if not shutil.which("gh"):
+        return "skip: gh가 PATH에 없습니다"
+    managed = {"attach"}
+    if any("tk-pr-open" in ids for ids in selections.values()):
+        managed.add("stack")
+    for name in gh_extensions():
+        if name not in managed:
+            run(["gh", "extension", "upgrade", name])
+    return "기타 확장 갱신 완료"
 
 
 def public_version(value):
@@ -180,9 +292,11 @@ def open_artifacts_daemon_check(cli, cli_version):
             activity.append(f"{label} {len(entries)}개")
     availability = "".join(f", {item}" for item in activity)
     if version is None:
-        return f"데몬 실행 중, 실제 버전 조회 불가{availability}"
-    comparison = "CLI와 일치" if version.removeprefix("v") == cli_version.removeprefix("v") else "CLI와 다름"
-    return f"데몬 실행 중, {version} ({comparison}){availability}"
+        return f"warning: 데몬이 실행 중이지만 버전을 확인할 수 없습니다{availability}"
+    if version.removeprefix("v") != cli_version.removeprefix("v"):
+        return (f"warning: 실행 중인 데몬 {version}이 CLI {cli_version}과 다릅니다{availability}. "
+                "등록 세션을 종료한 뒤 open-artifacts daemon restart를 실행하세요.")
+    return f"데몬 실행 중, {version} (CLI와 일치){availability}"
 
 
 def open_artifacts_agents(cli, version, hosts):
@@ -358,7 +472,52 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true")
     ap.add_argument("-f", "--force", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    catalog = json.loads((ROOT / "references/install-catalog.json").read_text(encoding="utf-8"))["packages"]
+    if not isinstance(catalog, dict):
+        raise ValueError("TigerKit 설치 카탈로그 형식 오류")
+    lock_path = safe(HOME / ".agents/.skill-lock.json")
+    lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else {"skills": {}}
+    entries = lock.get("skills")
+    if not isinstance(entries, dict):
+        raise ValueError("전역 스킬 lock 형식 오류")
+    selections = {}
+    for agent, root in HOSTS.items():
+        if root.is_dir() and not root.is_symlink():
+            ids = []
+            for p in sorted(root.glob("tk-*/SKILL.md")):
+                if p.is_symlink() or p.parent.is_symlink():
+                    continue
+                if p.parent.name not in catalog:
+                    continue
+                head = p.read_text(encoding="utf-8").split("---", 2)
+                entry = entries.get(p.parent.name)
+                tracked = isinstance(entry, dict) and entry.get("sourceType") == "github" and entry.get("source") == REPO
+                native = entry is None and len(head) == 3 and re.search(r"(?m)^\s+origin:\s*tigerkit\s*$", head[1])
+                if tracked or native:
+                    ids.append(p.parent.name)
+            if ids:
+                selections[agent] = ids
+    if args.dry_run:
+        selected = {item for ids in selections.values() for item in ids}
+        print("선택된 호스트와 TigerKit 스킬:", json.dumps(selections, ensure_ascii=False))
+        print("TigerKit 및 전역 스킬:", "강제 재설치 후 갱신" if args.force else "원격 변경 확인 후 갱신")
+        print("사용자 공통 지침과 기존 route-mode 규칙을 확인하고 갱신합니다")
+        print("Codex 프로필: " + ("기존 설정을 확인하고 누락된 티어를 설치합니다" if "codex" in selections else "Codex 선택 없음"))
+        print("필요 gh 확장:", ", ".join(name for skill, name in
+              (("tk-pr-media", "gh attach"), ("tk-pr-open", "gh stack")) if skill in selected) or "없음")
+        if shutil.which("gh"):
+            try:
+                print("설치된 gh 확장:", json.dumps(gh_extensions(), ensure_ascii=False))
+            except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+                print("gh 확장 조회 실패:", exc)
+        else:
+            print("gh: PATH에 없음")
+        if "tk-artifacts" in selected:
+            print("Open Artifacts CLI:", shutil.which("open-artifacts") or "없음, 공식 npm 패키지 설치 대상")
+        print("sync.d:", "실행 대상 확인 필요" if args.full else "선택하지 않음")
+        return 0
     safe(STATE).mkdir(parents=True, exist_ok=True, mode=0o700)
     history = safe(STATE/"sync-history.jsonl")
     rows = []
@@ -375,19 +534,6 @@ def main():
             out.write(json.dumps(row, ensure_ascii=False)+"\n")
         print(name, status, detail or "", flush=True)
         return status
-
-    selections = {}
-    for agent, root in HOSTS.items():
-        if root.is_dir() and not root.is_symlink():
-            ids = []
-            for p in sorted(root.glob("tk-*/SKILL.md")):
-                if p.is_symlink() or p.parent.is_symlink():
-                    continue
-                head = p.read_text(encoding="utf-8").split("---", 2)
-                if len(head) == 3 and re.search(r"(?m)^\s+origin:\s*tigerkit\s*$", head[1]):
-                    ids.append(p.parent.name)
-            if ids:
-                selections[agent] = ids
     def installer_contract():
         helptext = run(["npx", "--yes", "skills@latest", "add", "--help"], True)
         if not all(x in helptext for x in ("--copy", "--agent", "--skill", "--global", "--yes")):
@@ -407,11 +553,14 @@ def main():
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             raise ValueError("invalid remote HEAD")
         stamp = safe(STATE/"last-success.json")
-        selection = {"sha": sha, "hosts": selections}
+        unpinned = {agent: [name for name in ids if not (entries.get(name) or {}).get("ref")]
+                    for agent, ids in selections.items()}
+        selection = {"sha": sha, "hosts": unpinned}
         if not args.force and stamp.exists() and json.loads(stamp.read_text()) == selection:
             return "skip: unchanged remote HEAD and selection"
-        for agent, ids in selections.items():
-            run(["npx","--yes","skills@latest","add",REPO,"--global","--agent",agent,"--skill",*ids,"--copy","-y"])
+        for agent, ids in unpinned.items():
+            if ids:
+                run(["npx","--yes","skills@latest","add",REPO,"--global","--agent",agent,"--skill",*ids,"--copy","-y"])
         stamp.write_text(json.dumps(selection)+"\n", encoding="utf-8")
     stage("tigerkit", reinstall)
     pending = {"pending-add": [], "pending-remove": [], "unresolved": []}
@@ -419,23 +568,9 @@ def main():
         pending.update(update_skills())
         return json.dumps(pending, ensure_ascii=False)
     stage("skills-update", update_stage if contract=="success" else lambda: "skip: installer contract not verified")
-    stage("gh-upgrade", lambda: run(["gh","extension","upgrade","--all"]))
-    def gh_check():
-        output = run(["gh","extension","list"], True)
-        attach = ROOT.parent/"tk-pr-media/references/gh-attach.md"
-        stack = ROOT.parent/"tk-pr-open/references/split-to-stack.md"
-        if not attach.is_file() or not stack.is_file():
-            return "skip: canonical extension references absent"
-        allowed = re.findall(r"REPO=([^\s]+)\n\s+VERSION=(v[^\s]+)", attach.read_text())
-        stack_repo = re.search("저장소가 정확히 "+chr(96)+"([^"+chr(96)+"]+)"+chr(96), stack.read_text())
-        if not allowed or not stack_repo:
-            raise ValueError("extension contract cannot be parsed")
-        for name, candidates in (("attach", allowed), ("stack", [(stack_repo[1], None)])):
-            lines = [l for l in output.splitlines() if re.match(r"^gh\s+"+name+r"\s", l)]
-            if len(lines)!=1 or not any(repo in lines[0].split() and (tag is None or tag in lines[0].split()) for repo,tag in candidates):
-                raise ValueError("extension source/version mismatch or missing: gh "+name)
-        return "source/version matched; actual pin state unverified"
-    stage("gh-check", gh_check)
+    stage("gh-upgrade", lambda: upgrade_other_gh_extensions(selections))
+    stage("gh-attach", lambda: sync_gh_extensions(selections, "attach"))
+    stage("gh-stack", lambda: sync_gh_extensions(selections, "stack"))
     for agent in HOSTS:
         stage("user-guidance:"+agent, lambda agent=agent: guidance(agent))
     stage("route-mode", route)
@@ -450,11 +585,36 @@ def main():
         if not artifact_hosts:
             return "skip: tk-artifacts가 동기화 대상에 없어요"
         cli = shutil.which("open-artifacts")
+        if cli is None:
+            run(["npm", "install", "-g", "@openartifactsai/cli"])
+            cli = shutil.which("open-artifacts")
+        elif shutil.which("npm"):
+            try:
+                npm_root = Path(run(["npm", "root", "-g"], True).strip())
+                managed = npm_root / "@openartifactsai/cli/scripts/open-artifacts.mjs"
+            except (OSError, subprocess.CalledProcessError):
+                managed = None
+            if managed is not None and managed.is_file() and Path(cli).resolve() == managed.resolve():
+                run(["npm", "update", "-g", "@openartifactsai/cli"])
+                cli = shutil.which("open-artifacts")
         cli_version = open_artifacts_version(cli)
         return f"open-artifacts {cli_version} ({', '.join(artifact_hosts)})"
 
     stage("open-artifacts-check", check_cli)
-    stage("open-artifacts-daemon", (lambda: open_artifacts_daemon_check(cli, cli_version)) if cli_version
+    def ensure_daemon():
+        state = open_artifacts_daemon_check(cli, cli_version)
+        if state != "데몬 정지":
+            return state
+        try:
+            subprocess.run([cli, "daemon", "ensure"], cwd=HOME, stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, check=True)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError("Open Artifacts 데몬 시작 실패") from exc
+        state = open_artifacts_daemon_check(cli, cli_version)
+        if state == "데몬 정지":
+            raise ValueError("Open Artifacts 데몬이 정지 상태입니다")
+        return state
+    stage("open-artifacts-daemon", ensure_daemon if cli_version
           else lambda: "skip: Open Artifacts CLI 확인을 완료한 동기화 대상이 없어요")
     if artifact_hosts:
         hosts = list(dict.fromkeys([*artifact_hosts, "orca"]))
