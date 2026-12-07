@@ -89,4 +89,4 @@ motion-graphics와 baoyu-skills 등 외부 패키지 설치 요청은 [외부 �
 
 ## Worktree 상태 이전과 정리
 
-`migrate`는 현재 worktree의 저장소 내부 레거시 파일 이전을, `migrate cleanup`은 복사 검증이 끝난 원본 정리를 준비합니다. `cleanup`은 사용자 홈의 worktree 기록을 조사하고, `cleanup restore <key>`는 선택한 기록의 복원을 준비합니다. 이 인자나 명시적인 같은 요청에서만 [공통 worktree 상태 경로](references/repository/references/worktree-state.md)의 해당 분기를 읽고 정확한 설치본의 도우미를 실행합니다. 읽기 전용 계획과 확인 결과를 먼저 보여주고, 사용자가 정확한 대상과 행동을 승인하면 계획을 재검증하고 적용합니다. 인자 없는 점검은 자동 이전이나 정리를 실행하지 않습니다.
+`migrate`는 현재 worktree의 저장소 내부 레거시 파일 이전을, `migrate cleanup`은 복사 검증이 끝난 원본 정리를 준비합니다. `cleanup`은 사용자 홈의 worktree 기록을 조사하고, `cleanup restore <key>`는 선택한 기록의 복원을 준비합니다. 이 인자나 명시적인 같은 요청에서만 [공통 worktree 상태 경로](references/repository/references/worktree-state.md)의 해당 분기를 읽고 정확한 설치본의 도우미를 실행합니다. 읽기 전용 계획과 확인 결과를 먼저 보여주고, 사용자가 정확한 대상과 행동을 승인하면 계획을 재검증하고 적용합니다. `cleanup sessions`는 같은 참조의 Git 외부 세션 기록 분기에 따라 14일 지난 임시 기록을 조사하고 승인된 대상만 휴지통으로 이동합니다. 인자 없는 점검은 자동 이전이나 정리를 실행하지 않습니다.

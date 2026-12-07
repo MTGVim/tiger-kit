@@ -23,6 +23,12 @@ Git의 실제 worktree 최상위와 common dir 절대 경로로 `~/.tigerkit/wor
 
 현재 경로가 실패하면 worktree 귀속 분기를 보류합니다. 신규 상태는 worktree 안의 `.tigerkit/`나 Git ignore 설정을 만들지 않습니다. Git 밖에서 새 독립 제작물을 생성하는 경우에는 설치된 tk-artifacts의 [통합 산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)를 따릅니다. 해당 소유 스킬이 없으면 설치 안내로 돌아갑니다. Artifact Library와 Lab은 `~/.tigerkit/artifacts/`에서 별도로 관리합니다.
 
+## Git 외부 세션 기록
+
+Git 저장소 밖임을 확인한 회고·인계 기록은 같은 도우미의 `session-resolve --cwd <절대 cwd>`(읽기 전용) 또는 `session-create --cwd <절대 cwd>`(승인된 쓰기)로 결정한 `~/.tigerkit/sessions/<cwd 이름>-<key>/`를 상태 루트로 사용합니다. Git 오류의 원인이 불명확하면 대체 경로로 우회하지 않습니다. 회고는 그 아래 기존 `retro/<YYYY-MM-DD-HHMMSS>-<세션 앞 8자>/` 계약을 사용합니다. 기록은 임시이며 마지막 사용 또는 파일 수정 후 최소 14일간 보존한다고 사용자에게 알립니다. 쓰기 전 공통 배타 lock을 획득하고 session-resolve로 경로를 다시 확인합니다.
+
+`tk-doctor cleanup sessions`는 `session-inventory`로 후보를 조회한 뒤 선택한 키에 `session-cleanup-plan <key> ...`을 실행합니다. 정확한 대상과 목적지에 대한 사용자 승인 후에만 `session-cleanup-apply <key> ... --approve <token>`을 실행합니다. 14일 미만 기록, 활성 writer, 불명확한 소유권은 보호합니다. 정리는 영구 삭제 대신 `~/.tigerkit/session-trash/`로 이동합니다. Artifact Library와 Git worktree 상태에는 적용하지 않습니다.
+
 ## 이전과 정리
 
 실행 전에 설치된 관련 소비 스킬을 같은 새 판본으로 맞추고 구 판본의 writer를 종료합니다. 구 writer는 새 lock에 협조하지 않습니다. 활성 writer, lock이나 파일 충돌이 확인되면 데이터를 보존합니다.

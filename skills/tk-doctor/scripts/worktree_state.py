@@ -842,6 +842,112 @@ def run_relocation(args):
     show(fresh)
 
 
+
+def session_root(cwd):
+    top = canonical(cwd)
+    if not Path(top).is_dir():
+        raise StateError("Session cwd must be a directory")
+    result = git(top, "rev-parse", "--git-dir")
+    if result.returncode == 0:
+        raise StateError("Git repository detected; use worktree state")
+    if b"not a git repository" not in result.stderr.lower():
+        raise StateError("Cannot establish non-Git cwd")
+    return top, store("sessions") / worktree_key("session", top)
+
+
+def run_session(args):
+    cwd, root = session_root(args.cwd)
+    if args.command == "session-resolve":
+        if private_dir(root):
+            meta = read_json(root / "session.json")
+            if meta.get("cwd") != cwd:
+                raise StateError("Session identity mismatch")
+        print(root)
+        return
+    base = store("sessions", create=True)
+    with maintenance(base):
+        private_dir(root, create=True)
+        with exclusive(root / WRITER_LOCK):
+            if info(root / "session.json") is not None:
+                if read_json(root / "session.json").get("cwd") != cwd:
+                    raise StateError("Session identity mismatch")
+            write_json(root / "session.json", {"cwd": cwd, "last_access": now()})
+    print(root)
+
+
+def session_cleanup_plan(keys, own_locks=False):
+    base, trash = store("sessions"), store("session-trash")
+    rows, snapshots = [], []
+    for key in sorted(set(keys)):
+        if KEY.fullmatch(key) is None:
+            raise StateError("Invalid session key")
+        root = base / key
+        if not private_dir(root):
+            raise StateError(f"Missing session: {root}")
+        meta = read_json(root / "session.json")
+        if worktree_key("session", meta["cwd"]) != key:
+            raise StateError("Session identity mismatch")
+        files, _ = tree_files(root, own_lock=own_locks)
+        latest = max([datetime.fromisoformat(meta["last_access"]).timestamp()] +
+                     [entry.st_mtime for _, entry in files])
+        if datetime.now(timezone.utc).timestamp() - latest < 14 * 86400:
+            raise StateError(f"Session is within 14-day retention: {root}")
+        if info(trash / key) is not None:
+            raise StateError(f"Session trash destination exists: {key}")
+        rows.append({"key": key, "path": str(root), "destination": str(trash / key),
+                     "last_access": meta["last_access"],
+                     "bytes": sum(entry.st_size for _, entry in files)})
+        snapshots.append(path_snapshot(root, files))
+    plan = {"action": "session-cleanup", "entries": rows}
+    return {**plan, "approval": digest([plan, snapshots])}
+
+
+def session_inventory():
+    base = store("sessions")
+    rows = []
+    if private_dir(base):
+        for root in sorted(base.iterdir()):
+            if not KEY.fullmatch(root.name):
+                continue
+            try:
+                rows.append(session_cleanup_plan([root.name])["entries"][0])
+            except (StateError, OSError, ValueError, KeyError) as error:
+                rows.append({"key": root.name, "path": str(root), "protected": str(error)})
+    print(json.dumps({"sessions": rows}, ensure_ascii=True, indent=2))
+
+
+def run_session_cleanup(args):
+    keys = sorted(set(args.keys))
+    plan = session_cleanup_plan(keys)
+    if args.command.endswith("-plan"):
+        show(plan)
+        return
+    approved(plan, args.approve)
+    base = store("sessions", create=True)
+    trash = store("session-trash", create=True)
+    with maintenance(base):
+        held, moved = [], []
+        try:
+            for key in keys:
+                (base / key / WRITER_LOCK).mkdir(mode=0o700)
+                held.append(key)
+            fresh = session_cleanup_plan(keys, own_locks=True)
+            approved(fresh, args.approve)
+            for key in keys:
+                (base / key).rename(trash / key)
+                moved.append(key)
+        except (StateError, OSError, ValueError):
+            for key in reversed(moved.copy()):
+                if info(base / key) is None:
+                    (trash / key).rename(base / key)
+                    moved.remove(key)
+            raise
+        finally:
+            for key in held:
+                ((trash if key in moved else base) / key / WRITER_LOCK).rmdir()
+    show(fresh)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -865,6 +971,17 @@ def main():
         if name.endswith("-apply"):
             sub.add_argument("--approve", required=True)
         sub.set_defaults(handler=run_relocation)
+    for name in ("session-resolve", "session-create"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--cwd", required=True, type=Path)
+        sub.set_defaults(handler=run_session)
+    commands.add_parser("session-inventory").set_defaults(handler=lambda _: session_inventory())
+    for name in ("session-cleanup-plan", "session-cleanup-apply"):
+        sub = commands.add_parser(name)
+        sub.add_argument("keys", nargs="+")
+        if name.endswith("-apply"):
+            sub.add_argument("--approve", required=True)
+        sub.set_defaults(handler=run_session_cleanup)
     args = parser.parse_args()
     try:
         args.handler(args)
