@@ -4,9 +4,11 @@
 
 패키지 루트에서 `python3 scripts/sync.py [--dry-run] [--full] [-f]`를 실행합니다. `dry-run`은 `--dry-run`, `full`은 `--full`, `force`는 `-f`로 넘깁니다. 미리보기는 현재 로컬 설치를 기준으로 대상을 보여 주고, 설치·갱신·데몬 시작·파일 쓰기 없이 끝납니다. 이전 Doctor로 동기화해 이 버전을 받았다면 새 Doctor에서 sync를 한 번 더 실행해 필수 도구를 맞춥니다.
 
-최신 설치기 계약은 [planner CLI](planner-cli.md)를 따릅니다. 원격 HEAD와 대상 스킬이 마지막 성공값과 같으면 TigerKit 재설치를 생략합니다. `-f`는 강제 재설치합니다. 전역 설치에서 카탈로그와 설치 기록으로 TigerKit 출처를 확인한 스킬에 `--copy -y`를 사용합니다. ref가 지정된 스킬은 설치기의 기존 갱신 경로를 따릅니다. 이후 `npx skills update -g`, GitHub CLI 확장 동기화, 공통 지침과 위임 규칙·프로필 갱신, 의존성·구문 검사, Open Artifacts 동기화를 수행합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다.
+최신 설치기 계약은 [planner CLI](planner-cli.md)를 따릅니다. 원격 HEAD와 대상 스킬이 마지막 성공값과 같으면 TigerKit 재설치를 생략합니다. `-f`는 강제 재설치합니다. 전역 설치에서 카탈로그와 설치 기록으로 TigerKit 출처를 확인한 스킬에 `--copy -y`를 사용합니다. ref가 지정된 스킬은 설치기의 기존 갱신 경로를 따릅니다. 이후 `npx skills update -g`, GitHub CLI 확장 동기화, 설치된 Cua Driver 갱신, 공통 지침과 위임 규칙·프로필 갱신, 의존성·구문 검사, Open Artifacts 동기화를 수행합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다.
 
 `tk-pr-media` 또는 `tk-pr-open`이 동기화 대상이면 각각 `gh attach` 또는 `gh stack`을 확인하고 누락된 확장을 설치합니다. 출처는 각 스킬의 `references/gh-attach.md`와 `references/split-to-stack.md`를 따릅니다. `gh attach`는 검토된 릴리스 태그가 지정된 커밋으로 해석될 때만 고정 설치합니다. 기존 `gh attach`는 갱신 대상에서 제외합니다. 출처와 태그를 대조하고, 다른 설치는 오류로 보고합니다. 기존 설치의 고정 여부는 GitHub CLI 목록에 표시되지 않습니다.
+
+PATH에 `cua-driver`가 있으면 sync를 호출할 때 공식 `cua-driver update --apply`를 한 번 실행하고 버전을 확인합니다. 기존 정기 예약 상태와 관계없이 갱신하며, 예약 및 에이전트 연결 설정을 유지합니다. 공식 설치기가 갱신 중 기존 데몬을 종료할 수 있습니다. sync는 전후 상태를 조회하고, 갱신 전후에 계속 정지 상태였던 경우를 제외하고, 갱신 후 데몬이 정지했거나 상태를 확인할 수 없으면 경고합니다. 갱신에 실패해도 확인한 버전과 데몬 상태를 표시합니다. 실행 파일이 없다면 이 단계를 건너뜁니다.
 
 `tk-artifacts`가 동기화 대상이면 PATH의 Open Artifacts CLI를 확인합니다. CLI가 누락되면 공식 npm 패키지 `@openartifactsai/cli`를 설치합니다. 현재 전역 npm이 관리하는 사본은 갱신하고, 다른 배포본은 현재 설치를 유지합니다. 이후 PATH에서 찾은 실행 파일의 버전을 확인합니다. 동기화의 `check --python-syntax`는 선택된 TigerKit 스킬과 의존성의 Python 구문을 소스를 실행하거나 바이트코드를 생성하지 않고 검사합니다.
 

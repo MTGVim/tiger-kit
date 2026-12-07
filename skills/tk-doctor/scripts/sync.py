@@ -28,6 +28,54 @@ def run(argv, capture=False):
                           stdout=subprocess.PIPE if capture else None,
                           stderr=subprocess.DEVNULL if capture else None, check=True).stdout
 
+
+def cua_daemon_status(driver):
+    try:
+        result = subprocess.run([driver, "status"], cwd=HOME, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    lines = result.stdout.splitlines()
+    return {
+        "Cua Driver daemon is running": "running",
+        "Cua Driver daemon is not running": "stopped",
+    }.get(lines[0].strip()) if lines else None
+
+
+def update_cua_driver():
+    driver = shutil.which("cua-driver")
+    if not driver:
+        return "skip: cua-driver가 PATH에 없습니다"
+    before = cua_daemon_status(driver)
+    failure = None
+    try:
+        subprocess.run([driver, "update", "--apply"], cwd=HOME, stdin=subprocess.DEVNULL,
+                       env={**os.environ, "CUA_DRIVER_NO_CONNECT": "1"},
+                       timeout=600, check=True)
+    except subprocess.CalledProcessError as exc:
+        failure = f"갱신 종료 코드 {exc.returncode}"
+    except subprocess.TimeoutExpired:
+        failure = "갱신 시간 초과"
+    except OSError:
+        failure = "갱신 명령 실행 실패"
+    try:
+        version = subprocess.run([driver, "--version"], cwd=HOME, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 text=True, timeout=10, check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        version = ""
+    after = cua_daemon_status(driver)
+    state = {"running": "데몬 실행 중", "stopped": "데몬 정지"}.get(after, "데몬 상태 확인 불가")
+    detail = f"{version or '버전 확인 불가'}, {state}"
+    if failure:
+        raise RuntimeError(f"{failure}. 현재 상태: {detail}")
+    if not version:
+        raise RuntimeError(f"갱신 후 버전을 확인할 수 없습니다. {state}")
+    if after is None or (after == "stopped" and before != "stopped"):
+        return f"warning: {detail}"
+    return detail
+
+
 def guidance(agent):
     p = ROOT/"scripts/install_user_guidance.py"
     try:
@@ -516,6 +564,7 @@ def main():
             print("gh: PATH에 없음")
         if "tk-artifacts" in selected:
             print("Open Artifacts CLI:", shutil.which("open-artifacts") or "없음, 공식 npm 패키지 설치 대상")
+        print("Cua Driver:", "단발성 갱신 대상" if shutil.which("cua-driver") else "PATH에 없어 건너뜀")
         print("sync.d:", "실행 대상 확인 필요" if args.full else "선택하지 않음")
         return 0
     safe(STATE).mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -571,6 +620,7 @@ def main():
     stage("gh-upgrade", lambda: upgrade_other_gh_extensions(selections))
     stage("gh-attach", lambda: sync_gh_extensions(selections, "attach"))
     stage("gh-stack", lambda: sync_gh_extensions(selections, "stack"))
+    stage("cua-driver", update_cua_driver)
     for agent in HOSTS:
         stage("user-guidance:"+agent, lambda agent=agent: guidance(agent))
     stage("route-mode", route)
