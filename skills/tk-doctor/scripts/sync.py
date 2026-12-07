@@ -137,8 +137,7 @@ def public_version(value):
     return None
 
 
-def open_artifacts_version():
-    cli = shutil.which("open-artifacts")
+def open_artifacts_version(cli):
     if cli is None:
         raise ValueError("PATH에 open-artifacts가 없어요. 공식 @openartifactsai/cli를 설치하고 sync를 다시 실행하세요.")
     try:
@@ -156,9 +155,9 @@ def open_artifacts_version():
     return version
 
 
-def open_artifacts_daemon_check(cli_version):
+def open_artifacts_daemon_check(cli, cli_version):
     try:
-        result = subprocess.run(["open-artifacts", "daemon", "status"], cwd=HOME,
+        result = subprocess.run([cli, "daemon", "status"], cwd=HOME,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, timeout=5)
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -177,12 +176,63 @@ def open_artifacts_daemon_check(cli_version):
     activity = []
     for key, label in (("sessions", "등록 세션"), ("adapters", "연결 어댑터")):
         entries = status.get(key)
-        activity.append(f"{label} {len(entries)}개" if isinstance(entries, list) else f"{label} 조회 불가")
-    availability = ", ".join(activity)
+        if isinstance(entries, list):
+            activity.append(f"{label} {len(entries)}개")
+    availability = "".join(f", {item}" for item in activity)
     if version is None:
-        return f"데몬 실행 중, 실제 버전 조회 불가, {availability}"
+        return f"데몬 실행 중, 실제 버전 조회 불가{availability}"
     comparison = "CLI와 일치" if version.removeprefix("v") == cli_version.removeprefix("v") else "CLI와 다름"
-    return f"데몬 실행 중, {version} ({comparison}), {availability}"
+    return f"데몬 실행 중, {version} ({comparison}){availability}"
+
+
+def open_artifacts_agents(cli, version, hosts):
+    release = tuple(map(int, re.match(r"v?(\d+)\.(\d+)\.(\d+)", version).groups()))
+    if release < (0, 25, 1):
+        return "skip: 이 CLI 버전의 agents list JSON 계약 미지원"
+    try:
+        result = subprocess.run([cli, "agents", "list", "--json"], cwd=HOME, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5, check=True)
+        rows = json.loads(result.stdout)["apps"]
+        if not isinstance(rows, list):
+            raise ValueError
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError):
+        raise ValueError("agents list 조회 실패 또는 JSON 응답 오류") from None
+
+    states = {"absent", "current", "outdated", "newer", "legacy", "broken", "dev"}
+    known_sources = {"managed", "directory", "git", "npm", "copy"}
+    details, sources = [], set()
+    warning = False
+    for host in hosts:
+        app_id = "hermes" if host == "hermes-agent" else host
+        matches = [row for row in rows if isinstance(row, dict) and row.get("id") == app_id]
+        plugin = matches[0].get("plugin") if len(matches) == 1 else None
+        if not isinstance(plugin, dict):
+            warning = True
+            details.append(f"{host}: 플러그인 정보 미확인")
+            continue
+        state, source = plugin.get("state"), plugin.get("source")
+        state = state if isinstance(state, str) and state in states else "미확인"
+        source = source if isinstance(source, str) and source in known_sources and state != "absent" else None
+        if source is not None:
+            sources.add(source)
+        plugin_version = public_version(plugin.get("version"))
+        fields = [state]
+        version_required = state in {"current", "outdated", "newer"}
+        if plugin_version:
+            fields.append(plugin_version)
+        elif version_required:
+            fields.append("버전 미확인")
+            warning = True
+        if state != "absent":
+            fields.append(f"출처 {source or '미확인'}")
+        warning |= state not in {"current", "absent", "newer"} or (state != "absent" and not source)
+        if state == "outdated" and isinstance(matches[0].get("actions"), list) and "update" in matches[0]["actions"]:
+            fields.append(f"일반 터미널에서 open-artifacts agents update {app_id}")
+        details.append(f"{host}: " + ", ".join(fields))
+    if len(sources) > 1:
+        details.append("확인된 플러그인 출처가 서로 다름")
+        warning = True
+    return ("warning: " if warning else "") + " / ".join(details)
 
 
 def optional_inventory(argv, *keys, identity):
@@ -315,7 +365,8 @@ def main():
     def stage(name, fn):
         try:
             detail = fn()
-            status = "skipped" if detail and detail.startswith("skip:") else "success"
+            status = "skipped" if detail and detail.startswith("skip:") else (
+                "warning" if detail and detail.startswith("warning:") else "success")
         except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
             status, detail = "failed", str(exc) if not isinstance(exc, subprocess.CalledProcessError) else "exit " + str(exc.returncode)
         row = {"at": datetime.now(timezone.utc).isoformat(), "stage": name, "status": status, "detail": detail or ""}
@@ -390,28 +441,32 @@ def main():
     stage("route-mode", route)
     stage("route-mode:codex-profiles", lambda: codex_profiles("codex" in selections))
     for agent, ids in selections.items():
-        stage("dependencies:"+agent, lambda agent=agent,ids=ids: run([sys.executable, HOSTS[agent]/"tk-doctor/scripts/skill_dependencies.py","check","--installed-root",HOSTS[agent],"--skill",*ids]))
+        stage("dependencies:"+agent, lambda agent=agent,ids=ids: run([sys.executable, "-B", HOSTS[agent]/"tk-doctor/scripts/skill_dependencies.py","check","--python-syntax","--installed-root",HOSTS[agent],"--skill",*ids]))
     artifact_hosts = [agent for agent, ids in selections.items() if "tk-artifacts" in ids]
-    cli_version = None
+    cli = cli_version = None
 
     def check_cli():
-        nonlocal cli_version
+        nonlocal cli, cli_version
         if not artifact_hosts:
             return "skip: tk-artifacts가 동기화 대상에 없어요"
-        cli_version = open_artifacts_version()
+        cli = shutil.which("open-artifacts")
+        cli_version = open_artifacts_version(cli)
         return f"open-artifacts {cli_version} ({', '.join(artifact_hosts)})"
 
     stage("open-artifacts-check", check_cli)
-    stage("open-artifacts-daemon", (lambda: open_artifacts_daemon_check(cli_version)) if cli_version
+    stage("open-artifacts-daemon", (lambda: open_artifacts_daemon_check(cli, cli_version)) if cli_version
           else lambda: "skip: Open Artifacts CLI 확인을 완료한 동기화 대상이 없어요")
     if artifact_hosts:
-        for host in dict.fromkeys([*artifact_hosts, "orca"]):
+        hosts = list(dict.fromkeys([*artifact_hosts, "orca"]))
+        stage("open-artifacts-agents", lambda: open_artifacts_agents(cli, cli_version, hosts) if cli_version
+              else "skip: Open Artifacts CLI 확인을 완료하지 못했어요")
+        for host in hosts:
             stage("open-artifacts-integrations:" + host, lambda host=host: open_artifacts_integrations(host))
     if args.full:
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
             stage("user:"+path.name, lambda path=path: run([safe(path)]) if not path.is_symlink() and path.is_file() and os.access(path,os.X_OK) and path.stat().st_uid==os.getuid() else "skip: not an owned executable regular file")
-    print(json.dumps({**{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped")}, **pending}, ensure_ascii=False))
+    print(json.dumps({**{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped","warning")}, **pending}, ensure_ascii=False))
     return int(any(r["status"]=="failed" for r in rows))
 
 if __name__ == "__main__":

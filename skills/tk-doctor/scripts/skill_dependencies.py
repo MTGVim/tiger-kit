@@ -725,7 +725,7 @@ def trusted_source(root):
     return source_root, graph, inventory, provenance
 
 
-def check_installed(base, selected, source_root=None):
+def check_installed(base, selected, source_root=None, *, python_syntax=False):
     graph = {}
     pending = list(selected)
     while pending:
@@ -733,6 +733,19 @@ def check_installed(base, selected, source_root=None):
         if name not in graph:
             graph[name] = read_package(base, name)
             pending.extend(graph[name])
+    if python_syntax:
+        for name in sorted(graph):
+            package = safe_path(base, base / name)
+            for script in sorted(package.rglob('*.py')):
+                script = safe_path(package, script)
+                if script.is_dir():
+                    continue
+                if not script.is_file():
+                    raise DependencyError(f'{script}: expected a regular Python file')
+                try:
+                    compile(script.read_bytes(), str(script), 'exec')
+                except SyntaxError as exc:
+                    raise DependencyError(f'{script}:{exc.lineno}: {exc.msg}') from None
     result = {'closure': sorted(graph), 'errors': [],
               'verification': 'metadata-only' if source_root is None else 'full-source'}
     if source_root is not None:
@@ -767,6 +780,7 @@ def main(argv=None):
     check.add_argument('--installed-root', type=Path, required=True)
     check.add_argument('--root', type=Path, help='trusted checkout; compare the full installed packages to this source')
     check.add_argument('--skill', nargs='+', required=True)
+    check.add_argument('--python-syntax', action='store_true', help='also compile selected Python sources in memory')
     plan = sub.add_parser('plan', help='emit literal installer argv, never execute')
     origin = plan.add_mutually_exclusive_group()
     origin.add_argument('--root', type=Path)
@@ -802,7 +816,7 @@ def main(argv=None):
                 output.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n', encoding='utf-8')
             errors = []
         elif args.command == 'check':
-            result = check_installed(args.installed_root, args.skill, args.root)
+            result = check_installed(args.installed_root, args.skill, args.root, python_syntax=args.python_syntax)
             errors = []
         elif args.command == 'retire':
             installed = install_location(args.target, args.agent, args.scope)

@@ -6,6 +6,19 @@ from prose_lint import check
 
 
 class UserDutyVerdictTest(unittest.TestCase):
+    def test_question_headings_and_table_headers(self):
+        cases = [
+            (".md", "# 가격 평가\n## 어디서 실행하는가 ###\n### **설치할까요?**\n"
+             "실행하는지 | 쟁점 분석\n--- | ---\n"),
+            (".html", "<h1>가격 평가</h1><h2>어디서 <em>실행하는가</em></h2>"
+             "<table><tr><th>실행하는지</th><th>쟁점 분석</th></tr></table>"),
+        ]
+        for suffix, raw in cases:
+            with self.subTest(suffix=suffix):
+                findings = check(raw, suffix, [], "report", allowed_headings=["실행하는지"])
+                self.assertEqual([f["rule"] for f in findings], ["question-form-heading"] * (2 if suffix == ".md" else 1))
+                self.assertTrue(all(f["severity"] == "warning" for f in findings))
+
     def test_status_verdicts_are_blocked(self):
         rules = json.loads(
             (Path(__file__).resolve().parent.parent / "assets/prose-rules.json").read_text(encoding="utf-8")

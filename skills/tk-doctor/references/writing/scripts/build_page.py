@@ -54,15 +54,17 @@ def inline(s):
 
 # ---------- 블록 분해 ----------
 FENCES = {'tiles', 'bars', 'decision', 'note'}
+FENCE_OPEN = re.compile(r':::(\w+)\s*')
 
 
 def split_blocks(text):
     """빈 줄로 나눈 문단 목록. `:::이름` 은 닫는 `:::` 까지 한 덩어리."""
     out, cur, lines = [], [], text.split('\n')
+    list_indent = 0
     i = 0
     while i < len(lines):
         ln = lines[i]
-        m = re.fullmatch(r':::(\w+)\s*', ln)
+        m = FENCE_OPEN.fullmatch(ln)
         if m:
             if cur: out.append(('p', '\n'.join(cur))); cur = []
             if m.group(1) not in FENCES: sys.exit(f'알 수 없는 블록 :::{m.group(1)}')
@@ -71,8 +73,25 @@ def split_blocks(text):
             if j == len(lines): sys.exit(f':::{m.group(1)} 를 닫는 ::: 가 없다')
             out.append((m.group(1), '\n'.join(lines[i + 1:j]))); i = j + 1; continue
         if ln.strip() == '':
+            j = i + 1
+            while j < len(lines) and not lines[j].strip():
+                j += 1
+            first = LIST_ITEM.fullmatch(cur[0]) if cur else None
+            following = LIST_ITEM.fullmatch(lines[j]) if j < len(lines) else None
+            if first and j < len(lines):
+                same_list = following is None or following[1] or (
+                    (first[2] == '- ') == (following[2] == '- ')
+                )
+                if same_list and list_block_continues(lines, j, list_indent):
+                    i = j
+                    continue
             if cur: out.append(('p', '\n'.join(cur))); cur = []
-        else: cur.append(ln)
+            i = j
+            continue
+        else:
+            cur.append(ln)
+            if item := LIST_ITEM.fullmatch(ln):
+                list_indent = list_indent_width(item[1])
         i += 1
     if cur: out.append(('p', '\n'.join(cur)))
     return out
@@ -168,6 +187,56 @@ def bars(block):
             ''.join(rendered) + '</figure>')
 
 
+LIST_ITEM = re.compile(r'^([ \t]*)(- |\d+\. )(.*)$')
+
+
+def list_indent_width(line):
+    return len(line[:len(line) - len(line.lstrip(" \t"))].expandtabs(4))
+
+
+def list_block_continues(lines, start, indent):
+    for index in range(start, len(lines)):
+        line = lines[index]
+        if not line.strip() or FENCE_OPEN.fullmatch(line):
+            break
+        if item := LIST_ITEM.fullmatch(line):
+            indent = list_indent_width(item[1])
+        elif list_indent_width(line) <= indent:
+            return False
+    return True
+
+
+def render_list(block):
+    stack = []
+    output = []
+    for line in block.splitlines():
+        match = LIST_ITEM.fullmatch(line)
+        if match is None:
+            content = line.lstrip(" \t")
+            indent = list_indent_width(line)
+            if stack and indent > stack[-1][0]:
+                output.append(f" {inline(content)}")
+                continue
+            if not stack or stack[-1][1] == 'ul':
+                raise ValueError('every list item must start with "- "')
+            output.append(f'</li><li>{inline(line)}')
+            continue
+        indent = list_indent_width(match[1])
+        tag = 'ul' if match[2] == '- ' else 'ol'
+        while stack and (stack[-1][0] > indent or
+                         (stack[-1][0] == indent and stack[-1][1] != tag)):
+            output.append(f'</li></{stack.pop()[1]}>')
+        if not stack or stack[-1][0] < indent:
+            stack.append((indent, tag))
+            output.append(f'<{tag}>')
+        else:
+            output.append('</li>')
+        output.append(f'<li>{inline(match[3])}')
+    for _, tag in reversed(stack):
+        output.append(f'</li></{tag}>')
+    return ''.join(output)
+
+
 def render(blocks):
     o = []
     for kind, b in blocks:
@@ -182,8 +251,7 @@ def render(blocks):
             o.append(f'<div class="{kind}">' + render(split_blocks(b)) + '</div>')
         elif b.startswith('|'): o.append(table(b))
         elif b.startswith('> '): o.append('<div class="callout"><p>' + inline(re.sub(r'(?m)^> ?', '', b).replace('\n', ' ')) + '</p></div>')
-        elif b.startswith('- '): o.append('<ul>' + ''.join(f'<li>{inline(t)}</li>' for t in bullets(b)) + '</ul>')
-        elif re.match(r'\d+\. ', b): o.append('<ol>' + ''.join(f'<li>{inline(re.sub(r"^\d+\. ", "", l))}</li>' for l in b.splitlines()) + '</ol>')
+        elif LIST_ITEM.fullmatch(b.partition("\n")[0]): o.append(render_list(b))
         elif (m := re.fullmatch(r'\[\[figure(-wide)?:([\w-]+)\]\]', b)): o.append('<div class="tk-figure-spacing' + (' is-wide' if m.group(1) else '') + '" style="display:flow-root;margin-block:24px 48px">' + figure(m.group(2)) + '</div>')
         else: o.append(f'<p>{inline(" ".join(b.splitlines()))}</p>')
     return '\n'.join(o)
@@ -201,7 +269,10 @@ def card(h, lines):
 
 
 def fields(txt):
-    ls = [l.strip() for l in txt.strip().splitlines() if l.strip()]
+    lines = [line.rstrip() for line in txt.splitlines() if line.strip()]
+    if len({len(line) - len(line.lstrip()) for line in lines}) > 1:
+        return None
+    ls = [line.lstrip() for line in lines]
     ms = [re.fullmatch(r'-\s+([^:]+):\s+(.*)', l) for l in ls]
     return [(m.group(1), m.group(2)) for m in ms] if ls and all(ms) else None
 

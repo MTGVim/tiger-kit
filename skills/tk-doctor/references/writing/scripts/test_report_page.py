@@ -22,6 +22,59 @@ class ReportPageTests(unittest.TestCase):
                                     js=build_page.asset("page.js"), no_download=True)
         self.manuscript = "# 요청 문서\n\n## 요청\n> 진행 방향을 검토해 주세요.\n\n## 참고 부록 ~~\n### 세부 근거\n\n- 결정: 추후 확인\n"
 
+    def test_numbered_list_contains_indented_lists_in_order(self):
+        manuscript = "# 제목\n\n## 순서\n1. 처음\n\n   - 선택\n     1. 세부\n   - 다음 선택\n\n2. 끝"
+        page = build_page.build(manuscript, self.args)
+        self.assertIn(
+            "<ol><li>처음<ul><li>선택<ol><li>세부</li></ol></li><li>다음 선택</li></ul></li><li>끝</li></ol>",
+            page,
+        )
+
+    def test_nested_list_continuation_stays_with_child(self):
+        for marker, tag in (("1.", "ol"), ("-", "ul")):
+            with self.subTest(marker=marker):
+                manuscript = f"# Report\n\n## Steps\n1. Parent\n   {marker} Child\n      continuation\n      another line\n2. Next"
+                page = build_page.build(manuscript, self.args)
+                self.assertIn(
+                    f"<ol><li>Parent<{tag}><li>Child continuation another line</li></{tag}></li><li>Next</li></ol>",
+                    page,
+                )
+
+    def test_blank_line_before_nested_continuation_preserves_list_and_boundary(self):
+        for marker, tag in (("1.", "ol"), ("-", "ul")):
+            with self.subTest(marker=marker):
+                manuscript = (
+                    f"# Report\n\n## Steps\n1. Parent\n   {marker} Child\n\n"
+                    f"      first line\n      second line\n   {marker} Child sibling\n2. Next\n\n"
+                    "Regular paragraph\n\n:::note\nNext block\n:::"
+                )
+                page = build_page.build(manuscript, self.args)
+                self.assertIn(
+                    f"<ol><li>Parent<{tag}><li>Child first line second line</li>"
+                    f"<li>Child sibling</li></{tag}></li><li>Next</li></ol>\n"
+                    '<p>Regular paragraph</p>\n<div class="note"><p>Next block</p></div>',
+                    page,
+                )
+
+    def test_partially_indented_paragraph_after_list_stays_separate(self):
+        for marker, tag in (("1.", "ol"), ("-", "ul")):
+            with self.subTest(marker=marker):
+                manuscript = (
+                    f"# Report\n\n## Steps\n{marker} Item\n\n"
+                    "  Indented opening\nordinary continuation"
+                )
+                page = build_page.build(manuscript, self.args)
+                self.assertIn(
+                    f"<{tag}><li>Item</li></{tag}>\n<p>  Indented opening ordinary continuation</p>",
+                    page,
+                )
+
+    def test_nested_labelled_items_do_not_become_card_fields(self):
+        page = build_page.build("# 제목\n\n## 순서\n### 절차\n- 단계: 첫 작업\n  - 확인: 후속 검사", self.args)
+        self.assertIn("<ul><li>단계: 첫 작업<ul><li>확인: 후속 검사</li></ul></li></ul>", page)
+        flat = build_page.build("# 제목\n\n## 순서\n### 절차\n- 단계: 첫 작업\n- 확인: 후속 검사", self.args)
+        self.assertIn("<dt>확인</dt><dd>후속 검사</dd>", flat)
+
     def test_folded_appendix_has_one_toc_entry_and_one_details(self):
         page = build_page.build(self.manuscript, self.args)
         self.assertIn('<section id="s2" class="is-quiet is-folded"', page)
