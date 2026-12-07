@@ -32,7 +32,7 @@ def run(argv, capture=False):
 def cua_daemon_status(driver):
     try:
         result = subprocess.run([driver, "status"], cwd=HOME, stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=10)
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         return None
     lines = result.stdout.splitlines()
