@@ -72,7 +72,7 @@ export async function withPage(action, {viewport = {width: 1280, height: 720}, d
       serviceWorkers: 'block',
       proxy: {server: `http://127.0.0.1:${denyProxy.address().port}`, bypass: '<-loopback>'},
       // GPU surfaces can lose content in extreme-height captures.
-      args: ['--disable-gpu', '--disable-background-networking', '--disable-quic',
+      args: ['--mute-audio', '--disable-gpu', '--disable-background-networking', '--disable-quic',
         '--host-resolver-rules=MAP * ~NOTFOUND', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
     });
   })();

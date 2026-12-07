@@ -28,6 +28,10 @@ metadata:
 
 채팅 질문을 보내기 직전에 [공통 형식 검사](../tk-doctor/references/questioning/references/questions.md#채팅-대체-경로의-포콕식-형식)를 최종 질문 전체에 적용합니다. 마지막 답변 안내까지 검사한 본문을 보냅니다.
 
+## 자동 브라우저 재생 검사
+
+제작·미리보기·전달 검증에서 브라우저를 사용해 미디어를 재생하기 전에 [검증 세션 음소거](../tk-verify/references/browser/workflow.md#media-playback-mute)를 적용합니다. 직접 실행한 Chrome과 외부 제작 도구의 브라우저 검사에도 같은 조건을 적용합니다.
+
 ## 형식과 실행 참조
 
 사람의 지각으로 판정하는 시각·모션·설명 자료의 기획·제작·검증은 [위임 기준](../tk-doctor/references/engineering/references/delegation.md)에 따라 최상위 티어에 맡깁니다.

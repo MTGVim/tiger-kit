@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 
 export async function launchChromePipe(executable, profile, proxy, viewport, deviceScaleFactor) {
   const child = spawn(executable, [
-    '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
+    '--headless=new', '--mute-audio', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-gpu',
     '--disable-background-networking', '--disable-quic',
     '--host-resolver-rules=MAP * ~NOTFOUND', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
