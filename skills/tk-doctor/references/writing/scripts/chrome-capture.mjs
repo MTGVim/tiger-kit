@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join, delimiter, isAbsolute} from 'node:path';
 import {createRequire} from 'node:module';
 import {createServer} from 'node:net';
-import {launchChromePipe} from './chrome-pipe.mjs';
+import {launchChromePipe, requireMutedChrome} from './chrome-pipe.mjs';
 
 export async function chromePath() {
   const paths = process.env.CHROME_PATH ? [process.env.CHROME_PATH] : [
@@ -72,7 +72,7 @@ export async function withPage(action, {viewport = {width: 1280, height: 720}, d
       serviceWorkers: 'block',
       proxy: {server: `http://127.0.0.1:${denyProxy.address().port}`, bypass: '<-loopback>'},
       // GPU surfaces can lose content in extreme-height captures.
-      args: ['--mute-audio', '--disable-gpu', '--disable-background-networking', '--disable-quic',
+      args: ['--enable-automation', '--mute-audio', '--disable-gpu', '--disable-background-networking', '--disable-quic',
         '--host-resolver-rules=MAP * ~NOTFOUND', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
     });
   })();
@@ -87,6 +87,13 @@ export async function withPage(action, {viewport = {width: 1280, height: 720}, d
     await context.routeWebSocket('**/*', socket => socket.close());
     if (interrupted) throw interrupted;
     const page = context.pages()[0] || await context.newPage();
+    if (interrupted) throw interrupted;
+    const session = await context.newCDPSession(page);
+    try {
+      await requireMutedChrome(method => session.send(method));
+    } finally {
+      await session.detach();
+    }
     if (interrupted) throw interrupted;
     return await action(page);
   })();

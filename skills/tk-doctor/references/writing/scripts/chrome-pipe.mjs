@@ -1,9 +1,18 @@
 /** Static offline capture fallback. Private Chrome pipe; no listening debug port. */
 import {spawn} from 'node:child_process';
 
+export async function requireMutedChrome(send) {
+  const {arguments: args} = await send('Browser.getBrowserCommandLine').catch(error => {
+    throw new Error('Unverifiable: cannot read Chrome command line to confirm audio mute.', {cause: error});
+  });
+  if (!Array.isArray(args) || !args.includes('--mute-audio')) {
+    throw new Error('Unverifiable: Chrome command line does not confirm --mute-audio.');
+  }
+}
+
 export async function launchChromePipe(executable, profile, proxy, viewport, deviceScaleFactor) {
   const child = spawn(executable, [
-    '--headless=new', '--mute-audio', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
+    '--headless=new', '--enable-automation', '--mute-audio', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-gpu',
     '--disable-background-networking', '--disable-quic',
     '--host-resolver-rules=MAP * ~NOTFOUND', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
@@ -49,6 +58,7 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
   // Acquisition must end even when Chrome never answers; callers also bound the whole capture.
   const timer = setTimeout(() => { fail(new Error('Chrome pipe launch timeout (20000ms)')); child.kill('SIGKILL'); }, 20000);
   try {
+    await requireMutedChrome(send);
     const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
     const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
     const command = (method, params) => send(method, params, sessionId);
