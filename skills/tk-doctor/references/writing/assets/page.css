@@ -202,3 +202,7 @@ section.is-quiet h2 { border-left-color: var(--quiet-bd); }
 .rp-tools [data-ht-download] svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .rp-tools [data-ht-download][hidden], .rp-tools [data-ht-export-status][hidden] { display: none; }
 .rp-tools .ht-font-control { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+
+/* Wide fragments expand only into the free right rail on desktop. */
+.tk-figure-spacing{min-width:0;max-width:100%}.tk-figure-spacing.is-wide{max-width:none;width:min(74rem,calc(100vw - 2 * var(--gutter)));margin-inline:calc((100% - min(74rem,calc(100vw - 2 * var(--gutter)))) / 2)}
+@media(min-width:66rem){.tk-figure-spacing.is-wide{margin-inline:0;width:min(74rem,calc((100vw + 50rem) / 2 - var(--gutter) - 16px))}}

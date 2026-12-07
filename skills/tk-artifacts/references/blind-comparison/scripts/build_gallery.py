@@ -328,7 +328,7 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
     if mode == "versus":
         template = template.replace('<div id="summary" class="summary-scroll"', '<div id="summary" class="summary-scroll" tabindex="0" role="region" aria-label="비교 결과표"')
         template = template.replace('각 항목의 후보를 비교하고 1-5점과 메모를 남겨 주세요. 라벨은 항목마다 달라집니다.', '두 표본을 비교하고 한쪽 또는 양쪽을 진출시켜 주세요. 스타일로 기법을 짐작할 수 있습니다.')
-        template = template.replace('<div id="summary"', '<div id="versus-progress" role="status" aria-live="polite"></div><div id="versus-controls" class="versus-actions" hidden><button id="choose-left" type="button">이 설명 선택</button><button id="choose-right" type="button">이 설명 선택</button><button id="bye" type="button" hidden>다음 라운드로</button><button id="choose-both" type="button">둘 다 진출</button><button id="undo" type="button">되돌리기</button></div><div id="versus-completion" hidden><p id="winner-message"></p><button id="result-copy" type="button">결과 복사</button><button id="result-reveal" type="button">결과 보기</button></div><div id="summary"')
+        template = template.replace('<div id="summary"', '<div id="versus-progress" role="status" aria-live="polite"></div><div id="versus-controls" class="versus-actions" hidden><button id="choose-left" type="button">이 설명 선택</button><button id="choose-right" type="button">이 설명 선택</button><button id="bye" type="button" hidden>다음 라운드로</button><button id="choose-both" type="button">둘 다 진출</button><button id="undo" type="button">되돌리기</button></div><div id="versus-completion" hidden><p id="winner-message"></p><button id="next-stage" type="button" class="stage-primary" hidden></button><button id="result-reveal" type="button" class="stage-primary">결과 보기</button></div><div id="summary"')
         # Move maintenance tools out of the primary decision surface. Gallery markup stays unchanged.
         toolbar = re.search(r'<div id="toolbar".*?</div>', template, re.S)[0]
         template = template.replace(toolbar, '')
@@ -337,10 +337,11 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
         help_start = template.index('<main>') + len('<main>')
         help_end = template.index('<p id="status"')
         help_text = template[help_start:help_end]
-        navigation = '<div class="gallery-toolbar"><button id="previous-item" type="button">이전 항목</button><button id="next-item" type="button">다음 항목</button><button id="co-winners" type="button">남은 후보 공동 1위</button></div>'
-        template = template[:help_start] + '<details class="versus-management"><summary>관리</summary>' + toolbar + navigation + help_text + footer + '</details>' + template[help_end:]
+        navigation = '<div class="gallery-toolbar"><button id="co-winners" type="button">남은 후보 공동 1위</button></div>'
+        template = template[:help_start] + '<details class="versus-management"><summary>도구 ▾</summary>' + toolbar + navigation + help_text + footer + '</details>' + template[help_end:]
         template = template.replace('</style></head>', (PACKAGE / 'assets/versus.css').read_text(encoding='utf-8') + '\n</style></head>')
-        template = template.replace('점수·메모·저장·결과 공개', '대결·저장·결과 공개').replace('평가 복사', '선택 복사').replace('평가 JSON', '선택 JSON')
+        template = template.replace('</header>', '<nav id="versus-stages" aria-label="비교 단계"></nav></header>')
+        template = template.replace('점수·메모·저장·결과 공개', '대결·저장·결과 보기').replace('결과 공개</button>', '결과 보기</button>').replace('평가 복사', '선택 복사').replace('평가 JSON', '선택 JSON')
     if has_media:
         playback = (WRITING / 'assets/media-playback.js').read_text(encoding='utf-8')
         template = template.replace('</body>', '<script>' + playback + '</script></body>', 1)

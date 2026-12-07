@@ -75,3 +75,5 @@ Screenshot: <absolute path | N/A>; actual inspection: yes | no | N/A
 | 요청이 제품 반영·승격·commit으로 확장됨 | 시제품 범위를 멈추고 `tk-develop`에 별도 구현 요청으로 분리합니다. | `Blocked`; 자동 승격하지 않습니다. |
 
 서버·브라우저·route/harness, temporary copy와 임시 lock은 이번 실행의 소유 자원만 종료·정리합니다. 기존 산출물, 다른 실행, 사용자 profile과 무관한 worktree를 지우거나 종료하지 않습니다. 최종 출력은 `## Confirmed`, `## Production implication`, `## Tested`, `## Variants or harness`, `## Still fake` 중 해당하는 절을 사용하고 정확히 하나의 `Pass | Fail | Blocked | Unverifiable` 상태를 표시합니다. 이 상태는 시제품 실행 결과이며 SPEC lifecycle이나 결정 행 상태를 대신하지 않습니다. 제품 결정·근거·인계 상태의 분리는 공통 [설계 속성 정본](./design-attributes.md#decision-state-separation)을 따릅니다. 실제 제품 통합과 사용자 피드백을 시제품 자체의 근거로 주장하지 않습니다.
+
+나란히 비교가 본문 열에 들어가지 않으면 공용 HTML 셸의 `[[figure-wide:id]]` 표식을 사용합니다. 66rem·1440px에서 목차 레일과 그림의 경계 교차가 0인지 측정하고 비교 근거에 남깁니다.

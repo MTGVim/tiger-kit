@@ -94,6 +94,23 @@
     preview.toggle.hidden = !preview.active;
     preview.toggle.textContent = preview.useFallback ? 'HTML로 보기' : preview.fallbackLabel;
   };
+  const stageState = index => replay(state.items[index], state.items[index].events);
+  const nextStage = () => {
+    const next = state.items.findIndex((_, i) => i > state.active && !stageState(i).done && !stageState(i).incomparable);
+    return next >= 0 ? next : state.items.findIndex((_, i) => !stageState(i).done && !stageState(i).incomparable);
+  };
+  const goStage = index => {
+    document.querySelectorAll('audio, video').forEach(media => media.pause());
+    state.active = index; showing = false; save(); render();
+    node('versus-stages').querySelector('[aria-current="step"]')?.focus();
+  };
+  let gestureAt = 0;
+  for (const type of ['pointerdown','keydown','click']) document.addEventListener(type, event => {if(event.isTrusted) gestureAt=Date.now();}, true);
+  document.querySelectorAll('audio, video').forEach(media => {media.autoplay=false;media.pause();});
+  document.addEventListener('play', event => {
+    if (Date.now()-gestureAt > 30000) {event.target.pause();return;}
+    document.querySelectorAll('audio, video').forEach(media => {if(media!==event.target) media.pause();});
+  }, true);
   const render = () => {
     const focused = document.activeElement;
     const item = state.items[state.active], current = replay(item,item.events);
@@ -120,13 +137,14 @@
     node('choose-both').disabled = current.pair.length !== 2;
     node('choose-both').hidden = showing || current.pair.length !== 2;
     node('bye').hidden = showing || current.pair.length !== 1;
-    node('versus-completion').hidden = !current.done;
-    node('winner-message').textContent = current.survivors.length > 1 ? '공동 우승입니다. 결과 보기를 눌러 기법과 도달 라운드를 확인해 주세요.' : '우승이 정해졌습니다. 결과 보기를 눌러 기법과 도달 라운드를 확인해 주세요.';
+    node('versus-completion').hidden = !(current.done || current.incomparable) || showing;
+    const stages = node('versus-stages');
+    stages.replaceChildren(...data.items.map((entry,index)=>{const button=document.createElement('button');const stage=stageState(index);button.type='button';button.textContent=(entry.title || '항목 '+(index+1))+' · '+(stage.incomparable?'비교 불가':stage.done?'완료':index===state.active?'진행 중':'대기');if(index===state.active)button.setAttribute('aria-current','step');button.addEventListener('click',()=>goStage(index));return button;}));
+    const next=nextStage();node('next-stage').hidden=next<0;node('result-reveal').hidden=next>=0;node('next-stage').textContent=next>=0?'다음: '+(data.items[next].title || '항목 '+(next+1))+' 시작 →':'';
+    node('winner-message').textContent = current.incomparable ? '이 항목은 대결 없이 넘어갑니다.' : current.survivors.length > 1 ? '공동 우승입니다.' : '우승이 정해졌습니다.';
     node('result-reveal').textContent = showing ? '결과 가리기' : '결과 보기';
     node('co-winners').disabled = !current.canCoWin;
     node('undo').disabled = !item.events.length;
-    node('previous-item').disabled = state.active === 0;
-    node('next-item').disabled = state.active === roster.length-1;
     const failures = item.cards.filter(c=>c.failed).length;
     const size = 2 ** Math.ceil(Math.log2(current.survivors.length));
     const roundTitle = size === 2 ? '결승' : `${size}강`;
@@ -137,11 +155,11 @@
     node('versus-progress').textContent = `${roster.length > 1 ? `항목 ${state.active+1}/${roster.length} · ` : ''}${result}${failures ? ` · 생성 실패 ${failures}개` : ''}`;
     for (const mark of document.querySelectorAll('.versus-mark')) mark.hidden = current.pair.length !== 2;
     if (focused && ['choose-left','choose-right'].includes(focused.id)) {
-      (current.pair.length === 1 ? node('bye') : current.done ? node('undo') : focused).focus();
+      (current.pair.length === 1 ? node('bye') : current.done ? (nextStage()>=0?node('next-stage'):node('result-reveal')) : focused).focus();
     }
     renderResults(item, current);
     status.textContent = notice; status.hidden = !notice;
-    node('reveal').setAttribute('aria-pressed',String(showing)); node('reveal').textContent = showing ? '결과 가리기' : '결과 공개';
+    node('reveal').setAttribute('aria-pressed',String(showing)); node('reveal').textContent = showing ? '결과 가리기' : '결과 보기';
   };
   const choose = event => {
     const item=state.items[state.active], current=replay(item,item.events);
@@ -152,10 +170,9 @@
   };
   for(const [id,event] of [['choose-left','left'],['choose-right','right'],['choose-both','both'],['co-winners','co-winners']]) node(id).addEventListener('click',()=>choose(event));
   node('bye').addEventListener('click',()=>choose('left'));
-  node('result-copy').addEventListener('click',()=>node('copy').click());
+  node('next-stage').addEventListener('click',()=>{const next=nextStage();if(next>=0)goStage(next);});
   node('result-reveal').addEventListener('click',()=>node('reveal').click());
   node('undo').addEventListener('click',()=>{state.items[state.active].events.pop();save();render();});
-  for(const [id,offset] of [['previous-item',-1],['next-item',1]]) node(id).addEventListener('click',()=>{const next=state.active+offset;if(next>=0 && next<roster.length){state.active=next;save();render();}});
   node('copy').addEventListener('click',async()=>{
     status.hidden=false;
     try{await navigator.clipboard.writeText(JSON.stringify(state,null,2));status.textContent='선택 JSON을 복사했습니다. 대화에 붙여 넣어 주세요.';}
@@ -179,7 +196,7 @@
   });
   const toggleReveal = () => {
     if (!answerCode) return;
-    if(!showing && !state.revealed && state.items.some(item=>!replay(item,item.events).done) && !confirm('아직 끝나지 않은 항목이 있습니다. 지금 후보 이름을 공개할까요?')) return;
+    if(!showing && !state.revealed && state.items.some(item=>{const stage=replay(item,item.events);return !stage.done&&!stage.incomparable;}) && !confirm('아직 끝나지 않은 항목이 있습니다. 지금 후보 이름을 공개할까요?')) return;
     showing=!showing;if(showing){state.revealed=true;save();}render();
   };
   node('reveal').addEventListener('click',()=>{

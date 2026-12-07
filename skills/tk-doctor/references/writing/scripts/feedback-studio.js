@@ -219,8 +219,9 @@
   // === TRAY: floating counter + drawer with select / jump / delete / copy / clear ===
   const controls = el('div', 'fs-controls');
   const trayBtn = el('button', 'fs-tray-btn fs-primary'); trayBtn.type = 'button'; trayBtn.setAttribute('aria-expanded', 'false');
-  const copyAll = el('button', 'fs-copy-all', '전체 복사'); copyAll.type = 'button';
+  const copyAll = el('button', 'fs-copy-all', '피드백 복사'); copyAll.type = 'button';
   copyAll.setAttribute('aria-label', '피드백 전체 복사');
+  trayBtn.hidden = copyAll.hidden = true;
   const drawer = el('section', 'fs-drawer'); drawer.hidden = true; drawer.setAttribute('aria-label', LIST_LABEL);
   drawer.innerHTML = '<header><h2></h2><label class="fs-hint"><input type="checkbox" class="fs-all" checked> 전체 선택</label></header><ul class="fs-list"></ul><footer><button type="button" class="fs-danger fs-clear">모두 지우기</button><span style="flex:1"></span><button type="button" class="fs-primary fs-copy">선택한 피드백 복사</button></footer><p class="fs-hint" style="margin:0;padding:0 12px 10px">페이지에서 모은 피드백을 한 번에 복사해 에이전트에게 붙여 넣으세요. 이 목록은 이 브라우저에만 저장됩니다. 보내려면 복사해서 전달해 주세요.</p>';
   const list = drawer.querySelector('.fs-list');
