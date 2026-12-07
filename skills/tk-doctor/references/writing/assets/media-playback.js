@@ -35,11 +35,11 @@
     .tk-media-frame .tk-media-load button { color:#f7f8fa; background:#343e4d; border:1px solid #64748b; }
     .tk-media-frame .tk-media-load button:focus-visible { outline:2px solid #b5d4ff; outline-offset:3px; }
     .tk-media-frame .tk-media-start {
-      display:grid; place-items:center; box-sizing:border-box; width:48px; height:48px; min-height:48px;
+      position:relative; box-sizing:border-box; width:48px; height:48px; min-height:48px;
       padding:0; border-radius:50%; font-size:0;
     }
     .tk-media-frame .tk-media-load button.tk-media-start::before {
-      width:13px; height:15px; margin:0 0 0 2px; background:currentColor;
+      position:absolute; inset:0; width:13px; height:15px; margin:auto; translate:1px 0; background:currentColor;
       clip-path:polygon(0 0,100% 50%,0 100%);
     }
     .tk-media-frame .tk-media-load:has(.tk-media-start)::after {
