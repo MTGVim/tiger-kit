@@ -1,7 +1,7 @@
 <a id="artifact-paths"></a>
 # 산출물 경로
 
-저장소 귀속 출력의 `<state-root>`는 [공통 worktree 상태 경로](../../tk-doctor/references/repository/references/worktree-state.md)로 해석합니다. 임시 파일은 `tmp/<skill>/<run-id>/`, 검증 근거는 `evidence/<skill>/<run-id>/`, 회고는 `retro/`에 둡니다. 쓰기 전에 해당 작업의 승인과 명시 목적지를 확인하고, 공통 경로의 소유권·nonsymlink·잠금 계약을 적용합니다. 원자적 교체에는 목적지와 같은 파일시스템의 실행 소유 임시 파일을 사용합니다. 독립 제작물·외부 도구 캐시·격리된 테스트 픽스처에는 각각 해당 저장소와 수명 주기를 적용합니다.
+저장소 귀속 출력의 `<state-root>`는 [공통 worktree 상태 경로](../../tk-doctor/references/repository/references/worktree-state.md)로 해석합니다. 임시 파일은 `tmp/<skill>/<run-id>/`, 검증 근거는 `evidence/<skill>/<run-id>/`, 회고는 전역 `~/.tigerkit/retro/<저장소 이름>/`에 둡니다. Git 밖은 `dir-<폴더 이름>`으로 구분하고 tk-retro의 `retro_state.py` 준비 및 2일 정리 계약을 적용합니다. 쓰기 전에 해당 작업의 승인과 명시 목적지를 확인하고, 공통 경로의 소유권·nonsymlink·잠금 계약을 적용합니다. 원자적 교체에는 목적지와 같은 파일시스템의 실행 소유 임시 파일을 사용합니다. 독립 제작물·외부 도구 캐시·격리된 테스트 픽스처에는 각각 해당 저장소와 수명 주기를 적용합니다.
 
 ## tk-artifacts 통합 기본 경로
 

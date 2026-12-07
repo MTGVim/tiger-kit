@@ -328,7 +328,7 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
     if mode == "versus":
         template = template.replace('<div id="summary" class="summary-scroll"', '<div id="summary" class="summary-scroll" tabindex="0" role="region" aria-label="비교 결과표"')
         template = template.replace('각 항목의 후보를 비교하고 1-5점과 메모를 남겨 주세요. 라벨은 항목마다 달라집니다.', '두 표본을 비교하고 한쪽 또는 양쪽을 진출시켜 주세요. 스타일로 기법을 짐작할 수 있습니다.')
-        template = template.replace('<div id="summary"', '<div id="versus-progress" role="status" aria-live="polite"></div><div id="versus-controls" class="versus-actions" hidden><button id="choose-left" type="button">이 설명 선택</button><button id="choose-right" type="button">이 설명 선택</button><button id="bye" type="button" hidden>다음 라운드로</button><button id="choose-both" type="button">둘 다 진출</button><button id="undo" type="button">되돌리기</button></div><div id="versus-completion" hidden><p id="winner-message"></p><button id="next-stage" type="button" class="stage-primary" hidden></button><button id="result-reveal" type="button" class="stage-primary">결과 보기</button></div><div id="summary"')
+        template = template.replace('<div id="summary"', '<div id="versus-progress" role="status" aria-live="polite"></div><div id="versus-controls" class="versus-actions" hidden><button id="choose-left" type="button">이 설명 선택</button><button id="choose-right" type="button">이 설명 선택</button><button id="bye" type="button" hidden>다음 라운드로</button><button id="choose-both" type="button">둘 다 진출</button><button id="undo" type="button">되돌리기</button><button id="skip-final" type="button" hidden>통합 결승 건너뛰기</button></div><div id="versus-completion" hidden><p id="winner-message"></p><button id="next-stage" type="button" class="stage-primary" hidden></button><button id="result-reveal" type="button" class="stage-primary">결과 보기</button></div><div id="summary"')
         # Move maintenance tools out of the primary decision surface. Gallery markup stays unchanged.
         toolbar = re.search(r'<div id="toolbar".*?</div>', template, re.S)[0]
         template = template.replace(toolbar, '')
@@ -349,7 +349,7 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
     values = {"THEME_ATTR": theme_attr, "TITLE": html.escape(public["title"]),
               "VERSION": html.escape(public["version"]), "COUNT": str(public["candidate_count"]),
               "TRANSFORMS": ''.join('<li>' + html.escape(x) + '</li>' for x in public['transformations']),
-              "SECTIONS": ''.join(sections), "DATA": safe_json(public),
+              "SECTIONS": ''.join(sections) + ('<section id="grand-final" hidden><h2>통합 결승</h2><div class="versus-stage"><div class="sample-grid" id="final-grid"></div><span class="versus-mark" aria-hidden="true">VS</span></div></section>' if mode == "versus" else ''), "DATA": safe_json(public),
               "KEY_JS": (PACKAGE / "assets/key-loader.js").read_text(encoding="utf-8") if external_key or mode == "versus" else "",
               "EMBEDDED_KEY": base64.b64encode(json.dumps({"schema": 1, "study": key["study"], "version": key["version"],
                   "comparison": key.get("comparison"), "candidates": {token: {"name": row["name"]} for token, row in key["candidates"].items()},
@@ -475,7 +475,7 @@ def summarize_versus(payload, key, blind=False):
     comparison = key.get("comparison")
     require(isinstance(comparison, dict) and payload.get("revision") == comparison["revision"], "versus revision mismatch")
     expected = comparison["items"]
-    require(type(payload.get("active")) is int and 0 <= payload["active"] < len(expected), "invalid active item")
+    require(type(payload.get("active")) is int and 0 <= payload["active"] <= len(expected), "invalid active item")
     imported = payload.get("items")
     require(isinstance(imported, list) and len(imported) == len(expected), "invalid versus items")
     identities = ({token: {"id": token, "name": f"후보 {i:03d}"}
@@ -498,11 +498,26 @@ def summarize_versus(payload, key, blind=False):
                           "winners": [identities[token]["id"] for token in result["winners"]],
                           "winner_names": [identities[token]["name"] for token in result["winners"]],
                           "failures": sum(card["failed"] for card in item["cards"]), "events": supplied["events"]})
+    final_cards = []
+    if len(expected) > 1 and counts["pending"] == 0:
+        for item, supplied in zip(expected, imported):
+            result = replay_versus(item, supplied["events"])
+            final_cards.extend({**card, "candidate": item["id"] + ":" + card["candidate"]}
+                               for card in item["cards"] if card["candidate"] in result["winners"])
+    final = payload.get("final", {"events": [], "skipped": False})
+    require(isinstance(final, dict) and isinstance(final.get("events"), list) and type(final.get("skipped")) is bool, "invalid final")
+    require(not (final["skipped"] and final["events"]), "skipped final contains events")
+    require(len(final_cards) >= 2 or not (final["events"] or final["skipped"] or payload["active"] == len(expected)), "final unavailable")
+    final_result = replay_versus({"id":"grand-final","cards":final_cards}, final["events"]) if len(final_cards)>=2 else {"status":"incomparable","winners":[]}
+    if final["skipped"]:
+        final_result["status"] = "skipped"
+    final_result["winner_names"] = [identities[token.split(":",1)[1]]["name"] for token in final_result["winners"]]
+    final_result["events"] = final["events"]
     candidates = [{"id": identity["id"], "name": identity["name"], "wins": wins[token], "co_wins": co_wins[token],
                    "failures": sum(row["failed"] for row in key["outputs"] if row["candidate"] == token)} for token, identity in identities.items()]
     return {"schema": 1, "mode": "versus", "study_id": key["study"] if blind else key["study_id"],
             "version": key["version"], "revision": comparison["revision"], "evaluators": 1, "blind": blind,
-            "revealed": payload["revealed"], "totals": counts, "candidates": candidates, "items": item_rows,
+            "revealed": payload["revealed"], "totals": counts, "candidates": candidates, "items": item_rows, "final": final_result,
             "limitations": "평가자는 1명입니다. 선정은 사람의 선택 기록이며, 생성 실패와 비교 불가를 품질 순위로 바꾸지 않습니다."}
 
 
@@ -571,6 +586,8 @@ def markdown(summary):
                  '', '| 항목 | 상태 | 선정 · 공동 1위 | 생성 실패 |', '|---|---|---|---:|']
         for row in summary['items']:
             lines.append('| ' + ' | '.join(cell(value) for value in (row['item_id'], row['status'], ', '.join(row['winner_names']) or '미선정', row['failures'])) + ' |')
+        if 'final' in summary:
+            lines.extend(['', '통합 결승: ' + cell(summary['final']['status']) + ' · ' + cell(', '.join(summary['final']['winner_names']) or '미선정')])
         return '\n'.join(lines) + '\n'
     lines = ['# 블라인드 비교 결과', '', '평가자는 1명입니다. 미평가와 생성 실패는 평균에서 제외했습니다. 통계적 우열을 입증하지 않습니다.',
              f'결과 공개 이력: {summary["revealed"]}', '', '| 후보 | 평균 | 평가 수 | 미평가 | 생성 실패 | 최선 선택 |', '|---|---:|---:|---:|---:|---:|']
