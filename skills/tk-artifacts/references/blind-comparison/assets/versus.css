@@ -1,7 +1,7 @@
 html,body{height:100%;min-height:0}body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .gallery-header{flex:none;padding:10px 20px}.gallery-header h1{font-size:clamp(20px,2vw,28px)}
 main{flex:1;min-height:0;width:100%;max-width:none;box-sizing:border-box;margin:0;padding:10px 20px;display:flex;flex-direction:column;overflow:hidden}
-.versus-management{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40}
+.versus-management{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:var(--tk-dock-bottom,0px);z-index:40}
 .versus-management>summary{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer;border:1px solid var(--line-strong);border-radius:50%;background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
 .versus-management>summary::-webkit-details-marker{display:none}
 .versus-menu-icon{width:18px;height:2px;border-radius:2px;background:currentColor;box-shadow:0 -5px currentColor,0 5px currentColor}
@@ -14,6 +14,10 @@ main{flex:1;min-height:0;width:100%;max-width:none;box-sizing:border-box;margin:
 main>section{flex:1;min-height:0;padding:16px 0 0;display:flex;flex-direction:column;overflow:hidden;order:3}
 .item-context{position:static;flex:0 1 auto;max-height:20%;padding:0 0 6px;margin-bottom:8px}
 .item-context h2{font-size:18px;margin:0}.item-context p{margin:2px 0}.item-context .comparison-topic{display:none}
+.item-context>summary{display:flex;align-items:center;gap:10px;min-height:44px;list-style:none;cursor:pointer}
+.item-context>summary::-webkit-details-marker{display:none}
+.item-context>summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.item-context[open]>summary::after{transform:rotate(45deg)}
 .versus-stage{flex:1;min-height:0;position:relative;display:flex}
 .sample-grid{flex:1;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:100%;grid-auto-rows:100%;gap:36px;overflow:auto}
 .versus-mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:900;font-size:18px;color:var(--accent);pointer-events:none}

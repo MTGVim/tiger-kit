@@ -319,9 +319,17 @@ def render(public, key, theme, mode="gallery", external_key=False):
             cards.append(f'<article class="sample" data-item="{item["id"]}" data-candidate="{card["candidate"]}" data-fingerprint="{card["fingerprint"]}">{heading}{content}{controls}</article>')
         title = html.escape(item.get("title", f"항목 {number}"))
         script = '<p class="shared-script">' + html.escape(item["script"]) + '</p>' if "script" in item else ''
-        context = (f'<div class="item-context" role="region" aria-labelledby="context-{number:04d}" tabindex="0">'
-                   f'<p class="comparison-topic">{html.escape(public["title"])}</p><h2 id="context-{number:04d}">{title}</h2>'
-                   f'{script}<p>{html.escape(item["description"])}</p></div>')
+        context_id = f'context-{number:04d}'
+        heading = f'<h2 id="{context_id}">{title}</h2>'
+        topic = f'<p class="comparison-topic">{html.escape(public["title"])}</p>'
+        context_body = f'{script}<p>{html.escape(item["description"])}</p>'
+        if mode == "versus":
+            # Keep the script and description at their original child indexes for saved quote anchors.
+            context = (f'<details class="item-context" aria-labelledby="{context_id}"><summary>{heading}</summary>'
+                       f'<!-- preserved quote offsets -->{context_body}</details>')
+        else:
+            context = (f'<div class="item-context" role="region" aria-labelledby="{context_id}" tabindex="0">'
+                       f'{topic}{heading}{context_body}</div>')
         failures = ''
         if mode == "versus":
             failed_cards = [card for card in item["cards"] if card["failed"]]

@@ -120,7 +120,15 @@
   .fs-root [data-rate]{padding:2px 8px;font-size:13px;font-variant-numeric:tabular-nums}
   .fs-root [data-rate][aria-pressed="true"]{background:var(--fs-accent-bg);border-color:var(--fs-accent);color:var(--fs-accent);font-weight:600}
   .fs-video-missing{color:var(--fs-ink2);margin:8px 0 0}
-  .fs-reading-controls{bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:8px}
+  html.fs-reading-page{
+    --tk-dock-bottom:calc(12px + env(safe-area-inset-bottom,0px));
+    --tk-dock-clearance:calc(var(--tk-dock-bottom) + 52px);
+  }
+  /* Embedded mobile viewers can overlay system navigation without reporting a safe-area inset. */
+  @media screen and (pointer:coarse){
+    html.fs-reading-page{--tk-dock-bottom:calc(12px + max(48px, env(safe-area-inset-bottom,0px)))}
+  }
+  .fs-reading-controls{bottom:var(--tk-dock-bottom);gap:8px}
   .fs-root .fs-reading-controls > button{display:grid;place-items:center;position:relative;box-sizing:border-box;width:44px;height:44px;padding:0;border-radius:50%}
   .fs-root .fs-reading-controls > .fs-top{position:absolute;right:0;bottom:calc(100% + 8px)}
   .fs-count{position:absolute;right:-3px;top:-5px;min-width:18px;padding:0 2px;background:var(--fs-accent);color:var(--fs-on-accent);border:1px solid var(--fs-bg);border-radius:12px;font-size:10px;line-height:16px}
@@ -144,10 +152,9 @@
   }
   @media screen{
     html.fs-delivery-flow body{box-sizing:border-box;padding-bottom:var(--tk-dock-clearance)}
-    html.fs-delivery-flow{--tk-dock-clearance:calc(64px + env(safe-area-inset-bottom,0px))}
     html.fs-reading-page{scroll-padding-top:env(safe-area-inset-top,0px)}
     html.fs-reading-scroll{overflow:hidden}
-    html.fs-reading-scroll body{box-sizing:border-box;height:calc(100dvh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;margin-top:env(safe-area-inset-top,0px);overflow:auto;overscroll-behavior-y:contain}
+    html.fs-reading-scroll body{box-sizing:border-box;height:calc(100dvh - 56px - var(--tk-dock-clearance) - env(safe-area-inset-top,0px));min-height:0;margin-top:env(safe-area-inset-top,0px);overflow:auto;overscroll-behavior-y:contain}
     html.fs-reading-scroll .page{padding-inline:max(var(--gutter),env(safe-area-inset-left,0px)) max(var(--gutter),env(safe-area-inset-right,0px))}
     html.fs-reading-scroll[data-archify-artifact="explainer"] body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
     html.fs-reading-page body > .fs-root{--fs-left:calc(12px + env(safe-area-inset-left,0px));--fs-right:calc(12px + env(safe-area-inset-right,0px))}
@@ -462,6 +469,9 @@
   }
   addEventListener('resize', schedulePosition);
   addEventListener('scroll', scheduleQuotes, true);
+  document.addEventListener('toggle', event => {
+    if (event.target instanceof HTMLDetailsElement) scheduleQuotes();
+  }, true);
   addEventListener('load', scheduleQuotes, true);
   window.visualViewport?.addEventListener('resize', schedulePosition);
   if (typeof ResizeObserver !== 'undefined') {
@@ -589,7 +599,7 @@
     if (top < viewportTop + 4) top = below;
     const overlaps = () => bounds.some(box => left < box.right + 4 && left + width + 4 > box.left && top < box.bottom + 4 && top + height + 4 > box.top);
     const bottom = readingPage && readingScroller() === document.body
-      ? document.body.getBoundingClientRect().bottom : innerHeight;
+      ? document.body.getBoundingClientRect().bottom : readingPage ? controls.getBoundingClientRect().bottom : innerHeight;
     while (top + height <= bottom && overlaps()) {
       left += width + 4;
       if (left > right) { left = 4; top = Math.max(below, top + height + 4); }
@@ -631,6 +641,10 @@
     return false;
   }
   function jumpTo(it, range) {
+    const node = range?.startContainer;
+    const target = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement || document.getElementById(it.id);
+    const disclosure = target?.closest('details:not([open])');
+    if (disclosure) disclosure.open = true;
     if ((!range || !scrollQuote(range)) && it.id) {
       document.getElementById(it.id)?.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
     }
