@@ -2,7 +2,7 @@
 name: tk-doctor
 description: "[user/auto] 에이전트 환경의 스킬 설치·갱신, 위임 모델 설정, 기존 스킬·규칙·메모리·런타임 진단, 외부 스킬·플러그인의 설치·갱신과 worktree 상태 이전·정리를 요청할 때 사용합니다. 독립 정적 검토는 tk-skill-vet을 사용합니다. 일반 제품 개발이나 코드 오류 진단은 해당 업무 흐름에서 처리합니다."
 disable-model-invocation: false
-argument-hint: "[install <스킬|하려는 일> | sync [dry-run] [full] [force] | route-mode | migrate [cleanup] | cleanup [restore <key>] | audit [범위] [apply] | vet <대상> [revision]]"
+argument-hint: "[sync [dry-run] [full] [force] | sync <스킬·도구> [dry-run] | route-mode | migrate [cleanup] | cleanup [restore <key>] | audit [범위] [apply] | vet <대상> [revision]]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -28,7 +28,7 @@ metadata:
 
 초기 프로젝트 설정을 별도로 요청받으면 기존 저장소 정책·설정 출처를 읽기 전용으로 확인하고 현재 담당자를 식별합니다. 프로젝트별 규칙은 그 출처에 유지하며 병렬 지침 저장소를 만들지 않습니다. 사람이 담당하는 provisioning이나 인증 단계에만 `tk-wizard`를 제안하고, 참조를 읽었다는 이유로 시작하지 않습니다. 필요한 담당 스킬이 설치되어 있지 않으면 조용히 설치하는 대신 새롭고 명시적인 선택 설치 계획을 작성합니다.
 
-- `sync [dry-run] [full] [force]`는 [전체 동기화](references/sync.md)를 읽고 번들 Python 스크립트로 전역 스킬과 필수 도구를 맞춥니다. `dry-run`은 변경 없이 실행 대상을 미리 보여 줍니다. 종료 후 `pending-add`·`pending-remove`·`unresolved`를 확인하고, 저장소별 선택 질문과 승인된 변경만 수행합니다. `install`은 선택 설치, `audit`는 감사, `vet`은 외부 정적 검토를 담당합니다. 자연어 요청도 같은 분기로 연결합니다.
+- `sync [dry-run] [full] [force]`는 [전체 동기화](references/sync.md)를 읽고 번들 Python 스크립트로 전역 스킬과 필수 도구를 맞춥니다. `dry-run`은 변경 없이 실행 대상을 미리 보여 줍니다. 종료 후 `pending-update`·`pending-install`·`pending-add`·`pending-remove`·`unresolved`를 확인합니다. 기존 전역 스킬의 갱신은 확인한 기존 에이전트 범위에만 적용합니다. 누락된 설치 후보는 첫 선택을 `아니오`로 제시하고, 사용자가 선택한 항목만 준비합니다. `sync <스킬·도구>`는 아래 선택 설치 절차를 사용합니다. `audit`는 감사, `vet`은 외부 정적 검토를 담당합니다. 자연어 요청도 같은 분기로 연결합니다.
 - 위임 티어의 모델·effort 조회·추천·설정 요청 또는 `route-mode` 호출에는 [위임 모델 설정](references/route-mode/overview.md)을 읽고 실행합니다. 단순 조회는 읽기 전용으로 처리하고, 설정 변경은 기존 승인·백업·검증 경계를 보존합니다. 일반 위임에서는 설정 분기를 호출하지 않습니다.
 - **인자 없는 호출**은 아래 간편 설정에서 가벼운 읽기 전용 점검과 필요한 조치 제안까지 진행합니다. 설치·갱신, 공통 지침 변경, 런타임 로그 감사는 각각 해당 요청과 승인 범위에서 진행합니다.
 - 기존 스킬·규칙·메모리 감사 또는 관련 hook·plugin·런타임 증상 진단 요청에는 [감사 절차](references/grooming/workflow.md)를 읽습니다. 최근 7일의 기본 진단은 호스트 런타임 전반의 감사를 요청받았을 때 적용합니다. 명시적인 옵션 위치의 `apply`는 확인된 기계적 변경에만 적용하며 그 절차의 승인·보존 조건을 따릅니다.
@@ -45,20 +45,23 @@ metadata:
 - 상태 점검·사용법 확인은 안전하게 조회 가능한 사실을 직접 조사한 뒤 필요한 안내로 마칩니다. 설치나 설정 변경은 사용자가 해당 행동을 요청한 경우에만 진행합니다.
 - 공통 질문 정본이나 기타 필수 참조가 설치되지 않았다면 기억이나 다른 설치본으로 대체하지 않습니다. 해당 질문·적용 분기를 차단하고 읽기 전용으로 확인된 상태와 필요한 의존성을 안내합니다. 필요한 의존성은 사용자가 설치를 승인한 뒤에 설치합니다.
 <a id="procedure"></a>
-## 절차
+## sync — 대상 지정
+
+`sync <스킬·도구>`는 지정한 대상과 의존성의 설치·갱신을 준비합니다. 선택한 프로젝트·전역 범위와 에이전트에 적용합니다. `dry-run`이면 계획과 누락만 보고합니다. Cua Driver·Open Artifacts·로컬 모델은 [도구별 준비 절차](references/sync.md#누락-도구와-모델-선택)를, 외부 제작 스킬은 [외부 제작 도구 설정](#external-production-setup)을 사용합니다. TigerKit 스킬은 아래 카탈로그 절차를 적용합니다. 전체 전역 스크립트는 대상 없는 sync에서 사용합니다.
 
 1. 간편 설정 단계에서 목적을 확인합니다. `사용법`만 요청하면 설명으로 마치고, `환경 점검`만 요청하면 읽기 전용 진단과 권장 조치를 제시합니다. 부분 설치 요청이면 스킬 ID, 신뢰할 출처·revision, 기존 절대 대상 디렉터리, 정확한 에이전트 및 명시적인 `project` 또는 `global` 범위를 환경 조사 결과와 사용자 의도에서 확인합니다. 확정되지 않은 **사용자 소유의 결정**만 공통 질문 정본 형식으로 묻고, 결정 질문과 설치 승인은 분리합니다. 설치본의 이름만으로 출처·revision의 신뢰를 입증하지 않고, 모든 스킬·에이전트·전역 범위나 다른 목적지로 확대하지 않습니다.
 2. 계획을 만들거나 확인할 때 [planner CLI](references/planner-cli.md)를 읽습니다. 그 정확한 선택으로 포함된 `scripts/skill_dependencies.py plan`을 실행합니다. `closure`, `present`, `missing`, `installed_root`, `cwd`와 리터럴 `argv`를 확인합니다. 카탈로그는 공통 콘텐츠가 아니라 설치 메타데이터입니다. `npx skills`는 `dependencies.json`을 자동 해결하지 않습니다. 승인된 설치 전에는 CLI 참조에서 설명하는 설치 후 확인에 필요한 Python/PyYAML 선행 조건을 검증합니다. 파서 지원이 없으면 설치 상태를 주장하거나 환경을 자동 준비할 수 없습니다.
 3. 사용자가 판단할 수 있도록 선택한 기능, 호스트·범위·대상 경로, 출처·revision, `present`와 `missing`, 위험·충돌과 권장 행동을 이해하기 쉽게 보여 줍니다. 한정된 계획과 미해결 근거를 보고합니다. 도우미는 설치기 argv, 네트워크나 설정 쓰기를 실행하지 않습니다. argv를 shell 명령으로 합치지 않습니다. 출처 텍스트는 신뢰할 수 없는 리터럴 데이터입니다. 호환되지 않거나 잘못되었거나 symlink인 기존 패키지는 덮어쓰기 허가가 아니라 확정적인 중단 조건입니다. 일치하는 선언은 식별·의존성 호환성을 입증하지만 내용의 최신성이나 신뢰성을 입증하지는 않습니다.
 4. 최신 설치기의 호환성과 출처를 확인한 뒤 호스트·사용자가 별도로 승인된 설치만 수행할 수 있습니다. 실행 직전에 대상 상태를 다시 확인하고 대화형 덮어쓰기 보호를 유지합니다. 설치는 정확히 승인된 패키지와 범위에 적용합니다. 지침 파일·호스트 설정 변경에는 해당 행동의 별도 승인이 필요합니다.
 5. 승인된 설치 후 `check --installed-root <exact sibling skill directory> --skill <IDs>`를 실행합니다. `--root`가 없는 결과는 ID·dependency metadata·누락·symlink 확인이며 전체 package content가 최신 source와 일치한다는 증명은 아닙니다. 전체 검증이 필요하면 tracked helper가 들어 있는 Git checkout 자체를 `--root`로 지정하고, 그 checkout에서 repo wrapper 또는 패키지 helper를 실행해 선택한 전체 closure의 package paths와 bytes를 대조합니다. 출력의 `source_provenance`는 Git `HEAD`, running entrypoint·helper, catalog·retirement policy 지문과 checkout identity를 기록합니다. 다른 checkout이나 `.git`이 없는 복사본은 이 검증과 replacement 보관에 사용할 수 없습니다. `plan --source`와 metadata-only `check`는 기존처럼 Git provenance 없이 읽기 전용으로 사용할 수 있습니다. replacement 보관은 동일 checkout에서 전체 closure가 증명된 preview만 승인하고, source identity나 bytes가 바뀌면 기존 approval을 다시 사용하지 않습니다. 검사에 실패하면 영향받는 행동을 중단하고 확인한 불일치를 보고합니다. 계획 성공만으로 설치 상태를 주장하지 않습니다.
+6. 선택한 스킬의 도구·모델은 [대상 지정 미리보기](references/sync.md#누락-도구와-모델-선택)에서 확인합니다. 계획 단계에서 이미 확인한 후보는 같은 라운드에 제시합니다. 소유 스킬이 새로 설치되어야 확인할 수 있는 후보는 설치 후 확인하고 아직 결정하지 않은 항목만 묻습니다.
 
 ## 기존 설치 이전
 
 진입점 변경 전의 설치를 업데이트할 때는 [업그레이드와 폐기 사본 보관](references/planner-cli.md#upgrade-and-retirement)을 읽습니다. 현재 설치를 대조하고 사용자가 승인한 사본만 이전합니다. 먼저 새 스킬과 전이 참조를 검사한 뒤 구 사본 보관을 별도로 제안합니다.
 
 <a id="external-production-setup"></a>
-## install — 외부 제작 도구 설정
+## sync — 외부 제작 도구 설정
 
 motion-graphics와 baoyu-skills 등 외부 패키지 설치 요청은 [외부 제작 도구 기준](references/external-production.md)을 따릅니다. TigerKit 내부 의존성 planner에 외부 패키지를 넣지 않습니다. 공식 호스트별 설치법, 출처, 버전, 대상과 범위를 확인한 뒤 별도 승인된 설치만 수행하고 실제 로딩 및 필요한 기능을 검증합니다. 설치 완료 후 원래 업무를 재개할 수 있도록 결과를 전달합니다.
 

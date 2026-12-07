@@ -272,11 +272,30 @@ def generate(input_path, output_path, lab_root=DEFAULT_LAB):
 
 def main():
     parser = argparse.ArgumentParser(description="Generate and verify ACE-Step 1.5 Turbo Q4_K_M audio.")
-    parser.add_argument("--input", required=True, type=Path, help="UTF-8 JSON music request")
-    parser.add_argument("--output", required=True, type=Path, help="new WAV output path")
+    parser.add_argument("--input", type=Path, help="UTF-8 JSON music request")
+    parser.add_argument("--output", type=Path, help="new WAV output path")
+    parser.add_argument("--check-runtime", action="store_true", help="Verify the local Lab without generating audio")
     parser.add_argument("--lab-root", type=Path, default=DEFAULT_LAB, help="existing Lab artifacts root")
     args = parser.parse_args()
+    if args.check_runtime and (args.input or args.output):
+        parser.error("--check-runtime cannot be combined with an input or output")
+    if not args.check_runtime and (args.input is None or args.output is None):
+        parser.error("--input and --output are required for synthesis")
     try:
+        if args.check_runtime:
+            manifest = load_manifest()
+            root = args.lab_root.expanduser().absolute()
+            if sys.platform != "darwin":
+                raise ValueError("the verified ACE-Step runtime requires macOS Metal")
+            try:
+                runtime_paths(root)
+            except FileNotFoundError:
+                status = "missing"
+            else:
+                status = "verified"
+            print(json.dumps({"status": status, "model_revision": manifest["model_revision"],
+                              "lab_root": str(root)}, ensure_ascii=False))
+            return 0
         print(json.dumps(generate(args.input, args.output, args.lab_root), ensure_ascii=False))
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
         print(f"tk-music: {exc}", file=sys.stderr)

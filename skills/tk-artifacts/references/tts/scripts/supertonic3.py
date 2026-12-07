@@ -140,11 +140,14 @@ def main():
     parser.add_argument('--model-dir', type=Path)
     parser.add_argument('--download', action='store_true')
     parser.add_argument('--verify', action='store_true')
+    parser.add_argument('--cache-status', action='store_true', help='Inspect pinned model files without loading the runtime')
     parser.add_argument('--voice', choices=tuple(VOICE_STYLES), default='F1',
                         help='Supertonic 3 voice style; defaults to the existing F1 path')
     parser.add_argument('--text-file', type=Path)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.cache_status and (args.download or args.verify or args.text_file or args.output):
+        parser.error('--cache-status is read-only and cannot be combined with other operations')
     before, limits = common.cache_inventory()
     owned = None
     try:
@@ -152,6 +155,16 @@ def main():
         selected, optional = selected_manifest(data, args.voice)
         cache = Path(os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache'))) / 'tigerkit/tts/supertonic3'
         root = args.model_dir or cache / 'snapshots' / data['revision']
+        if args.cache_status:
+            missing = [name for name in selected['files'] if not (root / name).exists()]
+            if not missing:
+                common.verify(root, selected, optional)
+            elif root.resolve() != root.absolute():
+                raise ValueError('unsafe model directory')
+            print(json.dumps({'status': 'missing' if missing else 'verified',
+                              'revision': data['revision'], 'model_bytes': data['model_bytes'],
+                              'model_dir': str(root), 'speaker': args.voice}))
+            return 0
         owned = common.runtime_cache(root)
         if args.verify or args.text_file or args.output:
             verify_runtime(data)

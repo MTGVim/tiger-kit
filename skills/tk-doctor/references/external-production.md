@@ -7,7 +7,7 @@ Baoyu 제작 백엔드는 [목적별 목록](../../tk-artifacts/references/backe
 
 `baoyu-image-gen`은 기존 호스트 도구로 필요한 이미지 생성 기능을 충족하지 못하고 해당 호출 도구가 적합할 때만 별도로 검토합니다. 기존 설치본의 다른 스킬을 이 정책만으로 자동 제거하지 않습니다.
 
-모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics)(MIT)를 사용합니다. 설치된 스킬 디렉터리에서 `explainer-high-energy`, `explainer-engaging`, `explainer-default`, `motion-broll`, `object-separation`, `sound-effects` 중 선택한 스킬의 존재를 읽기 전용으로 확인합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 `npx skills add Barty-Bart/motion-graphics`를 안내합니다. 렌더 선행 조건인 Playwright Chromium과 `ffmpeg`도 확인합니다.
+모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics)(MIT)를 사용합니다. 설치된 스킬 디렉터리에서 `explainer-high-energy`, `explainer-engaging`, `explainer-default`, `motion-broll`, `object-separation`, `sound-effects` 중 선택한 스킬의 존재를 읽기 전용으로 확인합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 `npx skills add Barty-Bart/motion-graphics --skill <선택한-ID>`로 선택한 스킬을 준비합니다. 렌더 선행 조건인 Playwright Chromium과 `ffmpeg`도 확인합니다.
 
 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)를 선택한 모션은 설치된 `directing-stickman-videos`와 해당 Code Engine 스타일의 공식 실행 경로를 읽기 전용으로 확인합니다. 공개 스타일은 공식 목록에서 확인하고, Node.js·FFmpeg/FFprobe·해당 스타일의 렌더러·글꼴·음성·에셋 선행 조건을 대조합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 공식 설치 명령 `npx skills add kaomei/stickman-video-director --skill directing-stickman-videos`를 안내합니다.
 

@@ -16,6 +16,8 @@ STATE = HOME / ".config" / "tiger-kit"
 REPO = "MTGVim/tiger-kit"
 HOSTS = {"claude-code": HOME/".claude/skills", "codex": HOME/".agents/skills",
          "hermes-agent": HOME/".hermes/skills"}
+PRODUCTION_SOURCES = {"jimliu/baoyu-skills", "barty-bart/motion-graphics",
+                      "kaomei/stickman-video-director"}
 
 def safe(p):
     for q in (p, *p.parents):
@@ -45,7 +47,7 @@ def cua_daemon_status(driver):
 def update_cua_driver():
     driver = shutil.which("cua-driver")
     if not driver:
-        return "skip: cua-driver가 PATH에 없습니다"
+        return "skip: cua-driver가 PATH에 없습니다. 설치 후보는 pending-install을 확인하세요."
     before = cua_daemon_status(driver)
     failure = None
     try:
@@ -74,6 +76,61 @@ def update_cua_driver():
     if after is None or (after == "stopped" and before != "stopped"):
         return f"warning: {detail}"
     return detail
+
+
+def pending_dependencies(selections, roots):
+    candidates, unresolved = [], []
+    if not shutil.which("cua-driver"):
+        hosts = [host for host, ids in selections.items() if "tk-verify" in ids]
+        if hosts:
+            helper = ROOT / "references/verification/scripts/verify_preferences.py"
+            try:
+                result = json.loads(run([sys.executable, "-B", helper, "show"], True))
+                providers = result["preferences"].get("app", {})
+                preferred = ([providers["provider"], *providers.get("fallbacks", [])] if providers
+                             else (result.get("app-reselect") or [None]))
+            except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+                unresolved.append({"name": "cua-driver", "hosts": hosts, "reason": "검증 제공자 설정 확인 실패"})
+            else:
+                if preferred == [None] or "cua-driver" in preferred:
+                    candidates.append({"name": "cua-driver", "hosts": hosts, "reason": "tk-verify 데스크톱 검증 도구",
+                                       "source": "https://cua.ai/docs/cua-driver/quickstart"})
+    if not shutil.which("open-artifacts"):
+        hosts = [host for host, ids in selections.items() if "tk-artifacts" in ids]
+        if hosts:
+            candidates.append({"name": "open-artifacts", "hosts": hosts, "reason": "tk-artifacts CLI",
+                               "source": "@openartifactsai/cli"})
+
+    for skill, name, owner, script, flags in (
+        ("tk-tts", "supertonic3", "tk-artifacts", "references/tts/scripts/supertonic3.py",
+         ("--cache-status", "--voice", "F2")),
+        ("tk-music", "ace-step", "tk-music", "scripts/generate.py", ("--check-runtime",)),
+    ):
+        hosts = [host for host, ids in selections.items() if skill in ids]
+        if not hosts:
+            continue
+        if skill == "tk-music" and sys.platform != "darwin":
+            unresolved.append({"name": name, "hosts": hosts, "reason": "검증된 ACE-Step 실행 경로는 macOS Metal을 사용함"})
+            continue
+        root = next((roots[host] / owner for host in hosts if host in roots and owner in selections[host]), None)
+        try:
+            if root is None:
+                raise ValueError("모델 확인 스크립트를 소유한 스킬을 확인할 수 없습니다")
+            helper = safe(root / script)
+            result = subprocess.run([sys.executable, "-B", str(helper), *flags], cwd=HOME, text=True,
+                                    capture_output=True, check=True, timeout=90)
+            model = json.loads(result.stdout)
+            if not isinstance(model, dict) or model.get("status") not in ("verified", "missing"):
+                raise ValueError("모델 확인 결과를 해석할 수 없습니다")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            unresolved.append({"name": name, "hosts": hosts,
+                               "reason": "소유 스킬의 읽기 전용 모델 확인 실패"})
+            continue
+        if model["status"] == "missing":
+            candidates.append({"name": name, "hosts": hosts, "reason": f"{skill} 로컬 모델",
+                               **{key: model[key] for key in ("revision", "model_revision", "model_bytes",
+                                                              "model_dir", "lab_root", "speaker") if key in model}})
+    return candidates, unresolved
 
 
 def guidance(agent):
@@ -179,16 +236,66 @@ def skill_candidates(output, lock):
     return {"pending-add":additions,"pending-remove":removals,"unresolved":unresolved}
 
 
-def update_skills():
-    result = subprocess.run(["npx","skills","update","-g"], cwd=HOME, text=True,
+def installed_global_skills():
+    rows = json.loads(run(["npx", "skills", "list", "-g", "--json"], True))
+    if not isinstance(rows, list):
+        raise ValueError("전역 설치 목록 형식 오류")
+    installed = {}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("scope") != "global" or not isinstance(row.get("name"), str):
+            raise ValueError("전역 설치 항목 형식 오류")
+        if row.get("status") != "tracked":
+            continue
+        name = row["name"]
+        path = row.get("path")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]*", name) or not isinstance(path, str) or not Path(path).is_absolute():
+            raise ValueError("전역 설치 이름 또는 경로 형식 오류")
+        agents = row.get("agents")
+        if not isinstance(agents, list) or not all(isinstance(agent, str) and agent for agent in agents):
+            raise ValueError("전역 설치 에이전트 형식 오류")
+        if (Path(path) / "SKILL.md").is_file():
+            installed.setdefault(name, set()).update(agents)
+    return installed
+
+
+def check_skill_updates(installed, entries):
+    if not installed:
+        return {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
+    result = subprocess.run(["npx","skills","check","-g",*sorted(installed)], cwd=HOME, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     print(result.stdout, end="", flush=True)
-    if result.returncode:
+    clean = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", result.stdout)
+    outdated = set(re.findall(r"(?m)^↑ (.+) has an update$", clean))
+    counts = re.findall(r"(?m)^(\d+) skill\(s\) can be updated;", clean)
+    if outdated - installed.keys() or (result.returncode and (
+            result.returncode != 1 or not outdated or counts != [str(len(outdated))]
+            or re.search(r"(?m)^Failed to update ", clean))):
         raise subprocess.CalledProcessError(result.returncode,result.args)
-    lock_path = safe(HOME/".agents/.skill-lock.json")
-    if not lock_path.is_file():
-        return {"pending-add":[],"pending-remove":[],"unresolved":[{"reason":"global lock absent"}]}
-    return skill_candidates(result.stdout,json.loads(lock_path.read_text(encoding="utf-8")))
+    pending = skill_candidates(result.stdout, {"skills": entries})
+    pending["pending-update"] = []
+    for name in sorted(outdated):
+        row = entries.get(name)
+        if isinstance(row, dict) and installed[name]:
+            pending["pending-update"].append({"name": name, "agents": sorted(installed[name]),
+                                              "source": row.get("source"), "ref": row.get("ref")})
+        else:
+            pending["unresolved"].append({"name": name, "reason": "스킬 갱신 출처 또는 설치 에이전트 미확인"})
+    return pending
+
+
+def missing_tracked_skills(entries, installed, selections):
+    production_hosts = [host for host, ids in selections.items() if "tk-artifacts" in ids]
+    candidates, unresolved = [], []
+    for name in sorted(entries.keys() - installed.keys()):
+        row = entries[name]
+        source = row.get("source") if isinstance(row, dict) else None
+        if (isinstance(source, str) and row.get("sourceType") == "github"
+                and (source == REPO or (production_hosts and source.lower() in PRODUCTION_SOURCES))):
+            candidates.append({"name": name, "source": source, "ref": row.get("ref"), "scope": "global",
+                               "reason": "전역 설치 기록에 있는 스킬의 설치본 누락"})
+        else:
+            unresolved.append({"name": name, "reason": "전역 설치 기록은 있으나 설치본을 확인할 수 없음"})
+    return candidates, unresolved
 
 
 def gh_extensions():
@@ -521,10 +628,26 @@ def main():
     ap.add_argument("--full", action="store_true")
     ap.add_argument("-f", "--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--agent", choices=HOSTS)
+    ap.add_argument("--skill", nargs="+")
+    ap.add_argument("--installed-root", type=Path)
     args = ap.parse_args()
     catalog = json.loads((ROOT / "references/install-catalog.json").read_text(encoding="utf-8"))["packages"]
     if not isinstance(catalog, dict):
         raise ValueError("TigerKit 설치 카탈로그 형식 오류")
+    if args.agent or args.skill or args.installed_root:
+        if not (args.agent and args.skill and args.installed_root and args.dry_run) or args.full or args.force:
+            ap.error("--agent, --skill and --installed-root require a targeted --dry-run")
+        if set(args.skill) - catalog.keys():
+            ap.error("--skill must contain TigerKit IDs from the install catalog")
+        target = args.installed_root
+        if not target.is_absolute():
+            ap.error("--installed-root must be an absolute path")
+        safe(target)
+        roots = {args.agent: target} if target == ROOT.parent else {}
+        candidates, unresolved = pending_dependencies({args.agent: args.skill}, roots)
+        print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
+        return 0
     lock_path = safe(HOME / ".agents/.skill-lock.json")
     lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else {"skills": {}}
     entries = lock.get("skills")
@@ -563,9 +686,11 @@ def main():
         else:
             print("gh: PATH에 없음")
         if "tk-artifacts" in selected:
-            print("Open Artifacts CLI:", shutil.which("open-artifacts") or "없음, 공식 npm 패키지 설치 대상")
-        print("Cua Driver:", "단발성 갱신 대상" if shutil.which("cua-driver") else "PATH에 없어 건너뜀")
+            print("Open Artifacts CLI:", shutil.which("open-artifacts") or "미설치")
+        print("Cua Driver:", "단발성 갱신 대상" if shutil.which("cua-driver") else "미설치")
         print("sync.d:", "실행 대상 확인 필요" if args.full else "선택하지 않음")
+        candidates, unresolved = pending_dependencies(selections, HOSTS)
+        print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
         return 0
     safe(STATE).mkdir(parents=True, exist_ok=True, mode=0o700)
     history = safe(STATE/"sync-history.jsonl")
@@ -612,9 +737,16 @@ def main():
                 run(["npx","--yes","skills@latest","add",REPO,"--global","--agent",agent,"--skill",*ids,"--copy","-y"])
         stamp.write_text(json.dumps(selection)+"\n", encoding="utf-8")
     stage("tigerkit", reinstall)
-    pending = {"pending-add": [], "pending-remove": [], "unresolved": []}
+    pending = {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
+    missing_skills, unresolved_skills = [], []
     def update_stage():
-        pending.update(update_skills())
+        nonlocal missing_skills, unresolved_skills
+        installed = installed_global_skills()
+        if len({name.casefold() for name in entries}) != len(entries):
+            raise ValueError("대소문자만 다른 전역 설치 기록을 먼저 확인하세요")
+        missing_skills, unresolved_skills = missing_tracked_skills(entries, installed, selections)
+        pending.update(check_skill_updates({name: agents for name, agents in installed.items() if name in entries}, entries))
+        return json.dumps(pending, ensure_ascii=False) if installed else "skip: 갱신할 전역 설치본이 없습니다"
         return json.dumps(pending, ensure_ascii=False)
     stage("skills-update", update_stage if contract=="success" else lambda: "skip: installer contract not verified")
     stage("gh-upgrade", lambda: upgrade_other_gh_extensions(selections))
@@ -636,9 +768,8 @@ def main():
             return "skip: tk-artifacts가 동기화 대상에 없어요"
         cli = shutil.which("open-artifacts")
         if cli is None:
-            run(["npm", "install", "-g", "@openartifactsai/cli"])
-            cli = shutil.which("open-artifacts")
-        elif shutil.which("npm"):
+            return "skip: Open Artifacts CLI 미설치. 설치 후보는 pending-install을 확인하세요."
+        if shutil.which("npm"):
             try:
                 npm_root = Path(run(["npm", "root", "-g"], True).strip())
                 managed = npm_root / "@openartifactsai/cli/scripts/open-artifacts.mjs"
@@ -676,6 +807,9 @@ def main():
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
             stage("user:"+path.name, lambda path=path: run([safe(path)]) if not path.is_symlink() and path.is_file() and os.access(path,os.X_OK) and path.stat().st_uid==os.getuid() else "skip: not an owned executable regular file")
+    candidates, unresolved = pending_dependencies(selections, HOSTS)
+    pending["pending-install"] = candidates + missing_skills
+    pending["unresolved"].extend(unresolved + unresolved_skills)
     print(json.dumps({**{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped","warning")}, **pending}, ensure_ascii=False))
     return int(any(r["status"]=="failed" for r in rows))
 

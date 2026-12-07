@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 REGISTRY = Path(__file__).resolve().parents[1] / "references/providers.json"
 SCOPES = ("browser", "app")
 NOTE_FIELDS = ("environment", "condition", "symptom", "workaround")
+RETIRED_APP = "orca-computer"
 
 
 def usage_url(value: object) -> bool:
@@ -146,15 +147,18 @@ def main() -> int:
     args = parser.parse_args()
     try:
         providers = registry()
+        stored_providers = {**providers, RETIRED_APP: {"scope": "app"}}
         path = config_path(args.config)
         if args.command == "show":
-            data = read_config(path, providers)
+            data = read_config(path, stored_providers)
         else:
             if args.provider not in providers:
                 raise ValueError("unknown provider")
             def mutate(data):
                 if args.command == "select":
-                    data[args.scope] = {"provider": args.provider, "fallbacks": args.fallback, "selection": "explicit"}
+                    choice = {"provider": args.provider, "fallbacks": args.fallback, "selection": "explicit"}
+                    validate_config({args.scope: choice}, providers)
+                    data[args.scope] = choice
                 elif args.command == "docs":
                     data.setdefault("docsOverrides", {})[args.provider] = args.url
                 else:
@@ -168,10 +172,19 @@ def main() -> int:
                 mutate(data)
                 validate_config(data, providers)
             else:
-                data = update_config(path, providers, mutate)
+                data = update_config(path, stored_providers, mutate)
         # Avoid echoing local knowledge or unrelated config into execution logs.
-        print(json.dumps({"status": "Pass", "saved": args.command != "show" and not getattr(args, "session_only", False),
-                          "preferences": {s: data[s] for s in SCOPES if s in data}}, ensure_ascii=False))
+        preferences = {scope: data[scope] for scope in SCOPES if scope in data}
+        output = {"status": "Pass", "saved": args.command != "show" and not getattr(args, "session_only", False),
+                  "preferences": preferences}
+        if app := preferences.get("app"):
+            fallbacks = [provider for provider in app.get("fallbacks", []) if provider != RETIRED_APP]
+            if app["provider"] == RETIRED_APP:
+                preferences.pop("app")
+                output["app-reselect"] = fallbacks
+            elif fallbacks != app.get("fallbacks", []):
+                preferences["app"] = {**app, "fallbacks": fallbacks}
+        print(json.dumps(output, ensure_ascii=False))
         return 0
     except (ValueError, OSError) as exc:
         reason = str(exc) if isinstance(exc, ValueError) else "preference file access failed: " + type(exc).__name__
