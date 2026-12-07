@@ -1,13 +1,13 @@
 <a id="artifact-paths"></a>
 # 산출물 경로
 
-저장소 귀속 출력의 `<state-root>`는 [공통 worktree 상태 경로](../../tk-doctor/references/repository/references/worktree-state.md)로 해석합니다. 임시 파일은 `tmp/<skill>/<run-id>/`, 검증 근거는 `evidence/<skill>/<run-id>/`, 회고는 전역 `~/.tigerkit/retro/<저장소 이름>/`에 둡니다. Git 밖은 `dir-<폴더 이름>`으로 구분하고 tk-retro의 `retro_state.py` 준비 및 2일 정리 계약을 적용합니다. 쓰기 전에 해당 작업의 승인과 명시 목적지를 확인하고, 공통 경로의 소유권·nonsymlink·잠금 계약을 적용합니다. 원자적 교체에는 목적지와 같은 파일시스템의 실행 소유 임시 파일을 사용합니다. 독립 제작물·외부 도구 캐시·격리된 테스트 픽스처에는 각각 해당 저장소와 수명 주기를 적용합니다.
+작업에 속한 출력의 `<state-root>`는 [작업 공간 상태 도우미](../../tk-doctor/references/repository/references/worktree-state.md)가 반환한 작업 디렉터리의 `.tigerkit/`입니다. 임시 파일은 `tmp/<skill>/<run-id>/`, 검증 근거는 `evidence/<skill>/<run-id>/`, 회고는 `retro/`에 둡니다. Git 작업은 현재 worktree 최상위, Git 밖은 지정한 작업 디렉터리를 사용합니다. 쓰기 전에 해당 작업의 승인과 목적지를 확인하고 공통 소유권·심볼릭 링크·잠금 기준을 적용합니다. 외부 도구 캐시와 격리 테스트 픽스처는 각 도구의 수명 주기를 따릅니다.
 
 ## tk-artifacts 통합 기본 경로
 
-새 독립 최종 산출물은 `~/.tigerkit/artifacts/<type>/<slug>/`에 묶음으로 저장합니다. 종류는 explanations, documents, slides, motions, videos, audio, images, comics, atlases, whiteboards, data, comparisons, lab입니다. 단일 HTML도 묶음에 넣습니다. 모션 원본·피드백 플레이어·필요한 부속 파일은 같은 묶음에 두고 중간 렌더와 검증 캡처는 해당 작업의 tmp/evidence에 둡니다.
+등록 전 산출물은 `<state-root>/artifacts/<type>/<slug>/`에 묶음으로 저장합니다. 홈의 `~/.tigerkit/artifacts/`에는 [등록한 파일과 라이브러리 목록](library.md)을 보존합니다. 종류는 explanations, documents, slides, motions, videos, audio, images, comics, atlases, whiteboards, data, comparisons, lab입니다. 단일 HTML도 묶음에 넣습니다. 모션 원본·피드백 플레이어·필요한 부속 파일은 같은 묶음에 두고 중간 렌더와 검증 캡처는 해당 작업의 tmp/evidence에 둡니다.
 
-명시적 목적지와 상위 담당자의 검증 근거 경로는 보존합니다. 기존 자료는 승인 없이 이전하지 않습니다. 새 독립 산출물의 기본 경로에는 레거시 durableRoot 선택을 적용하지 않습니다. 기존 설정과 학습 공간은 보존합니다. 전역 경로의 안전한 쓰기가 불가능하면 차단 사유와 필요한 권한을 보고하며 저장소 기본 경로로 조용히 우회하지 않습니다. 최종 전달 전 [통합 라이브러리](library.md)를 적용합니다. 임시 작업과 검증 근거는 각각 `<state-root>/tmp/tk-artifacts/<type>/<run-id>/`, `<state-root>/evidence/tk-artifacts/<type>/<run-id>/`를 사용합니다. 비공개 블라인드 키와 비밀, 조사 원장·인계·회고·실행 계획은 공개 산출물 목록에 포함하지 않습니다.
+명시적 목적지와 상위 담당자의 검증 근거 경로는 보존합니다. 기존 자료는 승인 없이 이전하지 않습니다. 새 독립 산출물의 기본 경로에는 레거시 durableRoot 선택을 적용하지 않습니다. 기존 설정과 학습 공간은 보존합니다. 승인된 라이브러리 등록에서 보존할 파일을 작업 묶음에서 복사합니다. 작업 디렉터리의 권한이나 소유권을 확인할 수 없으면 차단 사유를 보고합니다. 임시 작업과 검증 근거는 각각 `<state-root>/tmp/tk-artifacts/<type>/<run-id>/`, `<state-root>/evidence/tk-artifacts/<type>/<run-id>/`를 사용합니다. 비공개 블라인드 키와 비밀, 조사 원장·인계·회고·실행 계획은 공개 산출물 목록에 포함하지 않습니다.
 
 <a id="handoff-snapshots"></a>
 ## Worktree별 인수인계 스냅샷
@@ -18,7 +18,7 @@
 포인터, 전역 상태 파일, 자동 정리 규칙이나 별도의 DB를 만들지 않습니다. 기존 `.tigerkit/handoff.md`는
 읽기 전용 재개 후보로 보존합니다. 전략 sidecar는 인계 파일명과 짝을 이루도록 고유하게 만듭니다.
 
-이 경로는 worktree 삭제 뒤에도 보존됩니다. 인수인계를 저장하면 그 스냅샷만 발행하고 다른 세션 파일과 Git 상태는 보존합니다. 기존 경로에서 새 인계가 발견되지 않으면 소유 스킬의 레거시 읽기 절차를 따릅니다.
+새 인수인계는 작업 공간에 귀속됩니다. 작업 공간 삭제 뒤에도 필요하면 사전에 별도 목적지에 보관합니다. 이전에 홈에 저장한 인수인계는 해당 파일의 절대 경로로 재개할 수 있습니다.
 
 <a id="goal-state"></a>
 ## 과거 목표와 실행 기록

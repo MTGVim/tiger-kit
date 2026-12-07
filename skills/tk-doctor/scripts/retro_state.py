@@ -10,21 +10,11 @@ import shutil
 import stat
 import time
 
-from worktree_state import (StateError, canonical, git, private_dir,
-                            safe_entry, tree_files, maintenance, exclusive, WRITER_LOCK)
+from worktree_state import (StateError, project_directory, local_state_root, local_ignore, private_dir,
+                            safe_entry, tree_files, maintenance, exclusive, WRITER_LOCK,
+                            identity, initialize_local_workspace)
 
 RUN = re.compile(r"\d{4}-\d{2}-\d{2}-\d{6}-[A-Za-z0-9_-]{1,80}")
-
-def bucket(cwd):
-    cwd = Path(canonical(cwd))
-    result = git(cwd, "rev-parse", "--show-toplevel")
-    if result.returncode == 0:
-        name = Path(os.fsdecode(result.stdout).strip()).name
-    elif b"not a git repository" in result.stderr.lower():
-        name = "dir-" + cwd.name
-    else:
-        raise StateError("Cannot establish repository identity")
-    return re.sub(r"[^A-Za-z0-9_.-]", "-", name).strip(".") or "dir-root"
 
 def cleanup(base):
     removed = []
@@ -98,22 +88,30 @@ def main():
     if args.upstream and args.session is None:
         p.error("--upstream requires --session")
     try:
-        base = Path.home().resolve(strict=True) / ".tigerkit" / "retro"
-        private_dir(base.parent, create=True, shared_parent=True)
-        retro_directory(base)
-        with maintenance(base):
-            removed=cleanup(base)
-            root=None
-            if args.command=="prepare":
-                root=base/bucket(args.cwd)
+        if args.command == "cleanup":
+            base = Path.home().resolve(strict=True) / ".tigerkit" / "retro"
+            removed = []
+            if private_dir(base.parent, shared_parent=True) and private_dir(base):
+                with maintenance(base):
+                    removed = cleanup(base)
+            result = {"root": None, "removed": removed}
+        else:
+            cwd, is_git = project_directory(args.cwd)
+            state = local_state_root(cwd, is_git=is_git, create=True)
+            with exclusive(state / WRITER_LOCK):
+                if is_git:
+                    initialize_local_workspace(state, identity(cwd))
+                else:
+                    local_ignore(state, create=True)
+                root = state / "retro"
                 retro_directory(root)
-            result = {"root": str(root) if root else None, "removed": removed}
-            if args.session:
-                run = prepare_run(root, args.session)
-                if args.upstream:
-                    private_dir(run / "upstream", create=True)
-                result["run"] = str(run)
-            print(json.dumps(result, ensure_ascii=False))
+                result = {"root": str(root), "removed": []}
+                if args.session:
+                    run = prepare_run(root, args.session)
+                    if args.upstream:
+                        private_dir(run / "upstream", create=True)
+                    result["run"] = str(run)
+        print(json.dumps(result, ensure_ascii=False))
     except (StateError,OSError,ValueError) as exc:
         p.exit(1,str(exc)+"\n")
 

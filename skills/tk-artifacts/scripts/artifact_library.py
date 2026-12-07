@@ -428,6 +428,62 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
     return link, assets
 
 
+def registration_files(manifest):
+    return dict.fromkeys(
+        filename for filename in (
+            manifest["entry"], manifest.get("primary"), manifest["thumbnail"], manifest["studio"],
+            *manifest["exports"], *manifest.get("page_assets", []),
+        ) if filename
+    )
+
+
+def file_digest(path):
+    digest = hashlib.sha256()
+    with regular(path).open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.digest()
+
+
+def copy_for_registration(root, folder, source, manifest):
+    if not source.is_absolute() or not safe(source).is_dir():
+        raise ValueError("--from-dir requires an absolute regular bundle directory")
+    if source.is_relative_to(root) or root.is_relative_to(source):
+        raise ValueError("--from-dir must be outside the library")
+    files = {}
+    for name in registration_files(manifest):
+        if any(part.startswith(".") or part in {
+            MANIFEST, "secret-input", "input.json", "feedback", "feedback.json", "feedback.md",
+        } for part in name.lower().split("/")):
+            raise ValueError(f"private or reserved registration file: {name}")
+        files[name] = regular(within(source, name))
+
+    if folder.exists():
+        # Existing IDs keep their original bytes when a registration is retried.
+        for name, original in files.items():
+            registered = within(folder, name)
+            if not registered.exists() or file_digest(registered) != file_digest(original):
+                raise ValueError(f"Registered file differs: {name}; choose a new artifact ID")
+        return False
+
+    with tempfile.TemporaryDirectory(prefix=".register-", dir=root) as temporary:
+        stage = Path(temporary)
+        prepared = private_dir(bundle(stage, manifest["id"]))
+        for name, original in files.items():
+            target = within(prepared, name)
+            private_dir(target.parent)
+            shutil.copyfile(original, target, follow_symlinks=False)
+            if file_digest(target) != file_digest(original):
+                raise ValueError(f"Registration source changed during copying: {name}")
+        atomic(prepared / MANIFEST, json_bytes(manifest))
+        read_manifest(stage, manifest["id"], require_primary=True)
+        private_dir(folder.parent)
+        if os.path.lexists(folder):
+            raise ValueError(f"Registration destination already exists: {folder}")
+        prepared.rename(folder)
+    return True
+
+
 def register(root, args):
     review_status = getattr(args, "review_status", None)
     review_reason = (getattr(args, "review_reason", None) or "").strip()
@@ -438,8 +494,9 @@ def register(root, args):
             raise ValueError("unverifiable review requires --review-reason")
     folder = bundle(root, args.id)
     safe(folder)
-    if not folder.is_dir():
-        raise ValueError("artifact folder must exist")
+    source_folder = getattr(args, "from_dir", None)
+    if not folder.is_dir() and source_folder is None:
+        raise ValueError("artifact folder must exist; pass --from-dir to register a work directory bundle")
     path = folder / MANIFEST
     old = regular(safe(path)).read_bytes() if path.exists() or path.is_symlink() else None
     if old is not None:
@@ -468,19 +525,24 @@ def register(root, args):
     requested_assets = [] if args.page_asset == [""] else args.page_asset
     if "open_artifacts" not in m and requested_assets is not None:
         m["page_assets"] = requested_assets
-    studio = "" if m["studio"] == primary == previous.get("studio") else m["studio"]
-    for f in [m["entry"],args.primary,m["thumbnail"],studio,*m["exports"]]:
-        if f:
-            regular(within(folder,f))
-    atomic(path,json_bytes(m))
-    try:
-        _, _, missing_primary = read_manifest(root, args.id, require_primary=bool(args.primary))
-    except Exception:
-        if old is None:
-            path.unlink()
-        else:
-            atomic(path,old)
-        raise
+    selected_files = m if requested_assets is None else dict(m, page_assets=requested_assets)
+    copied = source_folder is not None and copy_for_registration(root, folder, source_folder, selected_files)
+    if copied:
+        missing_primary = ""
+    else:
+        studio = "" if m["studio"] == primary == previous.get("studio") else m["studio"]
+        for f in [m["entry"],args.primary,m["thumbnail"],studio,*m["exports"]]:
+            if f:
+                regular(within(folder,f))
+        atomic(path,json_bytes(m))
+        try:
+            _, _, missing_primary = read_manifest(root, args.id, require_primary=bool(args.primary))
+        except Exception:
+            if old is None:
+                path.unlink()
+            else:
+                atomic(path,old)
+            raise
     result = {"id": args.id, "entry": str(within(folder, m["entry"])), "manifest": str(path)}
     try:
         link, assets = register_page(root, folder, m, missing_primary, requested_assets)
@@ -561,6 +623,7 @@ def main():
     r.add_argument("--thumbnail",default="");r.add_argument("--studio",default="")
     r.add_argument("--primary")
     r.add_argument("--source")
+    r.add_argument("--from-dir", type=Path, help="absolute directory containing the files to register")
     r.add_argument("--review-status", choices=("pass", "unverifiable"))
     r.add_argument("--review-reason")
     r.add_argument("--page-asset", action="append")

@@ -12,24 +12,24 @@ python3 /absolute/installed-skills/tk-doctor/scripts/worktree_state.py create --
 ```
 
 - `resolve`는 읽기 전용입니다. 반환한 경로가 아직 없으면 저장된 상태가 없는 것으로 다룹니다. 경로 확인에 실패하면 원인을 보고합니다.
-- `create`는 승인된 파일 쓰기가 실제로 필요한 경우에만 사용합니다. `--scope`에 쓸 파일 또는 디렉터리의 첫 구성 요소를 지정합니다. 예를 들어 `--scope SEED.md`, `--scope handoffs`, `--scope evidence`를 사용합니다. 해당 레거시 범위의 이전이 필요하면 경로를 보고하고 이전을 먼저 준비합니다. `--scope`를 생략한 `create`는 메타데이터만 준비합니다. 권한 마스크 `077`과 파일 종류·nonsymlink 소유권 점검을 적용합니다. 사용자에게는 생성과 확인을 마친 실제 파일의 절대 경로를 전달합니다.
-- 쓰기·삭제 전에 상태 루트의 `.worktree-write.lock` 디렉터리를 모드 `0700`으로 배타 생성하고, 획득 후 같은 `--scope`로 `resolve`를 실행해 worktree 식별, 레거시 상태 및 상태 경로를 재확인합니다. 현재 실행의 변경과 결과 확인을 마친 뒤 획득할 때의 동일한 빈 lock만 `rmdir`로 해제합니다. 충돌이나 중단 후 남은 lock이 있으면 `Blocked`로 보고합니다. 관리 작업의 OS 잠금은 실행 종료 시 해제됩니다. 중단 후 남은 디렉터리 잠금은 해당 worktree의 writer를 먼저 멈추고 잠금 소유자가 없음을 확인한 뒤 정확한 잠금 경로를 복구합니다. Seed writer는 공통 lock 안에서 [Seed 전용 lock](../../engineering/references/seed-files.md)도 획득합니다.
+- `create`는 승인된 파일 쓰기가 실제로 필요한 경우에만 사용합니다. `--scope`에 쓸 파일 또는 디렉터리의 첫 구성 요소를 지정합니다. 예를 들어 `--scope SEED.md`, `--scope handoffs`, `--scope evidence`를 사용합니다. `create`는 안전한 상태 루트와 Git 제외 설정, 식별 메타데이터를 준비합니다. 권한 마스크 `077`과 파일 종류·nonsymlink 소유권 점검을 적용합니다. 사용자에게는 생성과 확인을 마친 실제 파일의 절대 경로를 전달합니다.
+- 쓰기·삭제 전에 상태 루트의 `.worktree-write.lock` 디렉터리를 모드 `0700`으로 배타 생성하고, 획득 후 같은 `--scope`로 `resolve`를 실행해 worktree 식별과 상태 경로를 재확인합니다. 현재 실행의 변경과 결과 확인을 마친 뒤 획득할 때의 동일한 빈 lock만 `rmdir`로 해제합니다. 충돌이나 중단 후 남은 lock이 있으면 `Blocked`로 보고합니다. 관리 작업의 OS 잠금은 실행 종료 시 해제됩니다. 중단 후 남은 디렉터리 잠금은 해당 worktree의 writer를 먼저 멈추고 잠금 소유자가 없음을 확인한 뒤 정확한 잠금 경로를 복구합니다. Seed writer는 공통 lock 안에서 [Seed 전용 lock](../../engineering/references/seed-files.md)도 획득합니다.
 - 작업별 비밀 기록은 디렉터리 `0700`, 파일 `0600`을 유지합니다. 현재 저장소, worktree, 실행, 환경, origin, 계정 범위와 소비 후 삭제는 인증 계약을 따릅니다.
 - `direct/no-Seed`와 진단 전용 분기는 Seed 파일이나 Seed 전용 lock에 접근하지 않습니다. 임시 파일이나 실행 근거가 필요한 경우에만 각각 `--scope tmp` 또는 `--scope evidence`로 준비합니다. 읽기 전용 동작은 어떤 상태 디렉터리도 만들지 않습니다.
 
 ## Worktree 식별과 기록 보존
 
-Git의 실제 worktree 최상위와 common dir 절대 경로로 `~/.tigerkit/worktrees/<basename>-<key>/`를 결정합니다. 브랜치와 HEAD는 `workspace.json`에 기록하되 키에 포함하지 않습니다. 동일한 저장소에서 같은 절대 경로를 삭제 후 재생성하면 기록을 다시 찾을 수 있습니다. 작업을 재개하려면 해당 Seed/PR/브랜치의 작업 식별자와 현재 승인 범위를 다시 대조합니다. common dir이 교체되거나 저장소 식별이 충돌할 때는 기록을 보존하고 정리·재개를 보류합니다. 이동이나 복제 후 경로가 달라졌다면 이전 경로의 기록과 새 경로의 기록을 각각 확인하고 사용자가 의도한 재연결 범위를 확인합니다.
+Git의 실제 worktree 최상위에서 `.tigerkit/`을 상태 루트로 사용합니다. 처음 쓰기 전에 추적 파일이 있는지 확인합니다. 새 `.tigerkit/.gitignore`에는 `*` 한 줄을 씁니다. 기존 제외 규칙이 이미 모두 제외하면 그대로 씁니다. 추적 파일, 충돌하는 제외 규칙 또는 안전하지 않은 경로를 발견하면 대상 경로를 보고합니다. 저장소 루트의 `.gitignore`는 그대로 둡니다.
 
-현재 경로가 실패하면 worktree 귀속 분기를 보류합니다. 신규 상태는 worktree 안의 `.tigerkit/`나 Git ignore 설정을 만들지 않습니다. Git 밖에서 새 독립 제작물을 생성하는 경우에는 설치된 tk-artifacts의 [통합 산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)를 따릅니다. 해당 소유 스킬이 없으면 설치 안내로 돌아갑니다. Artifact Library와 Lab은 `~/.tigerkit/artifacts/`에서 별도로 관리합니다.
+작업 공간 안의 새 인계, Seed, 임시 파일, 근거는 작업 공간과 수명을 같이합니다. 작업 공간 삭제 뒤에 필요한 자료는 사전에 승인된 목적지에 보관합니다. 등록된 산출물과 목록은 [통합 라이브러리](../../../../tk-artifacts/references/library.md)에서 관리합니다.
 
 ## Git 외부 세션 기록
 
-Git 저장소 밖임을 확인한 회고·인계 기록은 같은 도우미의 `session-resolve --cwd <절대 cwd>`(읽기 전용) 또는 `session-create --cwd <절대 cwd>`(승인된 쓰기)로 결정한 `~/.tigerkit/sessions/<cwd 이름>-<key>/`를 상태 루트로 사용합니다. Git 오류의 원인이 불명확하면 대체 경로로 우회하지 않습니다. 새 회고는 별도 전역 `~/.tigerkit/retro/<저장소 이름 또는 dir-폴더 이름>/`을 사용합니다. `scripts/retro_state.py prepare --cwd <절대 cwd>`로 준비하고 2일 지난 비활성 회고를 정리합니다. 기존 worktree·session 회고는 자동 이전하지 않습니다. 기록은 임시이며 마지막 사용 또는 파일 수정 후 최소 14일간 보존한다고 사용자에게 알립니다. 쓰기 전 공통 배타 lock을 획득하고 session-resolve로 경로를 다시 확인합니다.
+Git 저장소 밖에서는 `session-resolve --cwd <절대 cwd>`와 `session-create --cwd <절대 cwd>`가 지정한 작업 디렉터리의 `.tigerkit/`을 사용합니다. 새 회고도 `retro_state.py prepare --cwd <절대 cwd>`가 작업 디렉터리의 `.tigerkit/retro/`에 준비합니다. Git 안에서는 실제 worktree 최상위를 사용합니다. 회고를 만들 때는 전역 보관 자료를 정리하지 않습니다.
 
-`tk-doctor cleanup sessions`는 `session-inventory`로 후보를 조회한 뒤 선택한 키에 `session-cleanup-plan <key> ...`을 실행합니다. 정확한 대상과 목적지에 대한 사용자 승인 후에만 `session-cleanup-apply <key> ... --approve <token>`을 실행합니다. 14일 미만 기록, 활성 writer, 불명확한 소유권은 보호합니다. 정리는 영구 삭제 대신 `~/.tigerkit/session-trash/`로 이동합니다. Artifact Library와 Git worktree 상태에는 적용하지 않습니다.
+## 기존 전역 자료와 정리
 
-## 이전과 정리
+기존 `~/.tigerkit/worktrees/`, `~/.tigerkit/sessions/`, `~/.tigerkit/retro/` 자료는 명시한 경로에서 열 수 있습니다. 이전이나 정리는 정확한 대상과 별도 승인을 확인한 뒤에만 수행합니다. `tk-doctor cleanup sessions`는 앞서 홈에 저장된 세션만 조사하고, `cleanup retro`는 이전 전역 회고의 명시적 정리 기능입니다. 아래 레거시 이전 도구는 로컬 상태가 이미 활성화된 작업 디렉터리를 보호합니다.
 
 실행 전에 설치된 관련 소비 스킬을 같은 새 판본으로 맞추고 구 판본의 writer를 종료합니다. 구 writer는 새 lock에 협조하지 않습니다. 활성 writer, lock이나 파일 충돌이 확인되면 데이터를 보존합니다.
 

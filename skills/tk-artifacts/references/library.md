@@ -11,8 +11,10 @@ Open Artifacts 적재는 사용자 요청 또는 라이브러리 고유 타입�
 ```bash
 artifact_source=$(python3 <installed-tk-artifacts>/scripts/artifact_library.py capture-source --cwd "$(pwd -P)")
 
-python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id videos/topic --title "제목" --project "프로젝트" --source "$artifact_source" --entry player.html --studio player.html --thumbnail poster.png --export movie.mp4
+python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id videos/topic --title "제목" --project "프로젝트" --source "$artifact_source" --from-dir /absolute/work-directory/.tigerkit/artifacts/videos/topic --entry player.html --studio player.html --thumbnail poster.png --export movie.mp4
 ```
+
+`--from-dir`의 값은 작업 디렉터리에서 생성한 묶음의 절대 경로입니다. 등록할 대표 결과, 상세 기록, 썸네일, 원본과 명시한 열람용 부속 파일만 상대 경로를 유지해 홈 라이브러리에 복사합니다. 같은 ID로 재시도할 때는 이미 등록된 파일 중 내용이 같은 파일을 사용합니다. 파일을 추가하거나 내용을 바꿨다면 새 ID로 등록합니다. 기존 홈 묶음을 새로 고칠 때는 `--from-dir`을 생략하고 기존 로컬 등록 절차를 따릅니다.
 
 명령의 ID와 파일명은 예시입니다. 묶음 ID는 유형/안전한 slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 `--tag`를 반복합니다. 묶음의 `artifact.json`은 원본 관리의 정본입니다. 등록은 기존 ID와 생성일을 보존합니다.
 

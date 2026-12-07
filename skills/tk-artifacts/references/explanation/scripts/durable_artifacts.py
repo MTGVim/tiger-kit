@@ -152,10 +152,10 @@ ARTIFACT_KINDS = ('explanations','documents','slides','motions','videos','audio'
 FILE_KINDS = ('explanations','atlases')
 
 
-def study_state(repo, resolver, *, create=False, write_guard=False):
+def work_state(directory, resolver, *, is_git, create=False, scopes=()):
     if resolver is None:
-        raise ValueError('pass --state-resolver from the installed tk-doctor package for worktree study')
-    path = safe_path(str(resolver))
+        resolver = Path(__file__).resolve().parents[4] / 'tk-doctor' / 'scripts' / 'worktree_state.py'
+    path = safe_path(str(Path(resolver).absolute()))
     if path.parts[-3:] != ('tk-doctor', 'scripts', 'worktree_state.py') or not path.is_file():
         raise ValueError('expected the installed tk-doctor worktree state resolver')
     identity = safe_path(str(path.parents[1] / 'SKILL.md'))
@@ -163,13 +163,17 @@ def study_state(repo, resolver, *, create=False, write_guard=False):
     if (len(frontmatter) != 3 or frontmatter[0] != ''
             or not re.search(r'(?m)^name:[ \t]*tk-doctor[ \t]*$', frontmatter[1])):
         raise ValueError('tk-doctor package identity mismatch')
-    command = [sys.executable, '-E', '-s', str(path), 'create' if create else 'resolve',
-               '--repo', str(repo)]
-    if create or write_guard:
-        command.extend(('--scope', 'teach', '--scope', 'study'))
+    action = 'create' if create else 'resolve'
+    command = [sys.executable, '-E', '-s', str(path)]
+    if is_git:
+        command.extend((action, '--repo', str(directory)))
+        for scope in scopes:
+            command.extend(('--scope', scope))
+    else:
+        command.extend((f'session-{action}', '--cwd', str(directory)))
     result = subprocess.run(command, capture_output=True, text=True, timeout=15)
     if result.returncode:
-        raise ValueError('worktree state resolution failed: ' + result.stderr.strip())
+        raise ValueError('work directory state resolution failed: ' + result.stderr.strip())
     return safe_path(result.stdout.removesuffix('\n'))
 
 
@@ -213,37 +217,33 @@ def resolve(repo,kind,slug,explicit=None,create=False,resolver=None):
     check_slug(slug)
     if slug.startswith('.') or ':' in slug:
         raise ValueError('unsafe bundle slug')
-    if kind != 'study':
-        root=safe_path(str(Path.home()/'.tigerkit'/'artifacts'))
-        if context is not None:
-            _, common, key, worktrees = context
-            outside(root, top, common, worktrees)
-        else:
-            key = None
-        # All new library items use a bundle directory, including single HTML.
-        candidate = bundle_path(root / kind, slug, create)
-        target=candidate/(slug+'.html') if kind in FILE_KINDS else candidate
-        return {'path':str(target),'bundle':str(candidate),'source':'library','repo_key':key,'settings':setting}
-    state = study_state(top, resolver, create=create)
+    is_git = context is not None
+    scopes = ('teach', 'study') if kind == 'study' else ('artifacts',)
+    state = work_state(top, resolver, is_git=is_git, create=create, scopes=scopes)
+    base = state / 'teach' if kind == 'study' else state / 'artifacts' / kind
     if create:
         lock = state / '.worktree-write.lock'
         lock.mkdir(mode=0o700)
         try:
-            if study_state(top, resolver, write_guard=True) != state:
-                raise ValueError('worktree state changed before study creation')
-            target = bundle_path(state / 'teach', slug, True)
+            if work_state(top, resolver, is_git=is_git, scopes=scopes) != state:
+                raise ValueError('work directory state changed before artifact creation')
+            candidate = bundle_path(base, slug, True)
         finally:
             lock.rmdir()
     else:
-        target = bundle_path(state / 'teach', slug, False)
-    return {'path':str(target),'source':'worktree','repo_key':context[2],'settings':setting}
+        candidate = bundle_path(base, slug, False)
+    key = context[2] if is_git else None
+    if kind == 'study':
+        return {'path':str(candidate),'source':'worktree','repo_key':key,'settings':setting}
+    target = candidate / (slug + '.html') if kind in FILE_KINDS else candidate
+    return {'path':str(target),'bundle':str(candidate),'source':'worktree','repo_key':key,'settings':setting}
 
 
 def resume_homes(repo,slug=None,resolver=None):
     if slug is not None:check_slug(slug)
     top,common,key,worktrees=repository(repo);result=[];warnings=[];setting=status();parents=[]
     if resolver is not None:
-        state = study_state(top, resolver)
+        state = work_state(top, resolver, is_git=True)
         parents.extend(state / name for name in ('teach', 'study'))
     if setting['status']=='configured':
         try:
@@ -251,7 +251,7 @@ def resume_homes(repo,slug=None,resolver=None):
             parents.append(safe_path(str(root/key/'study')))
         except (OSError,ValueError) as error: setting={'status':'invalid','needs_choice':False,'warning':str(error)}
     parents.extend(top/'.tigerkit'/parent for parent in ('teach','study'))
-    for parent in parents:
+    for parent in dict.fromkeys(parents):
         try:
             if safe_path(str(parent)) != parent or not parent.is_dir():continue
             candidates=[parent/slug] if slug is not None else sorted(parent.iterdir())

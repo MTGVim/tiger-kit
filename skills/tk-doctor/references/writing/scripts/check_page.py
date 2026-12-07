@@ -368,12 +368,13 @@ def main():
     try:
         raw = args.html.read_bytes()
         paths = (args.html.absolute(), args.html.resolve())
-        explanation_root = Path.home() / '.tigerkit' / 'artifacts' / 'explanations'
-        resolved_root = explanation_root.resolve()
-        explanation = any(path.is_relative_to(explanation_root)
-                          or path.is_relative_to(resolved_root)
-                          or ('.tigerkit', 'explanations') in zip(path.parts, path.parts[1:])
-                          for path in paths)
+        explanation_root = (Path.home() / '.tigerkit' / 'artifacts' / 'explanations').resolve()
+        explanation = any(
+            path.is_relative_to(explanation_root)
+            or ('.tigerkit', 'explanations') in zip(path.parts, path.parts[1:])
+            or ('.tigerkit', 'artifacts', 'explanations') in zip(path.parts, path.parts[1:], path.parts[2:])
+            for path in paths
+        )
         require_studio = args.require_feedback_studio or (explanation and not args.allow_no_feedback_studio)
         result = {'path':str(args.html.resolve()),'sha256':hashlib.sha256(raw).hexdigest(),
                   'static_errors':static_check(raw.decode('utf-8'), args.profile,require_studio),

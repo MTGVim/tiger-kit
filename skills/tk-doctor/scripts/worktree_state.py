@@ -45,6 +45,7 @@ def canonical(path):
 def git(path, *args):
     # Ignore variables that would redirect Git to a different index or repository.
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["LC_ALL"] = "C"
     return subprocess.run(
         ["git", "-C", str(path), *args],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=15,
@@ -172,13 +173,13 @@ def write_json(path, document):
             temporary.unlink(missing_ok=True)
 
 
-def checked_metadata(root):
+def checked_metadata(root, *, local=False):
     meta = read_json(root / "workspace.json")
     if (not isinstance(meta, dict) or meta.get("version") != 1
             or any(not isinstance(meta.get(name), str) or not Path(meta[name]).is_absolute()
                    for name in ("worktree", "common_dir", "git_dir"))
-            or meta.get("key") != root.name
-            or worktree_key(meta["common_dir"], meta["worktree"]) != root.name
+            or (not local and meta.get("key") != root.name)
+            or worktree_key(meta["common_dir"], meta["worktree"]) != meta.get("key")
             or not all(isinstance(meta.get(name), dict) for name in (
                 "common_identity", "worktree_identity", "worktree_parent_identity",
                 "git_dir_identity",
@@ -392,13 +393,18 @@ def legacy_references(path, base, targets=()):
     return False
 
 
-def migration_plan(current, root, cleanup=False, scopes=(), selection=(), own_lock=False):
+def migration_plan(current, root, cleanup=False, scopes=(), selection=(), own_lock=False,
+                   own_legacy_lock=False):
     action = "legacy-cleanup" if cleanup else "migrate"
     base = legacy_base(current)
+    if info(base / "workspace.json") is not None:
+        raise StateError("Worktree-local TigerKit state is active; legacy migration is unavailable for this directory")
     patterns = [f":(icase).tigerkit/{scope}" for scope in scopes] or [":(icase).tigerkit/"]
     tracked = git_text(current["worktree"], "ls-files", "-z", "--", *patterns)
     tracked_paths = {path.casefold() for path in tracked.split("\0")}
-    files, excluded = tree_files(base, legacy=True, tracked=tracked_paths, scopes=scopes)
+    files, excluded = tree_files(
+        base, legacy=True, own_lock=own_legacy_lock, tracked=tracked_paths, scopes=scopes,
+    )
     entries = []
     for relative, entry in files:
         source = base / relative
@@ -577,12 +583,6 @@ def remove_legacy(plan, base):
         relative = directory.relative_to(base)
         with legacy_parent(base.parent, relative) as fd:
             remove_empty(relative.name, fd)
-    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-    fd = os.open(base.parent, flags)
-    try:
-        remove_empty(base.name, fd)
-    finally:
-        os.close(fd)
 
 
 def remove_empty(name, parent_fd):
@@ -593,51 +593,125 @@ def remove_empty(name, parent_fd):
             raise
 
 
-def check_legacy_scope(current, root, scopes):
-    if not scopes:
-        return
-    selected = set(scopes)
-    if selected & {"SEED.md", "seed.md"}:
-        selected.update({"SEED.md", "seed.md", ".seed-write.lock"})
-    plan = migration_plan(current, root, scopes=sorted(selected))
-    if any(item["status"] != "verified" for item in plan["entries"]):
-        raise StateError("Legacy files in the selected scope require approved migration before writing")
-    protected = {Path(path).name for path in plan["excluded"]} & {"secret-input", "sensitive"}
-    if protected:
-        raise StateError("Legacy credentials or sensitive captures require owner review before new writes")
+def project_directory(cwd):
+    top = Path(canonical(cwd))
+    if not top.is_dir():
+        raise StateError(f"Project path must be a directory: {top}")
+    try:
+        result = git(top, "rev-parse", "--show-toplevel")
+    except FileNotFoundError:
+        if any(info(path / ".git") is not None for path in (top, *top.parents)):
+            raise StateError(f"Git is required to verify this worktree: {top}") from None
+        return top, False
+    if result.returncode == 0:
+        return Path(canonical(os.fsdecode(result.stdout).removesuffix("\n"))), True
+    if b"not a git repository" not in result.stderr.lower():
+        raise StateError(f"Cannot establish project directory: {top}")
+    return top, False
+
+
+def local_state_root(directory, *, is_git, create=False):
+    root = Path(directory) / ".tigerkit"
+    home = Path.home().resolve()
+    global_root = home / ".tigerkit"
+    artifacts = global_root / "artifacts"
+    if (root.parent.samefile(home)
+            or (global_root.is_dir() and root.parent.samefile(global_root))
+            or (artifacts.is_dir() and any(parent.samefile(artifacts) for parent in root.parents))):
+        raise StateError(f"Work directory state conflicts with the home TigerKit store: {root}")
+    if is_git and git_text(directory, "ls-files", "-z", "--", ":(icase).tigerkit/"):
+        raise StateError(f"Tracked files in the TigerKit state directory: {root}")
+    private_dir(root, create)
+    return root
+
+
+def local_ignore(root, *, create=False):
+    ignore = root / ".gitignore"
+    entry = info(ignore)
+    if entry is None and create:
+        fd, temporary = tempfile.mkstemp(prefix=".ignore-", dir=root)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(b"*\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.link(temporary, ignore)
+        finally:
+            os.unlink(temporary)
+        entry = ignore.lstat()
+    if entry is not None:
+        safe_entry(ignore, entry, directory=False, private=False)
+        if os.name != "nt" and entry.st_mode & 0o022:
+            raise StateError(f"Ignore file is writable by other users: {ignore}")
+        lines = ignore.read_bytes().replace(b"\r\n", b"\n").split(b"\n")
+        rules = [line.rstrip(b" ") for line in lines
+                 if line.rstrip(b" ") and not line.startswith(b"#")]
+        if not rules or rules[-1] != b"*":
+            raise StateError(f"Existing ignore rules do not exclude all TigerKit state: {ignore}")
+
+
+def local_workspace_metadata(root, current):
+    if info(root / "workspace.json") is None:
+        return None
+    meta = checked_metadata(root, local=True)
+    if any(meta[name] != current[name] for name in (
+        "common_dir", "common_identity", "worktree_identity", "git_dir_identity",
+    )):
+        raise StateError(f"Workspace identity conflict: {root}")
+    verify_common(meta)
+    return meta
+
+
+def initialize_local_workspace(root, current):
+    meta = local_workspace_metadata(root, current)
+    local_ignore(root, create=True)
+    update_metadata(root, current, meta)
+
+
+def run_local_workspace(args, current):
+    create = args.command == "create"
+    root = local_state_root(current["worktree"], is_git=True, create=create)
+    for scope in args.scope:
+        path = root / scope
+        entry = info(path)
+        if entry is not None:
+            safe_entry(path, entry, directory=scope not in LEGACY_FILES, private=False)
+    if create:
+        with exclusive(root / WRITER_LOCK):
+            initialize_local_workspace(root, current)
+    else:
+        local_workspace_metadata(root, current)
+        local_ignore(root)
+    print(root)
 
 
 def run_workspace(args):
     current = identity(args.repo)
+    command = args.command
+    if command in ("resolve", "create"):
+        run_local_workspace(args, current)
+        return
     root = store("worktrees") / current["key"]
     git_paths = registrations(current["common_dir"])
     if any(root.is_relative_to(path) for path in (*git_paths, current["common_dir"])):
         raise StateError(f"State store is inside a worktree or Git common directory: {root}")
     previous = check_root(current, root)
-    command = args.command
-    if command == "resolve":
-        check_legacy_scope(current, root, args.scope)
-        print(root)
-        return
     cleanup = command.startswith("legacy-cleanup")
     if command.endswith("-plan"):
         show(migration_plan(current, root, cleanup, selection=args.select))
         return
-    if command == "create":
-        check_legacy_scope(current, root, args.scope)
-    else:
-        plan = migration_plan(current, root, cleanup, selection=args.select)
-        approved(plan, args.approve)
-        if any(item["status"] == "conflict" for item in plan["entries"]):
-            raise StateError("Destination conflicts with legacy state; both copies are preserved")
-        if not plan["entries"]:
-            show(plan)
-            return
-        if cleanup and any(
-            item["status"] != "verified" or item["legacy_path_reference"]
-            for item in plan["entries"]
-        ):
-            raise StateError("Each original requires a verified copy and portable references")
+    plan = migration_plan(current, root, cleanup, selection=args.select)
+    approved(plan, args.approve)
+    if any(item["status"] == "conflict" for item in plan["entries"]):
+        raise StateError("Destination conflicts with legacy state; both copies are preserved")
+    if not plan["entries"]:
+        show(plan)
+        return
+    if cleanup and any(
+        item["status"] != "verified" or item["legacy_path_reference"]
+        for item in plan["entries"]
+    ):
+        raise StateError("Each original requires a verified copy and portable references")
     verify_common(previous or {**current, "anchor": current["head"]})
     base = store("worktrees", create=True)
     with maintenance(base):
@@ -653,14 +727,11 @@ def run_workspace(args):
                 if info(root) is not None:
                     raise StateError(f"State root appeared during initialization: {root}")
                 staged.rename(root)
-        with exclusive(root / WRITER_LOCK):
+        with exclusive(root / WRITER_LOCK), exclusive(legacy_base(current) / WRITER_LOCK):
             previous = check_root(current, root)
-            if command == "create":
-                check_legacy_scope(current, root, args.scope)
-                update_metadata(root, current, previous)
-                print(root)
-                return
-            fresh = migration_plan(current, root, cleanup, selection=args.select, own_lock=True)
+            fresh = migration_plan(
+                current, root, cleanup, selection=args.select, own_lock=True, own_legacy_lock=True,
+            )
             approved(fresh, args.approve)
             if cleanup:
                 remove_legacy(fresh, legacy_base(current))
@@ -668,11 +739,19 @@ def run_workspace(args):
                 for item in fresh["entries"]:
                     if item["status"] == "copy":
                         no_overwrite_copy(item, root, current["worktree"])
-                verified = migration_plan(current, root, selection=args.select)
+                verified = migration_plan(current, root, selection=args.select, own_legacy_lock=True)
                 if any(item["status"] != "verified" for item in verified["entries"]):
                     raise StateError("Copy verification failed; original files are preserved")
             update_metadata(root, current, previous)
             show(fresh)
+        if cleanup:
+            legacy = legacy_base(current)
+            flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+            fd = os.open(legacy.parent, flags)
+            try:
+                remove_empty(legacy.name, fd)
+            finally:
+                os.close(fd)
 
 
 def registrations(common):
@@ -843,35 +922,24 @@ def run_relocation(args):
 
 
 
-def session_root(cwd):
-    top = canonical(cwd)
-    if not Path(top).is_dir():
-        raise StateError("Session cwd must be a directory")
-    result = git(top, "rev-parse", "--git-dir")
-    if result.returncode == 0:
-        raise StateError("Git repository detected; use worktree state")
-    if b"not a git repository" not in result.stderr.lower():
-        raise StateError("Cannot establish non-Git cwd")
-    return top, store("sessions") / worktree_key("session", top)
-
-
 def run_session(args):
-    cwd, root = session_root(args.cwd)
-    if args.command == "session-resolve":
-        if private_dir(root):
-            meta = read_json(root / "session.json")
-            if meta.get("cwd") != cwd:
-                raise StateError("Session identity mismatch")
-        print(root)
-        return
-    base = store("sessions", create=True)
-    with maintenance(base):
-        private_dir(root, create=True)
+    cwd, is_git = project_directory(args.cwd)
+    if is_git:
+        raise StateError("Git repository detected; use worktree state")
+    create = args.command == "session-create"
+    root = local_state_root(cwd, is_git=False, create=create)
+    meta = root / "session.json"
+    def verify():
+        if info(meta) is not None and read_json(meta).get("cwd") != str(cwd):
+            raise StateError("Session identity mismatch")
+    if create:
         with exclusive(root / WRITER_LOCK):
-            if info(root / "session.json") is not None:
-                if read_json(root / "session.json").get("cwd") != cwd:
-                    raise StateError("Session identity mismatch")
-            write_json(root / "session.json", {"cwd": cwd, "last_access": now()})
+            verify()
+            local_ignore(root, create=True)
+            write_json(meta, {"cwd": str(cwd), "last_access": now()})
+    else:
+        verify()
+        local_ignore(root)
     print(root)
 
 
@@ -962,7 +1030,7 @@ def main():
             sub.add_argument("--select", metavar="LEGACY_RELATIVE_FILE", action="append", default=[])
         if name in {"resolve", "create"}:
             sub.add_argument("--scope", action="append", default=[],
-                             choices=sorted(LEGACY_FILES | LEGACY_DIRS | {"secret-input"}))
+                             choices=sorted(LEGACY_FILES | LEGACY_DIRS | {"secret-input", "artifacts"}))
         sub.set_defaults(handler=run_workspace)
     commands.add_parser("inventory").set_defaults(handler=lambda _: inventory())
     for name in ("cleanup-plan", "cleanup-apply", "restore-plan", "restore-apply"):
