@@ -3,6 +3,7 @@
   const data = JSON.parse(document.getElementById('comparison-data').textContent);
   const node = id => document.getElementById(id);
   const status = node('status');
+  const toolsStatus = node('versus-tools-status');
   const roster = data.items.map(item => ({id:item.id, cards:item.cards.map(({candidate,fingerprint,failed}) => ({candidate,fingerprint,failed}))}));
   const storageKey = `tigerkit-versus:${data.study}:${data.revision}`;
   // Bound untrusted replay work, not media size. The UI preserves the last valid transcript at the limit.
@@ -197,25 +198,31 @@
   node('result-reveal').addEventListener('click',()=>node('reveal').click());
   node('skip-final').addEventListener('click',()=>{if(state.active===FINAL&&!finalLocked()){state.final.skipped=true;save();render();}});
   node('undo').addEventListener('click',()=>{if(state.active===FINAL){if(state.final.skipped)state.final.skipped=false;else state.final.events.pop();}else if(!finalLocked())state.items[state.active].events.pop();save();render();});
+  const tools = document.querySelector('.versus-management');
+  tools?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !tools.open) return;
+    tools.open = false;
+    tools.querySelector('summary').focus({preventScroll:true});
+  });
+  const selectionJSON = () => JSON.stringify({title:data.title,...state},null,2);
   node('copy').addEventListener('click',async()=>{
-    status.hidden=false;
-    try{await navigator.clipboard.writeText(JSON.stringify(state,null,2));status.textContent='선택 JSON을 복사했습니다. 대화에 붙여 넣어 주세요.';}
-    catch{status.textContent='선택을 복사하지 못했습니다. 선택 JSON 내보내기를 사용해 주세요. 기존 기록은 유지됩니다.';}
+    try{await navigator.clipboard.writeText(selectionJSON());toolsStatus.textContent='선택 JSON을 복사했습니다. 대화에 붙여 넣어 주세요.';}
+    catch{toolsStatus.textContent='선택을 복사하지 못했습니다. 선택 JSON 내보내기를 사용해 주세요. 기존 기록은 유지됩니다.';}
   });
   node('export').addEventListener('click',()=>{
-    const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})), link=document.createElement('a');
+    const url=URL.createObjectURL(new Blob([selectionJSON()],{type:'application/json'})), link=document.createElement('a');
     link.href=url;link.download='blind-versus.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   const input=node('import-file');
   node('import').addEventListener('click',()=>input.click());
   input.addEventListener('change',async()=>{
-    status.hidden=false;
     try{
       const file=input.files[0];if(!file)return;
       const imported=validate(JSON.parse(await file.text()));
       if(state.items.some(item=>item.events.length) && imported.evaluator !== state.evaluator) throw Error('different evaluator');
       imported.revealed ||= state.revealed;state=imported;showing=false;save();render();
-    }catch{status.textContent='선택 JSON을 가져오지 못했습니다. 같은 비교·버전·내용·평가자의 파일인지 확인해 주세요. 기존 기록은 유지됩니다.';}
+      toolsStatus.textContent='선택 JSON을 가져왔습니다.';
+    }catch{toolsStatus.textContent='선택 JSON을 가져오지 못했습니다. 같은 비교·버전·내용·평가자의 파일인지 확인해 주세요. 기존 기록은 유지됩니다.';}
     finally{input.value='';}
   });
   const toggleReveal = () => {

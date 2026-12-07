@@ -34,7 +34,7 @@
     }
     .tk-media-frame .tk-media-load button { color:#f7f8fa; background:#343e4d; border:1px solid #64748b; }
     .tk-media-frame .tk-media-load button:focus-visible { outline:2px solid #b5d4ff; outline-offset:3px; }
-    .tk-media-frame .tk-media-start {
+    .tk-media-frame .tk-media-load button:is(.tk-media-start,[aria-disabled="true"]) {
       position:relative; box-sizing:border-box; width:48px; height:48px; min-height:48px;
       padding:0; border-radius:50%; font-size:0;
     }
@@ -42,12 +42,18 @@
       position:absolute; inset:0; width:13px; height:15px; margin:auto; translate:1px 0; background:currentColor;
       clip-path:polygon(0 0,100% 50%,0 100%);
     }
-    .tk-media-frame .tk-media-load:has(.tk-media-start)::after {
+    .tk-media-frame .tk-media-load button[aria-disabled="true"]::before {
+      position:absolute; inset:0; box-sizing:border-box; width:18px; height:18px; margin:auto; border-width:2px;
+    }
+    .tk-media-frame .tk-media-load:has(.tk-media-start,button[aria-disabled="true"])::after {
       content:""; position:absolute; inset:auto 10px 9px; height:2px;
       border-radius:3px; background:#404957; pointer-events:none;
     }
     .tk-media-frame .tk-media-load [role="status"] { font-size:12px; line-height:1.25; overflow-wrap:anywhere; }
     .tk-media-frame .tk-media-load [role="status"]:empty { position:absolute; }
+    .tk-media-frame .tk-media-load:has(button[aria-disabled="true"]) [role="status"] {
+      position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+    }
   `;
   document.head.append(style);
 
@@ -60,6 +66,7 @@
   }
 
   function bindMediaPlayback(media, source) {
+    const video = media.tagName === 'VIDEO';
     const url = new URL(source, document.baseURI);
     const dataURL = /^data:video\/mp4;base64,/i.test(source) ? source : undefined;
     const local = location.protocol === 'file:' && url.protocol === 'file:';
@@ -72,7 +79,7 @@
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     panel.append(button, status);
-    if (media.tagName === 'VIDEO') {
+    if (video) {
       button.classList.add('tk-media-start');
       if (label) button.setAttribute('aria-description', label);
       const frame = document.createElement('div');
@@ -128,7 +135,8 @@
       button.classList.remove('tk-media-start');
       button.setAttribute('aria-disabled', 'true');
       button.textContent = '불러오는 중';
-      status.textContent = local || file ? '로컬 파일을 열고 있습니다.' : '파일 전체를 불러오고 있습니다.';
+      status.textContent = video ? '영상을 불러오는 중입니다.' :
+        local || file ? '로컬 파일을 열고 있습니다.' : '파일 전체를 불러오고 있습니다.';
       try {
         let playbackURL = url.href;
         // Browsers block fetch for adjacent file: URLs. Native controls support local seeking.

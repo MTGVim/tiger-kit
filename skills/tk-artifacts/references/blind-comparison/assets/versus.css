@@ -1,7 +1,13 @@
 html,body{height:100%;min-height:0}body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .gallery-header{flex:none;padding:10px 20px}.gallery-header h1{font-size:clamp(20px,2vw,28px)}
 main{flex:1;min-height:0;width:100%;max-width:none;box-sizing:border-box;margin:0;padding:10px 20px;display:flex;flex-direction:column;overflow:hidden}
-.versus-management{flex:none;max-height:30dvh;overflow:auto;order:0}.versus-management>summary{width:max-content;padding:4px 8px}.versus-management p{margin:8px 0}.versus-management footer{padding:0}
+.versus-management{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40}
+.versus-management>summary{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer;border:1px solid var(--line-strong);border-radius:50%;background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.versus-management>summary::-webkit-details-marker{display:none}
+.versus-menu-icon{width:18px;height:2px;border-radius:2px;background:currentColor;box-shadow:0 -5px currentColor,0 5px currentColor}
+.versus-tools-panel{position:absolute;bottom:calc(100% + 8px);left:0;box-sizing:border-box;width:min(360px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:min(55dvh,440px);overflow:auto;padding:12px;border:1px solid var(--line-strong);border-radius:12px;background:var(--panel);box-shadow:var(--shadow)}
+.versus-tools-panel p{margin:8px 0}.versus-tools-panel footer{padding:0}
+#versus-tools-status:empty{margin:0}
 .gallery-toolbar{gap:6px;margin-block:6px}.gallery-toolbar button{min-height:32px;padding:5px 8px;font-size:14px}
 #status{flex:none;min-height:0;margin:4px 0;order:1}
 #versus-progress{flex:none;margin:4px 0 12px;text-align:center;font-weight:800;font-size:clamp(24px,3vw,40px);order:2}
@@ -18,6 +24,9 @@ main>section{flex:1;min-height:0;padding:16px 0 0;display:flex;flex-direction:co
 .sample-download{display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--accent)}
 .sample-download:focus-visible{outline-offset:-3px}
 .sample-content{flex:1;min-height:0;padding:12px 16px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;overscroll-behavior:contain}
+.sample-content:has(>.tk-media-frame,>.sample-fallback:not([hidden])>.tk-media-frame){display:flex;flex-direction:column}
+.sample-content>:is(.tk-media-frame,.sample-fallback:has(>.tk-media-frame)){flex:none;margin-block:auto}
+.sample-content .tk-media-frame:has(>.tk-media-load:not([hidden]))>video{visibility:hidden}
 .sample img{display:block;width:100%;height:auto;object-fit:initial}.sample iframe{display:block;width:100%;height:100%;min-height:260px;box-sizing:border-box;border:0;background:var(--panel)}
 .sample-choice{flex:none;padding:10px 16px;border-top:1px solid var(--line)}
 .sample-choice:empty{display:none}.sample-choice button{width:100%;min-height:48px;font-weight:700;background:var(--accent-soft);color:var(--text);border-color:var(--accent)}
@@ -41,4 +50,18 @@ main>section{flex:1;min-height:0;padding:16px 0 0;display:flex;flex-direction:co
   #versus-progress{margin-block:2px 6px;font-size:clamp(18px,5vw,24px)}
   main>section{padding-top:4px}
   .versus-actions{padding-top:6px}
+}
+@media(max-width:500px){
+  html,body{height:auto;min-height:100%;overflow:visible}
+  main,main>section{overflow:visible}
+  main>section{height:auto;min-height:0;flex:none}
+  .item-context{max-height:none;overflow:visible}
+  .sample-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:auto;gap:8px;overflow:visible}
+  .sample{height:auto}
+  .sample-content{max-height:68dvh}
+  .sample-content:has(>.tk-media-frame,>.sample-fallback:not([hidden])>.tk-media-frame){padding-inline:24px;overscroll-behavior:auto}
+  .versus-mark{display:none}
+  .versus-stage:has(>.versus-mark:not([hidden])) .sample-grid::after{
+    content:"VS";content:"VS"/"";grid-row:2;justify-self:center;color:var(--accent);font-weight:900
+  }
 }
