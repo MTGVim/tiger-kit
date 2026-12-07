@@ -9,7 +9,7 @@ async function main() {
   const [input, evidenceDir, widthsJson, runtimeFile] = process.argv.slice(2);
   if (!input || !evidenceDir || !widthsJson || !runtimeFile) throw Error('required arguments: html evidence widths runtime');
   const widths = JSON.parse(widthsJson);
-  const runtime = await readFile(runtimeFile, 'utf8');
+  const runtime = JSON.parse(await readFile(runtimeFile, 'utf8'));
   const results = [];
   await mkdir(evidenceDir, {recursive: true});
   for (const width of widths) {
@@ -18,13 +18,17 @@ async function main() {
       await page.goto(pathToFileURL(input).href);
       for (const theme of ['light', 'dark']) {
         const changed = await evaluate(page, '(() => { const theme=' + JSON.stringify(theme) +
-          '; const control=document.querySelector("[data-ht-theme-control] input[value=\\""+theme+"\\"]");' +
+          '; const dock=document.querySelector(".fs-reading-controls .fs-theme");' +
+          'const control=document.querySelector("[data-ht-theme-control] input[value=\\""+theme+"\\"]");' +
+          'if(dock){ const dark=document.documentElement.dataset.theme==="dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme:dark)").matches);' +
+          'if((theme==="dark")!==dark) dock.click(); else return true;' +
+          'return document.documentElement.dataset.theme===theme;}' +
           'if(control){control.click();return document.documentElement.getAttribute("data-theme")===theme;}' +
           'document.documentElement.setAttribute("data-theme",theme);return true;})()');
         if (!changed) throw Error('theme control did not change data-theme');
         for (const ratio of [0, 0.25, 0.5, 0.75, 1]) {
-          const row = await evaluate(page, '(() => {scrollTo(0,(document.documentElement.scrollHeight-innerHeight)*' + ratio +
-            '); return (' + runtime + ')();})()');
+          const row = await evaluate(page, '(async () => { (' + runtime.scroll + ')(' + ratio +
+            '); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); return (' + runtime.inspect + ')();})()');
           row.theme = theme;
           row.ratio = ratio;
           row.page_errors = [];

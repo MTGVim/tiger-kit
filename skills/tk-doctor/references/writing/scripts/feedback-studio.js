@@ -35,6 +35,11 @@
   } catch {}
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const isArchify = () => !!(document.querySelector('section.panel .panel-head') && document.querySelector('dialog.ask-dialog footer') && document.querySelector('dialog.ask-dialog textarea') && document.querySelector('dialog.ask-dialog .ask-where'));
+  const report = document.querySelector('body > .page > .rp-bar > .rp-tools');
+  const readingPage = (report && !document.querySelector('#ui-layout[data-ht-image-ignore]')) ||
+    document.documentElement.dataset.archifyArtifact === 'explainer' || !!document.getElementById('explainer-manifest');
+  const narrowReading = matchMedia('screen and (max-width: 44rem)');
+  const readingScroller = () => readingPage && narrowReading.matches ? document.body : document.scrollingElement;
 
   // === STORE: localStorage may be blocked; the page keeps working for the current visit ===
   let items = [];
@@ -110,6 +115,25 @@
   .fs-root [data-rate]{padding:2px 8px;font-size:13px;font-variant-numeric:tabular-nums}
   .fs-root [data-rate][aria-pressed="true"]{background:var(--fs-accent-bg);border-color:var(--fs-accent);color:var(--fs-accent);font-weight:600}
   .fs-video-missing{color:var(--fs-ink2);margin:8px 0 0}
+  .fs-reading-controls{bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:8px}
+  .fs-root .fs-reading-controls > button{display:grid;place-items:center;position:relative;box-sizing:border-box;width:44px;height:44px;padding:0;border-radius:50%}
+  .fs-root .fs-reading-controls > .fs-top{position:absolute;right:0;bottom:calc(100% + 8px)}
+  .fs-count{position:absolute;right:-3px;top:-5px;min-width:18px;padding:0 2px;background:var(--fs-accent);color:var(--fs-on-accent);border:1px solid var(--fs-bg);border-radius:12px;font-size:10px;line-height:16px}
+  .fs-reading-controls [data-ht-export-status]{position:absolute;right:52px;bottom:calc(100% + 8px);width:max-content;max-width:calc(100vw - 80px);padding:4px 8px;background:var(--fs-bg);border-radius:8px}
+  .fs-reading-drawer > header{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .fs-reading-drawer .fs-close{min-width:44px;min-height:44px;justify-self:end}
+  .fs-reading-drawer .fs-add-btn{justify-self:start}
+  .fs-reading-drawer > header .fs-hint{white-space:nowrap}
+  .fs-reading-drawer .fs-list{overscroll-behavior:contain}
+  .fs-reader-theme-source{display:none!important}
+  @media screen and (max-width:44rem){
+    html.fs-reading-page{overflow:hidden}
+    html.fs-reading-page body{box-sizing:border-box;height:calc(100dvh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;margin-top:env(safe-area-inset-top,0px);overflow:auto;overscroll-behavior-y:contain;scroll-padding-top:var(--bar-h,0px)}
+    html.fs-reading-page .page{padding-inline:max(var(--gutter),env(safe-area-inset-left,0px)) max(var(--gutter),env(safe-area-inset-right,0px))}
+    html.fs-reading-page .rp-tools{top:0}
+    html.fs-reading-page[data-archify-artifact="explainer"] .shell{width:auto;margin-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))}
+    html.fs-reading-page body > .fs-root{--fs-left:calc(12px + env(safe-area-inset-left,0px));--fs-right:calc(12px + env(safe-area-inset-right,0px))}
+  }
   @media print{.fs-vwrap + img{display:block!important}
   .fs-root,.fs-dialog::backdrop,.fs-sec-btn{display:none!important}}
   @media (prefers-reduced-motion: reduce){.fs-toast{transition:none}}`;
@@ -227,6 +251,116 @@
   const list = drawer.querySelector('.fs-list');
   const markers = el('div', 'fs-markers');
   controls.append(trayBtn, copyAll); root.append(markers, drawer, controls);
+  const closeButton = el('button', 'fs-close', '닫기');
+  let drawerOpener = trayBtn;
+  function closeDrawer() {
+    setDrawer(false);
+    (drawerOpener.isConnected ? drawerOpener : trayBtn).focus({ preventScroll: true });
+  }
+  function dockButton(label, path) {
+    const button = el('button');
+    button.type = 'button';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.innerHTML = dockIcon(path);
+    return button;
+  }
+  function dockIcon(path) {
+    return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  }
+  let updateTop = () => {};
+  const badge = el('span', 'fs-count');
+  function pageFeedbackButton(open) {
+    const button = el('button', 'fs-add-btn', '전역 피드백 추가');
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      if (readingPage) button.focus({preventScroll: true});
+      open({ id: '', label: '페이지 전체' });
+    });
+    return button;
+  }
+  function wireReadingControls(open) {
+    const html = document.documentElement;
+    html.classList.add('fs-reading-page');
+    controls.classList.add('fs-reading-controls');
+    drawer.classList.add('fs-reading-drawer');
+    drawer.id = 'fs-feedback-drawer';
+    trayBtn.setAttribute('aria-controls', drawer.id);
+    trayBtn.title = '피드백';
+    badge.setAttribute('aria-hidden', 'true');
+    trayBtn.innerHTML = dockIcon('M21 11.5a8.4 8.4 0 0 1-9 8.5 10 10 0 0 1-3.3-.5L4 21l1.6-4A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z');
+    trayBtn.append(badge);
+    closeButton.type = 'button';
+    closeButton.addEventListener('click', closeDrawer);
+    drawer.querySelector('h2').after(closeButton, pageFeedbackButton(open));
+    drawer.querySelector('footer').prepend(copyAll);
+
+    const theme = dockButton('테마 전환', '');
+    theme.className = 'fs-theme';
+    const systemDark = matchMedia('(prefers-color-scheme: dark)');
+    const isDark = () => html.dataset.theme === 'dark' ||
+      (html.dataset.theme !== 'light' && systemDark.matches);
+    const updateTheme = () => {
+      const dark = isDark();
+      theme.title = dark ? '밝게 전환' : '어둡게 전환';
+      theme.setAttribute('aria-label', theme.title);
+      theme.querySelector('path').setAttribute('d', dark
+        ? 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'
+        : 'M20.8 15.2A9 9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z');
+    };
+    const previousTheme = document.querySelector('[data-ht-theme-control], .theme-controls:has([data-theme-choice])');
+    previousTheme?.classList.add('fs-reader-theme-source');
+    theme.addEventListener('click', () => {
+      const value = isDark() ? 'light' : 'dark';
+      const radio = previousTheme?.querySelector(`input[value="${value}"]`);
+      if (radio) radio.click();
+      else window.__tigerkitTheme?.apply(value);
+    });
+    new MutationObserver(updateTheme).observe(html, {attributes: true, attributeFilter: ['data-theme']});
+    systemDark.addEventListener('change', updateTheme);
+    updateTheme();
+    controls.prepend(theme);
+
+    const download = document.querySelector('[data-ht-download]');
+    if (download) {
+      const exportStatus = document.querySelector('[data-ht-export-status]');
+      if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+        theme.after(download);
+        if (exportStatus) controls.append(exportStatus);
+      } else {
+        download.remove();
+        exportStatus?.remove();
+      }
+    }
+    const top = dockButton('맨 위로', 'M6 14l6-6 6 6M6 4h12');
+    top.className = 'fs-top';
+    controls.append(top);
+    updateTop = () => {
+      const scroller = readingScroller();
+      top.hidden = scroller.scrollTop < scroller.clientHeight || !drawer.hidden;
+    };
+    top.addEventListener('click', () => {
+      const heading = document.querySelector('h1');
+      if (heading && !heading.hasAttribute('tabindex')) {
+        heading.tabIndex = -1;
+        heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), {once: true});
+      }
+      heading?.focus({preventScroll: true});
+      readingScroller().scrollTo({top: 0, behavior: 'instant'});
+      updateTop();
+    });
+    addEventListener('scroll', updateTop, {capture: true, passive: true});
+    addEventListener('resize', updateTop);
+    if (!document.body.hasAttribute('tabindex')) {
+      const syncTabStop = () => {
+        if (narrowReading.matches) document.body.tabIndex = 0;
+        else document.body.removeAttribute('tabindex');
+      };
+      narrowReading.addEventListener('change', syncTabStop);
+      syncTabStop();
+    }
+    updateTop();
+  }
   function positionControls() {
     controls.style.bottom = '';
     const shell = document.querySelector('.ht-doc-controls');
@@ -257,15 +391,21 @@
     new ResizeObserver(scheduleQuotes).observe(document.body);
   }
   document.fonts?.ready.then(scheduleQuotes);
-  function setDrawer(open) {
+  function setDrawer(open, opener = trayBtn) {
     drawer.hidden = !open;
     trayBtn.setAttribute('aria-expanded', String(open));
+    if (open) drawerOpener = opener;
+    updateTop();
     schedulePosition();
   }
-  trayBtn.addEventListener('click', () => setDrawer(drawer.hidden));
+  trayBtn.addEventListener('click', () => {
+    if (readingPage && !drawer.hidden) { closeDrawer(); return; }
+    setDrawer(drawer.hidden);
+    if (readingPage) closeButton.focus({preventScroll: true});
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !drawer.hidden && !document.querySelector('dialog[open]')) {
-      setDrawer(false); trayBtn.focus({ preventScroll: true });
+      closeDrawer();
     }
   });
 
@@ -364,11 +504,12 @@
     let top = rect.top - height - 4;
     if (top < viewportTop + 4) top = below;
     const overlaps = () => bounds.some(box => left < box.right + 4 && left + width + 4 > box.left && top < box.bottom + 4 && top + height + 4 > box.top);
-    while (top + height <= innerHeight && overlaps()) {
+    const bottom = readingPage && narrowReading.matches ? document.body.getBoundingClientRect().bottom : innerHeight;
+    while (top + height <= bottom && overlaps()) {
       left += width + 4;
       if (left > right) { left = 4; top = Math.max(below, top + height + 4); }
     }
-    if (top + height > innerHeight) { button.style.visibility = 'hidden'; return; }
+    if (top + height > bottom) { button.style.visibility = 'hidden'; return; }
     button.style.left = `${left}px`;
     button.style.top = `${top}px`;
     button.style.visibility = '';
@@ -417,7 +558,7 @@
     button.title = '인용 피드백 열기';
     button.addEventListener('click', () => {
       jumpTo(it, range);
-      setDrawer(true);
+      setDrawer(true, readingPage ? button : trayBtn);
       const row = itemRows.get(it);
       row.focus({ preventScroll: true });
       row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -430,10 +571,11 @@
   function render() {
     const emptied = hadItems && !items.length;
     const restoreFocus = emptied && (document.activeElement === trayBtn || drawer.contains(document.activeElement));
-    if (!items.length) setDrawer(false);
-    trayBtn.hidden = copyAll.hidden = !items.length;
+    if (!items.length && !readingPage) setDrawer(false);
+    trayBtn.hidden = !readingPage && !items.length;
+    copyAll.hidden = !items.length;
     if (restoreFocus) {
-      const target = document.querySelector('main') || document.body;
+      const target = readingPage ? drawer.querySelector('.fs-add-btn') : document.querySelector('main') || document.body;
       if (!target.hasAttribute('tabindex')) {
         target.setAttribute('tabindex', '-1');
         target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
@@ -442,7 +584,11 @@
     }
     if (emptied) toast('피드백을 모두 지웠습니다.');
     hadItems = items.length > 0;
-    trayBtn.textContent = items.length ? `피드백 ${items.length}건` : '피드백 0건';
+    if (readingPage) {
+      trayBtn.setAttribute('aria-label', items.length ? `피드백 ${items.length}건` : '피드백');
+      badge.textContent = items.length;
+      badge.hidden = !items.length;
+    } else trayBtn.textContent = items.length ? `피드백 ${items.length}건` : '피드백 0건';
     drawer.querySelector('h2').textContent = `${LIST_LABEL} ${items.length}건`;
     list.replaceChildren();
     markers.replaceChildren();
@@ -464,12 +610,19 @@
       if (it.quote) body.append(el('div', 'fs-quote', it.quote));
       body.append(el('div', 'fs-text', it.text));
       const del = el('button', 'fs-danger', '삭제'); del.type = 'button';
-      del.addEventListener('click', () => { items = items.filter((x) => x.id_ !== it.id_); persist(); render(); });
+      del.addEventListener('click', () => {
+        items = items.filter((x) => x.id_ !== it.id_); persist(); render();
+        if (readingPage && items.length) list.children[Math.min(index, items.length - 1)]?.querySelector('.fs-danger').focus({preventScroll: true});
+      });
       const actions = el('div', 'fs-actions');
       const edit = el('button', 'fs-edit', '수정'); edit.type = 'button';
       edit.setAttribute('aria-label', it.label + ' 피드백 수정');
       edit.addEventListener('click', () => window.TigerKitFeedback.edit({host:body, textElement:body.querySelector('.fs-text'),
-        trigger:edit, item:it, commit:() => { persist(); render(); toast('피드백을 수정했습니다.'); }, notify:toast}));
+        trigger:edit, item:it, commit:() => {
+          persist(); render();
+          if (readingPage) itemRows.get(it)?.querySelector('.fs-edit').focus({preventScroll: true});
+          toast('피드백을 수정했습니다.');
+        }, notify:toast}));
       actions.append(edit, del); li.append(cb, body, actions); list.append(li);
     });
     syncAll();
@@ -573,11 +726,8 @@
   }
 
   // === GENERIC: drag-to-quote and one keyboard-accessible page feedback entry ===
-  function wireGeneric() {
-    const open = makeDialog();
-    const addButton = el('button', 'fs-add-btn', '전역 피드백 추가'); addButton.type = 'button';
-    addButton.addEventListener('click', () => open({ id: '', label: '페이지 전체' }));
-    controls.prepend(addButton);
+  function wireGeneric(open) {
+    if (!readingPage) controls.prepend(pageFeedbackButton(open));
     document.querySelectorAll('h1,h2,h3,h4').forEach((heading, index) => {
       if (root.contains(heading) || heading.closest('[data-feedback-anchor],section[id],article[id]')) return;
       if (!heading.id) {
@@ -638,9 +788,14 @@
   function start() {
     let tries = 0;
     const pick = () => {
-      if (isArchify()) { window.__feedbackStudio.mode = 'archify'; wireArchify(); render(); return; }
-      if (document.querySelector('section.panel .panel-head') && tries++ < 20) { setTimeout(pick, 100); return; }
-      window.__feedbackStudio.mode = 'generic'; wireGeneric(); render();
+      const archify = isArchify();
+      if (!archify && document.querySelector('section.panel .panel-head') && tries++ < 20) { setTimeout(pick, 100); return; }
+      const open = !archify || readingPage ? makeDialog() : null;
+      if (readingPage) wireReadingControls(open);
+      window.__feedbackStudio.mode = archify ? 'archify' : 'generic';
+      if (archify) wireArchify();
+      else wireGeneric(open);
+      render();
     };
     pick();
   }

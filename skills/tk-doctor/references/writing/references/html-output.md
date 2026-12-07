@@ -114,7 +114,7 @@ explain/explain-diff에서는 요지 뒤에, research에서는 요약 뒤에, te
 <a id="shared-theme"></a>
 ## 공통 테마
 
-archify 설명 페이지의 후처리는 [피드백 studio](feedback-studio.md)의 원래 테마 버튼 보존 규칙을
+archify 설명 페이지의 후처리는 [피드백 studio](feedback-studio.md)의 렌더러 테마 연동을
 따릅니다. 아래 라디오 마크업 정규화와 공통 셸 스타일은 archify UI에 적용하지 않습니다.
 
 자체 완결형 HTML에 글쓰기 공통 참조의 [테마 CSS](../assets/html-theme.css)와 [테마 제어](../assets/html-theme.js)를 인라인으로 넣습니다.
@@ -180,7 +180,7 @@ TigerKit 독립형 HTML 산출물을 쓰기 전에 `${XDG_CONFIG_HOME:-~/.config
 <a id="download-and-file-sharing"></a>
 ## 다운로드와 파일 공유
 
-`.ht-document-actions`에서 테마 왼쪽에 다운로드를 둡니다. 최종 편집 후 실행합니다.
+`.ht-document-actions`에서 테마 왼쪽에 다운로드를 둡니다. 설명 페이지와 보고서의 studio 전달본은 [우하단 제어](feedback-studio.md)에 로컬 다운로드를 표시합니다. 최종 편집 후 실행합니다.
 `python3 <tk-doctor>/references/writing/scripts/package_html.py --root <artifact-directory> --name document.html document.html`.
 `<tk-doctor>/references/writing`은 호출자가 아니라 현재 설치된 모음의 해당 소유 스킬로 해석합니다.
 연결된 페이지에는 `--name course.zip index.html lessons/one.html`을 사용하고 모든 로컬 의존성을 허용 목록에 넣습니다.

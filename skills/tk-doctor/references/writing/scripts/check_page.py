@@ -88,9 +88,16 @@ def static_check(text, profile='report', require_studio=False):
     return doc.errors
 
 
-RUNTIME = r'''() => {
+READING_SCROLLER = r'''() => document.documentElement.classList.contains('fs-reading-page') &&
+  matchMedia('screen and (max-width:44rem)').matches ? document.body : document.scrollingElement'''
+
+SCROLL_RUNTIME = '(ratio) => { const scroller = (' + READING_SCROLLER + r''')();
+  scroller.scrollTo({top: (scroller.scrollHeight - scroller.clientHeight) * ratio, behavior: 'instant'});
+}'''
+
+RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
   const errors = [], warnings = [];
-  if (document.documentElement.scrollWidth > innerWidth + 1)
+  if (scroller.scrollWidth > innerWidth + 1)
     errors.push('horizontal overflow');
   const elements = [...document.querySelectorAll('button,input:not([type=hidden]),select,textarea,summary,a[href]')];
   let checked = 0;
@@ -101,9 +108,14 @@ RUNTIME = r'''() => {
     if (el.matches('input[type=radio],input[type=checkbox]') && el.closest('label')) target = el.closest('label');
     const closed = target.closest('details:not([open])');
     if (closed && !closed.querySelector('summary')?.contains(target)) continue;
-    const r = target.getBoundingClientRect(), s = getComputedStyle(target);
-    if (!r.width || !r.height || s.visibility !== 'visible' || s.display === 'none' || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) continue;
-    const hit = document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    const s = getComputedStyle(target);
+    const bottom = scroller === document.body && !target.closest('.fs-root')
+      ? scroller.getBoundingClientRect().bottom : innerHeight;
+    const r = [...target.getClientRects()].find(box => box.width && box.height &&
+      box.top >= 0 && box.bottom <= bottom && box.left >= 0 && box.right <= innerWidth);
+    if (!r || s.visibility !== 'visible' || s.display === 'none') continue;
+    const y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(r.left+r.width/2,y);
     if (!hit || !(target === hit || target.contains(hit))) {
       // Opaque sticky chrome intentionally covers scrolling content beneath it.
       // Scroll that control into an unobscured viewport before deciding.
@@ -115,9 +127,14 @@ RUNTIME = r'''() => {
   }
   // Check the rendered text, including the label background inherited from its toolbar.
   const reportTools = document.querySelector('.rp-tools');
+  const dockTheme = document.querySelector('.fs-reading-controls .fs-theme');
   const themeLabels = [...(reportTools || document).querySelectorAll('[data-ht-theme-control] .ht-theme-option > span')]
     .filter(label => label.offsetWidth && label.offsetHeight && getComputedStyle(label).visibility === 'visible');
-  if (reportTools && themeLabels.length !== 3)
+  if (dockTheme) {
+    const box = dockTheme.getBoundingClientRect();
+    if (box.width < 44 || box.height < 44 || !dockTheme.getAttribute('aria-label'))
+      errors.push('reader theme button needs a label and a 44px target');
+  } else if (reportTools && themeLabels.length !== 3)
     errors.push('report theme toolbar must show system, light, and dark labels');
   if (themeLabels.length) {
     const canvas = document.createElement('canvas');
@@ -177,8 +194,8 @@ RUNTIME = r'''() => {
     }
   }
   const title = document.querySelector('h1');
-  if (scrollY === 0 && title && title.getBoundingClientRect().top < 8) warnings.push('title top padding needs visual inspection');
-  return {errors,warnings,checked,scrollY,width:innerWidth,height:innerHeight,background:getComputedStyle(document.body).backgroundColor};
+  if (scroller.scrollTop === 0 && title && title.getBoundingClientRect().top < 8) warnings.push('title top padding needs visual inspection');
+  return {errors,warnings,checked,scrollY:scroller.scrollTop,width:innerWidth,height:innerHeight,background:getComputedStyle(document.body).backgroundColor};
 }'''
 
 
@@ -246,7 +263,7 @@ def chrome_fallback(path, evidence, widths, dom_only=False):
     script = Path(__file__).with_name('check-page-chrome.mjs')
     with tempfile.TemporaryDirectory(prefix='tk-page-runtime-') as temp:
         runtime = Path(temp) / 'runtime.js'
-        runtime.write_text(RUNTIME, encoding='utf-8')
+        runtime.write_text(json.dumps({'inspect': RUNTIME, 'scroll': SCROLL_RUNTIME}), encoding='utf-8')
         proc = subprocess.run(
             [node, str(script), str(path.resolve()), str(evidence.resolve()),
              json.dumps(widths), str(runtime)],
@@ -293,8 +310,17 @@ def browser_check(path, evidence, executable, widths, dom_only=False):
                         page.goto(origin + '/entry.html')
                     for theme in ('light','dark'):
                         control = page.locator(f'[data-ht-theme-control] input[value="{theme}"]')
+                        dock = page.locator('.fs-reading-controls .fs-theme')
                         # Reports must exercise their actual UI; galleries support OS theme.
-                        if control.count():
+                        if dock.count():
+                            action = '밝게 전환' if theme == 'light' else '어둡게 전환'
+                            if dock.get_attribute('aria-label') == action:
+                                dock.click()
+                                if page.locator('html').get_attribute('data-theme') != theme:
+                                    raise RuntimeError('reader theme button did not change data-theme')
+                            else:
+                                page.emulate_media(color_scheme=theme)
+                        elif control.count():
                             control.locator('..').click()
                             if page.locator('html').get_attribute('data-theme') != theme:
                                 raise RuntimeError('theme control did not change data-theme')
@@ -302,7 +328,7 @@ def browser_check(path, evidence, executable, widths, dom_only=False):
                             page.emulate_media(color_scheme=theme)
                         page.wait_for_timeout(60)
                         for ratio in (0, .25, .5, .75, 1):
-                            page.evaluate('(r) => scrollTo(0,(document.documentElement.scrollHeight-innerHeight)*r)', ratio)
+                            page.evaluate(SCROLL_RUNTIME, ratio)
                             page.wait_for_timeout(60)
                             row = page.evaluate(RUNTIME)
                             row.update({'theme':theme,'ratio':ratio,'page_errors':page_errors.copy()})
