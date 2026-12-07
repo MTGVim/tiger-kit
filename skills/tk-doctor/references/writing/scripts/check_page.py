@@ -165,6 +165,17 @@ RUNTIME = r'''() => {
     if (rect.width <= 0 || rect.height <= 0 || style.visibility === 'hidden' || style.stroke === 'none' || style.strokeWidth === '0px')
       errors.push('visible download SVG has no rendered size or stroke');
   }
+  if (innerWidth >= 66 * 16) {
+    const rail = document.querySelector('.rp-bar .toc');
+    if (rail) {
+      const a = rail.getBoundingClientRect();
+      for (const figure of document.querySelectorAll('.tk-figure-spacing, figure')) {
+        const b = figure.getBoundingClientRect();
+        if (Math.min(a.right,b.right)-Math.max(a.left,b.left)>0 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>0)
+          errors.push('TOC rail overlaps figure');
+      }
+    }
+  }
   const title = document.querySelector('h1');
   if (scrollY === 0 && title && title.getBoundingClientRect().top < 8) warnings.push('title top padding needs visual inspection');
   return {errors,warnings,checked,scrollY,width:innerWidth,height:innerHeight,background:getComputedStyle(document.body).backgroundColor};

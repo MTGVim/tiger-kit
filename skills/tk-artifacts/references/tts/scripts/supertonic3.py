@@ -14,6 +14,7 @@ import re
 import sys
 
 import tts_common as common
+from speech_rate import minimum_seconds
 
 VOICE_STYLES = {'F1': 'voice_styles/F1.json', 'F2': 'voice_styles/F2.json'}
 
@@ -85,6 +86,7 @@ def synthesize(root, text_file, output, voice='F1'):
         raise ValueError('invalid Supertonic 3 sample rate')
     style = helper.load_voice_style([str(root / VOICE_STYLES[voice])])
     parts, trimmed, chunk_count = [], 0.0, 0
+    length_rows = []
     for row in rows:
         chunks = []
         for chunk in helper.chunk_text(row, max_len=120):
@@ -105,14 +107,29 @@ def synthesize(root, text_file, output, voice='F1'):
         if not chunks:
             raise ValueError('Supertonic 3 produced no text chunks')
         samples, removed = common.trim_leading_silence(np.concatenate(chunks), rate)
+        count = len(re.findall('[가-힣]', row))
+        # The normalized Korean narration must not be accepted when its decoded speech is too short.
+        minimum = minimum_seconds(count)
+        windows = [samples[i:i+max(1,rate//50)] for i in range(0,len(samples),max(1,rate//50))]
+        rms = [float(np.sqrt(np.mean(w*w))) for w in windows]
+        active = [i for i,v in enumerate(rms) if v >= max(32/32768,max(rms,default=0)*.015)]
+        seconds = min(len(samples)/rate, (active[-1]-active[0]+1)*.02) if active else 0.
+        if not count or seconds < minimum:
+            raise ValueError(f'sentence {len(parts)+1} too short: {seconds:.2f}s < {minimum:.2f}s; regenerate before delivery')
+        length_rows.append({'sentence':len(parts)+1,'syllables':count,'active_seconds':seconds,'minimum_seconds':minimum})
         parts.append(samples)
         trimmed += removed
+    import statistics
+    median = statistics.median(r['syllables']/r['active_seconds'] for r in length_rows)
+    for row in length_rows:
+        if row['syllables']/row['active_seconds'] > median*1.25:
+            raise ValueError(f"sentence {row['sentence']} exceeds median speech rate by 25%; regenerate or use bounded time stretching")
     samples = np.concatenate(parts)
     common.write_audio(samples, rate, output)
     return {'path': str(output), 'duration_seconds': len(samples) / rate,
             'trimmed_leading_seconds': trimmed, 'engine': 'supertonic3-onnx', 'device': 'cpu',
             'speaker': voice, 'sentence_count': len(rows), 'native_chunk_count': chunk_count,
-            'total_step': 8, 'speed': 1.05, 'revision': data['revision'],
+            'total_step': 8, 'speed': 1.05, 'length_gate_pass': True, 'length_gate_sentences': length_rows, 'revision': data['revision'],
             'code_revision': data['code_revision'], 'human_action': 'listen',
             **common.disclosure_fields(data['disclosure_notice']),
             **common.memory_metrics(), **common.cache_report(before, limits, cache)}

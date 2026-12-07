@@ -23,7 +23,7 @@
         const bytes = Uint8Array.from(atob(embeddedAnswerKeyCode), c => c.charCodeAt(0));
         accept(JSON.parse(new TextDecoder().decode(bytes)));
         callback();
-      } catch {notice('내장 정답표를 검증하지 못했습니다. 같은 비교의 정답표를 관리 메뉴에서 선택해 주세요.');}
+      } catch {notice('내장 정답표를 검증하지 못했습니다. 같은 비교의 정답표를 '+(data.mode === 'versus' ? '도구 메뉴' : '관리 메뉴')+'에서 선택해 주세요.');}
       return;
     }
     pendingReveal = callback;
@@ -39,7 +39,7 @@
     try {
       const file = input.files[0]; if (!file) return;
       accept(JSON.parse(await file.text()));
-      notice('일치하는 정답표를 읽었습니다. 결과 공개를 누르기 전까지 이름은 가립니다.');
+      notice('일치하는 정답표를 읽었습니다. 결과를 열기 전까지 이름은 가립니다.');
       if (callback) callback();
     } catch {notice('정답표를 읽지 못했습니다. 같은 비교·버전·내용의 파일인지 확인해 주세요. 기존 기록은 유지됩니다.');}
     finally {input.value = '';}

@@ -10,6 +10,7 @@ import shutil
 import statistics
 import subprocess
 import wave
+import struct
 
 
 def duration(path):
@@ -23,6 +24,24 @@ def duration(path):
         if not frames or not rate or len(wav.readframes(frames)) != frames * 2:
             raise ValueError('empty or truncated WAV')
     return frames / rate
+
+
+def active_duration(path):
+    # Count the span between audible 20ms windows, excluding leading/trailing padding.
+    with wave.open(str(path)) as wav:
+        rate = wav.getframerate()
+        window = max(1, rate // 50)
+        levels = []
+        while (raw := wav.readframes(window)):
+            values = struct.unpack('<' + 'h' * (len(raw)//2), raw)
+            levels.append(math.sqrt(sum(v*v for v in values)/len(values)))
+    threshold = max(32, max(levels, default=0)*.015)
+    active = [i for i, level in enumerate(levels) if level >= threshold]
+    return min(duration(path), (active[-1]-active[0]+1)*window/rate) if active else 0.
+
+
+def minimum_seconds(count):
+    return count / 6.8 * .8
 
 
 def plan(sentences):
@@ -39,17 +58,23 @@ def plan(sentences):
         count = len(re.findall('[가-힣]', text))
         if not count:
             raise ValueError('sentence has no countable Hangul syllables')
-        seconds = duration(s['wav'])
+        seconds = active_duration(s['wav'])
+        if seconds <= 0:
+            raise ValueError('no audible speech span')
         rows.append({'id': s['id'], 'wav': str(Path(s['wav']).absolute()), 'syllables': count,
                      'seconds': seconds, 'rate': count / seconds})
     baseline = statistics.median(r['rate'] for r in rows)
     for row in rows:
         short = row['seconds'] < 3.6
         target = baseline * .92 if short else baseline
-        factor = max(.88, min(1., target / row['rate'])) if short or row['rate'] > baseline * 1.03 else 1.
+        limit = min(6.8/.8, baseline*1.25)
+        factor = max(.88, min(1., target / row['rate'], limit / row['rate'])) if short or row['rate'] > baseline * 1.03 or row['rate'] > limit else 1.
         # Round upward, preserving the 12% cap and avoiding excess slowing.
         row.update(factor=math.ceil(factor * 1000000) / 1000000,
-                   pause_after_s=.6 if short else .3)
+                   pause_after_s=.6 if short else .3,
+                   minimum_seconds=minimum_seconds(row['syllables']),
+                   max_rate=limit,
+                   action='regenerate' if row['rate']*.88 > limit else 'stretch' if row['rate'] > limit else 'accept')
     return baseline, rows
 
 
@@ -64,7 +89,7 @@ def run(sentences, output=None, ffmpeg='ffmpeg'):
             raise ValueError('FFmpeg is required; no installation attempted')
         output.mkdir()
         for row in rows:
-            if row['factor'] == 1.:
+            if row['factor'] == 1. or row['action'] == 'regenerate':
                 row['out'] = row['wav']
                 continue
             dst = output / (row['id'] + '.slow.wav')
@@ -73,11 +98,15 @@ def run(sentences, output=None, ffmpeg='ffmpeg'):
                            capture_output=True, check=True, timeout=300)
             row['out'] = str(dst)
         for row in rows:
-            row['after_seconds'] = duration(row['out'])
+            row['after_seconds'] = active_duration(row['out'])
+            if row['after_seconds'] <= 0:
+                raise ValueError('no audible speech after processing')
             row['after_rate'] = row['syllables'] / row['after_seconds']
-    remaining = sum(r.get('after_rate', r['rate']) > baseline * 1.03 for r in rows)
+    for row in rows:
+        row['gate_pass'] = row.get('after_rate', row['rate']) <= row['max_rate'] and row.get('after_seconds', row['seconds']) >= row['minimum_seconds']
+    remaining = sum(not row['gate_pass'] for row in rows)
     return {'baseline_median_syllables_per_s': baseline, 'sentences': rows,
-            'remaining_fast_sentences': remaining, 'applied': output is not None,
+            'remaining_fast_sentences': remaining, 'gate_pass': remaining == 0, 'applied': output is not None,
             'human_action': 'listen; renormalize changed clips and realign scene/caption timing',
             'limitation': 'Rate uses supplied spoken text and trimmed WAV duration, not automatic speech alignment.'}
 
@@ -92,7 +121,7 @@ def main():
         data = json.loads(args.input.read_text(encoding='utf-8'))
         result = run(data, args.out_dir, args.ffmpeg)
         print(json.dumps(result, ensure_ascii=False, allow_nan=False))
-        return 1 if result['remaining_fast_sentences'] or (args.out_dir is None and any(r['factor'] < 1 for r in result['sentences'])) else 0
+        return 1 if not result['gate_pass'] else 0
     except (ValueError, KeyError, TypeError, OSError, wave.Error, subprocess.SubprocessError) as exc:
         print(json.dumps({'status': 'failed', 'detail': str(exc) if isinstance(exc, ValueError) else 'speech-rate processing failed; originals preserved'}))
         return 2

@@ -5,6 +5,10 @@
     .tk-media-load[hidden] { display:none; }
     .tk-media-load button { font:inherit; padding:.4em .75em; cursor:pointer; }
     .tk-media-load button[aria-disabled="true"] { cursor:progress; }
+    .tk-media-load button:not([aria-disabled="true"])::before {
+      content:"";display:inline-block;width:1em;height:1em;vertical-align:-.12em;margin-inline-end:.35em;
+      background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M31 18 L85 50 L31 82 Z'/%3E%3C/svg%3E") center/contain no-repeat;
+    }
     .tk-media-load button[aria-disabled="true"]::before {
       content:""; display:inline-block; width:.8em; height:.8em; margin-inline-end:.4em;
       border:.12em solid currentColor; border-inline-end-color:transparent; border-radius:50%;
