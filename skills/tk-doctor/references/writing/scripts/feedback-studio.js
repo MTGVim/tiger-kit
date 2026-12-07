@@ -407,9 +407,10 @@
       new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     document.addEventListener('keydown', async event => {
       const scroller = readingScroller();
+      const dockButton = event.target instanceof HTMLButtonElement && event.target.parentElement === controls;
       if (scroller !== document.body || event.defaultPrevented || event.isComposing ||
           event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-          (event.target !== document.body && event.target !== html)) return;
+          (event.target !== document.body && event.target !== html && !dockButton)) return;
       if (!['PageDown', 'PageUp', 'End', 'Home'].includes(event.key) || document.querySelector('dialog[open]')) return;
       event.preventDefault();
       await firstLayout;
