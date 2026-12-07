@@ -132,6 +132,7 @@
   html.fs-reading-page .page [id]{scroll-margin-top:1rem}
   @media screen and (min-width:66rem){
     html.fs-reading-page .rp-bar .toc{top:calc(1.5rem + env(safe-area-inset-top,0px))}
+    html.fs-reading-page .tk-figure-spacing.is-wide{max-width:calc(100vw - 12rem - 24px - max(var(--gutter),env(safe-area-inset-left,0px)) - max(var(--gutter),env(safe-area-inset-right,0px)))}
   }
   @media screen and (width < 66rem){
     html.fs-reading-page .rp-bar .toc{position:relative;inset:auto;height:auto;display:block;margin:0 0 1rem}
@@ -381,9 +382,10 @@
     });
     addEventListener('scroll', updateTop, {capture: true, passive: true});
     addEventListener('resize', updateTop);
-    // The document and Archify shells cap the content at 50rem and 1280px.
-    // Reserve the dock's own space until the side margin can contain the full button row.
-    const reserveDock = matchMedia(`screen and (max-width: ${report ? 1248 : 1728}px)`);
+    // Wide figures can extend into the right margin of the report's text column.
+    const wideFigure = report && document.querySelector('.page main .tk-figure-spacing.is-wide');
+    const reserveDockAt = wideFigure ? 2048 : report ? 1248 : 1728;
+    const reserveDock = matchMedia(`screen and (max-width: ${reserveDockAt}px)`);
     const hasBodyTabStop = document.body.hasAttribute('tabindex');
     const syncScroller = () => {
       const previous = readingScroller();
@@ -400,6 +402,28 @@
     };
     reserveDock.addEventListener('change', syncScroller);
     syncScroller();
+    // Archify reflows after its fonts load and can reposition the scroll area.
+    const firstLayout = report ? Promise.resolve() : Promise.resolve(document.fonts?.ready).then(() =>
+      new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    document.addEventListener('keydown', async event => {
+      const scroller = readingScroller();
+      if (scroller !== document.body || event.defaultPrevented || event.isComposing ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          (event.target !== document.body && event.target !== html)) return;
+      if (!['PageDown', 'PageUp', 'End', 'Home'].includes(event.key) || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      await firstLayout;
+      if (readingScroller() !== scroller || document.querySelector('dialog[open]')) return;
+      const page = Math.max(1, scroller.clientHeight - 40);
+      let offset;
+      switch (event.key) {
+        case 'PageDown': offset = scroller.scrollTop + page; break;
+        case 'PageUp': offset = scroller.scrollTop - page; break;
+        case 'End': offset = scroller.scrollHeight; break;
+        case 'Home': offset = 0; break;
+      }
+      scroller.scrollTo({top: offset, behavior: 'instant'});
+    });
   }
   function positionControls() {
     controls.style.bottom = '';
