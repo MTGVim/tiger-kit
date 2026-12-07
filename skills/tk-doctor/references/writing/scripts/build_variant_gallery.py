@@ -14,6 +14,8 @@ import json
 import sys
 from pathlib import Path
 
+from html_controls import assemble_delivery_shell
+
 e = html.escape
 CSS = '''
 :root { color-scheme: light; --bg:#fff; --text:#1c1e22; --muted:#4a505a; --line:#e2e4e8; --line-strong:#b9bec7; --accent:#1b4fd8; --ink-h:#112f86; --tint-2:#e3ebff; --on-accent:#fff; }
@@ -166,7 +168,7 @@ def main():
     args = parser.parse_args()
     try:
         manifest = json.loads(args.manifest.read_text(encoding='utf-8'))
-        rendered = build(manifest)
+        rendered = assemble_delivery_shell(build(manifest), owner="tk-artifacts")
         verify_local_files(manifest, args.output, args.root or args.output.parent)
         if args.output.is_symlink():
             raise ValueError('output must not be a symlink')

@@ -1,8 +1,84 @@
 """Shared offline HTML controls and explicit replacement of owned delivery files."""
 from pathlib import Path
+from html import escape
+from html.parser import HTMLParser
+import hashlib
+import json
 import os
 import re
 import tempfile
+
+WRITING = Path(__file__).resolve().parent.parent
+STUDIO_MARK = "<!-- feedback-studio -->"
+DOWNLOAD_ICON = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" '
+                 'stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+                 'stroke-linejoin="round" aria-hidden="true">'
+                 '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>')
+
+
+class DeliveryShell(HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.count = self.studio = self.template_depth = 0
+        self.body_end = None
+        self.line_offsets = [0, *(match.end() for match in re.finditer("\\n", page))]
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "template":
+            self.template_depth += 1
+        if not self.template_depth and tag == "div" and any(name == "data-tk-delivery-shell" for name, _ in attrs):
+            self.count += 1
+
+    def handle_endtag(self, tag):
+        if tag == "template":
+            self.template_depth = max(0, self.template_depth - 1)
+        if not self.template_depth and tag == "body" and self.body_end is None:
+            line, column = self.getpos()
+            self.body_end = self.line_offsets[line - 1] + column
+
+    def handle_comment(self, comment):
+        if not self.template_depth and comment.strip() == "feedback-studio":
+            self.studio += 1
+
+
+def has_delivery_shell(page):
+    parser = DeliveryShell(page)
+    return parser.count == 1 and parser.studio == 1
+
+
+def video_download(url, filename, label, attributes=""):
+    return (f'<a {attributes} href="{escape(url, quote=True)}" download="{escape(filename, quote=True)}" '
+            f'aria-label="{escape(label, quote=True)}" title="{escape(label, quote=True)}">'
+            f'{DOWNLOAD_ICON}</a>')
+
+
+def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra="", version_source=None):
+    """Compose the common controls with a full content document before delivery."""
+    parser = DeliveryShell(page)
+    if parser.count or parser.studio:
+        raise ValueError("page already contains a feedback studio; use the original HTML")
+    end = parser.body_end
+    if end is None:
+        raise ValueError("delivery content requires a closing body tag")
+    version = hashlib.sha256((version_source if version_source is not None else page).encode("utf-8")).hexdigest()[:12]
+    context = json.dumps({"owner": owner, "source": source}, ensure_ascii=False).replace("<", "\\u003c")
+    studio = (WRITING / "scripts/feedback-studio.js").read_text(encoding="utf-8")
+    studio = studio.replace("__FS_PAGE_VERSION__", version).replace("__FS_CONTEXT__", context)
+    editor = (WRITING / "scripts/feedback-editor.js").read_text(encoding="utf-8")
+    controls = (WRITING / "assets/html-delivery-shell.html").read_text(encoding="utf-8")
+    shared_theme = "" if "<!-- tk-writing:shared-theme -->" in page else theme_assets()
+    base = ('<style>:where(body){background:Canvas;color:CanvasText}'
+            ':where(html){color-scheme:light dark}'
+            ':where(html[data-theme="light"]){color-scheme:light}'
+            ':where(html[data-theme="dark"]){color-scheme:dark}</style>\n')
+    playback = (WRITING / "assets/media-playback.js").read_text(encoding="utf-8")
+    shared_scripts = (editor, playback, studio)
+    if any("</script" in script.lower() for script in shared_scripts):
+        raise ValueError("invalid shared delivery script")
+    shell = STUDIO_MARK + base + shared_theme + controls + extra
+    shell += "\n<script>\n" + "\n</script>\n<script>\n".join(shared_scripts) + "\n</script>\n"
+    return theme_default(page[:end] + shell + page[end:], theme)
 
 
 def theme_default(page, value):

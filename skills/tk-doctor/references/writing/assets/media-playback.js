@@ -1,4 +1,5 @@
 (() => {
+  if (window.bindMediaPlayback) return;
   const style = document.createElement('style');
   style.textContent = `
     .tk-media-load { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:.5rem 0; }

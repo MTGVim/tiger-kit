@@ -14,7 +14,6 @@ import argparse
 import importlib.util
 from pathlib import Path
 import hashlib
-from html import escape
 import json
 import os
 import re
@@ -90,10 +89,10 @@ def load_controls(root):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     editor = editor_path.read_text(encoding='utf-8')
-    return module, module.theme_assets() + '<script>' + editor + '\n' + playback.read_text(encoding='utf-8') + '</script>'
+    return module, '<script>' + editor + '\n' + playback.read_text(encoding='utf-8') + '</script>'
 
 
-def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None):
+def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None, download=''):
     with open(TEMPLATE, encoding="utf-8") as f:
         html = f.read()
     if html.count(TOKEN) != 1 or html.count('__SHARED_HTML_CONTROLS__') != 1:
@@ -110,8 +109,7 @@ def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None
     # "<" escaped so cue text such as "</script>" cannot close the data block
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     replacements = {'__SHARED_HTML_CONTROLS__': controls, TOKEN: payload,
-                    '__VIDEO_DOWNLOAD_URL__': escape(data['video_url'], quote=True),
-                    '__VIDEO_DOWNLOAD_NAME__': escape(video_rel.rsplit('/', 1)[-1], quote=True)}
+                    '__VIDEO_DOWNLOAD__': download}
     if any(html.count(token) != 1 for token in replacements):
         raise ValueError('template must contain each replacement token exactly once')
     return re.sub('|'.join(map(re.escape, replacements)), lambda match: replacements[match.group()], html)
@@ -190,8 +188,11 @@ def main(argv=None):
         with open(video, 'rb') as stream:
             for block in iter(lambda: stream.read(1024 * 1024), b''): digest.update(block)
         shared, controls = load_controls(a.writing_root)
-        html = render(a.title or stem, video_rel.replace(os.sep, "/"), cues, digest.hexdigest()[:12], controls, poster_rel)
-        html = shared.theme_default(html, a.theme)
+        video_rel = video_rel.replace(os.sep, "/")
+        download = shared.video_download(quote(video_rel, safe="/"), video_rel.rsplit("/", 1)[-1],
+                                         "MP4 내려받기", 'id="downloadVideo" class="download"')
+        html = render(a.title or stem, video_rel, cues, digest.hexdigest()[:12], controls, poster_rel, download)
+        html = shared.assemble_delivery_shell(html, owner="tk-artifacts", theme=a.theme)
     except (ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
         return 2
@@ -214,12 +215,18 @@ def selftest():
         {"start_ms": 0, "end_ms": 2500, "text": "첫 줄 둘째 줄"},
         {"start_ms": 3000, "end_ms": 62010, "text": "</script> 포함"},
     ], cues
-    html = render("시험", "a.mp4", cues)
+    shared, controls = load_controls(Path(__file__).resolve().parents[4] / "tk-doctor/references/writing")
+    def render_example(name):
+        download = shared.video_download(quote(name, safe="/"), name.rsplit("/", 1)[-1],
+                                         "MP4 내려받기", 'id="downloadVideo" class="download"')
+        return shared.assemble_delivery_shell(render("시험", name, cues, controls=controls, download=download))
+    html = render_example("a.mp4")
+    assert shared.has_delivery_shell(html)
     assert TOKEN not in html and "</script> 포함" not in html and "\\u003c/script> 포함" in html
     data = json.loads(re.search(r'<script id="fp-data" type="application/json">(.*?)</script>', html, re.S).group(1))
     assert data["cues"][1]["text"] == "</script> 포함" and data["video"] == "a.mp4"
     assert 'href="a.mp4" download="a.mp4"' in html
-    special = render("시험", 'folder/한 글 & "인용".mp4', cues)
+    special = render_example('folder/한 글 & "인용".mp4')
     assert 'href="folder/%ED%95%9C%20%EA%B8%80%20%26%20%22%EC%9D%B8%EC%9A%A9%22.mp4"' in special
     assert 'download="한 글 &amp; &quot;인용&quot;.mp4"' in special
     assert "video-feedback:rate" not in html and "setRate(1);" in html

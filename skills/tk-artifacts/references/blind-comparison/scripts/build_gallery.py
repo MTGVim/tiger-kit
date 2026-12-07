@@ -229,7 +229,7 @@ def safe_json(value):
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def render(public, key, theme, mode="gallery", external_key=False, *, feedback_studio=True):
+def render(public, key, theme, mode="gallery", external_key=False):
     validator = DOCTOR / 'scripts/skill_dependencies.py'
     if not validator.is_file() or any(p.is_symlink() for p in (validator, *validator.parents)):
         raise SharedOwnerError('tk-doctor validator unavailable or unsafe; use tk-doctor')
@@ -256,19 +256,22 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
             resources.append(PACKAGE / 'assets/key-loader.js')
         if mode == 'versus':
             resources.append(PACKAGE / 'assets/versus.css')
-        if feedback_studio:
-            resources.extend(WRITING / 'scripts' / name for name in
-                             ('add_feedback_studio.py', 'html_controls.py', 'feedback-studio.js', 'feedback-editor.js'))
+        resources.append(WRITING / 'scripts/html_controls.py')
+        resources.append(WRITING / 'assets/html-delivery-shell.html')
+        resources.extend(WRITING / 'scripts' / name for name in
+                         ('add_feedback_studio.py', 'feedback-studio.js', 'feedback-editor.js'))
         for resource in resources:
             if not metadata['safe_path'](COLLECTION, resource).is_file():
                 raise FileNotFoundError(resource)
     except (KeyError, OSError, ValueError, RuntimeError, SyntaxError, TypeError, AttributeError, ImportError):
         raise SharedOwnerError('Shared owner validation failed; use tk-doctor with an approved Python/PyYAML environment') from None
+    video_download = runpy.run_path(str(WRITING / 'scripts/html_controls.py'))['video_download']
     sections = []
     for number, item in enumerate(public["items"], 1):
         cards = []
         for slot, card in enumerate(item["cards"], 1):
             content = '<p class="failure">생성 실패</p>'
+            download = ''
             if not card["failed"]:
                 if card["kind"] == "html":
                     content = '<p>HTML을 표시할 수 없으면 아래 원본 문서 링크를 이용해 주세요.</p>'
@@ -279,9 +282,14 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
                 else:
                     tag = card["kind"]
                     content = (f'<{tag} data-media-src="{card["src"]}" preload="none" playsinline '
-                               f'aria-label="{card["label"]}"></{tag}>'
-                               f'<p><a data-media-download download="{card["src"].rsplit("/", 1)[-1]}" '
-                               f'href="{card["src"]}">원본 다운로드</a></p>')
+                               f'aria-label="{card["label"]}"></{tag}>')
+                    filename = card["src"].rsplit("/", 1)[-1]
+                    if tag == "video":
+                        download = video_download(card["src"], filename, f'{card["label"]} 원본 다운로드',
+                                                  'class="sample-download" data-media-download')
+                    else:
+                        content += (f'<p><a data-media-download download="{filename}" '
+                                    f'href="{card["src"]}">원본 다운로드</a></p>')
             html_src = card.get("html_src") if mode == "versus" else None
             if mode == "versus" and not card["failed"] and not html_src:
                 html_src = next((link["href"] for link in card.get("links", []) if link["href"].endswith(".html")), None)
@@ -305,7 +313,10 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
             if mode == "versus":
                 preview = f' data-html-src="{html.escape(html_src, quote=True)}"' if html_src else ''
                 content = f'<div class="sample-content" tabindex="0" aria-label="{card["label"]} 내용"{preview}>' + content + '</div><div class="sample-choice"></div>'
-            cards.append(f'<article class="sample" data-item="{item["id"]}" data-candidate="{card["candidate"]}" data-fingerprint="{card["fingerprint"]}"><h3>{card["label"]}<span class="identity"></span></h3>{content}{controls}</article>')
+            heading = f'<h3>{card["label"]}<span class="identity"></span></h3>'
+            if download:
+                heading = f'<div class="sample-heading">{heading}{download}</div>'
+            cards.append(f'<article class="sample" data-item="{item["id"]}" data-candidate="{card["candidate"]}" data-fingerprint="{card["fingerprint"]}">{heading}{content}{controls}</article>')
         title = html.escape(item.get("title", f"항목 {number}"))
         script = '<p class="shared-script">' + html.escape(item["script"]) + '</p>' if "script" in item else ''
         context = (f'<div class="item-context" role="region" aria-labelledby="context-{number:04d}" tabindex="0">'
@@ -341,6 +352,12 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
         template = template[:help_start] + '<details class="versus-management"><summary>도구 ▾</summary>' + toolbar + navigation + help_text + footer + '</details>' + template[help_end:]
         template = template.replace('</style></head>', (PACKAGE / 'assets/versus.css').read_text(encoding='utf-8') + '\n</style></head>')
         template = template.replace('</header>', '<nav id="versus-stages" aria-label="비교 단계"></nav></header>')
+        template = template.replace('<p>버전 @@VERSION@@ · 후보 @@COUNT@@개</p>', '')
+        template = template.replace('<summary>도구 ▾</summary>',
+                                    '<summary>도구</summary><div id="versus-display-tools"></div>'
+                                    '<p>버전 @@VERSION@@ · 후보 @@COUNT@@개</p>')
+        move_scale = '<script>document.addEventListener("DOMContentLoaded", () => {const scale = document.querySelector(".ht-font-control"); if (scale) document.getElementById("versus-display-tools").append(scale); });</script>'
+        template = template.replace('</body>', move_scale + '</body>', 1)
         template = template.replace('점수·메모·저장·결과 공개', '대결·저장·결과 보기').replace('결과 공개</button>', '결과 보기</button>').replace('평가 복사', '선택 복사').replace('평가 JSON', '선택 JSON')
     if has_media:
         playback = (WRITING / 'assets/media-playback.js').read_text(encoding='utf-8')
@@ -361,7 +378,7 @@ def render(public, key, theme, mode="gallery", external_key=False, *, feedback_s
     return re.sub(r'@@([A-Z_]+)@@', lambda match: values[match[1]], template)
 
 
-def build(manifest_path, output, previous_key=None, theme="system", mode="gallery", delivery="single", answer_key=None, evidence_dir=None, feedback_studio=True):
+def build(manifest_path, output, previous_key=None, theme="system", mode="gallery", delivery="single", answer_key=None, evidence_dir=None):
     require(evidence_dir is not None, "build requires an explicit evidence directory")
     delivery_path, evidence_path = Path(output).absolute(), Path(evidence_dir).absolute()
     require(not (delivery_path.is_relative_to(evidence_path) or evidence_path.is_relative_to(delivery_path)),
@@ -392,7 +409,7 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
                     card["html_src"] = "assets/" + card["html_src"]
                 for link in card.get("links", []):
                     link["href"] = "assets/" + link["href"]
-    rendered = render(public, key, theme, mode, external_key, feedback_studio=feedback_studio)
+    rendered = render(public, key, theme, mode, external_key)
     # Validate both new roots before creating either; neither may contain source inputs.
     for path in (delivery_path, evidence_path):
         require(path.resolve() == path and not path.exists(), "output/evidence must be new nonsymlink directories")
@@ -414,15 +431,12 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
     original.write_text(rendered, encoding='utf-8')
     # The recipient bundle is created only after the shared delivery copy exists.
     # Private manifest/source paths must not enter a blind evaluator's page.
-    if feedback_studio:
-        postprocessor = WRITING / 'scripts/add_feedback_studio.py'
-        studio = subprocess.run([sys.executable, str(postprocessor), '--input', str(original), '--output', str(dest / page_name),
-                                 '--owner-skill', 'tk-artifacts', '--theme', theme],
-                                capture_output=True, text=True)
-        if studio.returncode:
-            raise SharedOwnerError('Shared studio generation failed; raw gallery preserved in evidence; check tk-doctor installation')
-    else:
-        (dest / page_name).write_bytes(original.read_bytes())
+    postprocessor = WRITING / 'scripts/add_feedback_studio.py'
+    studio = subprocess.run([sys.executable, str(postprocessor), '--input', str(original), '--output', str(dest / page_name),
+                             '--owner-skill', 'tk-artifacts', '--theme', theme],
+                            capture_output=True, text=True)
+    if studio.returncode:
+        raise SharedOwnerError('Shared studio generation failed; raw gallery preserved in evidence; check tk-doctor installation')
     if delivery == "single":
         media_types = MIME["audio"] | MIME["video"]
         embedded = {
@@ -608,7 +622,6 @@ def main():
     b.add_argument('--mode', choices=('gallery', 'versus'), default='gallery')
     b.add_argument('--delivery', choices=('single', 'split'), default='single')
     b.add_argument('--answer-key', choices=('embedded', 'separate'), help='single defaults to embedded; split keeps a separate key')
-    b.add_argument('--no-feedback-studio', action='store_true', help='omit common feedback studio only; preserve comparison controls')
     s = commands.add_parser('summarize')
     s.add_argument('ratings', help='rating JSON path, or - for stdin'); s.add_argument('--key', required=True)
     s.add_argument('--output', help='new directory for summary files; omit to print JSON without saving')
@@ -616,7 +629,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == 'build':
-            build(args.manifest, args.output, args.previous_key, args.theme, args.mode, args.delivery, args.answer_key, args.evidence_dir, feedback_studio=not args.no_feedback_studio)
+            build(args.manifest, args.output, args.previous_key, args.theme, args.mode, args.delivery, args.answer_key, args.evidence_dir)
         else:
             summary = summarize(read_json(args.ratings), read_json(args.key), blind=args.blind)
             if args.output:

@@ -25,7 +25,8 @@ from urllib.parse import quote, unquote, urlsplit
 ROOT = Path.home() / ".tigerkit" / "artifacts"
 TEMPLATE = Path(__file__).with_name("library.html")
 DOCTOR = Path(__file__).resolve().parents[2] / "tk-doctor"
-PLAYBACK = DOCTOR / "references/writing/assets/media-playback.js"
+HTML_CONTROLS = DOCTOR / "references/writing/scripts/html_controls.py"
+HTML_TYPES = {".html", ".htm"}
 KINDS = {"explanations","documents","slides","motions","videos","audio","images","comics","atlases","whiteboards","data","comparisons","lab"}
 MANIFEST = "artifact.json"
 
@@ -48,7 +49,7 @@ def regular(p):
         raise ValueError("not a regular unshared file: " + str(p))
     return p
 
-def validate_playback_owner():
+def validate_writing_owner():
     identity = regular(safe(Path(__file__).resolve().with_name("check_skill_identity.py")))
     owner = DOCTOR / "SKILL.md"
     if importlib.util.find_spec("yaml") is not None:
@@ -72,6 +73,26 @@ def validate_playback_owner():
     )
     if result.returncode:
         raise ValueError(f"tk-doctor owner verification failed: {result.stderr.strip()}")
+
+def delivery_components():
+    validate_writing_owner()
+    return runpy.run_path(str(regular(safe(HTML_CONTROLS))))
+
+
+def validate_delivery_entries(source, manifest, *, inherited_primary=False):
+    html_names = {name for name in (manifest["entry"], manifest.get("primary"), manifest["studio"])
+                  if name and Path(name).suffix.lower() in HTML_TYPES}
+    if not html_names:
+        return
+    is_assembled = delivery_components()["has_delivery_shell"]
+    for name in sorted(html_names):
+        path = within(source, name)
+        if (inherited_primary and name == manifest.get("primary") and name != manifest["entry"]
+                and not path.exists()):
+            continue
+        if not is_assembled(regular(path).read_text(encoding="utf-8")):
+            raise ValueError(f"HTML entry requires the TigerKit delivery shell: {name}; build it with add_feedback_studio.py")
+
 
 def private_dir(p):
     p = safe(p)
@@ -378,8 +399,8 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
         title = escape(manifest["title"])
         # Commit the selected assets with the active entry even if the local manifest write is interrupted.
         receipt = base64.b64encode(json_bytes(assets)).decode("ascii")
-        page_html = (f'<!doctype html><meta charset="utf-8"><title>{title}</title>'
-                     f'<!-- tigerkit-page-assets: {receipt} -->')
+        head = (f'<meta charset="utf-8"><title>{title}</title>'
+                f'<!-- tigerkit-page-assets: {receipt} -->')
         tag = None
         if manifest["type"] in {"motions", "videos"}:
             if suffix in {".mp4", ".webm", ".m4v", ".mov"}:
@@ -388,22 +409,26 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
                 tag = "img"
         elif manifest["type"] == "audio" and suffix in {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus"}:
             tag = "audio"
+        controls = delivery_components() if suffix not in HTML_TYPES else None
         if tag:
-            page_html += '<style>video,img{display:block;max-width:100%;max-height:85vh}audio{max-width:100%}</style>'
+            style = '<style>video,img{display:block;max-width:100%;max-height:85vh}audio{max-width:100%}</style>'
             if tag != "img":
-                validate_playback_owner()
-                page_html += (f'<{tag} data-media-src="{href}" preload="none" playsinline '
-                              f'aria-label="{title}"></{tag}>')
-                page_html += '<script>' + regular(safe(PLAYBACK)).read_text(encoding="utf-8") + '</script>'
+                body = (f'<{tag} data-media-src="{href}" preload="none" playsinline '
+                        f'aria-label="{title}"></{tag}>')
             else:
-                page_html += f'<img src="{href}" alt="{title}">'
+                body = f'<img src="{href}" alt="{title}">'
+            if tag == "video":
+                body += '<p>' + controls["video_download"](href, Path(entry).name, "원본 영상 다운로드") + '</p>'
             for original in manifest["exports"]:
-                page_html += f'<p><a download href="{version}/{quote(original)}">{escape(original)} 다운로드</a></p>'
+                if tag == "video" and original == entry:
+                    continue
+                body += f'<p><a download href="{version}/{quote(original)}">{escape(original)} 다운로드</a></p>'
         else:
-            page_html += (
-                '<style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block}</style>'
-                f'<iframe src="{href}" title="{title}"></iframe>'
-            )
+            style = '<style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block}</style>'
+            body = f'<iframe src="{href}" title="{title}"></iframe>'
+        page_html = f'<!doctype html><html lang="ko"><head>{head}{style}</head><body>{body}</body></html>'
+        if controls:
+            page_html = controls["assemble_delivery_shell"](page_html, owner="tk-artifacts")
         if not page.exists():
             atomic(Path(staging) / "index.html", page_html.encode())
             Path(staging).rename(page)
@@ -525,6 +550,7 @@ def register(root, args):
     requested_assets = [] if args.page_asset == [""] else args.page_asset
     if "open_artifacts" not in m and requested_assets is not None:
         m["page_assets"] = requested_assets
+    validate_delivery_entries(source_folder or folder, m, inherited_primary=args.primary is None and source_folder is None)
     selected_files = m if requested_assets is None else dict(m, page_assets=requested_assets)
     copied = source_folder is not None and copy_for_registration(root, folder, source_folder, selected_files)
     if copied:

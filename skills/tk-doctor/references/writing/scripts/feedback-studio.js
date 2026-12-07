@@ -36,8 +36,11 @@
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const isArchify = () => !!(document.querySelector('section.panel .panel-head') && document.querySelector('dialog.ask-dialog footer') && document.querySelector('dialog.ask-dialog textarea') && document.querySelector('dialog.ask-dialog .ask-where'));
   const report = document.querySelector('body > .page > .rp-bar > .rp-tools');
-  const readingPage = (report && !document.querySelector('#ui-layout[data-ht-image-ignore]')) ||
-    document.documentElement.dataset.archifyArtifact === 'explainer' || !!document.getElementById('explainer-manifest');
+  const deliveryShell = document.querySelector('[data-tk-delivery-shell]');
+  const reportLayout = report && !document.querySelector('#ui-layout[data-ht-image-ignore]');
+  const readerLayout = reportLayout || document.documentElement.dataset.archifyArtifact === 'explainer' ||
+    !!document.getElementById('explainer-manifest');
+  const readingPage = !!deliveryShell || readerLayout;
   const readingScroller = () => document.documentElement.classList.contains('fs-reading-scroll')
     ? document.body : document.scrollingElement;
 
@@ -110,6 +113,7 @@
   .fs-vwrap video{width:100%;display:block;border-radius:12px;background:#000}
   .fs-vwrap:not([data-missing]) + img{display:none}
   .fs-vwrap[data-missing] video,.fs-vwrap[data-missing] .fs-speed{display:none}
+  .fs-video-download{display:inline-grid;place-items:center;width:44px;height:44px}
   .fs-speed{display:flex;gap:4px;align-items:center;margin-top:8px;flex-wrap:wrap}
   .fs-speed .fs-hint{margin-right:2px}
   .fs-root [data-rate]{padding:2px 8px;font-size:13px;font-variant-numeric:tabular-nums}
@@ -128,7 +132,7 @@
   .fs-reading-drawer > header .fs-hint{white-space:nowrap}
   .fs-reading-drawer .fs-list{overscroll-behavior:contain}
   .fs-reader-theme-source{display:none!important}
-  html.fs-reading-page .rp-tools{display:none}
+  html.fs-report-controls .rp-tools{display:none}
   html.fs-reading-page .page [id]{scroll-margin-top:1rem}
   @media screen and (min-width:66rem){
     html.fs-reading-page .rp-bar .toc{top:calc(1.5rem + env(safe-area-inset-top,0px))}
@@ -138,6 +142,8 @@
     html.fs-reading-page .rp-bar .toc{position:relative;inset:auto;height:auto;display:block;margin:0 0 1rem}
   }
   @media screen{
+    html.fs-delivery-flow body{box-sizing:border-box;padding-bottom:var(--tk-dock-clearance)}
+    html.fs-delivery-flow{--tk-dock-clearance:calc(64px + env(safe-area-inset-bottom,0px))}
     html.fs-reading-page{scroll-padding-top:env(safe-area-inset-top,0px)}
     html.fs-reading-scroll{overflow:hidden}
     html.fs-reading-scroll body{box-sizing:border-box;height:calc(100dvh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;margin-top:env(safe-area-inset-top,0px);overflow:auto;overscroll-behavior-y:contain}
@@ -149,7 +155,8 @@
   .fs-root,.fs-dialog::backdrop,.fs-sec-btn{display:none!important}}
   @media (prefers-reduced-motion: reduce){.fs-toast{transition:none}}`;
   const style = document.createElement('style'); style.textContent = css; document.head.append(style);
-  const root = document.createElement('div'); root.className = 'fs-root interactive'; document.body.append(root);
+  const root = deliveryShell || document.createElement('div');
+  if (!deliveryShell) { root.className = 'fs-root interactive'; document.body.append(root); }
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const status = el('div', 'fs-toast'); status.setAttribute('role', 'status'); root.append(status);
   function toast(msg) {
@@ -194,6 +201,9 @@
     if (!selection?.rangeCount || selection.isCollapsed) return null;
     const range = selection.getRangeAt(0);
     if (!document.body.contains(range.commonAncestorContainer) || root.contains(range.startContainer) || root.contains(range.endContainer)) return null;
+    const element = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+      ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+    if (element?.closest('[data-tk-own-quote]')) return null;
     return range;
   }
   function quoteAnchor(range) {
@@ -258,8 +268,8 @@
   }
 
   // === TRAY: floating counter + drawer with select / jump / delete / copy / clear ===
-  const controls = el('div', 'fs-controls');
-  const trayBtn = el('button', 'fs-tray-btn fs-primary'); trayBtn.type = 'button'; trayBtn.setAttribute('aria-expanded', 'false');
+  const controls = root.querySelector('.fs-controls') || el('div', 'fs-controls');
+  const trayBtn = controls.querySelector('.fs-tray-btn') || el('button', 'fs-tray-btn fs-primary'); trayBtn.type = 'button'; trayBtn.setAttribute('aria-expanded', 'false');
   const copyAll = el('button', 'fs-copy-all', '피드백 복사'); copyAll.type = 'button';
   copyAll.setAttribute('aria-label', '피드백 전체 복사');
   trayBtn.hidden = copyAll.hidden = true;
@@ -299,7 +309,9 @@
   function wireReadingControls(open) {
     const html = document.documentElement;
     html.classList.add('fs-reading-page');
-    if (report) {
+    html.classList.toggle('fs-delivery-flow', !readerLayout);
+    if (reportLayout) {
+      html.classList.add('fs-report-controls');
       const heading = document.querySelector('body > .page > header');
       heading?.after(report.parentElement);
       report.querySelector('.ht-font-control')?.remove();
@@ -326,8 +338,10 @@
     drawer.querySelector('h2').after(closeButton, pageFeedbackButton(open));
     drawer.querySelector('footer').prepend(copyAll);
 
-    const theme = dockButton('테마 전환', '');
+    const theme = controls.querySelector('.fs-theme') || dockButton('테마 전환', '');
     theme.className = 'fs-theme';
+    theme.innerHTML = dockIcon('');
+    theme.hidden = false;
     const systemDark = matchMedia('(prefers-color-scheme: dark)');
     const isDark = () => html.dataset.theme === 'dark' ||
       (html.dataset.theme !== 'light' && systemDark.matches);
@@ -382,6 +396,7 @@
     });
     addEventListener('scroll', updateTop, {capture: true, passive: true});
     addEventListener('resize', updateTop);
+    if (!readerLayout) { updateTop(); schedulePosition(); return; }
     // Wide figures can extend into the right margin of the report's text column.
     const wideFigure = report && document.querySelector('.page main .tk-figure-spacing.is-wide');
     const reserveDockAt = wideFigure ? 2048 : report ? 1248 : 1728;

@@ -16,8 +16,7 @@ output's folder or below it. The image stays in the page as the poster, as the p
 Exit codes: 0 written / selftest ok, 2 bad input. Standard library only.
 """
 import argparse
-import hashlib
-from html_controls import theme_assets, theme_default, write_html
+from html_controls import STUDIO_MARK as MARK, assemble_delivery_shell, video_download, write_html
 import json
 import html as htmllib
 import os
@@ -28,19 +27,18 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "feedback-studio.js")
-PLAYBACK = Path(SCRIPT).parent.parent / "assets/media-playback.js"
-MARK = "<!-- feedback-studio -->"
 RATES = ("0.75", "1", "1.25", "1.5", "2")
 
 
 def video_wrap(rel):
     """Video placed right before the target <img>; the image stays as poster, export and no-JS fallback."""
     src = htmllib.escape(quote(rel, safe="/"), quote=True)
+    download = video_download(quote(rel, safe="/"), rel.rsplit("/", 1)[-1], "원본 영상 다운로드",
+                              'class="fs-video-download" data-media-download')
     speed = "".join(f'<button type="button" data-rate="{r}">{r}×</button>' for r in RATES)
     # "interactive": archify hides it without JS and strips it from exports/print, so the image shows there
     return (f'<div class="fs-root fs-vwrap interactive" data-fs-video hidden><video preload="none" playsinline data-media-src="{src}"></video>'
-            f'<div class="fs-speed" role="group" aria-label="재생 속도"><span class="fs-hint">배속</span>{speed}</div>'
+            f'{download}<div class="fs-speed" role="group" aria-label="재생 속도"><span class="fs-hint">배속</span>{speed}</div>'
             f'<p class="fs-video-missing" hidden>영상 파일({htmllib.escape(rel)})을 찾지 못해 이미지를 보여 줍니다. 이 HTML과 같은 폴더에 두면 재생됩니다.</p></div>')
 
 
@@ -143,13 +141,10 @@ def image_assets(page):
     return ''.join(parts)
 
 
-def inject(page, js, videos=()):
+def inject(page, videos=(), *, owner=None, source=None, theme=None):
     """videos: [(target_id, relative_video_path)]. target_id is an archify @image block id, or any element id
     whose first <img> becomes the video's poster and fallback."""
-    if MARK in page:
-        raise ValueError("page already has the feedback studio")
-    if "</script" in js.lower():
-        raise ValueError("studio script must not contain a closing script tag")
+    original = page
     # Add only a scope flag to the delivery body; never modify the evidence original.
     page, bodies = re.subn(
         r'<body\b([^>]*)>',
@@ -159,12 +154,6 @@ def inject(page, js, videos=()):
     )
     if not bodies:
         raise ValueError('page has no <body>')
-    end = page.lower().rfind("</body>")
-    if end < 0:
-        raise ValueError("page has no </body>")
-    if videos:
-        js = PLAYBACK.read_text(encoding="utf-8") + "\n" + js
-    page = page[:end] + MARK + image_assets(page) + "\n<script>\n" + js + "\n</script>\n" + page[end:]
     targets = [target for target, _ in videos]
     if len(set(targets)) != len(targets):
         raise ValueError("duplicate video target")
@@ -179,7 +168,8 @@ def inject(page, js, videos=()):
         raise ValueError("video targets refer to the same image")
     for pos, markup in sorted(inserts, reverse=True):
         page = page[:pos] + markup + page[pos:]
-    return page
+    return assemble_delivery_shell(page, owner=owner, source=source, theme=theme,
+                                   extra=image_assets(page), version_source=original)
 
 
 def write_new(path, text):
@@ -252,21 +242,11 @@ def main(argv=None):
         videos.append((target, rel))
     with open(a.input, encoding="utf-8") as f:
         page = f.read()
-    with open(SCRIPT, encoding="utf-8") as f:
-        js = f.read()
     try:
-        js = js.replace('__FS_PAGE_VERSION__', hashlib.sha256(page.encode('utf-8')).hexdigest()[:12])
         if a.owner_skill and not re.fullmatch(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*', a.owner_skill):
             raise ValueError('owner-skill must be an exact tk-* skill name')
-        context = {'owner': a.owner_skill, 'source': safe_input(a.source_path) if a.source_path else None}
-        js = js.replace('__FS_CONTEXT__', json.dumps(context, ensure_ascii=False).replace('<', '\\u003c'))
-        editor = open(os.path.join(os.path.dirname(SCRIPT), 'feedback-editor.js'), encoding='utf-8').read()
-        result = inject(page, editor + '\n' + js, videos)
-        if not re.search(r"""\[data-theme\s*=\s*(['"]?)dark\1\s*\]""", ''.join(InlineAssets(page).assets['style'])):
-            raise ValueError('공용 셸로 조립한 페이지만 받습니다: [data-theme="dark"] 규칙이 없습니다')
-        if '<!-- tk-writing:shared-theme -->' not in page:
-            result = result.replace(MARK, MARK + theme_assets(), 1)
-        result = theme_default(result, a.theme)
+        result = inject(page, videos, owner=a.owner_skill,
+                        source=safe_input(a.source_path) if a.source_path else None, theme=a.theme)
     except (OSError, ValueError) as e:
         print(str(e), file=sys.stderr)
         return 2
@@ -281,39 +261,33 @@ def main(argv=None):
 
 
 def selftest():
-    js = open(SCRIPT, encoding="utf-8").read()
     generic = '<!doctype html><html><head><title>t</title></head><body><h1>제목</h1><section id="a"><h2>A</h2><img src="a.png" alt="a"></section><section id="b"><h2>B</h2><p>x</p></section></BODY></html>'
-    out = inject(generic, js)
+    out = inject(generic)
     assert out.count(MARK) == 1 and out.index(MARK) < out.lower().rindex("</body>") and out.endswith("</BODY></html>")
-    out = inject(generic, js, [("a", 'v "1".mp4')])
+    out = inject(generic, [("a", 'v "1".mp4')])
     assert out.index("data-fs-video") < out.index('<img src="a.png"')
     assert ' data-media-src="v%20%221%22.mp4"' in out and ' src="v%20%221%22.mp4"' not in out
     try:
-        inject(generic, js, [("b", "v.mp4")])  # section b has no image: must not borrow a later one
+        inject(generic, [("b", "v.mp4")])  # section b has no image: must not borrow a later one
         raise AssertionError("accepted a target without an image")
     except ValueError:
         pass
     archify = ('<html><body><div class="board"><section id="p1" class="panel"><div class="block block-image" id="card" data-block-type="image">'
                '<figure class="image"><img src="data:image/png;base64,AA" alt="c"></figure></div></section></div></body></html>')
-    out = inject(archify, js, [("card", "m.mp4")])
+    out = inject(archify, [("card", "m.mp4")])
     assert out.index("fs-vwrap interactive") < out.index('<img src="data:') and out.count("data-fs-video hidden><video") == 1  # the script also mentions the attribute
     for bad in ([("nope", "m.mp4")],):
         try:
-            inject(archify, js, bad)
+            inject(archify, bad)
             raise AssertionError("accepted unknown id")
         except ValueError:
             pass
-    for bad, why in ((inject(generic, js), "already"), ("<html><body>no end", "no </body>")):
+    for bad, why in ((inject(generic), "already"), ("<html><body>no end", "no </body>")):
         try:
-            inject(bad, js)
+            inject(bad)
             raise AssertionError(f"accepted page with {why}")
         except ValueError:
             pass
-    try:
-        inject(generic, "x</script>y")
-        raise AssertionError("accepted script with closing tag")
-    except ValueError:
-        pass
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "a.html")
         write_new(p, "a")
@@ -327,8 +301,8 @@ def selftest():
         invalid = os.path.join(d, "invalid.html")
         with open(source, "w", encoding="utf-8") as stream:
             stream.write(generic)
-        assert main(["--input", source, "--output", invalid]) == 2
-        assert not os.path.exists(invalid)
+        assert main(["--input", source, "--output", invalid]) == 0
+        assert "data-tk-delivery-shell" in open(invalid, encoding="utf-8").read()
         for i, selector in enumerate(('[data-theme="dark"]', "[data-theme=dark]")):
             valid = generic.replace("</head>", f'<style>:root{selector} {{ color: white; }}</style></head>')
             with open(source, "w", encoding="utf-8") as stream:
