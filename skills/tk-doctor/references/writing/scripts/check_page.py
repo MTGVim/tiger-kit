@@ -88,8 +88,8 @@ def static_check(text, profile='report', require_studio=False):
     return doc.errors
 
 
-READING_SCROLLER = r'''() => document.documentElement.classList.contains('fs-reading-page') &&
-  matchMedia('screen and (max-width:44rem)').matches ? document.body : document.scrollingElement'''
+READING_SCROLLER = r'''() => document.documentElement.classList.contains('fs-reading-scroll')
+  ? document.body : document.scrollingElement'''
 
 SCROLL_RUNTIME = '(ratio) => { const scroller = (' + READING_SCROLLER + r''')();
   scroller.scrollTo({top: (scroller.scrollHeight - scroller.clientHeight) * ratio, behavior: 'instant'});

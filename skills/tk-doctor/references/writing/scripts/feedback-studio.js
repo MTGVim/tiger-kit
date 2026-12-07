@@ -38,8 +38,8 @@
   const report = document.querySelector('body > .page > .rp-bar > .rp-tools');
   const readingPage = (report && !document.querySelector('#ui-layout[data-ht-image-ignore]')) ||
     document.documentElement.dataset.archifyArtifact === 'explainer' || !!document.getElementById('explainer-manifest');
-  const narrowReading = matchMedia('screen and (max-width: 44rem)');
-  const readingScroller = () => readingPage && narrowReading.matches ? document.body : document.scrollingElement;
+  const readingScroller = () => document.documentElement.classList.contains('fs-reading-scroll')
+    ? document.body : document.scrollingElement;
 
   // === STORE: localStorage may be blocked; the page keeps working for the current visit ===
   let items = [];
@@ -120,18 +120,28 @@
   .fs-root .fs-reading-controls > .fs-top{position:absolute;right:0;bottom:calc(100% + 8px)}
   .fs-count{position:absolute;right:-3px;top:-5px;min-width:18px;padding:0 2px;background:var(--fs-accent);color:var(--fs-on-accent);border:1px solid var(--fs-bg);border-radius:12px;font-size:10px;line-height:16px}
   .fs-reading-controls [data-ht-export-status]{position:absolute;right:52px;bottom:calc(100% + 8px);width:max-content;max-width:calc(100vw - 80px);padding:4px 8px;background:var(--fs-bg);border-radius:8px}
+  .fs-root .fs-reading-drawer{inset:auto var(--fs-right) 64px auto;margin:0;max-width:none;padding:0;color:var(--fs-ink)}
+  .fs-reading-drawer::backdrop{background:transparent}
   .fs-reading-drawer > header{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .fs-reading-drawer .fs-close{min-width:44px;min-height:44px;justify-self:end}
   .fs-reading-drawer .fs-add-btn{justify-self:start}
   .fs-reading-drawer > header .fs-hint{white-space:nowrap}
   .fs-reading-drawer .fs-list{overscroll-behavior:contain}
   .fs-reader-theme-source{display:none!important}
-  @media screen and (max-width:44rem){
-    html.fs-reading-page{overflow:hidden}
-    html.fs-reading-page body{box-sizing:border-box;height:calc(100dvh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;margin-top:env(safe-area-inset-top,0px);overflow:auto;overscroll-behavior-y:contain;scroll-padding-top:var(--bar-h,0px)}
-    html.fs-reading-page .page{padding-inline:max(var(--gutter),env(safe-area-inset-left,0px)) max(var(--gutter),env(safe-area-inset-right,0px))}
-    html.fs-reading-page .rp-tools{top:0}
-    html.fs-reading-page[data-archify-artifact="explainer"] .shell{width:auto;margin-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))}
+  html.fs-reading-page .rp-tools{display:none}
+  html.fs-reading-page .page [id]{scroll-margin-top:1rem}
+  @media screen and (min-width:66rem){
+    html.fs-reading-page .rp-bar .toc{top:calc(1.5rem + env(safe-area-inset-top,0px))}
+  }
+  @media screen and (width < 66rem){
+    html.fs-reading-page .rp-bar .toc{position:relative;inset:auto;height:auto;display:block;margin:0 0 1rem}
+  }
+  @media screen{
+    html.fs-reading-page{scroll-padding-top:env(safe-area-inset-top,0px)}
+    html.fs-reading-scroll{overflow:hidden}
+    html.fs-reading-scroll body{box-sizing:border-box;height:calc(100dvh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;margin-top:env(safe-area-inset-top,0px);overflow:auto;overscroll-behavior-y:contain}
+    html.fs-reading-scroll .page{padding-inline:max(var(--gutter),env(safe-area-inset-left,0px)) max(var(--gutter),env(safe-area-inset-right,0px))}
+    html.fs-reading-scroll[data-archify-artifact="explainer"] body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
     html.fs-reading-page body > .fs-root{--fs-left:calc(12px + env(safe-area-inset-left,0px));--fs-right:calc(12px + env(safe-area-inset-right,0px))}
   }
   @media print{.fs-vwrap + img{display:block!important}
@@ -234,9 +244,15 @@
   async function copyText(s) {
     try { await navigator.clipboard.writeText(s); return true; }
     catch (e) {
-      const t = document.createElement('textarea'); t.value = s; root.append(t); t.select();
+      const selectionHost = readingPage && drawer.open ? drawer : root;
+      const focused = document.activeElement;
+      const t = document.createElement('textarea'); t.value = s;
+      if (selectionHost === drawer) t.style.cssText = 'position:fixed;opacity:0';
+      selectionHost.append(t); t.select();
       let ok = false; try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
-      t.remove(); return ok;
+      t.remove();
+      if (selectionHost === drawer) focused?.focus({preventScroll: true});
+      return ok;
     }
   }
 
@@ -246,7 +262,7 @@
   const copyAll = el('button', 'fs-copy-all', '피드백 복사'); copyAll.type = 'button';
   copyAll.setAttribute('aria-label', '피드백 전체 복사');
   trayBtn.hidden = copyAll.hidden = true;
-  const drawer = el('section', 'fs-drawer'); drawer.hidden = true; drawer.setAttribute('aria-label', LIST_LABEL);
+  const drawer = el(readingPage ? 'dialog' : 'section', 'fs-drawer'); drawer.hidden = true; drawer.setAttribute('aria-label', LIST_LABEL);
   drawer.innerHTML = '<header><h2></h2><label class="fs-hint"><input type="checkbox" class="fs-all" checked> 전체 선택</label></header><ul class="fs-list"></ul><footer><button type="button" class="fs-danger fs-clear">모두 지우기</button><span style="flex:1"></span><button type="button" class="fs-primary fs-copy">선택한 피드백 복사</button></footer><p class="fs-hint" style="margin:0;padding:0 12px 10px">페이지에서 모은 피드백을 한 번에 복사해 에이전트에게 붙여 넣으세요. 이 목록은 이 브라우저에만 저장됩니다. 보내려면 복사해서 전달해 주세요.</p>';
   const list = drawer.querySelector('.fs-list');
   const markers = el('div', 'fs-markers');
@@ -282,16 +298,30 @@
   function wireReadingControls(open) {
     const html = document.documentElement;
     html.classList.add('fs-reading-page');
+    if (report) {
+      const heading = document.querySelector('body > .page > header');
+      heading?.after(report.parentElement);
+      report.querySelector('.ht-font-control')?.remove();
+      html.style.removeProperty('--ht-font-scale');
+    }
     controls.classList.add('fs-reading-controls');
     drawer.classList.add('fs-reading-drawer');
     drawer.id = 'fs-feedback-drawer';
     trayBtn.setAttribute('aria-controls', drawer.id);
+    trayBtn.setAttribute('aria-haspopup', 'dialog');
     trayBtn.title = '피드백';
     badge.setAttribute('aria-hidden', 'true');
     trayBtn.innerHTML = dockIcon('M21 11.5a8.4 8.4 0 0 1-9 8.5 10 10 0 0 1-3.3-.5L4 21l1.6-4A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z');
     trayBtn.append(badge);
     closeButton.type = 'button';
+    closeButton.setAttribute('autofocus', '');
     closeButton.addEventListener('click', closeDrawer);
+    drawer.addEventListener('cancel', event => { event.preventDefault(); closeDrawer(); });
+    trayBtn.addEventListener('click', () => {
+      trayBtn.focus({preventScroll: true});
+      if (items.length) setDrawer(true);
+      else open({ id: '', label: '페이지 전체' });
+    });
     drawer.querySelector('h2').after(closeButton, pageFeedbackButton(open));
     drawer.querySelector('footer').prepend(copyAll);
 
@@ -351,15 +381,25 @@
     });
     addEventListener('scroll', updateTop, {capture: true, passive: true});
     addEventListener('resize', updateTop);
-    if (!document.body.hasAttribute('tabindex')) {
-      const syncTabStop = () => {
-        if (narrowReading.matches) document.body.tabIndex = 0;
+    // The document and Archify shells cap the content at 50rem and 1280px.
+    // Reserve the dock's own space until the side margin can contain the full button row.
+    const reserveDock = matchMedia(`screen and (max-width: ${report ? 1248 : 1728}px)`);
+    const hasBodyTabStop = document.body.hasAttribute('tabindex');
+    const syncScroller = () => {
+      const previous = readingScroller();
+      const offset = previous.scrollTop;
+      html.classList.toggle('fs-reading-scroll', reserveDock.matches);
+      if (!hasBodyTabStop) {
+        if (reserveDock.matches) document.body.tabIndex = 0;
         else document.body.removeAttribute('tabindex');
-      };
-      narrowReading.addEventListener('change', syncTabStop);
-      syncTabStop();
-    }
-    updateTop();
+      }
+      const scroller = readingScroller();
+      if (scroller !== previous) scroller.scrollTo({top: offset, behavior: 'instant'});
+      updateTop();
+      schedulePosition();
+    };
+    reserveDock.addEventListener('change', syncScroller);
+    syncScroller();
   }
   function positionControls() {
     controls.style.bottom = '';
@@ -392,17 +432,20 @@
   }
   document.fonts?.ready.then(scheduleQuotes);
   function setDrawer(open, opener = trayBtn) {
+    if (readingPage && !open && drawer.open) drawer.close();
     drawer.hidden = !open;
     trayBtn.setAttribute('aria-expanded', String(open));
-    if (open) drawerOpener = opener;
+    if (open) {
+      drawerOpener = opener;
+      if (readingPage && !drawer.open) {
+        drawer.showModal();
+        drawer.append(status);
+      }
+    } else if (status.parentElement === drawer) root.prepend(status);
     updateTop();
     schedulePosition();
   }
-  trayBtn.addEventListener('click', () => {
-    if (readingPage && !drawer.hidden) { closeDrawer(); return; }
-    setDrawer(drawer.hidden);
-    if (readingPage) closeButton.focus({preventScroll: true});
-  });
+  if (!readingPage) trayBtn.addEventListener('click', () => setDrawer(drawer.hidden));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !drawer.hidden && !document.querySelector('dialog[open]')) {
       closeDrawer();
@@ -504,7 +547,8 @@
     let top = rect.top - height - 4;
     if (top < viewportTop + 4) top = below;
     const overlaps = () => bounds.some(box => left < box.right + 4 && left + width + 4 > box.left && top < box.bottom + 4 && top + height + 4 > box.top);
-    const bottom = readingPage && narrowReading.matches ? document.body.getBoundingClientRect().bottom : innerHeight;
+    const bottom = readingPage && readingScroller() === document.body
+      ? document.body.getBoundingClientRect().bottom : innerHeight;
     while (top + height <= bottom && overlaps()) {
       left += width + 4;
       if (left > right) { left = 4; top = Math.max(below, top + height + 4); }
