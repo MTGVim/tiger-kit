@@ -1,5 +1,7 @@
 # 로컬 HTML 제작
 
+개념·상황·변경을 설명하는 페이지는 [설명 자료](explanation/workflow.md) 분기를 먼저 읽고 `explanations` 경로와 정확성 확인을 따릅니다. 한 페이지 문서·설명 페이지는 [HTML 조립](../../tk-doctor/references/writing/references/html-assembly.md)의 보고서 프로필로 Markdown 원고를 조립합니다. 상호작용 그림은 `[[figure:이름]]` 조각으로 넣습니다. 빌더로 표현할 수 없는 고유 기법만 직접 작성하며 그 사유를 `evidence.md`에 남깁니다.
+
 문서·조사 페이지·DAG·화이트보드는 로컬 단일 HTML로 만듭니다. 슬라이드·시트는 지원하지 않으며 요청하면 그 사실과 HTML 대안을 알립니다.
 
 목적·독자·근거와 확정 형식을 재사용합니다. 필요한 질문만 공통 질문 정본에 따라 묻습니다. [산출물 경로](artifact-paths.md)와 설명 자료에는 [정확성 기준](explanation/workflow.md)을 적용합니다. 시각 자료의 기획·제작·검증에는 최상위 티어를 적용합니다.

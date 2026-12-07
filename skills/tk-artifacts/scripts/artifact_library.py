@@ -429,6 +429,13 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
 
 
 def register(root, args):
+    review_status = getattr(args, "review_status", None)
+    review_reason = (getattr(args, "review_reason", None) or "").strip()
+    if args.id.split("/")[0] == "explanations":
+        if review_status not in {"pass", "unverifiable"}:
+            raise ValueError("explanations require --review-status pass or unverifiable")
+        if review_status == "unverifiable" and not review_reason:
+            raise ValueError("unverifiable review requires --review-reason")
     folder = bundle(root, args.id)
     safe(folder)
     if not folder.is_dir():
@@ -443,6 +450,10 @@ def register(root, args):
     else:
         previous = {}
     m = {"id":args.id,"type":args.id.split("/")[0],"title":args.title,"project":args.project,"entry":args.entry,"thumbnail":args.thumbnail,"studio":args.studio,"exports":args.export,"tags":args.tag,"created":previous.get("created",now()),"updated":now(),"revision":uuid.uuid4().hex}
+    if m["type"] == "explanations":
+        m["review_status"] = review_status
+        if review_status == "unverifiable":
+            m["review_reason"] = review_reason
     if "source" in previous:
         m["source"] = previous["source"]
     elif old is None and getattr(args, "source", None) is not None:
@@ -550,6 +561,8 @@ def main():
     r.add_argument("--thumbnail",default="");r.add_argument("--studio",default="")
     r.add_argument("--primary")
     r.add_argument("--source")
+    r.add_argument("--review-status", choices=("pass", "unverifiable"))
+    r.add_argument("--review-reason")
     r.add_argument("--page-asset", action="append")
     r.add_argument("--export",action="append",required=True);r.add_argument("--tag",action="append",default=[])
     for name in ("inspect","apply"):

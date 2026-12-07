@@ -20,6 +20,8 @@
 <a id="existing-finding-and-route"></a>
 ## 기존 발견 사항과 경로
 
+각 후보에 `root cause`(근거가 확인된 공통 원인), `recurrence guard: structural / detection / doc-only / none`(구조적 방지 / 탐지 / 문서만 / 없음), `decision owner: solo / team agreement`(단독 실행 / 팀 합의)를 기록합니다. 팀 합의 후보에는 보류 시 남는 위험을 명시합니다. `next` 보고는 원천 문제 단위로 후보를 묶고 원인, 후보별 이유와 재발 방지 수준을 설명합니다. 확인되지 않은 원인은 가설로 표시하며 이름이 비슷하다는 이유만으로 묶지 않습니다.
+
 새 queue나 수명 주기 대신 기존 AUD 발견 사항 형태와 조건부 `<state-root>/audit.md`를 재사용합니다. 영향, 노력, 수정 위험, 확신도, 재현 가능한 기준, 지금 필요한 이유의 근거, 중복 상태/참조와 검색 범위 및 짧은 수정 또는 조사 개요를 포함합니다.
 
 저장소 근거가 이미 구현 가능한 작업을 정의하면 `prep` / `tk-develop`을 권고합니다. 범위가 한정된 외부 질문에는 `investigate` / `tk-research`를 권고하고, 발전 중인 질문/미해결 영역에는 같은 `investigate` / `tk-research`와 조건부 지속 연구를 권고합니다. 일반적인 연구 우회 대신 구체적인 불확실성을 명시합니다.
