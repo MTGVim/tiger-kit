@@ -32,6 +32,7 @@
 
   function bindMediaPlayback(media, source) {
     const url = new URL(source, document.baseURI);
+    const dataURL = /^data:video\/mp4;base64,/i.test(source) ? source : undefined;
     const local = location.protocol === 'file:' && url.protocol === 'file:';
     const panel = document.createElement('div');
     panel.className = 'tk-media-load';
@@ -43,8 +44,8 @@
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     status.textContent = '재생을 누르면 파일 전체를 불러옵니다.';
-    if (local) status.textContent = offlineData ? '재생을 누르면 이 HTML에 포함된 미디어를 엽니다.'
-      : '재생을 누르면 함께 받은 미디어 파일을 엽니다.';
+    if (dataURL || (local && offlineData)) status.textContent = '재생을 누르면 이 HTML에 포함된 미디어를 엽니다.';
+    else if (local) status.textContent = '재생을 누르면 함께 받은 미디어 파일을 엽니다.';
     panel.append(button, status);
     media.before(panel);
 
@@ -91,7 +92,7 @@
       try {
         let playbackURL = url.href;
         // Browsers block fetch for adjacent file: URLs. Native controls support local seeking.
-        const embedded = readOfflineSource(source);
+        const embedded = dataURL ?? readOfflineSource(source);
         if (file || embedded || !local) {
           let blob = file;
           if (!blob && embedded) {

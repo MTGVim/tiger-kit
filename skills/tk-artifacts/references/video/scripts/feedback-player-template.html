@@ -243,13 +243,15 @@ __SHARED_HTML_CONTROLS__
   function nowMs() { return Math.round((video.currentTime || 0) * 1000); }
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._h); toast._h = setTimeout(() => t.classList.remove('show'), 2200); }
 
-  // === VIDEO: relative src next to the HTML; file picker fallback when it cannot load ===
+  // === VIDEO: embedded download or a relative file, with a file picker fallback ===
   $('title').textContent = DATA.title;
   document.title = DATA.title + ' 피드백';
   $('videoName').textContent = DATA.video;
   $('missingName').textContent = DATA.video;
   if (DATA.poster_url) video.poster = DATA.poster_url;
-  const startVideo = window.bindMediaPlayback(video, DATA.video_url);
+  const downloadURL = $('downloadVideo').getAttribute('href');
+  const source = /^data:video\/mp4;base64,/i.test(downloadURL) ? downloadURL : DATA.video_url;
+  const startVideo = window.bindMediaPlayback(video, source);
   video.addEventListener('inline-media-error', () => { $('missing').hidden = false; });
   video.addEventListener('inline-media-ready', () => {
     $('missing').hidden = true;
