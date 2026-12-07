@@ -7,6 +7,11 @@
     .tk-media-load button[aria-disabled="true"] { cursor:progress; }
     .tk-media-load button:not([aria-disabled="true"])::before {
       content:"";display:inline-block;width:1em;height:1em;vertical-align:-.12em;margin-inline-end:.35em;
+    }
+    .tk-media-load button:not([aria-disabled="true"]):not(.tk-media-retry)::before {
+      background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%23000'/%3E%3Cpath d='M7 4.8 L16 10 L7 15.2 Z' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;
+    }
+    .tk-media-load button.tk-media-retry:not([aria-disabled="true"])::before {
       background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M31 18 L85 50 L31 82 Z'/%3E%3C/svg%3E") center/contain no-repeat;
     }
     .tk-media-load button[aria-disabled="true"]::before {
@@ -64,6 +69,7 @@
     function failed() {
       reset();
       panel.hidden = false;
+      button.classList.add('tk-media-retry');
       button.textContent = '다시 시도';
       status.textContent = '파일을 불러오지 못했습니다. 다시 시도해 주세요.';
       media.dispatchEvent(new Event('inline-media-error'));
