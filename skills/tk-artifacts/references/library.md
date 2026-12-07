@@ -4,7 +4,7 @@ Open Artifacts 적재는 사용자 요청 또는 라이브러리 고유 타입�
 
 ## 등록 및 전달
 
-`explanations` 묶음은 독립 리뷰 결과 확인 후 `--review-status pass` 또는 `--review-status unverifiable --review-reason "구체적인 검증 차단 사유"`를 전달합니다. 미검증 상태는 Pass로 표시하지 않습니다. 수정 후에는 최종 파일에 대한 리뷰 결과를 다시 확인합니다.
+`explanations` 묶음은 독립 리뷰를 통과하면 `--review-status pass`를 전달합니다. 리뷰를 마치지 못했거나 생략을 승인받았으면 `--review-status unverifiable --review-reason "사유"`로 구체적인 차단 사유 또는 승인된 생략을 기록합니다. 수정 후에는 최종 파일에 여전히 적용되는 근거를 재사용하고 변경되었거나 근거가 없는 승인 범위를 확인합니다.
 
 [경로 계약](artifact-paths.md)에 따라 새 묶음을 확보하고 실제 결과를 검증한 뒤, 해당 묶음의 파일만 등록합니다. 명시적 외부 목적지와 저장소 검증 근거는 임의 복사하거나 이동하지 않습니다. 설치된 tk-artifacts의 scripts/artifact_library.py를 절대 경로로 실행합니다.
 
