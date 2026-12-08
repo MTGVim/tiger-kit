@@ -1,4 +1,4 @@
-/* page.js: 테마 버튼, 좁은 화면의 목차 메뉴, 목차의 현재 절 표시, 막대의 제목 표시만 한다. 외부 요청 없음. */
+/* page.js: 목차 메뉴와 현재 절 표시. 외부 요청 없음. */
 (function () {
   function toc() {
     var links = [].slice.call(document.querySelectorAll('.toc a'));
@@ -17,31 +17,14 @@
     secs.forEach(function (s) { io.observe(s); });
     set(secs[0].id);
   }
-  // 좁은 화면: 목차는 <details> 드롭다운. 넓은 화면은 summary 가 숨겨지므로 항상 펼쳐 둔다(경계는 CSS 한 곳).
   function menu() {
     var d = document.querySelector('.rp-bar .toc details'); if (!d) return;
     var s = d.querySelector('summary');
-    function wide() { return getComputedStyle(s).display === 'none'; }
-    function sync() { s.setAttribute('aria-expanded', d.open); }
-    function close(focus) { if (!wide() && d.open) { d.open = false; if (focus) s.focus(); } }
-    var was = wide(); d.open = was; sync();
-    d.addEventListener('toggle', sync);
-    window.addEventListener('resize', function () { var w = wide(); if (w !== was) { was = w; d.open = w; } });
+    function close(focus) { if (d.open) { d.open = false; if (focus) s.focus(); } }
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(true); });
     document.addEventListener('click', function (e) { if (!d.contains(e.target) || e.target.closest('a')) close(false); });
   }
-  // 본문 제목이 막대 위로 지나가면 표시한다.
-  function title() {
-    var t = document.querySelector('.rp-title'), h = document.querySelector('.page > header h1');
-    if (!t || !h || !('IntersectionObserver' in window)) return;
-    var bar = document.querySelector('.rp-tools');
-    var top = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
-    new IntersectionObserver(function (es) {
-      var e = es[0], gone = !e.isIntersecting && e.boundingClientRect.top < top;
-      if (gone) t.setAttribute('data-shown', ''); else t.removeAttribute('data-shown');
-    }, { rootMargin: '-' + top + 'px 0px 0px 0px' }).observe(h);
-  }
-  function start() { menu(); toc(); title(); }
+  function start() { menu(); toc(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
 
@@ -140,30 +123,4 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});
   else start();
-})();
-(function () {
-  function fontSize() {
-    if (document.querySelector('[data-ht-font-size]')) return;
-    var theme = document.querySelector('.rp-tools [data-ht-theme-control]');
-    if (!theme) return;
-    var label = document.createElement('label'); label.className = 'ht-font-control';
-    var select = document.createElement('select'); select.setAttribute('data-ht-font-size', '');
-    select.setAttribute('aria-label', '글자 크기');
-    select.title = '글자 크기';
-    var sizes = ['50', '75', '80', '100', '125', '130', '150', '175', '200'];
-    sizes.forEach(function (n) { var option = document.createElement('option'); option.value = n; option.textContent = n + '%'; select.appendChild(option); });
-    function apply(value) {
-      select.value = sizes.includes(value) ? value : '100';
-      document.documentElement.style.setProperty('--ht-font-scale', String(Number(select.value) / 100));
-    }
-    var key = 'tigerkit-html-font-size', saved = '100';
-    try { var stored = localStorage.getItem(key); if (sizes.includes(stored)) saved = stored; } catch (e) {}
-    apply(saved);
-    select.addEventListener('change', function () {
-      apply(select.value);
-      try { localStorage.setItem(key, select.value); } catch (e) {}
-    });
-    label.appendChild(select); theme.parentNode.insertBefore(label, theme);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fontSize, {once:true}); else fontSize();
 })();

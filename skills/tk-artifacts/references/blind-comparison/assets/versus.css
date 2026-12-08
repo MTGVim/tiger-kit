@@ -1,5 +1,5 @@
 html,body{height:100%;min-height:0}body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-.gallery-header{flex:none;padding:10px 20px}.gallery-header h1{font-size:clamp(20px,2vw,28px)}
+
 main{flex:1;min-height:0;width:100%;max-width:none;box-sizing:border-box;margin:0;padding:10px 20px;display:flex;flex-direction:column;overflow:hidden}
 .versus-management{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:var(--tk-dock-bottom,0px);z-index:40}
 .versus-management>summary{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;list-style:none;cursor:pointer;border:1px solid var(--line-strong);border-radius:50%;background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
@@ -22,8 +22,8 @@ main>section{flex:1;min-height:0;padding:16px 0 0;display:flex;flex-direction:co
 .sample-grid{flex:1;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:100%;grid-auto-rows:100%;gap:36px;overflow:auto}
 .versus-mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:900;font-size:18px;color:var(--accent);pointer-events:none}
 .sample{height:100%;min-height:0;box-sizing:border-box;padding:0;overflow:hidden;display:flex;flex-direction:column}
-.sample h3{flex:none;font-size:16px;margin:0;padding:10px 16px;border-bottom:1px solid var(--line)}
-.sample-heading{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-bottom:1px solid var(--line)}
+.sample h3{flex:none;font-size:16px;margin:0;padding:10px 16px}
+.sample-heading{display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .sample-heading h3{min-width:0;border:0;overflow-wrap:anywhere}
 .sample-download{display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--accent)}
 .sample-download:focus-visible{outline-offset:-3px}
@@ -32,25 +32,27 @@ main>section{flex:1;min-height:0;padding:16px 0 0;display:flex;flex-direction:co
 .sample-content>:is(.tk-media-frame,.sample-fallback:has(>.tk-media-frame)){flex:none;margin-block:auto}
 .sample-content .tk-media-frame:has(>.tk-media-load:not([hidden]))>video:not([poster]){visibility:hidden}
 .sample img{display:block;width:100%;height:auto;object-fit:initial}.sample iframe{display:block;width:100%;height:100%;min-height:260px;box-sizing:border-box;border:0;background:var(--panel)}
-.sample-choice{flex:none;padding:10px 16px;border-top:1px solid var(--line)}
-.sample-choice:empty{display:none}.sample-choice button{width:100%;min-height:48px;font-weight:700;background:var(--accent-soft);color:var(--text);border-color:var(--accent)}
+.sample-choice{flex:none;padding:10px 16px}
+.sample-choice:empty{display:none}.sample-choice button{width:100%;min-height:48px;font-weight:700;background:var(--tk-accent);color:var(--tk-on-accent);border-color:transparent}
+.sample-choice button:hover{background:color-mix(in srgb,var(--tk-accent) 88%,var(--tk-on-accent))}
+.versus-stage:has(.sample-content>.sample-text):not(:has(.sample:not([hidden]) .sample-content>:not(.sample-text))){flex:0 1 auto}
+.versus-stage:has(.sample-content>.sample-text):not(:has(.sample:not([hidden]) .sample-content>:not(.sample-text))) .sample-grid{grid-template-rows:auto;grid-auto-rows:auto}
 .sample:focus-visible,.sample-content:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .versus-failures{flex:none;max-height:20%;overflow:auto}
 .versus-actions{flex:none;order:4;display:flex;justify-content:center;gap:10px;padding-top:12px;flex-wrap:wrap}
 #versus-completion{flex:none;order:2;text-align:center;padding-bottom:12px}#versus-completion p{margin:4px 0 8px}
 .html-tools{font-size:14px}.html-tools button{font-size:14px;padding:4px 8px;min-height:32px}
-@media(max-width:600px){main{padding:8px}.gallery-header{padding:8px;gap:2px}.gallery-header .ht-theme-control{margin-top:2px}.sample-grid{gap:26px}.sample h3,.sample-content,.sample-choice{padding:8px}.sample-choice button{padding:6px;font-size:14px}.versus-mark{font-size:12px}.item-context h2{font-size:16px}}
+@media(max-width:600px){main{padding:8px}.gallery-header .ht-theme-control{margin-top:2px}.sample-grid{gap:26px}.sample h3,.sample-content,.sample-choice{padding:8px}.sample-choice button{padding:6px;font-size:14px}.versus-mark{font-size:12px}.item-context h2{font-size:16px}}
 /* Low-height windows and zoom retain reachable controls through page scrolling. */
 @media(max-height:560px){html,body{height:auto;min-height:100%;overflow:visible}body,main{display:flex;flex-direction:column;overflow:visible}main>section{height:65dvh;min-height:300px}.item-context{max-height:30dvh}.sample{height:100%}}
 
 #summary{flex:1;min-height:0;order:3;overflow:auto;scrollbar-width:thin}#summary h2{font-size:20px}#summary caption{text-align:left;padding:8px 0;color:var(--muted)}#summary th[scope="row"]{color:var(--text);font-weight:500}
 
-.gallery-header{min-height:60px;box-sizing:border-box;flex-wrap:nowrap}.gallery-header p{font-size:12px}.gallery-header #versus-stages{display:flex;gap:6px;overflow-x:auto;min-width:0;flex:1}.gallery-header #versus-stages button{flex:none;white-space:nowrap;font-size:12px;min-height:32px;padding:4px 8px}.gallery-header #versus-stages [aria-current="step"]{border-color:var(--accent);font-weight:700}.stage-primary{background:var(--accent);color:var(--bg);font-weight:700}.stage-primary:hover{background:var(--accent);filter:brightness(.9)}@media(max-width:600px){.gallery-header{min-height:56px;flex-wrap:wrap}.gallery-header #versus-stages{flex-basis:100%}}
+#versus-stages{display:flex;flex:none;gap:var(--tk-control-gap);overflow-x:auto;padding:var(--tk-section-gap) 14px 3px}#versus-stages:empty{display:none}#versus-stages button{flex:none;white-space:nowrap;font-size:12px;min-height:32px;padding:4px 8px}#versus-stages [aria-current="step"]{border-color:var(--accent);font-weight:700}.stage-primary{background:var(--accent);color:var(--bg);font-weight:700}.stage-primary:hover{background:var(--accent);filter:brightness(.9)}
 
 #versus-display-tools .ht-font-control{display:inline-flex}
 .fs-reading-page .gallery-header .ht-reader-controls:has(.fs-reader-theme-source){display:none}
 @media(max-width:600px){
-  .gallery-header{min-height:0}
   #versus-progress{margin-block:2px 6px;font-size:clamp(18px,5vw,24px)}
   main>section{padding-top:4px}
   .versus-actions{padding-top:6px}

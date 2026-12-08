@@ -24,7 +24,7 @@
 """
 import argparse, html, math, os, re, sys, tempfile
 from pathlib import Path
-from html_controls import theme_assets
+from html_controls import component_assets, theme_assets
 
 HERE = Path(__file__).resolve().parent
 
@@ -105,7 +105,7 @@ def table(b):
     if len(rows[1]) != n:
         raise ValueError('table header and separator must have the same number of columns')
     num = [c.endswith(':') for c in rows[1]]
-    cls = ' class="wide"' if n >= 3 else ''
+    cls = ' class="wide"' if n >= 4 else ''
     o = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(hdr[0])} 표"><table{cls}><thead><tr>']
     o += [f'<th scope="col"{" class=num" if num[i] else ""}>{inline(h)}</th>' for i, h in enumerate(hdr)]
     o.append('</tr></thead><tbody>')
@@ -329,12 +329,13 @@ def build(md, a):
     js = Path(a.js).read_text(encoding='utf-8')
     download_controls = '' if a.no_download else '<button type="button" data-ht-download aria-label="다운로드" hidden>다운로드</button><span data-ht-export-status role="status" hidden></span>'
     return f'''<!doctype html>
-<html lang="{esc(a.lang)}">
+<html lang="{esc(a.lang)}" data-tk-report>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{esc(title)}</title>
+{component_assets()}
 <style>
 {css}
 </style>
@@ -342,8 +343,9 @@ def build(md, a):
 <body>
 <div class="page">
 <div class="rp-bar">
-<nav class="toc" aria-label="{esc(a.toc_label)}"><details><summary><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1 3h12M1 7h12M1 11h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>{esc(a.toc_label)}</span></summary><ol>{toc}</ol></details></nav>
-<div class="rp-tools"><a class="rp-title" href="#top">{esc(title)}</a><fieldset class="ht-theme-control" data-ht-theme-control hidden><legend class="ht-visually-hidden">테마</legend><div class="ht-theme-buttons"></div></fieldset>{download_controls}</div>
+<div class="rp-tools" data-tk-topbar><a class="rp-title" data-tk-slot="title" href="#top">{esc(title)}</a>
+<div data-tk-slot="actions"><nav class="toc" aria-label="{esc(a.toc_label)}"><details><summary data-tk-ui="button"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1 3h12M1 7h12M1 11h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>{esc(a.toc_label)}</span></summary><ol>{toc}</ol></details></nav><fieldset class="ht-theme-control" data-ht-theme-control hidden><legend class="ht-visually-hidden">테마</legend><div class="ht-theme-buttons"></div></fieldset>{download_controls}</div>
+</div>
 </div>
 <header id="top"><h1>{esc(title)}</h1>{f'<p class="meta">{esc(meta)}</p>' if meta else ''}</header>
 <main>

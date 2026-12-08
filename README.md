@@ -154,6 +154,8 @@ using tk-doctor, sync
 
 [tk-artifacts](skills/tk-artifacts/SKILL.md)로 다음 콘텐츠를 제작할 수 있습니다.
 
+TigerKit 작업본의 기존 시안은 `$tk-artifacts template`으로 열람할 수 있습니다. 비교 갤러리 시안으로 바로 이동하려면 `$tk-artifacts template gallery`를 사용합니다.
+
 | 형식 | 제작 예시 |
 | --- | --- |
 | 인포그래픽·카드뉴스 | 개념 설명, 지식 요약, SNS 캐러셀 |

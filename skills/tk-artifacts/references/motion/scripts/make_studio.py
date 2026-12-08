@@ -5,6 +5,7 @@ import base64
 import json
 import io
 import re
+import runpy
 import zipfile
 from pathlib import Path
 
@@ -41,7 +42,10 @@ input{accent-color:var(--accent);min-width:0}input[type=range]{min-width:80px}
         z.writestr("standalone.html", clean)
         z.writestr("README.txt", "Self-contained scene and playable standalone HTML. Embedded resources retain their original licenses.")
     template = (HERE / "studio.html").read_text(encoding="utf-8")
-    return template.replace("__TK_THEME_CSS__", theme).replace("__TK_SHARE_B64__", b64(clean.encode("utf-8"))).replace("__TK_ZIP_B64__", b64(archive.getvalue()))
+    page = template.replace("__TK_THEME_CSS__", theme).replace("__TK_SHARE_B64__", b64(clean.encode("utf-8"))).replace("__TK_ZIP_B64__", b64(archive.getvalue()))
+
+    controls = runpy.run_path(str(HERE.parents[3] / "tk-doctor/references/writing/scripts/html_controls.py"))
+    return controls["assemble_delivery_shell"](page, owner="tk-artifacts")
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)

@@ -14,6 +14,7 @@ sys.path.insert(0, str(HERE))
 import build_page
 import check_page
 import deliver_page
+from html_controls import assemble_delivery_shell, component_assets
 
 
 class ReportPageTests(unittest.TestCase):
@@ -96,6 +97,16 @@ class ReportPageTests(unittest.TestCase):
         self.assertNotIn('<template data-ht-export', page)
         self.assertEqual(check_page.static_check(page), [])
 
+    def test_delivery_replaces_stale_shared_styles_before_template_css(self):
+        raw = build_page.build(self.manuscript, self.args)
+        stale = raw.replace(component_assets(), '<style data-tk-components>:root{--tk-canvas:red}</style>\n')
+        delivery = assemble_delivery_shell(stale)
+        self.assertEqual(delivery.count('<style data-tk-components>'), 1)
+        self.assertIn(component_assets(), delivery)
+        self.assertLess(delivery.index('@layer tk-page'), delivery.index('/* page.css:'))
+        self.assertEqual(check_page.static_check(delivery, require_studio=True), [])
+        self.assertTrue(check_page.static_check(delivery.replace(component_assets(), ''), require_studio=True))
+
     def test_default_retains_download_control(self):
         self.args.no_download = False
         page = build_page.build(self.manuscript, self.args)
@@ -115,15 +126,14 @@ class ReportPageTests(unittest.TestCase):
         self.assertTrue(any('one shell TOC' in error and 'build_page.py' in error
                             for error in check_page.static_check(page)))
 
-    def test_report_css_controls_are_in_pixels_and_rowspan_has_background(self):
+    def test_report_uses_shared_topbar_and_rowspan_has_background(self):
         css = Path(self.args.css).read_text(encoding="utf-8")
-        self.assertIn('.rp-tools { position: sticky; font-size: 14px;', css)
+        html = build_page.build(self.manuscript, self.args)
+        self.assertIn('<div class="rp-tools" data-tk-topbar>', html)
+        self.assertIn('<div data-tk-slot="actions"><nav class="toc"', html)
         self.assertIn('tbody td[rowspan], tbody th[rowspan] { background: var(--bg); }', css)
-        js = Path(self.args.js).read_text(encoding="utf-8")
-        self.assertIn("'80'", js)
-        self.assertIn("'130'", js)
 
-    def test_report_zoom_keeps_toolbar_dimensions(self):
+    def test_report_toolbar_has_no_font_size_selector(self):
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
@@ -142,30 +152,9 @@ class ReportPageTests(unittest.TestCase):
                 for width in (375, 1440):
                     page = browser.new_page(viewport={"width": width, "height": 900})
                     page.set_content(html, wait_until="load")
-                    select = page.locator("[data-ht-font-size]")
-                    select.wait_for()
-                    metrics = {}
-                    for size in ("100", "80", "130"):
-                        select.select_option(size)
-                        metrics[size] = page.evaluate("""() => {
-                            const rect = el => {
-                                const r = el.getBoundingClientRect();
-                                return [r.width, r.height];
-                            };
-                            return {
-                                bar: rect(document.querySelector('.rp-tools')),
-                                select: rect(document.querySelector('[data-ht-font-size]')),
-                                theme: rect(document.querySelector('.rp-tools .ht-theme-option > span')),
-                                rootFont: parseFloat(getComputedStyle(document.documentElement).fontSize)
-                            };
-                        }""")
-                        page.screenshot(path=str(evidence / f"report-zoom-{width}-{size}.png"))
-                    for size in ("80", "130"):
-                        for control in ("bar", "select", "theme"):
-                            for before, after in zip(metrics["100"][control], metrics[size][control]):
-                                self.assertAlmostEqual(before, after, delta=1,
-                                                       msg=f"{width}px {control} changed at {size}%")
-                        self.assertNotEqual(metrics["100"]["rootFont"], metrics[size]["rootFont"])
+                    self.assertEqual(page.locator("[data-ht-font-size]").count(), 0)
+                    self.assertTrue(page.locator(".rp-tools").is_visible())
+                    page.screenshot(path=str(evidence / f"report-toolbar-{width}.png"))
                     page.close()
             finally:
                 browser.close()

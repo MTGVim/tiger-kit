@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>온실의 빛</title>
+<style>body{margin:0;background:#122a26;display:grid;justify-items:center}canvas{display:block;max-width:100%;max-height:calc(100dvh - 76px);object-fit:contain}</style></head>
+<body><canvas width="640" height="360" aria-label="해가 떠오르면서 온실의 창 사이로 빛이 들어옵니다."></canvas>
+<script>
+window.VIDEO={duration:4,width:640,height:360};
+const canvas=document.querySelector('canvas');
+const context=canvas.getContext('2d');
+window.seek=seconds=>{
+  context.fillStyle='#183b35';
+  context.fillRect(0,0,640,360);
+  context.fillStyle='#ffd68a';
+  context.beginPath();
+  context.arc(446,170-Math.min(1,seconds/4)*85,58,0,Math.PI*2);
+  context.fill();
+  context.fillStyle='#487762';
+  context.beginPath();
+  context.moveTo(0,280);
+  context.lineTo(195,125);
+  context.lineTo(350,259);
+  context.lineTo(640,225);
+  context.lineTo(640,360);
+  context.lineTo(0,360);
+  context.fill();
+  context.strokeStyle='#d4e9d1';
+  context.lineWidth=5;
+  context.beginPath();
+  context.moveTo(126,308);
+  context.lineTo(126,192);
+  context.lineTo(316,70);
+  context.lineTo(511,192);
+  context.lineTo(511,308);
+  context.moveTo(126,192);
+  context.lineTo(511,192);
+  context.moveTo(316,70);
+  context.lineTo(316,308);
+  context.stroke();
+  context.fillStyle='#f0faf0';
+  context.font='650 25px sans-serif';
+  context.fillText('온실에 빛이 들어오는 시간',26,42);
+};
+window.seek(0);
+</script></body></html>

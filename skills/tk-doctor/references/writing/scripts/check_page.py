@@ -18,6 +18,8 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit, unquote
 
+from html_controls import component_assets
+
 STUDIO_MARK = 'feedback-studio'
 
 
@@ -34,6 +36,8 @@ class Document(HTMLParser):
         self.studio = 0
         self.download = 0
         self.export = 0
+        self.component_sheets = []
+        self.component_css = None
 
     def handle_comment(self, data):
         if not self.inert and data.strip() == STUDIO_MARK:
@@ -47,6 +51,8 @@ class Document(HTMLParser):
             self.inert += 1
         if self.inert:
             return
+        if tag == 'style' and 'data-tk-components' in attrs:
+            self.component_css = []
         if 'data-ht-download' in attrs:
             self.download += 1
         if tag == 'h1':
@@ -69,6 +75,13 @@ class Document(HTMLParser):
     def handle_endtag(self, tag):
         if tag == 'template' and self.inert:
             self.inert -= 1
+        if tag == 'style' and self.component_css is not None:
+            self.component_sheets.append(''.join(self.component_css))
+            self.component_css = None
+
+    def handle_data(self, data):
+        if self.component_css is not None:
+            self.component_css.append(data)
 
 
 def static_check(text, profile='report', require_studio=False):
@@ -85,6 +98,10 @@ def static_check(text, profile='report', require_studio=False):
         doc.errors.append('download button without embedded export; run package_html.py')
     if require_studio and doc.studio != 1:
         doc.errors.append(f'expected one real feedback-studio comment, found {doc.studio}')
+    if require_studio:
+        expected = component_assets().removeprefix('<style data-tk-components>').removesuffix('</style>\n')
+        if doc.component_sheets != [expected]:
+            doc.errors.append('delivery needs one current shared canvas stylesheet; rebuild through the delivery shell')
     return doc.errors
 
 
@@ -99,6 +116,19 @@ RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
   const errors = [], warnings = [];
   if (scroller.scrollWidth > innerWidth + 1)
     errors.push('horizontal overflow');
+  if (document.documentElement.hasAttribute("data-tk-report") ||
+      document.body.querySelector(":scope > [data-tk-delivery-shell]")) {
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--tk-canvas)";
+    probe.hidden = true;
+    document.body.append(probe);
+    const canvas = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    if ([document.documentElement, document.body].some(node => {
+      const style = getComputedStyle(node);
+      return style.backgroundColor !== canvas || style.backgroundImage !== "none";
+    })) errors.push("document canvas differs from the shared TigerKit surface");
+  }
   const elements = [...document.querySelectorAll('button,input:not([type=hidden]),select,textarea,summary,a[href]')];
   let checked = 0;
   for (const el of elements) {
@@ -182,16 +212,12 @@ RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
     if (rect.width <= 0 || rect.height <= 0 || style.visibility === 'hidden' || style.stroke === 'none' || style.strokeWidth === '0px')
       errors.push('visible download SVG has no rendered size or stroke');
   }
-  if (innerWidth >= 66 * 16) {
-    const rail = document.querySelector('.rp-bar .toc');
-    if (rail) {
-      const a = rail.getBoundingClientRect();
-      for (const figure of document.querySelectorAll('.tk-figure-spacing, figure')) {
-        const b = figure.getBoundingClientRect();
-        if (Math.min(a.right,b.right)-Math.max(a.left,b.left)>0 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>0)
-          errors.push('TOC rail overlaps figure');
-      }
-    }
+  for (const tag of document.querySelectorAll('[data-tk-ui~="button"][aria-pressed="true"] [data-tk-ui~="pill"]')) {
+    if (!tag.getClientRects().length || getComputedStyle(tag).visibility !== 'visible') continue;
+    const row = tag.closest('[data-tk-ui~="button"][aria-pressed="true"]');
+    const fill = getComputedStyle(tag).backgroundColor;
+    if (fill === 'rgba(0, 0, 0, 0)' || fill === getComputedStyle(row).backgroundColor)
+      errors.push('selected row and tag need distinct backgrounds: ' + tag.textContent.trim());
   }
   const title = document.querySelector('h1');
   if (scroller.scrollTop === 0 && title && title.getBoundingClientRect().top < 8) warnings.push('title top padding needs visual inspection');

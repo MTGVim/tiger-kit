@@ -35,18 +35,21 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
-  header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--panel); }
   header .download { display: inline-flex; align-items: center; justify-content: center; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 8px; text-decoration: none; }
   header .download:hover { border-color: var(--accent); }
   header .download:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .shortcut-help { padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
   .shortcut-help[hidden] { display: none; }
-  header h1 { font-size: 17px; margin: 0; }
-  header .file { color: var(--muted); font-size: 13px; word-break: break-all; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--gap); padding: var(--gap); max-width: 1500px; margin: 0 auto; }
   @media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); } }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
-  video { width: 100%; display: block; background: #000; border-radius: var(--radius) var(--radius) 0 0; aspect-ratio: 16 / 9; }
+  #frameWrap {
+    --preview-height: max(112px, min(60vh, calc(100vh - var(--player-chrome, 104px))));
+    --preview-height: max(112px, min(60dvh, calc(100dvh - var(--player-chrome, 104px))));
+    background: #101722; border-radius: var(--radius) var(--radius) 0 0; overflow: hidden;
+  }
+  #frameWrap > :is(video, .tk-media-frame) { width: min(100%, calc(var(--preview-height) * 16 / 9)); }
+  #frameWrap video { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: contain; }
   .nowline { padding: 10px 14px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; min-height: 44px; }
   .nowline .t { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; flex: none; }
   .nowline .cue { color: var(--ink2); flex: 1; min-width: 0; }
@@ -106,9 +109,9 @@
 </style>
 </head>
 <body>
-<header>
-  <h1 id="title">영상 피드백</h1>
-  <span class="file" id="videoName"></span>
+<header data-tk-topbar>
+  <h1 id="title" data-tk-slot="title">영상 피드백</h1>
+  <span class="file" data-tk-slot="meta" id="videoName"></span>
   <span class="spacer" style="flex:1"></span>
   __VIDEO_DOWNLOAD__
   <fieldset class="ht-theme-control" data-ht-theme-control hidden><legend class="ht-visually-hidden">테마</legend><div class="ht-theme-buttons"></div></fieldset>
@@ -188,6 +191,14 @@ __SHARED_HTML_CONTROLS__
   }} catch {}
   const $ = (id) => document.getElementById(id);
   const video = $('video');
+  const header = document.querySelector('body > header');
+  function fitPlayer() {
+    const top = header.getBoundingClientRect().height + parseFloat(getComputedStyle(document.querySelector('main')).paddingTop);
+    $('frameWrap').style.setProperty('--player-chrome', (top + 64) + 'px');
+  }
+  fitPlayer();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitPlayer).observe(header);
+  window.addEventListener('resize', fitPlayer);
   if (!CUES.length) { document.querySelector('aside.side').hidden = true; document.querySelector('main').style.gridTemplateColumns = 'minmax(0, 1fr)'; $('nowCue').hidden = true; $('stamp').textContent = '입력할 때 현재 재생 시각을 기록합니다.'; }
   let region = null, picking = false, dragStart = null;
   const layer = $('regionLayer'), box = $('regionBox');

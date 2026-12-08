@@ -205,11 +205,18 @@ def inventory(root, trash=False):
                 warnings.append(kind + "/" + p.name + ": " + str(e))
     return items, warnings
 
+def library_page(data):
+    page = TEMPLATE.read_text(encoding="utf-8").replace("__LIBRARY_DATA__", data)
+    return delivery_components()["assemble_delivery_shell"](
+        page, owner="tk-artifacts", version_source=TEMPLATE.read_text(encoding="utf-8")
+    )
+
+
 def rebuild(root):
     a, w = inventory(root)
     b, z = inventory(root, True)
     data = json.dumps({"items":a+b,"warnings":w+z}, ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
-    atomic(root / "index.html", TEMPLATE.read_text(encoding="utf-8").replace("__LIBRARY_DATA__", data).encode())
+    atomic(root / "index.html", library_page(data).encode())
     return {"index":str(root / "index.html"),"count":len(a),"trash":len(b),"warnings":w+z}
 
 def production_source(start):
@@ -411,9 +418,10 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
             tag = "audio"
         controls = delivery_components() if suffix not in HTML_TYPES else None
         if tag:
-            style = '<style>video,img{display:block;max-width:100%;max-height:85vh}audio{max-width:100%}</style>'
+            style = '<style>video,img{display:block;max-width:100%;max-height:85vh}audio{max-width:100%}.tk-audio-player{margin:24px auto}</style>'
             if tag != "img":
-                body = (f'<{tag} data-media-src="{href}" preload="none" playsinline '
+                audio_player = " data-tk-audio-player" if tag == "audio" else ""
+                body = (f'<{tag}{audio_player} data-media-src="{href}" preload="none" playsinline '
                         f'aria-label="{title}"></{tag}>')
             else:
                 body = f'<img src="{href}" alt="{title}">'

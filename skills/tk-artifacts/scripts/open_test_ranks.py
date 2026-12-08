@@ -30,6 +30,14 @@ def colored(tag, label, band):
     return f'<{tag}{attributes}>{label}</{tag}>'
 
 
+def rank_bands(values):
+    levels = sorted(set(values))
+    if len(levels) < 2:
+        return {}
+    return {value: round(index * (len(HUES) - 1) / (len(levels) - 1))
+            for index, value in enumerate(levels)}
+
+
 def ranking_figure(groups):
     if not isinstance(groups, list) or not groups:
         raise ValueError("provide a nonempty list of comparison groups")
@@ -54,9 +62,7 @@ def ranking_figure(groups):
                     not Decimal(value).is_finite() or value < 0):
                 raise ValueError("values must be finite and nonnegative; give a reason for an ineligible group")
 
-        levels = sorted(set(values.values()))
-        bands = {value: round(index * (len(HUES) - 1) / (len(levels) - 1))
-                 for index, value in enumerate(levels)} if reason is None and len(levels) > 1 else {}
+        bands = rank_bands(values.values()) if reason is None else {}
         legend = (
             f'<p>{colored("span", "낮음", 0)} → {colored("span", "높음", len(HUES) - 1)}</p>'
             if bands else '<p>측정값이 같아 중립색으로 표시합니다.</p>'
@@ -75,8 +81,9 @@ def ranking_figure(groups):
 class RankingPlacement(HTMLParser):
     """Ignore comments and inert HTML when locating the figure in the body."""
 
-    def __init__(self):
+    def __init__(self, marker="data-tk-open-test-ranks"):
         super().__init__()
+        self.marker = marker
         self.stack = []
         self.visible_figures = []
 
@@ -87,7 +94,7 @@ class RankingPlacement(HTMLParser):
         fields = dict(attrs)
         hidden = (tag in {"template", "noscript"} or "hidden" in fields or "inert" in fields or
                   (tag == "details" and "open" not in fields))
-        if ("data-tk-open-test-ranks" in fields and not hidden and
+        if (self.marker in fields and not hidden and
                 any(parent == "body" for parent, _ in self.stack) and
                 not any(blocked for _, blocked in self.stack)):
             self.visible_figures.append(self.getpos())
@@ -104,6 +111,16 @@ class RankingPlacement(HTMLParser):
                 break
 
 
+def check_figure(page, figure, marker, prefix_length):
+    placement = RankingPlacement(marker)
+    placement.feed(page)
+    placement.close()
+    prefix = page[:page.find(figure) + prefix_length]
+    expected = (prefix.count('\n') + 1, len(prefix.rsplit('\n', 1)[-1]))
+    if page.count(figure) != 1 or placement.visible_figures != [expected]:
+        raise ValueError("the final HTML must contain the intact comparison figure in its active body")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("groups", type=Path, help="JSON list of reviewed comparison groups")
@@ -114,13 +131,7 @@ def main():
         figure = ranking_figure(groups)
         if args.check:
             page = args.check.read_text(encoding="utf-8")
-            placement = RankingPlacement()
-            placement.feed(page)
-            placement.close()
-            prefix = page[:page.find(figure) + len(PALETTE)]
-            expected = (prefix.count('\n') + 1, len(prefix.rsplit('\n', 1)[-1]))
-            if page.count(figure) != 1 or placement.visible_figures != [expected]:
-                raise ValueError("the final HTML body must contain exactly one intact, non-inert ranking figure")
+            check_figure(page, figure, "data-tk-open-test-ranks", len(PALETTE))
             print("Open-test rank markup: PASS")
         else:
             print(figure)

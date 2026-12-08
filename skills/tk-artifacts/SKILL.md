@@ -2,6 +2,7 @@
 name: tk-artifacts
 description: "[user/auto] 독립 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·카드뉴스·만화·영상·음원·지식 도감·제작 비교 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때, 또는 제작 비교의 결과를 갱신하거나 사용자 결정만 기록할 때 사용합니다. 저장소가 계속 관리하는 README·AGENTS·docs의 작성과 갱신은 tk-docs가 담당합니다."
 disable-model-invocation: false
+argument-hint: "[template [<템플릿 ID>] | <산출물 요청>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -21,6 +22,8 @@ metadata:
 요청된 결과 형식과 목적, 독자, 출처와 인계 제약을 확인합니다. 독립 문서나 자료의 제작 방식이 위임되면 목표에 맞는 매체를 선택합니다. 저장소가 관리할 README.md·AGENTS.md·docs의 작성·갱신은 `tk-docs`를 안내합니다. 승인된 구현에 필요한 문서 갱신은 `tk-develop` 등 기존 구현 담당자의 범위에 둡니다. 채팅 설명은 [tk-explain](../tk-explain/SKILL.md)에서 다룹니다.
 
 현재 형식과 승인된 경계에 맞는 실행 참조만 읽습니다. 명령 예시의 모듈 경로는 해당 workflow.md가 있는 디렉터리입니다.
+
+사용자가 첫 인자로 `template`을 지정하면 [TigerKit 템플릿 열람](references/atlas/workflow.md#tigerkit-템플릿-열람)을 따릅니다. `template`만 있으면 기존 도감을 열고, 템플릿 ID가 뒤따르면 해당 예시를 열고 종료합니다.
 
 ## 질문과 권한
 
@@ -53,9 +56,10 @@ metadata:
 - 새 말하는 음성이 필요하면 내장 도구·CLI·외부 제작 백엔드가 합성하기 전에 [tk-tts](../tk-tts/SKILL.md)를 호출합니다. 기정 엔진·화자와 유효한 승인을 전달하고 검증한 파일·길이·고지 receipt를 받아 조립합니다. 기존 음원 재사용과 무음 제작은 선택한 제작 경로로 진행합니다. 원고·장면·조립과 최종 검수는 제작 담당자가 유지합니다.
 - 실제 래스터 이미지 생성·편집은 [tk-image-gen](../tk-image-gen/SKILL.md)의 백엔드 계약을 적용합니다. 기획·콘티·조판과 최종 검수는 해당 제작 분기가 담당합니다.
 - 그림·삽화·표지·다이어그램·인포그래픽·카드뉴스와 프롬프트 인계는 [이미지](references/image/workflow.md), 페이지 연속성이 필요한 교육용 만화는 [만화](references/comic/workflow.md)를 읽습니다.
-- 단일 HTML 지식 도감은 [도감](references/atlas/workflow.md)을 읽습니다.
+- 단일 HTML 지식 도감은 [도감](references/atlas/workflow.md)을 읽습니다. TigerKit 템플릿에 관한 피드백을 받으면 같은 참조의 [템플릿 도감 피드백](references/atlas/workflow.md#tigerkit-템플릿-피드백)에서 해당 항목과 원본 경로를 확인합니다.
 - 제작 비교를 이어가거나 기존 제작 비교에서 새 실행 없이 사용자 채택·보류만 기록할 때는 [비교 실험 기록](references/comparison-records.md)을 읽습니다. 결정 기록만 요청받으면 기존 Markdown에 결정을 추가합니다.
-- 스킬·백엔드·모델·실행 경로를 바꾸어 같은 과제를 비교할 때는 [오픈 테스트](references/open-comparison.md)를 읽습니다. HTML 오픈 테스트 갤러리나 문서는 위임이나 템플릿 구성 전에 그 참조로 전달 요건을 정하고, 최종 HTML 또는 ZIP에서 충족 여부를 확인합니다. 후보명을 가리는 비교를 요청했거나 청취 갤러리를 만들 때는 [블라인드 비교](references/blind-comparison/workflow.md)를 읽습니다.
+- **비교 갤러리 `gallery`.** 기법별 결과와 계측을 함께 보여주는 오픈 테스트는 [gallery 템플릿](references/open-comparison.md#gallery-template)으로 조립합니다. 후보명을 가리는 비교는 [블라인드 비교](references/blind-comparison/workflow.md)를 따릅니다.
+- 스킬·백엔드·모델·실행 경로를 바꾼 제작 실험은 [오픈 테스트](references/open-comparison.md)의 계측·검증 기준을 적용합니다.
 - 설명 자료를 제작하거나 수정할 때만 [설명 자료 제작과 정확성](references/explanation/workflow.md)을 함께 읽습니다. 설명의 기존 근거와 목적지를 인계받아 사용합니다.
 
 최종 산출물은 공통 [산출물 경로](references/artifact-paths.md)의 `<state-root>/artifacts/<type>/<slug>/` 계약과 경로 결정 도우미를 사용합니다. 명시적 목적지와 상위 담당자의 증거 경로를 우선합니다. 쓰기 전에 [산출물 경로](references/artifact-paths.md)를, 비밀이나 인증이 필요한 분기에서는 [설정 조회 중 비밀 보호](references/artifact-paths.md#secret-safe-inspection) 및 [인증](references/authentication.md)을 읽습니다. 사용자가 직접 자격 증명을 입력해야 하면 승인된 앱과 경계를 확인하고 tk-wizard에 인계합니다. 제작 중 안전 규칙만 필요한 다른 업무는 해당 참조를 직접 읽습니다.

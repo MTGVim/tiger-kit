@@ -267,7 +267,7 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
         for owner in ('tk-doctor', 'tk-artifacts'):
             if not isinstance(read_manifest(COLLECTION, owner), list):
                 raise TypeError('invalid dependency manifest result')
-        resources = [WRITING / 'assets' / name for name in ('html-theme.css', 'html-theme.js')]
+        resources = [WRITING / 'assets' / name for name in ('html-theme.css', 'html-theme.js', 'artifact-components.css')]
         has_media = any(card["kind"] in {"audio", "video"} and not card["failed"]
                         for item in public["items"] for card in item["cards"])
         if has_media:
@@ -333,14 +333,14 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
             if not card["failed"]:
                 options = '<option value="">미평가</option>' + ''.join(f'<option value="{n}">{n}점</option>' for n in range(1, 6))
                 favorite = '<label><input type="checkbox" data-favorite> 가장 나은 후보</label>' if public["favorite"] else ''
-                controls = f'<div class="rating-controls" hidden><label>점수 <select data-score>{options}</select></label><label>메모 <textarea data-note rows="2"></textarea></label>{favorite}</div>'
+                controls = f'<div class="rating-controls" hidden><label>점수 <select data-score data-tk-ui="field">{options}</select></label><label>메모 <textarea data-tk-ui="field" data-note rows="2"></textarea></label>{favorite}</div>'
             if mode == "versus":
                 preview = f' data-html-src="{html.escape(html_src, quote=True)}"' if html_src else ''
                 content = f'<div class="sample-content" tabindex="0" aria-label="{card["label"]} 내용"{preview}>' + content + '</div><div class="sample-choice"></div>'
             heading = f'<h3>{card["label"]}<span class="identity"></span></h3>'
             if download:
                 heading = f'<div class="sample-heading">{heading}{download}</div>'
-            cards.append(f'<article class="sample" data-item="{item["id"]}" data-candidate="{card["candidate"]}" data-fingerprint="{card["fingerprint"]}">{heading}{content}{controls}</article>')
+            cards.append(f'<article class="sample" data-tk-ui="card" data-item="{item["id"]}" data-candidate="{card["candidate"]}" data-fingerprint="{card["fingerprint"]}">{heading}{content}{controls}</article>')
         title = html.escape(item.get("title", f"항목 {number}"))
         script = '<p class="shared-script">' + html.escape(item["script"]) + '</p>' if "script" in item else ''
         context_id = f'context-{number:04d}'
@@ -367,13 +367,13 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
     if external_key or mode == "versus":
         template = template.replace('<script>const answerCode = "@@ANSWER@@";</script>', '<script>let answerCode = ""; const embeddedAnswerKeyCode = "@@EMBEDDED_KEY@@";</script><script>@@KEY_JS@@</script>')
         disabled = ' disabled' if external_key and mode != 'versus' else ''
-        template = template.replace('<button id="reveal"', '<button id="load-key" type="button">정답표 선택</button><input id="key-file" type="file" accept="application/json,.json" hidden><button id="reveal"' + disabled)
+        template = template.replace('<button id="reveal"', '<button id="load-key" type="button" data-tk-ui="button">정답표 선택</button><input id="key-file" type="file" accept="application/json,.json" hidden><button id="reveal"' + disabled)
     if mode == "versus":
         template = template.replace('<div id="summary" class="summary-scroll"', '<div id="summary" class="summary-scroll" tabindex="0" role="region" aria-label="비교 결과표"')
         template = template.replace('각 항목의 후보를 비교하고 1-5점과 메모를 남겨 주세요. 라벨은 항목마다 달라집니다.', '두 표본을 비교하고 한쪽 또는 양쪽을 진출시켜 주세요. 스타일로 기법을 짐작할 수 있습니다.')
-        template = template.replace('<div id="summary"', '<div id="versus-progress" role="status" aria-live="polite"></div><div id="versus-controls" class="versus-actions" hidden><button id="choose-left" type="button">이 설명 선택</button><button id="choose-right" type="button">이 설명 선택</button><button id="bye" type="button" hidden>다음 라운드로</button><button id="choose-both" type="button">둘 다 진출</button><button id="undo" type="button">되돌리기</button><button id="skip-final" type="button" hidden>통합 결승 건너뛰기</button></div><div id="versus-completion" hidden><p id="winner-message"></p><button id="next-stage" type="button" class="stage-primary" hidden></button><button id="result-reveal" type="button" class="stage-primary">결과 보기</button></div><div id="summary"')
+        template = template.replace('<div id="summary"', '<div id="versus-progress" role="status" aria-live="polite"></div><div id="versus-controls" class="versus-actions" hidden><button id="choose-left" type="button">이 설명 선택</button><button id="choose-right" type="button">이 설명 선택</button><button id="bye" type="button" data-tk-ui="button" hidden>다음 라운드로</button><button id="choose-both" type="button" data-tk-ui="button">둘 다 진출</button><button id="undo" type="button" data-tk-ui="button">되돌리기</button><button id="skip-final" type="button" data-tk-ui="button" hidden>통합 결승 건너뛰기</button></div><div id="versus-completion" hidden><p id="winner-message"></p><button id="next-stage" type="button" data-tk-ui="button" data-tk-variant="primary" class="stage-primary" hidden></button><button id="result-reveal" type="button" data-tk-ui="button" data-tk-variant="primary" class="stage-primary">결과 보기</button></div><div id="summary"')
         # Move maintenance tools out of the primary decision surface. Gallery markup stays unchanged.
-        template = template.replace('<p>버전 @@VERSION@@ · 후보 @@COUNT@@개</p>', '', 1)
+        template = template.replace('<p data-tk-slot="meta">버전 @@VERSION@@ · 후보 @@COUNT@@개</p>', '', 1)
         toolbar = re.search(r'<div id="toolbar".*?</div>', template, re.S)[0]
         template = template.replace(toolbar, '')
         footer = re.search(r'<footer>.*?</footer>', template, re.S)[0]
@@ -381,20 +381,18 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
         help_start = template.index('<main>') + len('<main>')
         help_end = template.index('<p id="status"')
         help_text = template[help_start:help_end]
-        navigation = '<div class="gallery-toolbar"><button id="co-winners" type="button">남은 후보 공동 1위</button></div>'
+        navigation = '<div class="gallery-toolbar"><button id="co-winners" type="button" data-tk-ui="button">남은 후보 공동 1위</button></div>'
         management = (
             '<details class="versus-management"><summary><span class="versus-menu-icon" aria-hidden="true"></span>'
             '<span class="ht-visually-hidden">도구</span></summary><div class="versus-tools-panel">'
-            '<div id="versus-display-tools"></div><p>버전 @@VERSION@@ · 후보 @@COUNT@@개</p>'
+            '<div id="versus-display-tools" data-ht-font-tools></div><p>버전 @@VERSION@@ · 후보 @@COUNT@@개</p>'
             + toolbar + '<p id="versus-tools-status" role="status"></p>'
             + navigation + help_text + footer + '</div></details>'
         )
         template = template[:help_start] + management + template[help_end:]
         template = template.replace('</style></head>', (PACKAGE / 'assets/versus.css').read_text(encoding='utf-8') + '\n</style></head>')
-        template = template.replace('</header>', '<nav id="versus-stages" aria-label="비교 단계"></nav></header>')
-        move_scale = '<script>document.addEventListener("DOMContentLoaded", () => {const scale = document.querySelector(".ht-font-control"); if (scale) document.getElementById("versus-display-tools").append(scale); });</script>'
-        template = template.replace('</body>', move_scale + '</body>', 1)
-        template = template.replace('점수·메모·저장·결과 공개', '대결·저장·결과 보기').replace('결과 공개</button>', '결과 보기</button>').replace('평가 복사', '선택 복사').replace('평가 JSON', '선택 JSON')
+        template = template.replace('</header>', '</header><nav id="versus-stages" aria-label="비교 단계"></nav>', 1)
+        template = template.replace('점수·메모·저장·결과 공개', '대결·저장·결과 보기').replace('결과 공개</span>', '결과 보기</span>').replace('평가 복사', '선택 복사').replace('평가 JSON', '선택 JSON')
     if has_media:
         playback = (WRITING / 'assets/media-playback.js').read_text(encoding='utf-8')
         template = template.replace('</body>', '<script>' + playback + '</script></body>', 1)
@@ -411,7 +409,9 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
               "CSS": (WRITING / 'assets/html-theme.css').read_text(encoding='utf-8'),
               "THEME_JS": (WRITING / 'assets/html-theme.js').read_text(encoding='utf-8'),
               "APP_JS": (PACKAGE / ('assets/versus.js' if mode == 'versus' else 'assets/gallery.js')).read_text(encoding='utf-8')}
-    return re.sub(r'@@([A-Z_]+)@@', lambda match: values[match[1]], template)
+    components = runpy.run_path(str(WRITING / 'scripts/html_controls.py'))['component_assets']()
+    raw = re.sub(r'@@([A-Z_]+)@@', lambda match: values[match[1]], template)
+    return raw.replace('</head>', components + '</head>', 1)
 
 
 def build(manifest_path, output, previous_key=None, theme="system", mode="gallery", delivery="single", answer_key=None, evidence_dir=None):

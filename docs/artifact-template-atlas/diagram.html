@@ -1,0 +1,38 @@
+<style>
+.reservation-flow{margin:0;padding:clamp(5px,2.5vw,20px);overflow:hidden;isolation:isolate}
+.reservation-flow svg{display:block;width:min(100%,680px);margin:auto;font-family:var(--tk-font)}
+.reservation-flow .flow-wire{stroke:var(--tk-stage-accent);stroke-width:2;fill:none}
+.reservation-flow .flow-wire-pulse{stroke:var(--tk-stage-ink);stroke-width:2.5;fill:none;stroke-dasharray:12 160;animation:flow-trace 3s ease-out 2 both}
+@keyframes flow-trace{from{stroke-dashoffset:172}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.reservation-flow .flow-wire-pulse{display:none}}
+</style>
+<figure class="reservation-flow" data-tk-ui="stage">
+<svg viewBox="0 0 480 333" role="img" aria-labelledby="reservation-flow-title">
+<title id="reservation-flow-title">예약이 취소되면 대기 명단을 확인합니다. 대기자가 있으면 30분 동안 자리를 먼저 제안하고, 없으면 빈자리를 즉시 공개합니다.</title>
+<defs>
+<marker id="reservation-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="var(--tk-stage-accent)" stroke-width="1.4"/></marker>
+</defs>
+<g class="flow-wire" marker-end="url(#reservation-arrow)">
+<path d="M240 83v31"/><path d="M188 169h-64q-9 0-9 9v60"/><path d="M292 169h64q9 0 9 9v60"/>
+</g>
+<path class="flow-wire-pulse" d="M240 83v31M188 169h-64q-9 0-9 9v60M292 169h64q9 0 9 9v60"/>
+<rect x="140" y="22" width="200" height="61" rx="14" fill="var(--tk-stage-accent)"/>
+<path d="M163 42h29v22h-29z M163 49h29 M170 38v8m15-8v8 m-13 11h11" stroke="#17443b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="210" y="59" font-size="19" font-weight="750" fill="#17443b">예약 취소</text>
+<path d="M240 114l59 55-59 55-59-55z" fill="var(--tk-stage-raised)" stroke="var(--tk-stage-accent)" stroke-width="2"/>
+<text x="240" y="165" text-anchor="middle" fill="var(--tk-stage-ink)" font-size="15" font-weight="700">대기 명단</text>
+<text x="240" y="184" text-anchor="middle" fill="var(--tk-stage-ink)" font-size="15" font-weight="700">확인</text>
+<rect x="93" y="196" width="44" height="25" rx="12" fill="var(--tk-stage-accent)"/>
+<rect x="343" y="196" width="44" height="25" rx="12" fill="var(--tk-stage-alt)"/>
+<text x="115" y="213" text-anchor="middle" fill="#163b33" font-size="13" font-weight="750">있음</text>
+<text x="365" y="213" text-anchor="middle" fill="#162f4a" font-size="13" font-weight="750">없음</text>
+<g text-anchor="middle">
+<rect x="14" y="247" width="202" height="67" rx="12" fill="var(--tk-stage-raised)" stroke="var(--tk-stage-accent)"/>
+<rect x="264" y="247" width="202" height="67" rx="12" fill="var(--tk-stage-raised)" stroke="var(--tk-stage-alt)"/>
+<text x="115" y="273" fill="var(--tk-stage-ink)" font-size="17" font-weight="750">대기자에게 안내</text>
+<text x="365" y="273" fill="var(--tk-stage-ink)" font-size="17" font-weight="750">공개 예약으로 전환</text>
+<text x="115" y="295" fill="var(--tk-stage-accent)" font-size="13">30분 동안 자리 제안</text>
+<text x="365" y="295" fill="var(--tk-stage-alt)" font-size="13">빈자리 즉시 공개</text>
+</g>
+</svg>
+</figure>

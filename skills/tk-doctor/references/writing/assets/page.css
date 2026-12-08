@@ -1,37 +1,21 @@
 /* page.css: 결정용 보고서 템플릿. 클래스 이름은 도메인과 무관하다. 본문 색은 토큰으로만 쓴다. */
 :root {
-  color-scheme: light;
-  --bg: #ffffff; --text: #1c1e22; --muted: #4a505a; --line: #e2e4e8; --line-strong: #b9bec7;
-  --accent: #1b4fd8; --accent-soft: #e6edff; --ink-h: #112f86; --tint-1: #f1f5ff; --tint-2: #e3ebff;
-  --warn-bg: #fff3d6; --warn-bd: #d99a00; --warn-fg: #6b4100;
-  --quiet-bg: #eceff3; --quiet-fg: #3b4350; --quiet-bd: #aab2bf;
-  --panel: #ffffff; --hover: #f3f4f6; --on-accent: #ffffff;
+  --bg: var(--tk-canvas); --text: var(--tk-ink); --muted: var(--tk-muted);
+  --line: var(--tk-line); --line-strong: var(--tk-line);
+  --accent: var(--tk-accent); --ink-h: var(--tk-ink); --accent-soft: var(--tk-selected);
+  --tint-1: var(--tk-paper); --tint-2: var(--tk-panel); --panel: var(--tk-paper);
+  --hover: var(--tk-selected); --on-accent: var(--tk-on-accent);
+  --warn-bg: light-dark(#fff3d6, #2b2210);
+  --warn-bd: light-dark(#d99a00, #c28a14);
+  --warn-fg: light-dark(#6b4100, #ffd98a);
+  --quiet-bg: var(--tk-panel); --quiet-fg: var(--tk-muted); --quiet-bd: var(--tk-line);
   --radius: 8px; --gutter: 16px;
-}
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0f1115; --text: #e9ebee; --muted: #b4bbc6; --line: #262a31; --line-strong: #4a515c;
-  --accent: #8db3ff; --accent-soft: #1d2b49; --ink-h: #b9d0ff; --tint-1: #171d2b; --tint-2: #1f2940;
-  --warn-bg: #2b2210; --warn-bd: #c28a14; --warn-fg: #ffd98a;
-  --quiet-bg: #1a1d23; --quiet-fg: #c9cfd8; --quiet-bd: #5a626e;
-  --panel: #0f1115; --hover: #1a1d23; --on-accent: #0c1a38;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #0f1115; --text: #e9ebee; --muted: #b4bbc6; --line: #262a31; --line-strong: #4a515c;
-    --accent: #8db3ff; --accent-soft: #1d2b49; --ink-h: #b9d0ff; --tint-1: #171d2b; --tint-2: #1f2940;
-    --warn-bg: #2b2210; --warn-bd: #c28a14; --warn-fg: #ffd98a;
-    --quiet-bg: #1a1d23; --quiet-fg: #c9cfd8; --quiet-bd: #5a626e;
-    --panel: #0f1115; --hover: #1a1d23; --on-accent: #0c1a38;
-  }
 }
 
 * { box-sizing: border-box; }
 html { font-size: calc(16px * var(--ht-font-scale, 1)); scroll-behavior: smooth; scroll-padding-top: 24px; background: var(--bg); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
-body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.7 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; word-break: keep-all; overflow-wrap: break-word; font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.7 var(--tk-font); word-break: keep-all; overflow-wrap: break-word; font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 code { font: .9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--tint-1); color: var(--ink-h); padding: .05em .35em; border-radius: 4px; }
@@ -49,47 +33,24 @@ h3 { margin: 0; font-size: 1.0625rem; line-height: 1.45; }
 section { margin-top: 56px; }
 main > section:first-child { margin-top: 32px; }
 
-/* 목차, 제목, 테마 단추. 모든 폭에서 위에 붙는 얇은 막대를 둔다. 제목은 본문 h1이 막대 위로 지나간 뒤에만 보인다. 66rem 미만에서는 목차 단추 오른쪽에 제목을 둔다. */
-:root { --bar-h: 44px; }
+/* The report spans the viewport at the bar and keeps a readable width for the content. */
+:root { --bar-h: 52px; }
 html { scroll-padding-top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 16px); }
-body { overflow-x: clip; }
+body { overflow-x: clip; container-type: inline-size; }
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 40; }
 .rp-bar { display: contents; }
-.rp-bar .toc { position: fixed; top: env(safe-area-inset-top, 0px); left: calc(var(--gutter) + env(safe-area-inset-left, 0px)); height: var(--bar-h); display: flex; align-items: center; z-index: 41; margin: 0; }
+.rp-tools { margin-inline: calc(50% - 50cqw); }
+.rp-title { text-decoration: none; }
+.toc { margin: 0; }
 .toc details { margin: 0; border: 0; border-radius: 0; background: none; }
-.toc summary { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px; font-weight: 400; line-height: 1.5; cursor: pointer; list-style: none; user-select: none; }
+.toc summary { list-style: none; white-space: nowrap; }
 .toc summary::-webkit-details-marker { display: none; }
-.toc summary::after { content: ""; position: absolute; inset: -6px; }
-.toc summary svg { flex: none; }
-.toc summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.toc ol { display: block; position: absolute; left: 0; top: calc(100% + 4px); width: min(22rem, calc(100vw - 2rem)); max-height: calc(100dvh - var(--bar-h) - env(safe-area-inset-top, 0px) - 1.5rem); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 8px 12px; list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 18px #0002; }
-/* 패널 안: 줄 없이 현재 항목만 굵게, 강조색 */
+.toc ol { position: absolute; inset-inline-end: max(14px, env(safe-area-inset-right, 0px)); top: 100%; box-sizing: border-box; width: min(22rem, calc(100% - 28px)); max-height: calc(100dvh - var(--bar-h) - env(safe-area-inset-top, 0px) - 1rem); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 8px 12px; list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 18px #0002; }
 .toc a { display: block; padding: 7px 0; color: var(--muted); font-size: .8125rem; line-height: 1.4; text-decoration: none; }
-.toc a:hover { color: var(--text); text-decoration: none; }
-.toc a[aria-current] { color: var(--accent); font-weight: 700; background: none; }
-.rp-tools { position: sticky; font-size: 14px; gap: 12px; top: env(safe-area-inset-top, 0px); z-index: 40; box-sizing: border-box; height: var(--bar-h); display: flex; align-items: center; justify-content: flex-end; margin: 0 calc(50% - 50vw) 0; padding: 0 calc(var(--gutter) + env(safe-area-inset-right, 0px)) 0 var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line); }
-.rp-title { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 46rem); margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); font-size: 14px; font-weight: 600; text-align: center; text-decoration: none; visibility: hidden; opacity: 0; transition: opacity .15s; }
-.rp-title[data-shown] { visibility: visible; opacity: 1; }
-.rp-title:hover { color: var(--accent); }
-@media (max-width: 65.99rem) { .rp-title { position: absolute; top: 100%; left: 0; right: 0; transform: none; box-sizing: border-box; width: auto; max-width: none; padding: 6px var(--gutter); text-align: center; font-size: 13px; background: var(--bg); border-bottom: 1px solid var(--line); } .rp-title:not([data-shown]) { display: none; } .rp-bar .toc details[open] ol { z-index: 10; } }
-.page { padding-top: 0; padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
-.page [id] { scroll-margin-top: 3.25rem; }
-@media (min-width: 66rem) {
-  .page { display: grid; grid-template-columns: minmax(calc(12rem + 24px), 1fr) minmax(0, 50rem) 1fr; width: auto; max-width: none; margin: 0; column-gap: 0; padding: 0 var(--gutter) 96px; }
-  .rp-tools { grid-column: 1 / -1; grid-row: 1; }
-  .rp-bar .toc { grid-column: 1; grid-row: 2 / span 2; justify-self: end; box-sizing: border-box; width: calc(12rem + 24px); padding: .4rem 24px 0 0; position: sticky; top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 1.5rem); left: auto; height: auto; display: block; align-self: start; z-index: auto; }
-  .toc summary { display: none; }
-  .toc details::details-content { content-visibility: visible; }
-  .toc ol { position: static; width: auto; max-height: none; overflow: visible; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-  /* 왼쪽 여백의 목차: 왼쪽 줄과 현재 줄 */
-  .toc a { padding: 5px 0 5px 12px; border-left: 1px solid var(--line); }
-  .toc a:hover { border-left-color: var(--line-strong); }
-  .toc a[aria-current] { color: var(--text); font-weight: 500; border-left: 2px solid var(--text); padding-left: 11px; }
-  .page > header { grid-column: 2; grid-row: 2; margin-bottom: 0; }
-  .page > main { grid-column: 2; grid-row: 3; min-width: 0; }
-  h1 { font-size: 2rem; }
-  .page [id] { scroll-margin-top: 2.5rem; }
-}
+.toc a:hover { color: var(--text); }
+.toc a[aria-current] { color: var(--accent); font-weight: 700; }
+.page { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 66rem) { h1 { font-size: 2rem; } }
 
 /* 테마 버튼: 서식은 직접 가진다. studio 가 같은 요소를 받아 쓰므로 클래스 이름은 studio 와 같다 */
 .rp-tools .ht-theme-control { flex: none; margin: 0; padding: 0; border: 0; min-inline-size: 0; width: max-content; max-width: 100%; font-family: inherit; font-size: 13px; line-height: 1.3; }
@@ -122,10 +83,11 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .scroll:focus-visible { outline-offset: 0; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; line-height: 1.55; }
 .scroll table.wide { min-width: 40rem; }
-th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
-thead th { font-size: .8125rem; font-weight: 600; white-space: nowrap; background: var(--tint-2); color: var(--ink-h); border-bottom: 2px solid var(--accent); }
+th, td { text-align: left; vertical-align: top; padding: 12px; border-bottom: 1px solid var(--line); }
+thead th { font-size: .8125rem; font-weight: 600; background: var(--tk-paper); color: var(--tk-muted); }
+th, td { overflow-wrap: anywhere; }
+@media (max-width: 480px) { th, td { padding-inline: 7px; } }
 tbody th { font-weight: 600; }
-tbody tr:nth-child(even) { background: var(--tint-1); }
 tbody td[rowspan], tbody th[rowspan] { background: var(--bg); }
 th.num, td.num { text-align: right; }
 td.num { white-space: nowrap; font-weight: 700; color: var(--ink-h); }
@@ -197,12 +159,11 @@ section.is-quiet h2 { border-left-color: var(--quiet-bd); }
 .fig-wide { margin: 8px 0 20px; overflow-x: clip; }
 
 /* One-page reader controls */
-.rp-tools [data-ht-download], .rp-tools .ht-font-control select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; cursor: pointer; }
+.rp-tools [data-ht-download] { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; cursor: pointer; }
 .rp-tools [data-ht-download] { display: inline-flex; align-items: center; justify-content: center; }
 .rp-tools [data-ht-download] svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .rp-tools [data-ht-download][hidden], .rp-tools [data-ht-export-status][hidden] { display: none; }
-.rp-tools .ht-font-control { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 
-/* Wide fragments expand only into the free right rail on desktop. */
-.tk-figure-spacing{min-width:0;max-width:100%}.tk-figure-spacing.is-wide{max-width:none;width:min(74rem,calc(100vw - 2 * var(--gutter)));margin-inline:calc((100% - min(74rem,calc(100vw - 2 * var(--gutter)))) / 2)}
-@media(min-width:66rem){.tk-figure-spacing.is-wide{margin-inline:0;width:min(74rem,calc((100vw + 50rem) / 2 - var(--gutter) - 16px))}}
+/* Wide fragments expand equally beyond the reading column. */
+.tk-figure-spacing{min-width:0;max-width:100%}.tk-figure-spacing.is-wide{max-width:none;width:min(74rem,calc(100cqw - 2 * var(--gutter)));margin-inline:calc((100% - min(74rem,calc(100cqw - 2 * var(--gutter)))) / 2)}
+.tk-visual-stack :is(img,svg) { max-inline-size: 100%; height: auto; }

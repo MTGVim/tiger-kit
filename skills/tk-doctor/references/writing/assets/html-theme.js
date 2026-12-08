@@ -241,13 +241,11 @@
 // theme-control:end
 
 (() => {
-  const theme = document.querySelector('[data-ht-theme-control]');
-  if (!theme) return;
+  const tools = document.querySelector('[data-ht-font-tools]');
+  if (!tools) return;
   const root = document.documentElement;
   const key = 'tigerkit-html-font-size';
   const sizes = ['50', '75', '100', '125', '150', '175', '200'];
-  const group = document.createElement('div');
-  group.className = 'ht-reader-controls';
   const label = document.createElement('label');
   label.className = 'ht-font-control';
   const caption = document.createElement('span');
@@ -275,8 +273,7 @@
     try { localStorage.setItem(key, select.value); } catch {}
   });
   label.append(caption, select);
-  theme.before(group);
-  group.append(label, theme);
+  tools.append(label);
 })();
 
 (() => {

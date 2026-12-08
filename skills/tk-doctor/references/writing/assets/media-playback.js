@@ -25,6 +25,17 @@
       .tk-media-load button[aria-disabled="true"]::before { animation:none; }
     }
     .tk-media-load + audio:not([controls]) { display:none; }
+    .tk-audio-player { display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 14px;
+      padding:clamp(14px,4vw,26px);margin:0 auto;max-width:56rem;border:1px solid #526579;border-radius:18px;
+      color:#f3f9ff;background:radial-gradient(ellipse at 100% 0%,#26505a,#182633 65%); }
+    .tk-audio-player button { display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;
+      border:0;background:#b8f0d8;color:#123725;cursor:pointer;grid-column:1;grid-row:1 / span 2; }
+    .tk-audio-player button:focus-visible,.tk-audio-player input:focus-visible { outline:2px solid #b8f0d8;outline-offset:4px; }
+    .tk-audio-player svg { width:21px;height:21px;fill:currentColor; }
+    .tk-audio-player input { accent-color:#b8f0d8;width:100%;height:32px;margin:0; }
+    .tk-audio-player output,.tk-audio-player [role=status] { font:13px/1.4 system-ui;font-variant-numeric:tabular-nums; }
+    .tk-audio-player [role=status]:empty { display:none; }
+    .tk-audio-player [role=status] { grid-column:2; }
     .tk-media-frame { position:relative; width:100%; border-radius:8px; background:#171b22; }
     .tk-media-frame > video { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; border-radius:inherit; }
     .tk-media-frame .tk-media-load:not([hidden]) {
@@ -69,7 +80,7 @@
   function bindMediaPlayback(media, source) {
     const video = media.tagName === 'VIDEO';
     const url = new URL(source, document.baseURI);
-    const dataURL = /^data:video\/mp4;base64,/i.test(source) ? source : undefined;
+    const dataURL = /^data:(?:video\/mp4|audio\/[a-z0-9.+-]+);base64,/i.test(source) ? source : undefined;
     const local = location.protocol === 'file:' && url.protocol === 'file:';
     const panel = document.createElement('div');
     panel.className = 'tk-media-load';
@@ -95,6 +106,8 @@
       media.before(panel);
     }
 
+    const audioPlayer = !video && media.matches('[data-tk-audio-player]')
+      ? mountAudio(media, panel, status) : null;
     let request, objectURL, ready = false;
     let seekTo, playAfterLoad;
 
@@ -109,7 +122,7 @@
 
     function failed() {
       reset();
-      panel.hidden = false;
+      panel.hidden = !!audioPlayer;
       button.classList.add('tk-media-retry');
       button.textContent = '다시 시도';
       status.textContent = '파일을 불러오지 못했습니다. 다시 시도해 주세요.';
@@ -178,13 +191,13 @@
         controller.signal.throwIfAborted();
         if (seekTo !== undefined) media.currentTime = seekTo;
         const restoreFocus = document.activeElement === button;
-        media.controls = true;
+        media.controls = !audioPlayer;
         ready = true;
         panel.hidden = true;
         status.textContent = '';
         media.dispatchEvent(new Event('inline-media-ready'));
         if (restoreFocus) media.focus();
-        if (playAfterLoad && media.getClientRects().length) {
+        if (playAfterLoad && (audioPlayer || media.getClientRects().length)) {
           try {
             await media.play();
           } catch (error) {
@@ -204,6 +217,12 @@
     button.addEventListener('click', () => {
       if (!request) start({seconds: seekTo, play: playAfterLoad ?? true});
     });
+    audioPlayer?.addEventListener('click', () => {
+      if (request) return;
+      if (!ready) start();
+      else if (media.paused) media.play().catch(failed);
+      else media.pause();
+    });
     media.addEventListener('error', () => { if (ready && !request) failed(); });
     addEventListener('pagehide', event => {
       if (event.persisted) return;
@@ -211,6 +230,42 @@
       if (objectURL) URL.revokeObjectURL(objectURL);
     });
     return start;
+  }
+
+  function mountAudio(media, panel, status) {
+    const player = document.createElement('div');
+    player.className = 'tk-audio-player';
+    const button = document.createElement('button');
+    button.type = 'button';
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = 0;
+    slider.step = 'any';
+    slider.setAttribute('aria-label', '재생 위치');
+    const clock = document.createElement('output');
+    const time = seconds => [Math.floor(seconds / 60), Math.floor(seconds % 60)]
+      .map(value => String(value).padStart(2, '0')).join(':');
+    function sync() {
+      const duration = Number.isFinite(media.duration) ? media.duration : 0;
+      slider.max = duration;
+      slider.value = media.currentTime;
+      slider.disabled = !duration;
+      slider.setAttribute('aria-valuetext', time(media.currentTime));
+      clock.textContent = `${time(media.currentTime)} / ${time(duration)}`;
+      button.setAttribute('aria-label', media.paused ? '음원 재생' : '일시정지');
+      button.innerHTML = media.paused
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l14-8z"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>';
+    }
+    player.append(button, slider, clock, status);
+    panel.before(player);
+    panel.hidden = true;
+    status.textContent = '';
+    media.hidden = true;
+    slider.addEventListener('input', () => { media.currentTime = Number(slider.value); });
+    for (const event of ['play','pause','ended','timeupdate','loadedmetadata','emptied']) media.addEventListener(event, sync);
+    sync();
+    return button;
   }
 
   window.bindMediaPlayback = bindMediaPlayback;

@@ -38,8 +38,9 @@
   const report = document.querySelector('body > .page > .rp-bar > .rp-tools');
   const deliveryShell = document.querySelector('[data-tk-delivery-shell]');
   const reportLayout = report && !document.querySelector('#ui-layout[data-ht-image-ignore]');
-  const readerLayout = reportLayout || document.documentElement.dataset.archifyArtifact === 'explainer' ||
-    !!document.getElementById('explainer-manifest');
+  const readerLayout = !document.querySelector('[data-tk-gallery]') &&
+    (reportLayout || document.documentElement.dataset.archifyArtifact === 'explainer' ||
+     !!document.getElementById('explainer-manifest'));
   const readingPage = !!deliveryShell || readerLayout;
   const readingScroller = () => document.documentElement.classList.contains('fs-reading-scroll')
     ? document.body : document.scrollingElement;
@@ -68,10 +69,10 @@
   html[data-theme="dark"] .fs-root{--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}
   .fs-root{--fs-shadow:0 2px 6px rgb(0 0 0/.16),0 8px 24px rgb(0 0 0/.19);
     --fs-left:max(12px,env(safe-area-inset-left,0px));--fs-right:max(12px,env(safe-area-inset-right,0px))}
-  .fs-root button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--fs-line-strong);background:var(--fs-bg);color:var(--fs-ink);padding:5px 10px}
-  .fs-root button:hover{background:var(--fs-accent-bg);border-color:var(--fs-accent)}
+  .fs-root button:where(:not([data-tk-ui])){font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--fs-line-strong);background:var(--fs-bg);color:var(--fs-ink);padding:5px 10px}
+  .fs-root button:where(:not([data-tk-ui])):hover{background:var(--fs-accent-bg);border-color:var(--fs-accent)}
   .fs-root button:focus-visible,.fs-root textarea:focus-visible{outline:2px solid var(--fs-accent);outline-offset:2px}
-  .fs-root button.fs-primary{background:var(--fs-accent);border-color:var(--fs-accent);color:var(--fs-on-accent)}
+  .fs-root button.fs-primary:where(:not([data-tk-ui])){background:var(--fs-accent);border-color:var(--fs-accent);color:var(--fs-on-accent)}
   .fs-root button.fs-danger{color:var(--fs-danger)}
   .fs-controls{position:fixed;right:var(--fs-right);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:calc(100vw - var(--fs-left) - var(--fs-right))}
   .fs-controls button{min-height:44px;box-shadow:var(--fs-shadow)}
@@ -129,7 +130,7 @@
     html.fs-reading-page{--tk-dock-bottom:calc(12px + max(48px, env(safe-area-inset-bottom,0px)))}
   }
   .fs-reading-controls{bottom:var(--tk-dock-bottom);gap:8px}
-  .fs-root .fs-reading-controls > button{display:grid;place-items:center;position:relative;box-sizing:border-box;width:44px;height:44px;padding:0;border-radius:50%}
+  .fs-root .fs-reading-controls > button{position:relative;inline-size:var(--tk-control-height);padding:0;border-radius:50%}
   .fs-root .fs-reading-controls > .fs-top{position:absolute;right:0;bottom:calc(100% + 8px)}
   .fs-count{position:absolute;right:-3px;top:-5px;min-width:18px;padding:0 2px;background:var(--fs-accent);color:var(--fs-on-accent);border:1px solid var(--fs-bg);border-radius:12px;font-size:10px;line-height:16px}
   .fs-reading-controls [data-ht-export-status]{position:absolute;right:52px;bottom:calc(100% + 8px);width:max-content;max-width:calc(100vw - 80px);padding:4px 8px;background:var(--fs-bg);border-radius:8px}
@@ -141,20 +142,13 @@
   .fs-reading-drawer > header .fs-hint{white-space:nowrap}
   .fs-reading-drawer .fs-list{overscroll-behavior:contain}
   .fs-reader-theme-source{display:none!important}
-  html.fs-report-controls .rp-tools{display:none}
+  html.fs-report-controls .page{padding-bottom:20px}
   html.fs-reading-page .page [id]{scroll-margin-top:1rem}
-  @media screen and (min-width:66rem){
-    html.fs-reading-page .rp-bar .toc{top:calc(1.5rem + env(safe-area-inset-top,0px))}
-    html.fs-reading-page .tk-figure-spacing.is-wide{max-width:calc(100vw - 12rem - 24px - max(var(--gutter),env(safe-area-inset-left,0px)) - max(var(--gutter),env(safe-area-inset-right,0px)))}
-  }
-  @media screen and (width < 66rem){
-    html.fs-reading-page .rp-bar .toc{position:relative;inset:auto;height:auto;display:block;margin:0 0 1rem}
-  }
   @media screen{
     html.fs-delivery-flow body{box-sizing:border-box;padding-bottom:var(--tk-dock-clearance)}
-    html.fs-reading-page{scroll-padding-top:env(safe-area-inset-top,0px)}
+    html.fs-reading-page{scroll-padding-top:calc(52px + env(safe-area-inset-top,0px))}
     html.fs-reading-scroll{overflow:hidden}
-    html.fs-reading-scroll body{box-sizing:border-box;height:calc(100dvh - 56px - var(--tk-dock-clearance) - env(safe-area-inset-top,0px));min-height:0;margin-top:env(safe-area-inset-top,0px);overflow:auto;overscroll-behavior-y:contain}
+    html.fs-reading-scroll body{box-sizing:border-box;height:100dvh;min-height:0;overflow:auto;scroll-padding-block:calc(52px + env(safe-area-inset-top,0px)) var(--tk-dock-clearance);padding-bottom:var(--tk-dock-clearance);overscroll-behavior-y:contain}
     html.fs-reading-scroll .page{padding-inline:max(var(--gutter),env(safe-area-inset-left,0px)) max(var(--gutter),env(safe-area-inset-right,0px))}
     html.fs-reading-scroll[data-archify-artifact="explainer"] body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
     html.fs-reading-page body > .fs-root{--fs-left:calc(12px + env(safe-area-inset-left,0px));--fs-right:calc(12px + env(safe-area-inset-right,0px))}
@@ -295,6 +289,8 @@
   function dockButton(label, path) {
     const button = el('button');
     button.type = 'button';
+    button.dataset.tkUi = 'button';
+    button.dataset.tkVariant = 'icon';
     button.title = label;
     button.setAttribute('aria-label', label);
     button.innerHTML = dockIcon(path);
@@ -308,6 +304,7 @@
   function pageFeedbackButton(open) {
     const button = el('button', 'fs-add-btn', '전역 피드백 추가');
     button.type = 'button';
+    button.dataset.tkUi = 'button';
     button.addEventListener('click', () => {
       if (readingPage) button.focus({preventScroll: true});
       open({ id: '', label: '페이지 전체' });
@@ -320,10 +317,19 @@
     html.classList.toggle('fs-delivery-flow', !readerLayout);
     if (reportLayout) {
       html.classList.add('fs-report-controls');
-      const heading = document.querySelector('body > .page > header');
-      heading?.after(report.parentElement);
-      report.querySelector('.ht-font-control')?.remove();
-      html.style.removeProperty('--ht-font-scale');
+    }
+    if (deliveryShell && !reportLayout && !isArchify()) {
+      let topbar = document.querySelector('[data-tk-topbar]');
+      if (!topbar) {
+        topbar = el('header', 'fs-topbar');
+        topbar.dataset.tkTopbar = '';
+        const title = el('span', '', PAGE_TITLE);
+        title.dataset.tkSlot = 'title';
+        topbar.append(title);
+        document.body.prepend(topbar);
+      } else {
+        topbar.classList.add('fs-topbar');
+      }
     }
     controls.classList.add('fs-reading-controls');
     drawer.classList.add('fs-reading-drawer');
@@ -331,6 +337,8 @@
     trayBtn.setAttribute('aria-controls', drawer.id);
     trayBtn.setAttribute('aria-haspopup', 'dialog');
     trayBtn.title = '피드백';
+    trayBtn.dataset.tkUi = 'button';
+    trayBtn.dataset.tkVariant = 'primary';
     badge.setAttribute('aria-hidden', 'true');
     trayBtn.innerHTML = dockIcon('M21 11.5a8.4 8.4 0 0 1-9 8.5 10 10 0 0 1-3.3-.5L4 21l1.6-4A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z');
     trayBtn.append(badge);
@@ -348,6 +356,8 @@
 
     const theme = controls.querySelector('.fs-theme') || dockButton('테마 전환', '');
     theme.className = 'fs-theme';
+    theme.dataset.tkUi = 'button';
+    theme.dataset.tkVariant = 'icon';
     theme.innerHTML = dockIcon('');
     theme.hidden = false;
     const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -408,9 +418,7 @@
     addEventListener('resize', updateTop);
     if (!readerLayout) { updateTop(); schedulePosition(); return; }
     // Wide figures can extend into the right margin of the report's text column.
-    const wideFigure = report && document.querySelector('.page main .tk-figure-spacing.is-wide');
-    const reserveDockAt = wideFigure ? 2048 : report ? 1248 : 1728;
-    const reserveDock = matchMedia(`screen and (max-width: ${reserveDockAt}px)`);
+    const reserveDock = matchMedia(report ? 'screen' : 'screen and (max-width: 1728px)');
     const hasBodyTabStop = document.body.hasAttribute('tabindex');
     const syncScroller = () => {
       const previous = readingScroller();
@@ -555,7 +563,7 @@
   }
   function quoteViewportTop() {
     let top = 0;
-    for (const bar of document.querySelectorAll('.rp-tools, .rp-tools .rp-title[data-shown]')) {
+    for (const bar of document.querySelectorAll('[data-tk-topbar], .fs-topbar')) {
       const bounds = bar.getBoundingClientRect();
       if (bounds.width && bounds.height && bounds.top < innerHeight && getComputedStyle(bar).visibility === 'visible') {
         top = Math.max(top, bounds.bottom);
@@ -766,7 +774,7 @@
   function makeDialog() {
     const d = document.createElement('dialog'); d.className = 'fs-dialog';
     d.setAttribute('aria-label', '피드백 담기');
-    d.innerHTML = `<form method="dialog"><div><h2>피드백 담기</h2><p class="fs-where-line"></p></div><blockquote class="fs-quote" hidden></blockquote><div class="fs-chips" role="group" aria-label="추천 피드백"></div><textarea aria-label="피드백" placeholder="무엇이 어색하거나 틀렸는지, 어떻게 바꾸면 좋을지 적어 주세요."></textarea><footer><span class="fs-hint">${MAC ? '⌘↵' : 'Ctrl+↵'} 목록에 담기</span><span style="flex:1"></span><button type="button" class="fs-cancel">취소</button><button type="submit" class="fs-primary">목록에 담기</button></footer></form>`;
+    d.innerHTML = `<form method="dialog"><div><h2>피드백 담기</h2><p class="fs-where-line"></p></div><blockquote class="fs-quote" hidden></blockquote><div class="fs-chips" role="group" aria-label="추천 피드백"></div><textarea aria-label="피드백" placeholder="무엇이 어색하거나 틀렸는지, 어떻게 바꾸면 좋을지 적어 주세요."></textarea><footer><span class="fs-hint">${MAC ? '⌘↵' : 'Ctrl+↵'} 목록에 담기</span><span style="flex:1"></span><button type="button" class="fs-cancel" data-tk-ui="button">취소</button><button type="submit" class="fs-primary" data-tk-ui="button" data-tk-variant="primary">목록에 담기</button></footer></form>`;
     root.append(d);
     let ctx = null;
     const area = d.querySelector('textarea');
@@ -829,6 +837,14 @@
   // === GENERIC: drag-to-quote and one keyboard-accessible page feedback entry ===
   function wireGeneric(open) {
     if (!readingPage) controls.prepend(pageFeedbackButton(open));
+    document.addEventListener('click', event => {
+      const trigger = event.target.closest?.('button[data-tk-feedback-target]');
+      if (!trigger) return;
+      const target = document.getElementById(trigger.dataset.tkFeedbackTarget);
+      if (target && target.matches('[data-feedback-anchor],section[id],article[id],figure[id]')) {
+        open(describe(target));
+      }
+    });
     document.querySelectorAll('h1,h2,h3,h4').forEach((heading, index) => {
       if (root.contains(heading) || heading.closest('[data-feedback-anchor],section[id],article[id]')) return;
       if (!heading.id) {

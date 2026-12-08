@@ -62,9 +62,11 @@
   };
   let state = blank(), storageReadable = true, showing = false;
   let notice = '';
-  try {const raw = localStorage.getItem(storageKey); if (raw) state = validate(JSON.parse(raw));}
+  const atlasExample = document.documentElement.hasAttribute('data-atlas-embedded');
+  try {const raw = atlasExample ? null : localStorage.getItem(storageKey); if (raw) state = validate(JSON.parse(raw));}
   catch {storageReadable = false; notice = '저장된 대결을 읽을 수 없습니다. 기존 저장값은 보존하며 JSON 내보내기를 사용해 주세요.';}
   const save = () => {
+    if (atlasExample) return;
     if (!storageReadable) {notice = '브라우저 저장을 사용할 수 없습니다. 선택 JSON을 내보내 주세요.';return;}
     try {localStorage.setItem(storageKey,JSON.stringify(state));notice = '';}
     catch {notice = '브라우저 저장이 차단되거나 용량이 부족합니다. 선택 JSON을 내보내 주세요.';}
@@ -233,7 +235,7 @@
     }
     if(atFinal){const summary=node('summary');summary.hidden=!showing;if(showing){const identity=names();summary.innerHTML='<h2>통합 결승 결과</h2><p>'+escape(state.final.skipped?'건너뜀':current.done?current.survivors.map(id=>identity[item.cards.find(c=>c.candidate===id).original].name).join(', '):'미완료')+'</p>';}}else renderResults(item,current);
     status.textContent = notice; status.hidden = !notice;
-    node('reveal').setAttribute('aria-pressed',String(showing)); node('reveal').textContent = showing ? '결과 가리기' : '결과 보기';
+    node('reveal').setAttribute('aria-pressed',String(showing)); (node('reveal').querySelector('[data-reveal-label]') || node('reveal')).textContent = showing ? '결과 가리기' : '결과 보기';
     scheduleStackedVideos();
   };
   const choose = event => {

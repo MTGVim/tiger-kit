@@ -6,23 +6,31 @@
 :root[data-theme=light]{color-scheme:light;--bg:#f6f7f9;--surface:#fff;--fg:#172333;--muted:#475569;--line:#cbd5e1;--accent:#14532d;--selected:#dcfce7}
 :root[data-theme=dark]{color-scheme:dark;--bg:#14191f;--surface:#20262e;--fg:#f1f5f9;--muted:#b4c0cd;--line:#556171;--accent:#b6efac;--selected:#293e30}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,sans-serif}
-header{background:var(--surface);border-bottom:1px solid var(--line);padding:22px 5vw;display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font-size:24px;margin:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 Pretendard,system-ui,sans-serif}
 h2{font-size:16px;margin:0;overflow-wrap:anywhere}
 p{margin:4px 0;color:var(--muted)}
 main{max-width:1350px;margin:auto;padding:24px}
 button,input,select{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 12px}
 input::placeholder{color:var(--muted);opacity:1}
-button{cursor:pointer}
+button{cursor:pointer;min-height:44px}
+.bar select,.search{min-height:44px}
+.bar button,.selection button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.bar button[aria-expanded=true],.selection button:not(:disabled){background:var(--selected);border-color:var(--accent);color:var(--accent)}
+.bar button svg,.selection button svg{width:17px;height:17px;flex:none}
 button:disabled{opacity:.55;cursor:default}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .bar,.selection{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bar{margin:10px 0}
 .search{flex:1;min-width:160px}
-.bar select{max-width:100%}
+.bar{padding:7px;background:var(--surface);border:1px solid var(--line);border-radius:13px}
+.bar button:hover,.bar select:hover{border-color:var(--accent)}
+.card-check input{appearance:none;border:1px solid var(--line);border-radius:5px;background:var(--surface);padding:0;display:grid;place-items:center}
+.card-check input:checked{color:var(--surface);background:var(--accent);border-color:var(--accent)}
+.card-check input:checked::after{content:"";width:7px;height:4px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;margin-top:20px}
-.card{position:relative;display:grid;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.card{position:relative;display:grid;min-width:0;border:1px solid var(--line);border-radius:13px;background:var(--surface);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+@media(hover:hover){.card:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 12px 24px #0f172a13}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 .card.selected{background:var(--selected);border-color:var(--accent)}
 .card-link{display:flex;flex-direction:column;border-radius:inherit;color:var(--fg);text-decoration:none}
 .card-link:hover h2{text-decoration:underline}
@@ -32,7 +40,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .card:has(.card-detail) .card-link{padding-bottom:44px}
 .card-detail{position:absolute;bottom:0;left:14px;display:flex;align-items:center;min-height:44px;color:var(--accent)}
 .project{margin:4px 0 0;color:var(--muted);overflow-wrap:anywhere}
-.tag{font-size:12px;color:var(--muted)}
+.tag{display:inline-flex;width:fit-content;padding:2px 7px;border-radius:6px;background:var(--selected);font-size:11px;font-weight:700;color:var(--accent);margin-bottom:6px}
 .thumbnail{position:relative;aspect-ratio:16/9;background:var(--bg);border-radius:10px 10px 0 0;overflow:hidden}
 .thumbnail img{position:absolute;width:100%;height:100%;object-fit:contain}
 .card-check{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:44px;height:44px;cursor:pointer;background:var(--surface);border-radius:7px}
@@ -42,11 +50,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 main:not(.selecting) :is(.selection,.card-check){display:none}
 #notice{white-space:pre-wrap;overflow-wrap:anywhere}
 input[type=checkbox]{accent-color:var(--accent)}
-@media(max-width:500px){header{padding:14px}main{padding:12px}}
-</style></head><body>
-<header><h1>TigerKit Artifacts</h1><button id="theme">테마 전환</button></header>
-<main id="library"><div class="bar"><input class="search" id="query" placeholder="제목 · 출처 · 프로젝트 · 태그 검색" aria-label="검색"><select id="project" aria-label="프로젝트"><option value="">모든 프로젝트</option></select><select id="source" aria-label="제작 출처"><option value="">모든 출처</option></select><select id="type" aria-label="유형"><option value="">모든 유형</option></select><select id="sort" aria-label="정렬"><option value="new">최근 수정순</option><option value="old">오래된순</option><option value="size">용량순</option><option value="name">이름순</option></select><button id="trash">휴지통</button><button id="mode" aria-controls="selection">항목 선택</button></div>
-<div id="selection" class="selection"><label><input id="all" type="checkbox">표시된 항목 전체 선택</label><span id="count" aria-live="polite"></span><button id="move">휴지통 이동 요청</button></div>
+@media(max-width:500px){main{padding:12px}}
+</style></head><body data-tk-ui="canvas">
+<header data-tk-topbar><h1 data-tk-slot="title">로컬 산출물 라이브러리</h1></header>
+<main id="library"><div class="bar" data-tk-ui="toolbar well"><input class="search" data-tk-ui="field" id="query" placeholder="제목 · 출처 · 프로젝트 · 태그 검색" aria-label="검색"><select data-tk-ui="field" id="project" aria-label="프로젝트"><option value="">모든 프로젝트</option></select><select data-tk-ui="field" id="source" aria-label="제작 출처"><option value="">모든 출처</option></select><select data-tk-ui="field" id="type" aria-label="유형"><option value="">모든 유형</option></select><select data-tk-ui="field" id="sort" aria-label="정렬"><option value="new">최근 수정순</option><option value="old">오래된순</option><option value="size">용량순</option><option value="name">이름순</option></select><button data-tk-ui="button" id="trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>휴지통</span></button><button data-tk-ui="button" id="mode" aria-controls="selection" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg><span>선택</span></button></div>
+<div id="selection" class="selection"><label><input id="all" type="checkbox">표시된 항목 전체 선택</label><span id="count" aria-live="polite"></span><button data-tk-ui="button" id="move" title="휴지통 이동 요청 파일 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"/></svg><span>휴지통으로</span></button></div>
 <p id="notice" role="status"></p><section id="grid" class="grid" aria-label="산출물"></section>
 </main><script type="application/json" id="data">__LIBRARY_DATA__</script><script>
 "use strict";
@@ -114,7 +122,7 @@ function updateSelection() {
 }
 function setSelectionMode(active) {
   $("library").classList.toggle("selecting", active);
-  $("mode").textContent = active ? "선택 종료" : "항목 선택";
+  $("mode").querySelector("span").textContent = active ? "완료" : "선택";
   $("mode").setAttribute("aria-expanded", String(active));
   if (!active) selected.clear();
   updateSelection();
@@ -137,10 +145,11 @@ function render() {
     if (!visibleIds.has(id)) selected.delete(id);
   }
   grid.replaceChildren();
-  $("move").textContent = trash ? "복원 요청" : "휴지통 이동 요청";
-  $("trash").textContent = trash ? "라이브러리" : "휴지통";
+  $("move").querySelector("span").textContent = trash ? "복원 요청" : "휴지통으로";
+  $("move").title = trash ? "복원 요청 파일 저장" : "휴지통 이동 요청 파일 저장";
+  $("trash").querySelector("span").textContent = trash ? "라이브러리" : "휴지통";
   for (const [index, item] of rows.entries()) {
-    const card = el("article", undefined, "card");
+    const card = el("article", undefined, "card"); card.dataset.tkUi="card";
     card.dataset.id = item.id;
 
     const title = el("h2", item.title);
@@ -213,7 +222,6 @@ $("all").onchange = () => {
   updateSelection();
 };
 $("move").onclick = () => request(trash ? "restore" : "trash", visible().filter(item => selected.has(item.id)));
-$("theme").onclick=()=>{let dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=dark?"light":"dark"};
 if (data.warnings.length) $("notice").textContent = data.warnings.join("\n");
 const saved = performance.getEntriesByType("navigation")[0]?.type === "back_forward" ? history.state : null;
 if (saved?.focus) {

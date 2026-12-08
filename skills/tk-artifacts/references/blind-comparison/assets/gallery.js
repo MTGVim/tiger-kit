@@ -91,7 +91,7 @@
     const names = showing ? candidateNames() : null;
     for (const node of document.querySelectorAll('.sample')) node.querySelector('.identity').textContent = showing ? names[node.dataset.candidate].name : '';
     const button = document.getElementById('reveal');
-    button.setAttribute('aria-pressed', String(showing)); button.textContent = showing ? '결과 가리기' : '결과 공개';
+    button.setAttribute('aria-pressed', String(showing)); (button.querySelector('[data-reveal-label]') || button).textContent = showing ? '결과 가리기' : '결과 공개';
     renderSummary();
   });
   const ratingPayload = () => ({schema: 1, study: data.study, version: data.version, evaluator: state.evaluator, revealed: state.revealed,

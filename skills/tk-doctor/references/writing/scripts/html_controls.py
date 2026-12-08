@@ -20,22 +20,39 @@ class DeliveryShell(HTMLParser):
     def __init__(self, page):
         super().__init__()
         self.count = self.studio = self.template_depth = 0
-        self.body_end = None
+        self.body_end = self.head_start = self.body_start = None
+        self.component_start = None
+        self.component_spans = []
         self.line_offsets = [0, *(match.end() for match in re.finditer("\\n", page))]
         self.feed(page)
 
     def handle_starttag(self, tag, attrs):
         if tag == "template":
             self.template_depth += 1
-        if not self.template_depth and tag == "div" and any(name == "data-tk-delivery-shell" for name, _ in attrs):
+        if self.template_depth:
+            return
+        attrs = dict(attrs)
+        if tag == "head" and self.head_start is None:
+            self.head_start = self.absolute_offset() + len(self.get_starttag_text())
+        if tag == "body" and self.body_start is None:
+            self.body_start = self.absolute_offset() + len(self.get_starttag_text())
+        if tag == "style" and "data-tk-components" in attrs:
+            self.component_start = self.absolute_offset()
+        if tag == "div" and "data-tk-delivery-shell" in attrs:
             self.count += 1
 
     def handle_endtag(self, tag):
         if tag == "template":
             self.template_depth = max(0, self.template_depth - 1)
+        if not self.template_depth and tag == "style" and self.component_start is not None:
+            self.component_spans.append((self.component_start, self.absolute_offset()))
+            self.component_start = None
         if not self.template_depth and tag == "body" and self.body_end is None:
-            line, column = self.getpos()
-            self.body_end = self.line_offsets[line - 1] + column
+            self.body_end = self.absolute_offset()
+
+    def absolute_offset(self):
+        line, column = self.getpos()
+        return self.line_offsets[line - 1] + column
 
     def handle_comment(self, comment):
         if not self.template_depth and comment.strip() == "feedback-studio":
@@ -68,17 +85,21 @@ def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra=
     editor = (WRITING / "scripts/feedback-editor.js").read_text(encoding="utf-8")
     controls = (WRITING / "assets/html-delivery-shell.html").read_text(encoding="utf-8")
     shared_theme = "" if "<!-- tk-writing:shared-theme -->" in page else theme_assets()
-    base = ('<style>:where(body){background:Canvas;color:CanvasText}'
-            ':where(html){color-scheme:light dark}'
-            ':where(html[data-theme="light"]){color-scheme:light}'
-            ':where(html[data-theme="dark"]){color-scheme:dark}</style>\n')
+    base = '<style>:where(body){color:CanvasText}</style>\n'
     playback = (WRITING / "assets/media-playback.js").read_text(encoding="utf-8")
     shared_scripts = (editor, playback, studio)
     if any("</script" in script.lower() for script in shared_scripts):
         raise ValueError("invalid shared delivery script")
     shell = STUDIO_MARK + base + shared_theme + controls + extra
     shell += "\n<script>\n" + "\n</script>\n<script>\n".join(shared_scripts) + "\n</script>\n"
-    return theme_default(page[:end] + shell + page[end:], theme)
+    start = parser.head_start or parser.body_start
+    if start is None:
+        raise ValueError("delivery content requires a head or body tag")
+    edits = [(begin, page.index(">", close) + 1, "") for begin, close in parser.component_spans]
+    edits += [(end, end, shell), (start, start, "\n" + component_assets())]
+    for begin, finish, replacement in sorted(edits, reverse=True):
+        page = page[:begin] + replacement + page[finish:]
+    return theme_default(page, theme)
 
 
 def theme_default(page, value):
@@ -91,6 +112,11 @@ def theme_default(page, value):
         initial = '' if value == 'system' else f' data-theme="{value}"'
         return '<html' + attrs + f' data-default-theme="{value}"' + initial + '>'
     return re.sub(r'<html\b([^>]*)>', replace, page, count=1, flags=re.I)
+
+
+def component_assets():
+    css = (WRITING / "assets/artifact-components.css").read_text(encoding="utf-8")
+    return f"<style data-tk-components>{css}</style>\n"
 
 
 def theme_assets():

@@ -25,6 +25,8 @@ metadata:
 <a id="explanation-delivery"></a>
 ## 설명을 파일로 남기는 요청
 
+독립 HTML 설명 자료는 tk-artifacts의 [`explain` 템플릿](../tk-artifacts/references/explanation/workflow.md#explain-template)으로 조립합니다.
+
 처음부터 파일 작업을 요청했거나 설명 뒤에 파일 반영을 요청하면 결과물의 소유자를 확인합니다.
 
 - 직전 설명을 독립 문서로 남겨 달라는 요청은 근거·내용과 지정된 형식을 인계해 `tk-artifacts`의 설명 자료 분기를 먼저 적용합니다. 같은 작업에서 확정했거나 사용자가 지목한 페이지만 형식 선례로 사용합니다. 채팅만 요청하거나 제작을 취소하면 파일을 만들지 않습니다.

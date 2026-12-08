@@ -1,0 +1,37 @@
+<style>
+.workshop-board{margin:0;padding:clamp(9px,2.6vw,22px);overflow:hidden}
+.workshop-board svg{display:block;width:100%;margin-bottom:14px;font-family:var(--tk-font)}
+.workshop-board ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}
+.workshop-board li{padding:11px 12px;border-block-start:4px solid var(--tk-stage-accent)}
+.workshop-board li:nth-child(3){border-block-start-color:var(--tk-stage-alt)}
+.workshop-board h3{margin:0 0 7px;display:flex;align-items:center;gap:6px}.workshop-board p{margin:0;font-size:.86rem;line-height:1.5}
+.workshop-board li p + p{margin-top:6px;color:var(--tk-accent);font-weight:700}
+</style>
+<figure class="workshop-board" data-tk-ui="stage">
+<svg viewBox="0 0 520 190" role="img" aria-label="공방 평면도. 입구에서 대여 데스크를 지나 작업대로 가는 방문 동선 세 곳에 안내를 붙입니다.">
+<defs><marker id="workshop-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="var(--tk-stage-accent)" stroke-width="1.5"/></marker></defs>
+<g fill="var(--tk-stage-raised)" stroke="var(--tk-stage-line)" stroke-width="1.5">
+<path d="M20 25h481v120H20v-40m0-25V25z"/>
+<path d="M168 25v47m0 37v36m176-120v47m0 37v36" fill="none"/>
+<rect x="44" y="37" width="82" height="20" rx="2"/><rect x="221" y="38" width="78" height="20" rx="3"/>
+<rect x="389" y="35" width="85" height="25" rx="4"/><rect x="389" y="112" width="85" height="21" rx="4"/>
+<path d="M43 119h83m-69 0v12m15-12v12m15-12v12m15-12v12m15-12v12M234 43h12m8 0h15m-35 8h26m137-3h69m-60-7v14m53-14v14m-62 65h68" fill="none"/>
+</g>
+<path d="M9 94h80c52 0 113-14 171-14s128 14 173 14h37" stroke="var(--tk-stage-accent)" fill="none" stroke-width="2.5" stroke-dasharray="5 4" marker-end="url(#workshop-arrow)"/>
+<g fill="var(--tk-stage-accent)">
+<circle cx="86" cy="94" r="18"/><circle cx="260" cy="80" r="18"/>
+</g>
+<circle cx="433" cy="94" r="18" fill="var(--tk-stage-alt)"/>
+<g font-size="14" font-weight="800" text-anchor="middle" fill="#183a35">
+<text x="86" y="99">1</text><text x="260" y="85">2</text><text x="433" y="99">3</text>
+</g>
+<g font-size="15" font-weight="700" text-anchor="middle" fill="var(--tk-stage-ink)">
+<text x="86" y="172">입구</text><text x="260" y="172">대여 데스크</text><text x="433" y="172">작업대</text>
+</g>
+</svg>
+<ol>
+<li data-tk-ui="card"><h3><span data-tk-ui="pill" aria-hidden="true">1</span>입구</h3><p>다섯 명 중 세 명이 1층으로 갔습니다.</p><p>입구에 2층 안내를 붙입니다.</p></li>
+<li data-tk-ui="card"><h3><span data-tk-ui="pill" aria-hidden="true">2</span>대여 데스크</h3><p>장갑을 어디서 받는지 물었습니다.</p><p>장갑 수령대를 데스크 앞에 둡니다.</p></li>
+<li data-tk-ui="card"><h3><span data-tk-ui="pill" aria-hidden="true">3</span>작업대</h3><p>사용한 공구를 어디에 둘지 물었습니다.</p><p>반납 자리를 작업대에 표시합니다.</p></li>
+</ol>
+</figure>

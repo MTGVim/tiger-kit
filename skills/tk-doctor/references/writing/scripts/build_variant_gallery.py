@@ -25,12 +25,16 @@ CSS = '''
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; word-break: keep-all; overflow-wrap: break-word; }
 a { color: var(--accent); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.page { max-width: 64rem; margin: 0 auto; padding: 28px 16px 64px; }
+.page { max-width: 64rem; margin: 0 auto; padding: 24px 16px 16px; }
 h1 { margin: 0; font-size: 1.75rem; line-height: 1.3; color: var(--ink-h); }
 .lede { margin: 6px 0 0; color: var(--muted); font-size: .9375rem; }
 .rows { list-style: none; margin: 28px 0 0; padding: 0; }
-.row { display: grid; grid-template-columns: 15rem minmax(0, 1fr) auto; gap: 8px 20px; padding: 20px 0; border-top: 1px solid var(--line); align-items: start; }
-.row.base:first-child { border-top: 2px solid var(--accent); }
+.row { display: grid; grid-template-columns: 15rem minmax(0, 1fr) auto; gap: 8px 20px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; align-items: center; margin-bottom: 10px; transition: border-color .18s, background-color .18s; }
+.row.base:first-child { border-inline-start: 4px solid var(--accent); }
+.row:has(input[value=keep]:checked) { border-color: var(--accent); background: color-mix(in srgb,var(--tint-2) 45%,var(--bg)); }
+.thumb { aspect-ratio: 16/9; }
+.thumb img { height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion:reduce) { .row{transition:none} }
 .thumb { display: block; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; line-height: 0; }
 .thumb img { width: 100%; height: auto; }
 h2 { margin: 0; font-size: 1.125rem; line-height: 1.4; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -39,13 +43,9 @@ h2 { margin: 0; font-size: 1.125rem; line-height: 1.4; display: flex; align-item
 dl { margin: 8px 0 0; }
 dt { font-size: .8125rem; font-weight: 700; color: var(--ink-h); margin-top: 8px; }
 dd { margin: 0; font-size: .9375rem; line-height: 1.6; }
-.pick { margin: 0; padding: 0; border: 0; display: flex; gap: 6px; min-width: 0; }
+.pick { margin: 0; padding: 3px; border: 1px solid var(--line-strong); border-radius: 12px; display: inline-flex; gap: 3px; min-width: 0; width: max-content; max-width: 100%; }
 .pick legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.pick label { position: relative; cursor: pointer; }
-.pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.pick span { display: block; min-width: 56px; text-align: center; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: .875rem; color: var(--muted); }
-.pick input:checked + span { background: var(--tint-2); color: var(--text); font-weight: 700; border-color: var(--accent); }
-.pick input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pick span { min-width: 68px; }
 @media (max-width: 860px) { .row { grid-template-columns: minmax(0, 1fr); } .thumb { max-width: 22rem; } }
 '''
 # localStorage는 보는 사람 한 명의 편의일 뿐이라 막혀도 화면은 그대로 동작한다.
@@ -76,10 +76,10 @@ def row(it):
     misfit = '' if base else f'<dt>이 문서에 맞지 않는 곳</dt><dd>{e(it["misfit"])}</dd>'
     pick = '' if base else (
         f'<fieldset class="pick"><legend>판정</legend>'
-        f'<label><input type="radio" name="p-{e(it["id"])}" value="keep"><span>유지</span></label>'
-        f'<label><input type="radio" name="p-{e(it["id"])}" value="drop"><span>제외</span></label></fieldset>')
+        f'<label data-tk-ui="choice"><input type="radio" name="p-{e(it["id"])}" value="keep"><span>유지</span></label>'
+        f'<label data-tk-ui="choice"><input type="radio" name="p-{e(it["id"])}" value="drop"><span>제외</span></label></fieldset>')
     key = '' if base else f' data-key="{e(it["id"])}"'
-    return (f'<li class="row{" base" if base else ""}"{key}>'
+    return (f'<li class="row{" base" if base else ""}" data-tk-ui="card"{key}>'
             f'<a class="thumb" href="{e(it["href"])}"><img src="{e(it["thumb"])}" alt="{e(it["name"])} 대표 장면" width="1440" height="900"></a>'
             f'<div class="info"><h2><span class="id">{e(tag)}</span>{e(it["name"])}</h2>{link}'
             f'<dl><dt>기준과 다른 점</dt><dd>{e(it["diff"])}</dd>{misfit}</dl></div>{pick}</li>')
@@ -154,7 +154,7 @@ def build(m):
     t = e(m['title'])
     return (f'<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n'
-            f'<title>{t}</title>\n<style>{CSS}</style>\n</head>\n<body>\n<div class="page">\n'
+            f'<title>{t}</title>\n<style>{CSS}</style>\n</head>\n<body data-tk-ui="canvas">\n<div class="page">\n'
             f'<header><h1>{t}</h1><p class="lede">{e(m["lede"])}</p></header>\n'
             f'<main><ul class="rows">\n' + '\n'.join(row(i) for i in items) +
             f'\n</ul></main>\n</div>\n<script>{JS}</script>\n</body>\n</html>\n')
