@@ -230,12 +230,11 @@ def figure(data):
                     shown = re.sub(r'(\d+(?:\.\d+)?)\s*초', lambda m: elapsed(m[1]), shown, count=1)
                 datum = f'<dd>{shown}</dd>'
             cells.append(f'<div><dt>{title}</dt>{datum}</div>')
-            numbers = measures[metric]
-            control_value = numbers.get(baseline)
-            if identifier == baseline and (grouped or value is not None):
-                ratio = Decimal(1)
-            elif control_value and identifier in numbers:
-                ratio = numbers[identifier] / control_value
+            if not grouped:
+                numbers = measures[metric]
+                control_value = numbers.get(baseline)
+                if control_value and identifier in numbers:
+                    ratio = numbers[identifier] / control_value
             ratio_html = f'<small aria-label="대조군 대비 {ratio:.1f}배">×{ratio:.1f}</small>' if ratio is not None else ""
             table_cells.append(colored("td", f"<strong>{shown}</strong>" + ratio_html, band))
         rank_cell = ""

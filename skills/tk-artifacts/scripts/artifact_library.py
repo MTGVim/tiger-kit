@@ -559,6 +559,8 @@ def register(root, args):
     if "open_artifacts" not in m and requested_assets is not None:
         m["page_assets"] = requested_assets
     validate_delivery_entries(source_folder or folder, m, inherited_primary=args.primary is None and source_folder is None)
+    # Verify that the local fallback can be rendered before changing the bundle.
+    library_page('{"items":[],"warnings":[]}')
     selected_files = m if requested_assets is None else dict(m, page_assets=requested_assets)
     copied = source_folder is not None and copy_for_registration(root, folder, source_folder, selected_files)
     if copied:
@@ -639,11 +641,11 @@ def apply(root, request, confirmed):
             private_dir(dest.parent)
             folder.rename(dest)
             moved.append((folder,dest))
+        return rebuild(root)
     except Exception:
         for folder,dest in reversed(moved):
             dest.rename(folder)
         raise
-    return rebuild(root)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
