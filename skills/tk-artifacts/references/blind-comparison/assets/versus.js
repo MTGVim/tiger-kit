@@ -131,6 +131,20 @@
   }, true);
   const main = document.querySelector('main');
   const stacked = matchMedia('(max-width:500px)');
+  const choiceContainer = sample =>
+    (stacked.matches && sample.querySelector('.sample-heading')) || sample.querySelector('.sample-choice');
+  stacked.addEventListener('change', () => {
+    const focused = document.activeElement;
+    for (const id of ['choose-left', 'choose-right']) {
+      const button = node(id);
+      const sample = button.closest('.sample');
+      if (!sample) continue;
+      const target = choiceContainer(sample);
+      if (target === button.parentElement) continue;
+      target.append(button);
+      if (button === focused) button.focus({preventScroll:true});
+    }
+  });
   const fitStackedVideos = () => {
     const stage = stacked.matches ? main.querySelector('section:not([hidden]) .versus-stage') : null;
     const frames = stage?.querySelectorAll('.sample:not([hidden]) > .sample-content > .tk-media-frame:only-child');
@@ -155,7 +169,17 @@
   };
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleStackedVideos).observe(main);
   addEventListener('resize', scheduleStackedVideos);
+  const progress = node('versus-progress');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let advancing;
   const render = () => {
+    if (advancing) {
+      clearTimeout(advancing.timer);
+      advancing.animation.cancel();
+      delete advancing.card.dataset.advancing;
+      advancing = undefined;
+    }
+    delete progress.dataset.transition;
     const focused = document.activeElement;
     const atFinal=state.active===FINAL, item=scope(), current=replay(item,item.events); if(atFinal&&state.final.skipped) current.done=true;
     const activeIds = new Set(current.done ? current.survivors : current.incomparable ? item.cards.map(c=>c.candidate) : current.pair);
@@ -176,7 +200,7 @@
       if (preview) {preview.active = !hidden && (current.pair.includes(token) || current.done && current.survivors.length === 1); updatePreview(preview);}
       const side = current.pair.indexOf(token);
       if (!hidden && side >= 0 && current.pair.length === 2) {
-        sample.querySelector('.sample-choice').append(node(side === 0 ? 'choose-left' : 'choose-right'));
+        choiceContainer(sample).append(node(side === 0 ? 'choose-left' : 'choose-right'));
       }
       sample.querySelector('.identity').textContent = showing ? names()[sample.dataset.candidate].name : '';
     }
@@ -202,7 +226,7 @@
     const result = current.incomparable ? '비교 불가 · 성공 표본이 2개 미만입니다.' : current.done ?
       (current.survivors.length > 1 ? '공동 우승' : '우승') :
       `${roundTitle}${size === 2 ? '' : ` · ${match}/${total}`}${current.pair.length === 1 ? ' · 부전승' : ''}`;
-    node('versus-progress').textContent = `${atFinal?'통합 결승 · ':roster.length > 1 ? `항목 ${state.active+1}/${roster.length} · ` : ''}${result}${failures ? ` · 생성 실패 ${failures}개` : ''}`;
+    progress.textContent = `${atFinal?'통합 결승 · ':roster.length > 1 ? `항목 ${state.active+1}/${roster.length} · ` : ''}${result}${failures ? ` · 생성 실패 ${failures}개` : ''}`;
     for (const mark of document.querySelectorAll('.versus-mark')) mark.hidden = current.pair.length !== 2;
     if (focused && ['choose-left','choose-right'].includes(focused.id)) {
       (current.pair.length === 1 ? node('bye') : current.done ? (nextStage()>=0?node('next-stage'):node('result-reveal')) : focused).focus();
@@ -213,11 +237,30 @@
     scheduleStackedVideos();
   };
   const choose = event => {
+    if (advancing) return;
     const item=scope(), current=replay(item,item.events);if(state.active!==FINAL&&finalLocked()||state.active===FINAL&&state.final.skipped)return;
     if (event === 'co-winners' && (!current.canCoWin || !confirm('남은 후보를 모두 확인했습니다. 남은 후보 전부를 공동 1위로 확정할까요?'))) return;
-    try {replay(item,[...item.events,event]);}
+    let next;
+    try {next=replay(item,[...item.events,event]);}
     catch {notice='선택을 적용하지 못했습니다. 현재 기록을 내보내 주세요.';render();return;}
-    item.events.push(event);save();render();
+    item.events.push(event);save();
+    const finish = () => {
+      render();
+      if (!reduceMotion.matches && next.round !== current.round) {
+        progress.dataset.transition = roundName(next.survivors.length);
+      }
+    };
+    const button = event === 'left' ? node('choose-left') : node('choose-right');
+    const card = current.pair.length === 2 && (event === 'left' || event === 'right') ? button.closest('.sample') : null;
+    if (!card || reduceMotion.matches) {finish();return;}
+    const direction = event === 'left' ? 1 : -1;
+    const offset = stacked.matches ? `0,${direction * 9}px` : `${direction * 12}px,0`;
+    card.dataset.advancing = '';
+    const animation = card.animate(
+      [{transform:'none'}, {transform:`translate(${offset}) scale(1.035)`}],
+      {duration:300, easing:'cubic-bezier(.2,.7,.25,1)', fill:'forwards'}
+    );
+    advancing = {card, animation, timer:setTimeout(finish, 580)};
   };
   for(const [id,event] of [['choose-left','left'],['choose-right','right'],['choose-both','both'],['co-winners','co-winners']]) node(id).addEventListener('click',()=>choose(event));
   node('bye').addEventListener('click',()=>choose('left'));

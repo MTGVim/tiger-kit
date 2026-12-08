@@ -372,7 +372,9 @@
     new MutationObserver(updateTheme).observe(html, {attributes: true, attributeFilter: ['data-theme']});
     systemDark.addEventListener('change', updateTheme);
     updateTheme();
-    controls.prepend(theme);
+    const refresh = dockButton('새로고침', 'M20 4v5h-5M20 9a8 8 0 1 0 .1 6');
+    refresh.addEventListener('click', () => location.reload());
+    controls.prepend(refresh, theme);
 
     const download = document.querySelector('[data-ht-download]');
     if (download) {

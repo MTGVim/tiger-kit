@@ -32,6 +32,7 @@
       box-sizing:border-box; overflow:auto; margin:0; padding:4px; border-radius:inherit;
       background:rgb(23 27 34 / .78); color:#f7f8fa; text-align:center;
     }
+    .tk-media-frame:has(>video[poster]) .tk-media-load:not([hidden]) { background:rgb(23 27 34 / .32); }
     .tk-media-frame .tk-media-load button { color:#f7f8fa; background:#343e4d; border:1px solid #64748b; }
     .tk-media-frame .tk-media-load button:focus-visible { outline:2px solid #b5d4ff; outline-offset:3px; }
     .tk-media-frame .tk-media-load button:is(.tk-media-start,[aria-disabled="true"]) {

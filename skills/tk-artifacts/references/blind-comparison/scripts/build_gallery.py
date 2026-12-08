@@ -11,8 +11,10 @@ import random
 import re
 import runpy
 import secrets
+import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -229,7 +231,27 @@ def safe_json(value):
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def render(public, key, theme, mode="gallery", external_key=False):
+def video_poster(ffmpeg, filename, data):
+    container = "mov" if Path(filename).suffix == ".mp4" else "matroska"
+    with tempfile.TemporaryFile() as source:
+        source.write(data)
+        for timestamp in ("0.4", "0"):
+            source.seek(0)
+            try:
+                result = subprocess.run(
+                    [ffmpeg, "-v", "error", "-protocol_whitelist", "fd,pipe", "-f", container,
+                     "-i", "fd:", "-ss", timestamp, "-frames:v", "1", "-vf", "scale=480:-2",
+                     "-map_metadata", "-1", "-an", "-c:v", "mjpeg", "-f", "image2pipe", "pipe:1"],
+                    stdin=source, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10,
+                )
+            except subprocess.TimeoutExpired:
+                break
+            if not result.returncode and result.stdout:
+                return "data:image/jpeg;base64," + base64.b64encode(result.stdout).decode("ascii")
+    return ""
+
+
+def render(public, key, theme, mode="gallery", external_key=False, posters=None):
     validator = DOCTOR / 'scripts/skill_dependencies.py'
     if not validator.is_file() or any(p.is_symlink() for p in (validator, *validator.parents)):
         raise SharedOwnerError('tk-doctor validator unavailable or unsafe; use tk-doctor')
@@ -281,9 +303,11 @@ def render(public, key, theme, mode="gallery", external_key=False):
                     content = f'<img src="{card["src"]}" alt="{card["label"]} 비교 이미지">'
                 else:
                     tag = card["kind"]
-                    content = (f'<{tag} data-media-src="{card["src"]}" preload="none" playsinline '
-                               f'aria-label="{card["label"]}"></{tag}>')
                     filename = card["src"].rsplit("/", 1)[-1]
+                    poster = (posters or {}).get(filename) if tag == "video" else None
+                    poster_attr = f' poster="{poster}"' if poster else ''
+                    content = (f'<{tag} data-media-src="{card["src"]}" preload="none" playsinline '
+                               f'aria-label="{card["label"]}"{poster_attr}></{tag}>')
                     if tag == "video":
                         download = video_download(card["src"], filename, f'{card["label"]} 원본 다운로드',
                                                   'class="sample-download" data-media-download')
@@ -421,7 +445,10 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
                     card["html_src"] = "assets/" + card["html_src"]
                 for link in card.get("links", []):
                     link["href"] = "assets/" + link["href"]
-    rendered = render(public, key, theme, mode, external_key)
+    ffmpeg = shutil.which("ffmpeg") if mode == "versus" else None
+    posters = {name: video_poster(ffmpeg, name, data) for name, data in files
+               if ffmpeg and Path(name).suffix in MIME["video"]}
+    rendered = render(public, key, theme, mode, external_key, posters)
     # Validate both new roots before creating either; neither may contain source inputs.
     for path in (delivery_path, evidence_path):
         require(path.resolve() == path and not path.exists(), "output/evidence must be new nonsymlink directories")
