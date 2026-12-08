@@ -98,9 +98,18 @@ refresh 자료는 보호 파일/승인된 비밀 소비자에 두고, 페이지�
 일시적 수명주기를 유지합니다. 이 절차는 백그라운드 갱신기나 프로세스 간 잠금을 만들지 않으며
 호스트 세션이 끝난 뒤의 계속 실행을 보장할 수 없습니다.
 
-[공통 worktree 상태 경로](../../../../tk-doctor/references/repository/references/worktree-state.md)의
-`worktree_state.py create --scope secret-input`으로 상태 루트를 준비합니다. 새 실행 소유 디렉터리를
-만들 때는 모드를 `0700`으로 지정하고, 상태 루트와 실행 경로의 소유권과 nonsymlink 경계를 확인합니다.
+[공통 worktree 상태 경로](../../../../tk-doctor/references/repository/references/worktree-state.md)에 따라
+의존성 검사에서 확인한 설치 경로의 `tk-doctor/scripts/worktree_state.py`를 `test -f`로 확인합니다.
+이 검사는 스킬 디렉터리가 심볼릭 링크여도 실제 파일을 확인합니다. 도우미가 없거나 명령이 실패하면
+비밀 입력 준비를 중단하고 오류를 보고합니다. 읽기 전용 경로 확인에는 같은 도우미의
+`resolve --repo <절대-worktree>` 출력을 사용합니다.
+
+승인된 새 비밀 입력 디렉터리는 다음 명령에서 `example`을 이번 실행 ID로 바꿔 준비합니다. 출력된 디렉터리에 `input.json`을 둡니다.
+
+```sh
+python3 /absolute/installed-skills/tk-doctor/scripts/worktree_state.py secret-dir \
+  --repo /absolute/worktree --run-id tk-browser-verify-example
+```
 
 사용자에게 새 비밀을 요청하기 전에 현재 호스트가 전용 비밀 입력 도구(예: T3 `request_secret`)를
 제공하는지 확인합니다. 파일 전달을 지원하면 [호스트 비밀 입력 계약](../../../../tk-artifacts/references/artifact-paths.md#host-secret-input)에 따라

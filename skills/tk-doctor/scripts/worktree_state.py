@@ -688,11 +688,34 @@ def run_local_workspace(args, current):
     print(root)
 
 
+def prepare_secret_directory(args, current):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", args.run_id):
+        raise StateError("Run ID must have 1–128 ASCII letters, digits, underscores or hyphens and start with a letter or digit")
+    root = local_state_root(current["worktree"], is_git=True, create=True)
+    scope = root / "secret-input"
+    directory = scope / args.run_id
+    with exclusive(root / WRITER_LOCK):
+        local_state_root(current["worktree"], is_git=True)
+        initialize_local_workspace(root, current)
+        for path in (scope, directory):
+            private_dir(path, create=True)
+            if path.name not in os.listdir(path.parent):
+                raise StateError(f"Secret input directory spelling conflicts with an existing entry: {path}")
+            if os.name != "nt" and stat.S_IMODE(path.lstat().st_mode) != 0o700:
+                raise StateError(f"Secret input directory must have mode 0700: {path}")
+        if git(current["worktree"], "check-ignore", "-q", "--", str(directory / "input.json")).returncode:
+            raise StateError(f"Cannot verify Git exclusion for secret input: {directory}")
+    print(directory)
+
+
 def run_workspace(args):
     current = identity(args.repo)
     command = args.command
     if command in ("resolve", "create"):
         run_local_workspace(args, current)
+        return
+    if command == "secret-dir":
+        prepare_secret_directory(args, current)
         return
     root = store("worktrees") / current["key"]
     git_paths = registrations(current["common_dir"])
@@ -1035,6 +1058,10 @@ def main():
             sub.add_argument("--scope", action="append", default=[],
                              choices=sorted(LEGACY_FILES | LEGACY_DIRS | {"secret-input", "artifacts"}))
         sub.set_defaults(handler=run_workspace)
+    sub = commands.add_parser("secret-dir")
+    sub.add_argument("--repo", required=True, type=Path)
+    sub.add_argument("--run-id", required=True)
+    sub.set_defaults(handler=run_workspace)
     commands.add_parser("inventory").set_defaults(handler=lambda _: inventory())
     for name in ("cleanup-plan", "cleanup-apply", "restore-plan", "restore-apply"):
         sub = commands.add_parser(name)

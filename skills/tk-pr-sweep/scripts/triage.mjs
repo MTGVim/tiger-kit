@@ -175,10 +175,11 @@ export function computeReReviewEvidence(pull, review, unresolvedThreads = [], su
       && !(review?.approvedReviewers || []).includes(login))
     : [];
   const latestReviews = new Map((review?.latestReviews || []).map((entry) => [entry.login, entry.timestamp]));
-  const reviewedAfterSummary = new Set(summaryComment.createdAt
+  const summaryPublishedAt = summaryComment.publishedAt ?? summaryComment.createdAt;
+  const reviewedAfterSummary = new Set(summaryPublishedAt
     ? expected.filter((login) => {
       const timestamp = latestReviews.get(login);
-      return timestamp && new Date(timestamp) > new Date(summaryComment.createdAt);
+      return timestamp && new Date(timestamp) > new Date(summaryPublishedAt);
     })
     : []);
   const missing = expected.filter((login) => !requested.has(login) && !reviewedAfterSummary.has(login));
@@ -198,7 +199,8 @@ export function computeSummaryCommentEvidence(issueComments, authorLogin, headSh
     comment.user?.login === authorLogin && normalizeGitHubText(comment.body).includes(marker));
   const markerCount = matching.reduce((count, comment) => count + normalizeGitHubText(comment.body).split(marker).length - 1, 0);
   const createdAt = matching.length === 1 ? matching[0].created_at || null : null;
-  const afterRequiredPublication = !afterTimestamp || Boolean(createdAt && new Date(createdAt) > new Date(afterTimestamp));
+  const publishedAt = matching.length === 1 ? matching[0].updated_at || createdAt : null;
+  const afterRequiredPublication = !afterTimestamp || Boolean(publishedAt && new Date(publishedAt) > new Date(afterTimestamp));
   const reviewerPattern = /^<!--\s*tigerkit:pr-rereview:([a-f0-9]{40}):([A-Za-z0-9-]+(?:\[bot\])?)\s*-->$/i;
   const reviewerMarkers = matching.flatMap((comment) =>
     [...normalizeGitHubText(comment.body).matchAll(/<!--\s*tigerkit:pr-rereview:[\s\S]*?(?:-->|$)/g)]
@@ -218,6 +220,7 @@ export function computeSummaryCommentEvidence(issueComments, authorLogin, headSh
     stale: required && markerCount === 1 && !afterRequiredPublication,
     reviewers: [...new Set(reviewers)],
     createdAt,
+    publishedAt,
     comments: matching.map((comment) => ({ id: comment.id || null, url: comment.html_url || null })),
   };
 }

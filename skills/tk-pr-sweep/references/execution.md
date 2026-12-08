@@ -17,6 +17,8 @@ workspace를 만들거나 자식을 배정하기 전에 아래 **자원 제한**
 
 `EnterWorktree`, `WorktreeCreate`, `/worktree` 또는 `--worktree`처럼 에이전트가 호출할 수 있는 네이티브 기능이 있으면 우선하고, 이후 경로, 브랜치 또는 detached 상태와 HEAD를 새로 읽습니다. 안전한 네이티브 기능이 없을 때만 수동 `git worktree`를 사용합니다. 승인된 head에서 시작하고 충돌과 무관한 작업을 피하며 결과를 검증합니다. 격리를 위해 setup commit을 만들지 않습니다.
 
+수동 worktree는 호스트가 worktree를 두는 루트나 메인 checkout의 형제 경로에 만듭니다. 대상의 실제 경로가 메인 checkout 작업 트리와 Git 공통 디렉터리 밖인지 생성 전에 확인합니다.
+
 workspace 자식은 입증된 workspace를 전달받고 사용할 때만 격리된 것입니다. 각 행은 해당 PR에 결합된 workspace만 사용합니다. 격리를 입증할 수 없으면 해당 PR만 `Held` 또는 `Blocked`로 보류하고 부모 checkout에서 변경하지 않습니다. 호스트가 관리하는 workspace lifecycle을 보존하고 정리는 명시적으로 승인된 실행 소유 범위로 한정합니다.
 
 <a id="child-scope-and-seed"></a>
