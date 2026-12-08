@@ -261,10 +261,10 @@ html body{--panel:var(--tk-paper);--text:var(--tk-ink);--line:var(--tk-line);--a
         frame.addEventListener('load',tellTheme);
         if(id==='motion'){
           // The outer data URL has an opaque origin. Its own timeline frame can share that origin.
-          frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+          frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-downloads');
           frame.src='data:text/html;charset=utf-8,'+encodeURIComponent(page);
         }else{
-          frame.setAttribute('sandbox','allow-scripts');
+          frame.setAttribute('sandbox','allow-scripts allow-downloads');
           frame.srcdoc=page;
         }
         viewport.replaceChildren(close,frame);
