@@ -8,12 +8,15 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 
 HOME = Path.home()
 ROOT = Path(__file__).absolute().parent.parent
 STATE = HOME / ".config" / "tiger-kit"
 REPO = "MTGVim/tiger-kit"
+SOURCE_URL = "https://github.com/" + REPO + ".git"
+HANDOFF_REVISION = "TIGERKIT_SYNC_HANDOFF_REVISION"
 HOSTS = {"claude-code": HOME/".claude/skills", "codex": HOME/".agents/skills",
          "hermes-agent": HOME/".hermes/skills"}
 PRODUCTION_SOURCES = {"jimliu/baoyu-skills", "barty-bart/motion-graphics",
@@ -29,6 +32,103 @@ def run(argv, capture=False):
     return subprocess.run([str(x) for x in argv], cwd=HOME, text=True,
                           stdout=subprocess.PIPE if capture else None,
                           stderr=subprocess.DEVNULL if capture else None, check=True).stdout
+
+
+def git_environment():
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0"})
+    return env
+
+
+def checkout_revision(root, env):
+    result = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
+                            cwd=HOME, env=env, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15)
+    revision = result.stdout.strip()
+    if result.returncode or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("could not verify the staged Git revision")
+    return revision
+
+
+def is_staged_source(revision):
+    try:
+        if not re.fullmatch(r"[0-9a-f]{40}", revision):
+            return False
+        source = Path(__file__).resolve(strict=True).parents[3]
+        temporary_root = Path(tempfile.gettempdir()).resolve(strict=True)
+        staging = source.parent
+        if (source.name != "source" or not staging.name.startswith("tk-doctor-sync-")
+                or staging.parent != temporary_root):
+            return False
+        env = git_environment()
+        if checkout_revision(ROOT, env) != revision:
+            return False
+        upstream = subprocess.run(["git", "ls-remote", SOURCE_URL, "HEAD"], cwd=HOME, env=env,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, text=True, timeout=30)
+        upstream_revision = upstream.stdout.split(maxsplit=1)[0] if upstream.stdout else ""
+        if (upstream.returncode or not re.fullmatch(r"[0-9a-f]{40}", upstream_revision)
+                or upstream_revision != revision):
+            return False
+        tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-v"], cwd=HOME,
+                                 env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, text=True, timeout=15)
+        if tracked.returncode or any(not line.startswith("H ") for line in tracked.stdout.splitlines()):
+            return False
+        changes = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(ROOT),
+                                  "status", "--porcelain",
+                                  "--untracked-files=all", "--ignored=matching"], cwd=HOME, env=env,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, text=True, timeout=15)
+        return changes.returncode == 0 and not changes.stdout
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def bootstrap_sync(argv):
+    handed_revision = os.environ.pop(HANDOFF_REVISION, None)
+    if handed_revision is not None and is_staged_source(handed_revision):
+        return None
+
+    temporary = None
+    status = 1
+    stage = "temporary source staging"
+    revision = None
+    try:
+        temporary = tempfile.TemporaryDirectory(prefix="tk-doctor-sync-")
+        source = Path(temporary.name) / "source"
+        cloned = subprocess.run(
+            ["git", "clone", "--quiet", "--depth", "1", "--no-tags", SOURCE_URL, str(source)],
+            cwd=HOME, env=git_environment(), stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180,
+        )
+        if cloned.returncode:
+            detail = (cloned.stderr or cloned.stdout).strip().splitlines()
+            raise ValueError(detail[-1][:300] if detail else f"git clone exited {cloned.returncode}")
+        stage = "staged revision verification"
+        revision = checkout_revision(source, git_environment())
+        entry = source / "skills/tk-doctor/scripts/sync.py"
+        if (entry.is_symlink() or not entry.is_file()
+                or not entry.resolve(strict=True).is_relative_to(source.resolve(strict=True))):
+            raise ValueError("staged Doctor sync entry is missing or unsafe")
+        child_env = os.environ.copy()
+        child_env[HANDOFF_REVISION] = revision
+        stage = f"handoff to revision {revision}"
+        print(f"sync handoff revision {revision}", file=sys.stderr, flush=True)
+        child = subprocess.run([sys.executable, str(entry), *argv], cwd=HOME, env=child_env)
+        status = child.returncode if child.returncode >= 0 else 128 - child.returncode
+    except subprocess.TimeoutExpired:
+        print(f"sync bootstrap failed at {stage}: operation timed out; current installation unchanged; retry after resolving access", file=sys.stderr)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"sync bootstrap failed at {stage}: {exc}; current installation unchanged; retry after resolving the cause", file=sys.stderr)
+    finally:
+        if temporary is not None:
+            try:
+                temporary.cleanup()
+            except OSError as exc:
+                print(f"sync bootstrap warning: temporary source cleanup failed ({exc})", file=sys.stderr)
+    return status
 
 
 def cua_daemon_status(driver):
@@ -624,6 +724,9 @@ def open_artifacts_integrations(host):
 
 
 def main():
+    handoff = bootstrap_sync(sys.argv[1:])
+    if handoff is not None:
+        return handoff
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true")
     ap.add_argument("-f", "--force", action="store_true")
@@ -723,7 +826,7 @@ def main():
             return "skip: installer contract not verified"
         if not selections:
             return "skip: no existing global TigerKit collection"
-        sha = run(["git", "ls-remote", "https://github.com/"+REPO+".git", "HEAD"], True).split()[0]
+        sha = run(["git", "ls-remote", SOURCE_URL, "HEAD"], True).split()[0]
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             raise ValueError("invalid remote HEAD")
         stamp = safe(STATE/"last-success.json")

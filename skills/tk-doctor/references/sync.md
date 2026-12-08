@@ -2,9 +2,11 @@
 
 `tk-doctor sync [dry-run] [full] [force]`는 현재 전역 스킬을 갱신하고 설치된 TigerKit 스킬에 필요한 도구를 갖춥니다. 명시적인 sync 호출은 기존 설치의 갱신과 이 문서에 명시된 필수 확장 동기화를 승인합니다. 누락된 선택 도구·백엔드·모델은 별도로 선택합니다. `full`은 사용자 소유 sync.d 실행도 승인합니다. 스킬이나 도구 하나를 준비하려면 [대상 지정 sync](../SKILL.md#procedure)에서 에이전트와 전역·프로젝트 범위를 정합니다.
 
-패키지 루트에서 `python3 scripts/sync.py [--dry-run] [--full] [-f]`를 실행합니다. `dry-run`은 `--dry-run`, `full`은 `--full`, `force`는 `-f`로 넘깁니다. 미리보기는 현재 로컬 설치를 기준으로 대상을 보여 주고, 설치·갱신·데몬 시작·파일 쓰기 없이 끝납니다. 이전 Doctor로 동기화해 이 버전을 받았다면 새 Doctor에서 sync를 한 번 더 실행해 필수 도구를 맞춥니다.
+패키지 루트에서 `python3 scripts/sync.py [--dry-run] [--full] [-f]`를 실행합니다. `dry-run`은 `--dry-run`, `full`은 `--full`, `force`는 `-f`로 넘깁니다. 스크립트는 신뢰된 `MTGVim/tiger-kit`의 기본 브랜치를 임시 디렉터리에 얕게 복제하고 checkout의 commit SHA를 확인합니다. 그 checkout의 `sync.py`에 원래 CLI 인자를 그대로 전달하며, 새 프로세스는 checkout SHA가 신뢰된 원격 기본 브랜치와 일치하고 작업 트리가 그대로인지 확인해 재진입을 막습니다. staged source의 `sync.py`가 전체 실행을 소유하며, 설치 단계는 기존 lock의 `ref`를 보존해 미고정 TigerKit 스킬만 `MTGVim/tiger-kit` 출처에서 갱신합니다.
 
-최신 설치기 계약은 [planner CLI](planner-cli.md)를 따릅니다. 원격 HEAD와 대상 스킬이 마지막 성공값과 같으면 TigerKit 재설치를 생략합니다. `-f`는 강제 재설치합니다. 전역 설치에서 카탈로그와 설치 기록으로 TigerKit 출처를 확인한 스킬에 `--copy -y`를 사용합니다. ref가 지정된 스킬은 기존 리비전과 설치 범위를 확인합니다. 이후 범위를 보존하는 전역 스킬 확인, GitHub CLI 확장 동기화, 설치된 Cua Driver 갱신, 공통 지침과 위임 규칙·프로필 갱신, 의존성·구문 검사, Open Artifacts 동기화를 수행합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다.
+`dry-run`도 최신 source를 임시로 가져와 현재 설치에서 대상을 계산합니다. 이 분기는 후보를 출력하고 staging을 삭제한 뒤 끝나며, 설치·갱신·데몬 시작·영속 설정 변경 단계는 일반 sync에서 수행합니다. staging, revision 확인 또는 staged 진입점 시작에 실패하면 실패 단계와 원인을 출력하고 종료합니다. 이 단계에서는 설치 작업이 시작되지 않아 기존 설치본이 그대로 유지됩니다. staged 프로세스가 시작된 뒤 sync가 실패하면 먼저 완료한 변경이 유지될 수 있습니다. 실패한 단계와 상태를 확인하고 원인을 해결한 뒤 같은 명령을 다시 실행합니다. 새 프로세스가 시작된 뒤의 각 동기화 단계는 성공·실패 상태를 기존 sync 기록과 출력에 남깁니다.
+
+최신 설치기 계약은 [planner CLI](planner-cli.md)를 따릅니다. 원격 HEAD와 호스트별 미고정 대상 목록이 마지막 성공값과 같으면 TigerKit 재설치를 생략합니다. `-f`는 미고정 대상 스킬을 강제 갱신합니다. lock에 ref가 지정된 스킬은 기록된 리비전을 유지합니다. 전역 설치에서 카탈로그와 설치 기록으로 TigerKit 출처를 확인한 스킬에 `--copy -y`를 사용합니다. ref가 지정된 스킬은 기존 리비전과 설치 범위를 확인합니다. 이후 범위를 보존하는 전역 스킬 확인, GitHub CLI 확장 동기화, 설치된 Cua Driver 갱신, 공통 지침과 위임 규칙·프로필 갱신, 의존성·구문 검사, Open Artifacts 동기화를 수행합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다.
 
 `tk-pr-media` 또는 `tk-pr-open`이 동기화 대상이면 각각 `gh attach` 또는 `gh stack`을 확인하고 누락된 확장을 설치합니다. 출처는 각 스킬의 `references/gh-attach.md`와 `references/split-to-stack.md`를 따릅니다. `gh attach`는 검토된 릴리스 태그가 지정된 커밋으로 해석될 때만 고정 설치합니다. 기존 `gh attach`는 갱신 대상에서 제외합니다. 출처와 태그를 대조하고, 다른 설치는 오류로 보고합니다. 기존 설치의 고정 여부는 GitHub CLI 목록에 표시되지 않습니다.
 
