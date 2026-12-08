@@ -39,7 +39,7 @@
 <a id="worktree-local-authentication-reuse-and-renewal"></a>
 ## Worktree 로컬 인증 재사용과 갱신
 
-사용자 입력 양식에는 애플리케이션 인증 계약에서 누락된 키만 둡니다(예: access token, refresh token). 이미 확인된 호스트 URL·환경·주입 위치는 입력 필드나 토큰 값으로 넣지 않고 실행 메타데이터로 관리합니다. 값 없는 템플릿을 준비하고 실제 파일 변경 감시 시작을 반드시 시도·확인한 뒤 입력 경로를 안내합니다. 지원되는 감시 대안이 모두 실패했을 때만 수동 완료 메시지를 요청하며 감시와 수동 요청을 병행하지 않습니다.
+사용자 입력 양식에는 애플리케이션 인증 계약에서 누락된 키만 둡니다(예: access token, refresh token). 이미 확인된 호스트 URL·환경·주입 위치는 입력 필드나 토큰 값으로 넣지 않고 실행 메타데이터로 관리합니다.
 
 baseline 전에 준비 단계에서 준비 상태를 확립합니다. 공개 대상과 안전한 기존 세션에는 토큰
 입력이 필요하지 않습니다. 관련된 모든 소비자에 [worktree 로컬 인증](../../../../tk-artifacts/references/authentication.md)
@@ -98,7 +98,18 @@ refresh 자료는 보호 파일/승인된 비밀 소비자에 두고, 페이지�
 일시적 수명주기를 유지합니다. 이 절차는 백그라운드 갱신기나 프로세스 간 잠금을 만들지 않으며
 호스트 세션이 끝난 뒤의 계속 실행을 보장할 수 없습니다.
 
-더 안전한 임시 비밀 입력 채널이 없으면 현재 worktree의 상태 경로와 작업 소유권을 확인한 뒤 디렉터리 모드 `0700`, 파일 모드 `0600`으로
+[공통 worktree 상태 경로](../../../../tk-doctor/references/repository/references/worktree-state.md)의
+`worktree_state.py create --scope secret-input`으로 상태 루트를 준비합니다. 새 실행 소유 디렉터리를
+만들 때는 모드를 `0700`으로 지정하고, 상태 루트와 실행 경로의 소유권과 nonsymlink 경계를 확인합니다.
+
+사용자에게 새 비밀을 요청하기 전에 현재 호스트가 전용 비밀 입력 도구(예: T3 `request_secret`)를
+제공하는지 확인합니다. 파일 전달을 지원하면 [호스트 비밀 입력 계약](../../../../tk-artifacts/references/artifact-paths.md#host-secret-input)에 따라
+조사한 키와 요청 이유를 도구에 전달합니다. 사용자에게 어느 검증 단계에 어떤 입력이 필요한지 밝힙니다.
+반환된 파일은 값을 출력하지 않고 JSON·필수 필드·해당하는 만료 조건을 검증합니다. 검증한 객체를
+보호된 `<state-root>/secret-input/tk-browser-verify-<run-id>/input.json`에 `0600`으로 원자적으로 저장하고,
+아래의 승인된 주입 절차를 계속합니다.
+
+파일 전달을 지원하는 전용 도구가 없을 때는 아래의 파일 인계와 감시를 사용합니다. 디렉터리 모드 `0700`, 파일 모드 `0600`으로
 `<state-root>/secret-input/tk-browser-verify-<run-id>/input.json`을 만듭니다.
 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)의 사용자 편집 가능 입력 분기를 적용합니다.
 위에서 식별한 bootstrap 및 갱신 필드와 빈 문자열로 일반 JSON 객체를 준비합니다.

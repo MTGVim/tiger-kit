@@ -92,6 +92,9 @@ def safe_entry(path, entry, directory, private=True):
             or (getattr(entry, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
             or (not directory and entry.st_nlink != 1)
             or (private and os.name != "nt" and entry.st_mode & 0o077)):
+        if directory and private:
+            mode = " with mode 0700" if os.name != "nt" else ""
+            raise StateError(f"Unsafe directory: {path}. Expected a directory owned by the current user{mode} and no symlink.")
         raise StateError(f"Unsafe {'directory' if directory else 'file'}: {path}")
 
 

@@ -3,15 +3,13 @@
 import argparse
 from datetime import datetime
 import json
-import os
 from pathlib import Path
 import re
 import shutil
-import stat
 import time
 
 from worktree_state import (StateError, project_directory, local_state_root, local_ignore, private_dir,
-                            safe_entry, tree_files, maintenance, exclusive, WRITER_LOCK,
+                            tree_files, maintenance, exclusive, WRITER_LOCK,
                             identity, initialize_local_workspace)
 
 RUN = re.compile(r"\d{4}-\d{2}-\d{2}-\d{6}-[A-Za-z0-9_-]{1,80}")
@@ -50,17 +48,6 @@ def cleanup(base):
             except (StateError, OSError, ValueError):
                 continue
     return removed
-
-def retro_directory(path):
-    try:
-        private_dir(path, create=True)
-    except StateError:
-        entry = path.lstat()
-        safe_entry(path, entry, directory=True, private=False)
-        if os.name != "nt" and stat.S_IMODE(entry.st_mode) == 0o755:
-            raise StateError(f"Retro directory requires mode 0700: {path}. Verify ownership and restrict its permissions before retrying.") from None
-        raise
-
 
 def prepare_run(root, session):
     stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
@@ -104,7 +91,7 @@ def main():
                 else:
                     local_ignore(state, create=True)
                 root = state / "retro"
-                retro_directory(root)
+                private_dir(root, create=True)
                 result = {"root": str(root), "removed": []}
                 if args.session:
                     run = prepare_run(root, args.session)
