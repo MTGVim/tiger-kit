@@ -248,7 +248,7 @@ NamuWiki 동작도 주장하지 않습니다. 상호작용 근거는 로컬 브�
 `d6059331abbddb49bca380ff46dca8ce33158b04`에서 검증한 대로 사용합니다. 런타임을 vendoring하지 않습니다. 결론 우선
 배치, 내장 다이어그램, 영역 안에 들어가는 이미지와 finalize 관문을 유지합니다. 근거·검토 범위와
 장면 PNG 변환을 조정하고, 자동 업데이트와 별도의 한국어 문장 다듬기 단계는 제외합니다.
-호환성과 알려진 한계는 [렌더러 계약](../../html/references/renderer-contract.md)을 확인합니다.
+호환성과 알려진 한계는 [기존 Archify 산출물](../../html/references/feedback-studio.md#selected-archify-branch)을 확인합니다.
 유지한 [변경 출처 기록](../../../../tk-explain/references/change-provenance.md)과 [교육 출처 기록](../../../../tk-explain/references/teaching-provenance.md)은
 이전 설계 출처를 기록합니다. 이는 출처 기록이며 현재 런타임 지침이 아닙니다.
 

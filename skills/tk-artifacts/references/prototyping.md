@@ -31,7 +31,7 @@
 
 URL이나 파일 fragment의 variant·scenario ID는 알 수 없는 값이면 기본값을 명시하고, 화면 전환 뒤에도 같은 상태 스냅샷을 재사용합니다. 상태 구조가 달라 스냅샷을 공유할 수 없으면 공통 초기 상태와 같은 행동 순서로 재생합니다. 비교 전환 UI는 평가할 제품 UI와 구분하고 키보드 포커스와 선택 상태를 확인하며, 입력·편집 영역의 키를 가로채지 않습니다.
 
-저장소 UI stack, 기존 component, token과 route/harness를 조사한 뒤 승인된 범위 안에서 재사용합니다. 의존성이나 manifest/lockfile을 바꾸지 않습니다. 사람에게 보여 주는 HTML 시안은 저장소 token 사용 여부와 관계없이 공용 셸로 조립하고 [HTML 출력](html/references/html-output.md)과 [피드백 studio](html/references/feedback-studio.md)의 기본 주입본으로 전달합니다(`build_page.py` → `deliver_page.py`). 맨 HTML을 전달하지 않습니다. 외부 도구를 자동 설치하지 않습니다.
+저장소 UI stack, 기존 component, token과 route/harness를 조사한 뒤 승인된 범위 안에서 재사용합니다. 의존성이나 manifest/lockfile을 바꾸지 않습니다. 사람에게 보여 주는 HTML 시안은 저장소 token 사용 여부와 관계없이 [HTML 출력](html/references/html-output.md)과 [공용 전달 절차](html/references/feedback-studio.md)를 적용합니다. 외부 도구를 자동 설치하지 않습니다.
 
 사람이 여는 HTML 전달본에는 공통 studio 계약을 적용합니다.
 
@@ -76,4 +76,4 @@ Screenshot: <absolute path | N/A>; actual inspection: yes | no | N/A
 
 서버·브라우저·route/harness, temporary copy와 임시 lock은 이번 실행의 소유 자원만 종료·정리합니다. 기존 산출물, 다른 실행, 사용자 profile과 무관한 worktree를 지우거나 종료하지 않습니다. 최종 출력은 `## Confirmed`, `## Production implication`, `## Tested`, `## Variants or harness`, `## Still fake` 중 해당하는 절을 사용하고 정확히 하나의 `Pass | Fail | Blocked | Unverifiable` 상태를 표시합니다. 이 상태는 시제품 실행 결과이며 SPEC lifecycle이나 결정 행 상태를 대신하지 않습니다. 제품 결정·근거·인계 상태의 분리는 공통 [설계 속성 정본](../../tk-brainstorm/references/design-attributes.md#decision-state-separation)을 따릅니다. 실제 제품 통합과 사용자 피드백을 시제품 자체의 근거로 주장하지 않습니다.
 
-나란히 비교가 본문 열에 들어가지 않으면 공용 HTML 셸의 `[[figure-wide:id]]` 표식을 사용합니다. 66rem·1440px에서 목차 레일과 그림의 경계 교차가 0인지 측정하고 비교 근거에 남깁니다.
+문서 빌더로 조립한 나란히 비교가 본문 열보다 넓으면 `[[figure-wide:id]]`를 사용합니다. 66rem과 1440px에서 그림 경계와 고정 조작 요소가 겹치는지 측정하고 비교 근거에 남깁니다.

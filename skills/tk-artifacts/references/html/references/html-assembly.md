@@ -1,16 +1,22 @@
 <a id="document-assembly"></a>
-# 한 페이지 HTML 조립
+# Markdown 원고를 HTML로 조립하는 빌더
 
-사람에게 전달하는 한 페이지 설명·조사·비교 문서는 [렌더러 계약](renderer-contract.md)의 보고서 프로필을 사용합니다. 기존 reader 셸이나 3단 목차를 선택하지 않습니다. archify와 제품 고유 UI, 검증용 route/harness는 담당 스킬의 별도 계약을 따릅니다.
+[HTML 출력](html-output.md)에서 빌더 사용을 선택했을 때 읽습니다. 반복되는 문서 배치를 빠르게 조립할 때 사용합니다. 빌더는 50rem 폭의 본문 한 열과 공용 상단바를 기본으로 제공하고 `page.css`와 `page.js`를 인라인으로 포함합니다. 목차는 [공용 상단바 규격](html-output.md#document-navigation)을 따릅니다.
 
-원고는 UTF-8 Markdown으로 작성하며 첫 줄은 `# 제목`, 본문은 `## 절 제목`으로 구성합니다. 추가 HTML·CSS·JavaScript 상호작용이 필요하면 원고에 `[[figure:이름]]`을 놓고 별도 `<figures>/이름.html` 조각에 검토한 `<style>`과 `<script>`를 포함합니다. 신뢰할 수 없는 원고나 스크립트를 자동으로 실행하지 않습니다. 근거와 인용의 식별자, 접근 날짜 및 페이지 내 링크를 보존합니다.
+UTF-8 Markdown 원고의 첫 줄은 `# 제목`, 절 제목은 `## 절 제목`으로 작성합니다. 대화형 HTML·CSS·JavaScript가 필요한 자리에 `[[figure:이름]]`을 적고 `<figures>/이름.html`에 검토한 조각을 둡니다. 신뢰한 로컬 조각만 사용합니다. 원고와 조각은 설치 패키지 밖의 승인된 위치에 보존합니다.
 
 ```bash
-python3 <tk-artifacts>/references/html/scripts/build_page.py <scratch>/manuscript.md <scratch>/report.html --figures <scratch>/figures
-python3 <tk-artifacts>/references/html/scripts/package_html.py --root <final-directory> --name report.html report.html
-python3 <tk-artifacts>/references/html/scripts/package_html.py --check --root <final-directory> --name report.html report.html
+python3 <tk-artifacts>/references/html/scripts/build_page.py <scratch>/manuscript.md <evidence>/report.html --figures <scratch>/figures
 ```
 
-그림 조각이 없으면 `--figures`를 생략합니다. `<tk-artifacts>/references/html`은 현재 설치된 스킬 모음에서 찾습니다. 원고, 조각 및 최종 출력은 설치 패키지 밖의 승인된 위치에 둡니다. 빌더의 옵션은 `--css`, `--js`, `--lang`, `--toc-label`, `--allow-missing-figures`이며, 누락 조각을 허용하는 옵션은 검증을 위한 임시 출력에만 사용합니다.
+`<tk-artifacts>`는 현재 설치된 소유 패키지의 경로입니다. 그림 조각이 없으면 `--figures`를 생략합니다. 원고 문법과 옵션의 정본은 `build_page.py --help`입니다. `--allow-missing-figures`는 검증용 임시 출력에만 사용합니다. 다운로드를 호스트가 담당하거나 금지하면 `--no-download`로 조립하고 export payload도 삽입하지 않습니다.
 
-최종 결과에 공통 피드백 Studio를 주입한 경우에는 이후 다시 패키징하고 `package_html.py --check`를 실행합니다. 페이지의 테마·글자 크기·다운로드와 상호작용은 실제 브라우저에서 별도로 확인하며 정적 통과만으로 동작 성공을 주장하지 않습니다. 출력에 실패하면 원본과 근거를 보존하고 해당 출력 분기의 검증 불가를 보고합니다.
+- 독자가 요청했거나 핵심 판단에 필요 없는 부록은 `## 부록 ~~`로 접습니다. 목차에는 한 항목으로 표시합니다.
+- 막대에는 `caption:`으로 측정 대상, `unit:`으로 단위를 적습니다. 빌더는 0을 허용하고 음수·비유한 값·누락된 지표를 거부합니다. 비율처럼 기준이 정해졌다면 `max: 100`처럼 모든 값 이상인 양의 유한한 기준을 지정합니다. 생략하면 최댓값을 씁니다. 차트에는 축 이름과 선의 뜻을 글자로 적습니다.
+- 그림 조각은 `tk-figure-spacing` 래퍼의 위 24px, 아래 48px 간격을 사용합니다. 본문보다 넓은 그림은 `[[figure-wide:id]]`를 사용하고 실제 화면에서 올바르게 배치되는지 확인합니다.
+
+원본을 확인한 뒤 [공용 전달 절차](feedback-studio.md)를 적용합니다.
+
+## 변형 갤러리 빌더
+
+기존 [변형 갤러리 빌더](../scripts/build_variant_gallery.py)는 기준 항목을 정확히 하나 요구하고, ID 중복과 로컬 파일 누락 또는 허용 범위 이탈을 거부합니다. 링크와 썸네일은 출력 경로를 기준으로 만듭니다. 상위 공유 산출물 폴더를 사용하면 `--root`로 허용 범위를 명시합니다. 브라우저에 저장한 유지·제외 기록은 로컬 편의 기능입니다.

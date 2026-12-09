@@ -25,11 +25,9 @@ metadata:
 <a id="explanation-delivery"></a>
 ## 설명을 파일로 남기는 요청
 
-독립 HTML 설명 자료는 tk-artifacts의 [`explain` 템플릿](../tk-artifacts/references/explanation/workflow.md#explain-template)으로 조립합니다.
-
 처음부터 파일 작업을 요청했거나 설명 뒤에 파일 반영을 요청하면 결과물의 소유자를 확인합니다.
 
-- 직전 설명을 독립 문서로 남겨 달라는 요청은 근거·내용과 지정된 형식을 인계해 `tk-artifacts`의 설명 자료 분기를 먼저 적용합니다. 같은 작업에서 확정했거나 사용자가 지목한 페이지만 형식 선례로 사용합니다. 채팅만 요청하거나 제작을 취소하면 파일을 만들지 않습니다.
+- 직전 설명을 독립 문서로 남겨 달라는 요청은 근거·내용과 지정된 형식을 인계해 [`tk-artifacts`의 설명 자료 분기](../tk-artifacts/references/explanation/workflow.md)에 인계합니다. 같은 작업에서 확정했거나 사용자가 지목한 페이지만 형식 선례로 사용합니다. 채팅만 요청하거나 제작을 취소하면 파일을 만들지 않습니다.
 - README.md·AGENTS.md·docs처럼 저장소가 계속 관리할 문서에 반영하는 작업은 `tk-docs`를 안내합니다. 대상 경로와 확인한 근거를 함께 전달하고, 문서 쓰기는 해당 담당자의 승인 절차를 따릅니다. 이미 승인된 구현에 필요한 문서 갱신은 `tk-develop` 등 기존 구현 담당자가 계속 맡습니다.
 - 별도로 읽거나 공유할 독립 설명 파일·시각 자료 제작을 요청하거나 위임받으면 [tk-artifacts](../tk-artifacts/SKILL.md)에 학습 목표, 근거, 이해가 끊긴 지점, 확정 형식·제약과 위임 범위를 전달합니다.
 
