@@ -8,6 +8,6 @@
 
 공용 템플릿을 바꿀 때 대표 자료에서 화면과 동작을 확인합니다. 최종 HTML 절대 경로와 검증 결과를 전달합니다. 외부 게시나 전송은 별도 승인을 따릅니다.
 
-최종 목적지는 공통 경로 결정 도우미로 정합니다. 문서·조사 페이지·DAG는 `--kind documents`, 화이트보드는 `--kind whiteboards`를 사용하며 기본값은 `<state-root>/artifacts/<type>/<slug>/`입니다. 설명 전용 자료는 explanations를 사용합니다.
+최종 목적지는 공통 경로 결정 도우미로 정합니다. 문서·조사 페이지·DAG는 `--kind documents`, 화이트보드는 `--kind whiteboards`를 사용하며 기본값은 `~/.tigerkit/artifacts/<type>/<slug>/`입니다. 설명 전용 자료는 explanations를 사용합니다.
 
 본문 HTML을 만든 뒤 [공용 HTML 전달 절차](html/references/feedback-studio.md)를 적용합니다.

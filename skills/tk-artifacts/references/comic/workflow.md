@@ -46,7 +46,7 @@
 
 ## 산출물
 
-명시적 목적지 또는 호스트가 승인한 지속 산출물 경로를 우선합니다. 별도 경로가 없으면 `<state-root>/artifacts/comics/<slug>/`를 사용합니다. 공통 경로 결정 도우미의 `--kind comics`를 적용합니다. 기본 목적지가 이미 있으면 고유 접미사를 붙이고, 명시적으로 요청한 기존 패키지는 부분 제작 절차로 재개합니다. 임시 작업·근거는 각각 `<state-root>/tmp/tk-artifacts/comics/<run-id>/`, `<state-root>/evidence/tk-artifacts/comics/<run-id>/`에 두며 안전한 소유 경로를 먼저 확인합니다. 실행 산출물은 지정된 패키지 밖의 소유 경로에 씁니다.
+명시적 목적지 또는 호스트가 승인한 지속 산출물 경로를 우선합니다. 별도 경로가 없으면 `~/.tigerkit/artifacts/comics/<slug>/`를 사용합니다. 공통 경로 결정 도우미의 `--kind comics`를 적용합니다. 기본 목적지가 이미 있으면 고유 접미사를 붙이고, 명시적으로 요청한 기존 패키지는 부분 제작 절차로 재개합니다. 임시 작업·근거는 각각 `<state-root>/tmp/tk-artifacts/comics/<run-id>/`, `<state-root>/evidence/tk-artifacts/comics/<run-id>/`에 두며 안전한 소유 경로를 먼저 확인합니다. 실행 산출물은 지정된 패키지 밖의 소유 경로에 씁니다.
 
 ## 출처
 

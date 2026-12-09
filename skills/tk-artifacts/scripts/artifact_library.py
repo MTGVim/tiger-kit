@@ -528,6 +528,8 @@ def register(root, args):
     folder = bundle(root, args.id)
     safe(folder)
     source_folder = getattr(args, "from_dir", None)
+    if source_folder == folder:
+        source_folder = None
     if not folder.is_dir() and source_folder is None:
         raise ValueError("artifact folder must exist; pass --from-dir to register a work directory bundle")
     path = folder / MANIFEST

@@ -218,25 +218,25 @@ def resolve(repo,kind,slug,explicit=None,create=False,resolver=None):
     if slug.startswith('.') or ':' in slug:
         raise ValueError('unsafe bundle slug')
     is_git = context is not None
-    scopes = ('teach', 'study') if kind == 'study' else ('artifacts',)
-    state = work_state(top, resolver, is_git=is_git, create=create, scopes=scopes)
-    base = state / 'teach' if kind == 'study' else state / 'artifacts' / kind
-    if create:
-        lock = state / '.worktree-write.lock'
-        lock.mkdir()
-        try:
-            if work_state(top, resolver, is_git=is_git, scopes=scopes) != state:
-                raise ValueError('work directory state changed before artifact creation')
-            candidate = bundle_path(base, slug, True)
-        finally:
-            lock.rmdir()
-    else:
-        candidate = bundle_path(base, slug, False)
     key = context[2] if is_git else None
     if kind == 'study':
+        scopes = ('teach', 'study')
+        state = work_state(top, resolver, is_git=is_git, create=create, scopes=scopes)
+        if create:
+            lock = state / '.worktree-write.lock'
+            lock.mkdir()
+            try:
+                if work_state(top, resolver, is_git=is_git, scopes=scopes) != state:
+                    raise ValueError('work directory state changed before study creation')
+                candidate = bundle_path(state / 'teach', slug, True)
+            finally:
+                lock.rmdir()
+        else:
+            candidate = bundle_path(state / 'teach', slug, False)
         return {'path':str(candidate),'source':'worktree','repo_key':key,'settings':setting}
+    candidate = bundle_path(Path.home() / '.tigerkit' / 'artifacts' / kind, slug, create)
     target = candidate / (slug + '.html') if kind in FILE_KINDS else candidate
-    return {'path':str(target),'bundle':str(candidate),'source':'worktree','repo_key':key,'settings':setting}
+    return {'path':str(target),'bundle':str(candidate),'source':'home','repo_key':key,'settings':setting}
 
 
 def resume_homes(repo,slug=None,resolver=None):

@@ -1,13 +1,13 @@
 <a id="artifact-paths"></a>
 # 산출물 경로
 
-작업에 속한 출력의 `<state-root>`는 [작업 공간 상태 도우미](../../tk-doctor/references/repository/references/worktree-state.md)가 반환한 작업 디렉터리의 `.tigerkit/`입니다. 임시 파일은 `tmp/<skill>/<run-id>/`, 검증 근거는 `evidence/<skill>/<run-id>/`, 회고는 `retro/`에 둡니다. Git 작업은 현재 worktree 최상위, Git 밖은 지정한 작업 디렉터리를 사용합니다. 쓰기 전에 해당 작업의 승인과 목적지를 확인하고 공통 소유권·심볼릭 링크·잠금 기준을 적용합니다. 외부 도구 캐시와 격리 테스트 픽스처는 각 도구의 수명 주기를 따릅니다.
+작업에 속한 출력의 `<state-root>`는 [작업 공간 상태 도우미](../../tk-doctor/references/repository/references/worktree-state.md)가 반환한 작업 디렉터리의 `.tigerkit/`입니다. 임시 파일은 `tmp/<skill>/<run-id>/`, 검증 근거는 `evidence/<skill>/<run-id>/`, 회고는 `retro/`에 둡니다. Git 작업은 현재 worktree 최상위, Git 밖은 지정한 작업 디렉터리를 사용합니다. 파일을 만들기 전에 최종 산출물, 중간 산출물, 검증 근거, 회고, 인계 중 어느 종류인지 정합니다. 최종 산출물은 아래 홈 경로에, 제작 중 원고·소재 WAV·빌더 입력은 tmp에, 검증 근거와 회고는 해당 경로에, 인계는 handoffs에 둡니다. 쓰기 전에 해당 작업의 승인과 목적지를 확인하고 공통 소유권·심볼릭 링크·잠금 기준을 적용합니다. 외부 도구 캐시와 격리 테스트 픽스처는 각 도구의 수명 주기를 따릅니다.
 
 ## tk-artifacts 통합 기본 경로
 
-등록 전 산출물은 `<state-root>/artifacts/<type>/<slug>/`에 묶음으로 저장합니다. 홈의 `~/.tigerkit/artifacts/`에는 [등록한 파일과 라이브러리 목록](library.md)을 보존합니다. 종류는 explanations, documents, slides, motions, videos, audio, images, comics, atlases, whiteboards, data, comparisons, lab입니다. 단일 HTML도 묶음에 넣습니다. 모션 원본·피드백 플레이어·필요한 부속 파일은 같은 묶음에 두고 중간 렌더와 검증 캡처는 해당 작업의 tmp/evidence에 둡니다.
+최종 산출물은 제작할 때부터 `~/.tigerkit/artifacts/<type>/<slug>/` 한 곳에 묶음으로 저장합니다. [라이브러리 등록](library.md)은 같은 로컬 묶음에 등록 정보를 추가합니다. 종류는 explanations, documents, slides, motions, videos, audio, images, comics, atlases, whiteboards, data, comparisons, lab입니다. 단일 HTML도 묶음에 넣습니다. 모션 원본·피드백 플레이어·필요한 부속 파일은 같은 묶음에 두고 중간 렌더와 검증 캡처는 해당 작업의 tmp/evidence에 둡니다.
 
-명시적 목적지와 상위 담당자의 검증 근거 경로는 보존합니다. 기존 자료는 승인 없이 이전하지 않습니다. 새 독립 산출물의 기본 경로에는 레거시 durableRoot 선택을 적용하지 않습니다. 기존 설정과 학습 공간은 보존합니다. 승인된 라이브러리 등록에서 보존할 파일을 작업 묶음에서 복사합니다. 작업 디렉터리의 권한이나 소유권을 확인할 수 없으면 차단 사유를 보고합니다. 임시 작업과 검증 근거는 각각 `<state-root>/tmp/tk-artifacts/<type>/<run-id>/`, `<state-root>/evidence/tk-artifacts/<type>/<run-id>/`를 사용합니다. 비공개 블라인드 키와 비밀, 조사 원장·인계·회고·실행 계획은 공개 산출물 목록에 포함하지 않습니다.
+명시적 목적지와 상위 담당자의 검증 근거 경로는 보존합니다. 기존 자료는 승인 없이 이전하지 않습니다. 새 독립 산출물의 기본 경로에는 레거시 durableRoot 선택을 적용하지 않습니다. 기존 설정과 학습 공간은 보존합니다. 이전에 작업 디렉터리에 저장한 묶음은 등록을 요청받았을 때만 기존 복사 절차를 사용합니다. 작업 디렉터리의 권한이나 소유권을 확인할 수 없으면 차단 사유를 보고합니다. 임시 작업과 검증 근거는 각각 `<state-root>/tmp/tk-artifacts/<type>/<run-id>/`, `<state-root>/evidence/tk-artifacts/<type>/<run-id>/`를 사용합니다. 비공개 블라인드 키와 비밀, 조사 원장·인계·회고·실행 계획은 공개 산출물 목록에 포함하지 않습니다.
 
 <a id="handoff-snapshots"></a>
 ## Worktree별 인수인계 스냅샷
@@ -37,7 +37,7 @@
 <a id="optional-durable-final-artifacts"></a>
 ## 선택적 지속 최종 산출물
 
-새 독립 산출물은 `references/explanation/scripts/durable_artifacts.py resolve --kind <type> --slug <safe-topic-slug> --create`로 준비합니다. 절대 경로인 path와 묶음 bundle을 반환합니다. 단일 HTML 종류의 path는 묶음 안의 파일이며 나머지는 묶음 디렉터리입니다. 명시적 목적지는 --explicit으로 전달합니다. 독립 제작물은 Git 없이 준비할 수 있습니다. Git이 있는 경우 도우미는 저장소와 worktree 경계를 함께 확인하며 목적지의 심볼릭 링크를 거부합니다. 새 묶음은 비공개 권한 및 배타적 디렉터리 생성으로 확보합니다. 기존 산출물은 덮어쓰지 않습니다. 학습 공간을 찾거나 새 기본 학습 공간을 준비하는 `study` 분기는 `--repo`와 설치된 tk-doctor 경로를 가리키는 `--state-resolver`를 전달합니다. 기존 study 공간과 `durableRoot` 설정은 재개에 사용할 수 있습니다. 새 최종 산출물에는 별도 경로 선택 인터뷰를 하지 않습니다. 기존 작업의 재개는 기존 위치를 확인합니다.
+새 독립 산출물은 `references/explanation/scripts/durable_artifacts.py resolve --kind <type> --slug <safe-topic-slug> --create`로 준비합니다. 절대 경로인 path와 묶음 bundle을 반환합니다. 단일 HTML 종류의 path는 묶음 안의 파일이며 나머지는 묶음 디렉터리입니다. 명시적 목적지는 --explicit으로 전달합니다. 독립 제작물은 Git 없이 준비할 수 있습니다. Git이 있는 경우 도우미는 저장소와 worktree 경계를 함께 확인하며 목적지의 심볼릭 링크를 거부합니다. 새 묶음은 배타적으로 디렉터리를 만들어 확보합니다. 기존 산출물은 덮어쓰지 않습니다. 학습 공간을 찾거나 새 기본 학습 공간을 준비하는 `study` 분기는 `--repo`와 설치된 tk-doctor 경로를 가리키는 `--state-resolver`를 전달합니다. 기존 study 공간과 `durableRoot` 설정은 재개에 사용할 수 있습니다. 새 최종 산출물에는 별도 경로 선택 인터뷰를 하지 않습니다. 기존 작업의 재개는 기존 위치를 확인합니다.
 
 <a id="recovering-a-blocked-file-branch"></a>
 ## 차단된 파일 분기 복구

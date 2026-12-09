@@ -2,7 +2,7 @@
 """Render and verify ranking figures for an open-test gallery."""
 
 import argparse
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from html import escape
 from html.parser import HTMLParser
 import json
@@ -36,6 +36,18 @@ def rank_bands(values):
         return {}
     return {value: round(index * (len(HUES) - 1) / (len(levels) - 1))
             for index, value in enumerate(levels)}
+
+
+def token_count(number):
+    value = Decimal(number)
+    for divisor, suffix in ((1_000_000, "M"), (1_000, "k")):
+        if value >= divisor:
+            rounded = (value / divisor).quantize(Decimal("0.01" if suffix == "M" else "0.1"),
+                                                 rounding=ROUND_HALF_UP)
+            if suffix == "k" and rounded >= 1000:
+                return "1M"
+            return f'{format(rounded.normalize(), "f")}{suffix}'
+    return format(value.normalize(), "f")
 
 
 def ranking_figure(groups):

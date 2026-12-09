@@ -21,7 +21,7 @@
 1. 이용 가능한 근거로 공통 비교 질문, 후보, 항목과 동등한 원본 입력을 확인합니다. 최소 두 후보가 필요하며 실패한 출력도 보존합니다.
    [manifest와 명령](references/manifest.md)을 읽습니다. 원본을 불변으로 유지하고 콘텐츠 revision을 기록합니다. 변경된 출력에는 새 평가가 필요하며 변경되지 않은 출력은 평가를 유지합니다.
    갤러리 점수 평가를 기본값으로 유지합니다. 명시적인 일대일 비교 요청에서는 [versus 비교](references/versus.md)를 읽습니다. 동률에서 단일 우승자를 강제하지 않습니다.
-2. 쓰기 전에 산출물 경로 기준을 적용합니다. HTML, 표시용 사본과 별도 정답 키는 공통 경로 결정 도우미의 `--kind comparisons`로 정한 최종 묶음(기본 `<state-root>/artifacts/comparisons/<slug>/`)에 두고, 정답 키의 비공개·배포 제외 계약을 유지합니다. 임시 작업은 `<state-root>/tmp/tk-artifacts/comparisons/<run-id>/`, 반환된 평가와 요약은 `<state-root>/evidence/tk-artifacts/comparisons/<run-id>/`에 둡니다.
+2. 쓰기 전에 산출물 경로 기준을 적용합니다. HTML, 표시용 사본과 별도 정답 키는 공통 경로 결정 도우미의 `--kind comparisons`로 정한 최종 묶음(기본 `~/.tigerkit/artifacts/comparisons/<slug>/`)에 두고, 정답 키의 비공개·배포 제외 계약을 유지합니다. 임시 작업은 `<state-root>/tmp/tk-artifacts/comparisons/<run-id>/`, 반환된 평가와 요약은 `<state-root>/evidence/tk-artifacts/comparisons/<run-id>/`에 둡니다.
    명시적인 목적지를 존중합니다. [HTML 출력](../html/references/html-output.md)을 읽고 설치된 글쓰기 공통 참조 theme 자원을 인라인으로 포함합니다. 문서 탐색 기능을 추가하지 않고 갤러리 interface를 유지합니다.
 3. 신원 단서가 없는 표시용 사본을 준비합니다. 해당하는 [오디오](references/audio.md), [이미지와 UI 캡처](references/images.md), [텍스트](references/text.md) 또는 [동영상](references/video.md) 참조만 읽습니다. versus HTML은 manifest 미리보기 계약에 따라 신원 단서가 없는 자체 완결 사본을 준비합니다.
    manifest 계약에 따라 선택적인 중립 원본/mobile 링크와 공개 주석을 포함합니다.

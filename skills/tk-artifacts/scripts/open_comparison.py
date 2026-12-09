@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 import re
 import runpy
 
-from open_test_ranks import PALETTE, check_figure, colored, rank_bands, text
+from open_test_ranks import PALETTE, check_figure, colored, rank_bands, text, token_count
 
 
 MARKER = "data-tk-open-comparison"
@@ -46,7 +46,8 @@ html:has([data-tk-gallery]) body{background:var(--tk-oc-canvas)}
 .tk-oc-legend{margin-block:0 12px}
 .tk-oc-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .tk-oc-sort{display:flex;gap:4px;flex-wrap:wrap}
-.tk-oc-summary{margin:0 0 24px}
+.tk-oc-summary{margin:0 0 24px;max-width:100%;overflow-x:auto}
+.tk-oc-summary[data-wide] table{min-width:var(--tk-oc-table-width)}
 .tk-oc-summary table{width:100%;table-layout:fixed;border:1px solid var(--tk-line);border-radius:14px;border-collapse:separate;border-spacing:0;background:var(--tk-canvas);font-variant-numeric:tabular-nums;font-size:.9rem}
 .tk-oc-summary caption{text-align:start;padding-block:4px 12px;color:var(--tk-ink)}
 .tk-oc-summary caption strong{display:block;font-size:1.125rem;font-weight:750;line-height:1.3}
@@ -122,7 +123,7 @@ def elapsed(value):
     return f'{minutes}분 {seconds}초' if minutes else f'{seconds}초'
 
 
-def metric_values(candidates, groups, metrics):
+def metric_values(candidates, groups, metrics, default_control):
     assignments = {}
     legends = []
     sorts = []
@@ -142,19 +143,20 @@ def metric_values(candidates, groups, metrics):
                     not Decimal(value).is_finite() or value < 0):
                 raise ValueError("comparison values must be finite and nonnegative")
             assignments[identifier, metric] = None
-        control = group.get("control")
-        if control is not None and control not in values:
+        control = group.get("control", default_control)
+        if "control" in group and control is not None and control not in values:
             raise ValueError("a control must have a value in the same comparison group")
         baseline = values.get(control)
-        order = sorted(values, key=values.get)
-        bands = rank_bands(values.values())
+        reason = group.get("reason")
+        bands = {} if reason else rank_bands(values.values())
         if bands:
-            sorts.append((metric, f'{SORT_LABELS[metric]} · {title}', order))
+            label = SORT_LABELS.get(metric, f"{metrics[metric]} 오름차순")
+            sorts.append((metric, f"{label} · {title}", sorted(values, key=values.get)))
         shades = (f' · {colored("span", "낮음", 0)} → {colored("span", "높음", 9)}'
-                  if bands else " · 동률")
+                  if bands else f" · {text(reason)}" if reason else " · 동률")
         legends.append(f'<p class="tk-oc-legend"><strong>{title}</strong> ({unit}){shades}</p>')
         for identifier, value in values.items():
-            ratio = Decimal(value) / Decimal(baseline) if baseline else None
+            ratio = Decimal(value) / Decimal(baseline) if baseline and not reason else None
             assignments[identifier, metric] = (bands.get(value), title, unit, value, ratio)
     return assignments, "".join(legends), sorts
 
@@ -174,13 +176,18 @@ def figure(data):
     if any(type(rank) is not int or rank < 1 for rank in ranks.values()):
         raise ValueError("custom ranks must be positive integers")
     selected = data.get("metrics", list(METRICS))
-    if (not isinstance(selected, list) or not selected or len(set(selected)) != len(selected)
-            or any(metric not in METRICS for metric in selected)):
-        raise ValueError("display metrics must be unique known metrics")
-    metrics = {metric: METRICS[metric] for metric in selected}
+    if isinstance(selected, dict) and selected and all(re.fullmatch(r"[a-z][a-z0-9-]*", key) for key in selected):
+        metrics = {metric: text(label) for metric, label in selected.items()}
+    elif (isinstance(selected, list) and selected and
+          all(isinstance(metric, str) and metric in METRICS for metric in selected)
+          and len(set(selected)) == len(selected)):
+        metrics = {metric: METRICS[metric] for metric in selected}
+    else:
+        raise ValueError("metrics must be a list of built-in IDs or an ID-to-label object")
     rank_counts = Counter(ranks.values())
-    assignments, legend, sorts = metric_values(set(identifiers), data.get("groups", []), metrics)
+    assignments, legend, sorts = metric_values(set(identifiers), data.get("groups", []), metrics, baseline)
     measures = {metric: {} for metric in metrics}
+    measured_bands = {}
     for row in rows:
         for metric, number in row.get("measured", {}).items():
             if (metric not in metrics or type(number) not in (int, Decimal)
@@ -188,9 +195,11 @@ def figure(data):
                 raise ValueError("measured values must be finite nonnegative numbers for a known metric")
             measures[metric][row["id"]] = Decimal(number)
     for metric, numbers in measures.items():
+        measured_bands[metric] = rank_bands(numbers.values())
         if len(numbers) > 1:
-            sorts = [(kind, label, order) for kind, label, order in sorts if kind != metric]
-            sorts.append((metric, SORT_LABELS[metric], sorted(numbers, key=numbers.get)))
+            label = SORT_LABELS.get(metric, f"{metrics[metric]} 오름차순")
+            sorts = [(key, title, order) for key, title, order in sorts if key != metric]
+            sorts.append((metric, label, sorted(numbers, key=numbers.get)))
     if ranks:
         sorts.insert(0, ("rank", "결과 순위", sorted(ranks, key=ranks.get)))
     download = runpy.run_path(str(WRITING/"scripts/html_controls.py"))["video_download"]
@@ -207,11 +216,11 @@ def figure(data):
         badge = f'<mark>{text(badge_text)}</mark>' if badge_text else ""
         player, link = make_media(row.get("media"), row["name"], download)
         caption = text(row.get("label", identifier))
-        values = row["metrics"]
+        values = row.get("metrics", {})
         cells = []
         table_cells = []
         for metric, title in metrics.items():
-            value = values[metric]
+            value = values.get(metric)
             grouped = assignments.get((identifier, metric))
             band = ratio = None
             if grouped:
@@ -220,15 +229,27 @@ def figure(data):
                     shown = elapsed(number)
                     if isinstance(value, str) and value.startswith("약"):
                         shown = "약 " + shown
+                elif unit in {"토큰", "개", "tokens"} and metric.endswith("tokens"):
+                    shown = token_count(number)
                 else:
                     amount = format(number, "f") if isinstance(number, Decimal) else str(number)
                     shown = f'{amount} {unit}'
                 datum = f'<dd title="{group_label}">{colored("span", shown, band)}</dd>'
             else:
                 shown = text(value) if value is not None else "미산정"
+                number = measures[metric].get(identifier)
                 if metric == "time":
                     shown = re.sub(r'(\d+(?:\.\d+)?)\s*초', lambda m: elapsed(m[1]), shown, count=1)
-                datum = f'<dd>{shown}</dd>'
+                if metric.endswith("tokens") and number is not None:
+                    shown = token_count(number)
+                elif metric.endswith("tokens") and value is not None:
+                    match = re.fullmatch(r"([\d,]+)\s*(?:개|토큰)?", value.strip())
+                    if match:
+                        shown = token_count(match[1].replace(",", ""))
+                elif value is None and number is not None:
+                    shown = format(number, "f")
+                band = measured_bands[metric].get(number)
+                datum = f'<dd>{colored("span", shown, band)}</dd>'
             cells.append(f'<div><dt>{title}</dt>{datum}</div>')
             if not grouped:
                 numbers = measures[metric]
@@ -253,7 +274,10 @@ def figure(data):
     headers = '<th scope="col" class="tk-oc-rank-col">순위</th>' if ranks else ""
     headers += "".join(f'<th scope="col">{title}</th>' for title in metrics.values())
     ratio_note = f'<span>{text(data["ratio_note"])}</span>' if data.get("ratio_note") else ""
-    table = (f'<div class="tk-oc-summary"><table><caption><strong>기법별 요약</strong>{ratio_note}</caption>'
+    columns = len(metrics) + bool(ranks)
+    wide = (f' data-wide tabindex="0" role="region" aria-label="기법별 지표 비교" style="--tk-oc-table-width:{8 + 5 * columns}rem"'
+            if columns > 4 else "")
+    table = (f'<div class="tk-oc-summary"{wide}><table><caption><strong>기법별 요약</strong>{ratio_note}</caption>'
              f'<thead><tr><th scope="col">기법</th>{headers}</tr></thead>'
              f'<tbody>{"".join(summary)}</tbody></table></div>')
     controls = ""
