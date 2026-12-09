@@ -1,10 +1,10 @@
 # 전체 동기화
 
-`tk-doctor sync [dry-run] [full] [force]`는 현재 전역 스킬을 갱신하고 설치된 TigerKit 스킬에 필요한 도구를 갖춥니다. 명시적인 sync 호출은 기존 설치의 갱신과 이 문서에 명시된 필수 확장 동기화를 승인합니다. 누락된 선택 도구·백엔드·모델은 별도로 선택합니다. `full`은 사용자 소유 sync.d 실행도 승인합니다. 스킬이나 도구 하나를 준비하려면 [대상 지정 sync](../SKILL.md#procedure)에서 에이전트와 전역·프로젝트 범위를 정합니다.
+`tk-doctor sync [dry-run] [full] [force]`는 기존 TigerKit 설치를 갱신하고 선택한 스킬의 필수 TigerKit 의존성을 채웁니다. 외부 도구·백엔드·모델은 상태를 확인하고 필요한 조치를 제안합니다. 설치, 갱신, 데몬 시작은 대상별로 승인받아 수행합니다. `full`은 사용자 소유 sync.d 실행도 승인합니다. 특정 스킬이나 도구가 필요하면 [대상 지정 sync](../SKILL.md#procedure)에서 범위를 정합니다.
 
 패키지 루트에서 `python3 scripts/sync.py [--dry-run] [--full] [-f]`를 실행합니다. `dry-run`은 `--dry-run`, `full`은 `--full`, `force`는 `-f`로 넘깁니다. 스크립트는 신뢰된 `MTGVim/tiger-kit`의 기본 브랜치를 임시 디렉터리에 얕게 복제하고 checkout의 commit SHA를 확인합니다. 그 checkout의 `sync.py`에 원래 CLI 인자를 그대로 전달하며, 새 프로세스는 checkout SHA가 신뢰된 원격 기본 브랜치와 일치하고 작업 트리가 그대로인지 확인해 재진입을 막습니다. TigerKit 파일, 의존성 카탈로그, 사용자 지침과 설치 성공 기록은 확인한 한 revision을 사용합니다.
 
-`dry-run`도 최신 source를 임시로 가져와 현재 설치에서 대상을 계산합니다. 이 분기는 후보를 출력하고 staging을 삭제한 뒤 끝나며, 설치·갱신·데몬 시작·영속 설정 변경 단계는 일반 sync에서 수행합니다. staging, revision 확인 또는 staged 진입점 시작에 실패하면 실패 단계와 원인을 출력하고 종료합니다. 이 단계에서는 설치 작업이 시작되지 않아 기존 설치본이 그대로 유지됩니다. staged 프로세스가 시작된 뒤 sync가 실패하면 먼저 완료한 변경이 유지될 수 있습니다. 실패한 단계와 상태를 확인하고 원인을 해결한 뒤 같은 명령을 다시 실행합니다. 새 프로세스가 시작된 뒤의 각 동기화 단계는 성공·실패 상태를 기존 sync 기록과 출력에 남깁니다.
+`dry-run`도 최신 source를 임시로 가져와 현재 설치에서 대상을 계산합니다. 이 분기는 후보를 출력하고 staging을 삭제한 뒤 끝나며, TigerKit 설치·갱신과 관리 지침 변경은 일반 sync에서 수행합니다. staging, revision 확인 또는 staged 진입점 시작에 실패하면 실패 단계와 원인을 출력하고 종료합니다. 이 단계에서는 설치 작업이 시작되지 않아 기존 설치본이 그대로 유지됩니다. staged 프로세스가 시작된 뒤 sync가 실패하면 먼저 완료한 변경이 유지될 수 있습니다. 실패한 단계와 상태를 확인하고 원인을 해결한 뒤 같은 명령을 다시 실행합니다. 새 프로세스가 시작된 뒤의 각 동기화 단계는 성공·실패 상태를 기존 sync 기록과 출력에 남깁니다.
 
 기존 선택을 확인한 호스트 컬렉션마다 카탈로그의 전이 필수 의존성을 계산합니다. 누락된 필수 소유자는 같은 컬렉션에 추가합니다. 구 `tk-route-mode` 사본의 출처와 지문이 확인되면 현행 `tk-route`와 의존성을 추가합니다. 구 사본의 보관은 별도 승인을 받습니다. 외부 도구와 선택 모델은 아래의 설치 후보로 보고합니다.
 
@@ -12,21 +12,15 @@ TigerKit은 검증된 임시 checkout에서 일반 파일을 직접 복사합니
 
 패키지 복사 전에 전역 Skills 잠금을 획득하고 설치 기록을 다시 대조합니다. 잠금이 사용 중이면 패키지 교체와 성공 기록 갱신을 보류합니다. 설치 후 같은 checkout과 전체 의존성의 바이트를 대조하고 Python 구문을 검사합니다. 전역 Skills lock에는 확인한 TigerKit ID의 GitHub 출처·commit·tree SHA와 복사 설치 방식을 기록합니다. 기존 ref와 다른 출처의 기록은 보존합니다. 갱신과 검증을 마친 revision과 호스트별 선택은 `last-success.json`에 기록합니다. 같은 revision과 선택을 다시 검증하면 파일 복사를 생략하고, `-f`는 확인된 미고정 대상만 다시 복사합니다. 스킬 교체 중 충돌로 이전 사본을 제자리에 복구할 수 없으면 출력에 보존 경로를 표시합니다. 다른 전역 설치 작업이 끝난 뒤 실패 원인을 해결하고 재실행하면 이미 검증된 사본을 재사용합니다.
 
-이후 범위를 보존하는 전역 스킬 확인, GitHub CLI 확장 동기화, 설치된 Cua Driver 갱신, 공통 지침과 위임 규칙·프로필 갱신, Open Artifacts 동기화를 수행합니다. TigerKit 설치 검증이 실패하면 새 공통 지침 배포를 보류합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다. 직접 설치 계획은 [planner CLI](planner-cli.md)를 따릅니다.
+이후 공통 지침과 위임 규칙·프로필을 갱신합니다. 외부 스킬의 갱신 후보는 PATH에 Skills CLI가 이미 있을 때 확인합니다. TigerKit 설치 검증이 실패하면 새 공통 지침 배포를 보류합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다. 직접 설치 계획은 [planner CLI](planner-cli.md)를 따릅니다.
 
-`tk-pr-media` 또는 `tk-pr-open`이 동기화 대상이면 각각 `gh attach` 또는 `gh stack`을 확인하고 누락된 확장을 설치합니다. 출처는 각 스킬의 `references/gh-attach.md`와 `references/split-to-stack.md`를 따릅니다. `gh attach`는 검토된 릴리스 태그가 지정된 커밋으로 해석될 때만 고정 설치합니다. 기존 `gh attach`는 갱신 대상에서 제외합니다. 출처와 태그를 대조하고, 다른 설치는 오류로 보고합니다. 기존 설치의 고정 여부는 GitHub CLI 목록에 표시되지 않습니다.
+`tk-pr-media` 또는 `tk-pr-open`이 동기화 대상이면 각각 `gh attach` 또는 `gh stack`의 출처를 확인하고 누락 시 `pending-install`에 표시합니다. `gh attach`의 검토된 태그가 고정 커밋을 가리키는지 확인합니다. GitHub CLI의 목록으로 기존 확장의 고정 여부를 확인할 수 없으며, 출처가 다르거나 조회에 실패하면 `unresolved`로 보고합니다. 설치가 필요하면 [gh attach 기준](../../tk-pr-media/references/gh-attach.md) 또는 [gh stack 기준](../../tk-pr-open/references/split-to-stack.md#도구-출처)을 따른 뒤 정확한 대상의 승인을 확인합니다.
 
-macOS와 Linux에서 PATH에 `cua-driver`가 있으면 sync는 공식 `cua-driver update --apply`를 한 번 실행합니다. 설치기에 `CUA_DRIVER_NO_CONNECT=1`, `CUA_DRIVER_NO_TEST=1`, `CUA_DRIVER_RS_NO_MODIFY_PATH=1`을 전달해 에이전트 등록, 권한 부여 안내, 설치 후 자체 테스트와 셸 PATH 수정을 건너뜁니다. macOS에서 새 앱의 서명 요구사항이 기존 앱과 호환되지 않으면 공식 설치기가 기존 Accessibility와 Screen Recording 설정을 초기화할 수 있습니다. Windows 공식 갱신은 로그인 시 자동 시작 작업을 등록하거나 관리자 권한을 요청할 수 있으므로 별도 승인 경로로 안내합니다. [Cua Driver 0.73.6 설치기](https://github.com/trycua/cua/tree/f1bb398202c1bdb8faba26f7e0b504fe14e6610b/libs/cua-driver/scripts)
+`tk-verify`가 대상이면 Cua Driver의 CLI 버전과 데몬 상태를 확인합니다. 실행 파일이 없으면 기본 또는 명시적으로 선택한 제공자일 때 설치 후보에 올립니다. 네이티브 앱 검증에 필요한 데스크톱 세션과 권한은 [Cua Driver 제공자 확인](../../tk-verify/references/verification/references/provider-knowledge.md#cua-driver)을 따릅니다.
 
-공식 설치기는 이전 데몬을 종료할 수 있고, 종료에 실패하면 기존 바이너리를 실행하는 데몬이 남을 수 있습니다. sync는 갱신 전후 버전과 데몬 상태를 확인하고 갱신 후 PATH에서 CLI를 다시 찾습니다. 데몬이 시작 중이거나 응답이 없거나 갱신 뒤 새로 정지한 경우에는 1초 뒤 상태를 한 번 더 조회합니다. 갱신 실패 시에도 확인한 설치 버전과 데몬 상태를 표시합니다. CLI 버전과 데몬 상태는 기록하고, 실제 앱과 검증 권한은 [Cua Driver 제공자 확인](../../tk-verify/references/verification/references/provider-knowledge.md#cua-driver)에서 확인합니다.
+별도로 승인된 Cua Driver 갱신에서 공식 설치기는 이전 데몬을 종료하거나 접근성·화면 기록 권한에 영향을 줄 수 있습니다. 설치기 버전에 맞춰 에이전트 등록과 PATH 변경을 생략하는 방법을 확인합니다. 갱신 후 PATH의 CLI 버전과 `cua-driver status`를 확인하고, 재시작이 필요하면 기존 서비스 또는 시작 명령의 인자와 환경을 유지합니다. [Cua Driver 0.73.6 설치기](https://github.com/trycua/cua/tree/f1bb398202c1bdb8faba26f7e0b504fe14e6610b/libs/cua-driver/scripts) · [운영 안내](https://cua.ai/docs/cua-driver/guides/operate)
 
-데몬이 정지하거나 이전 바이너리를 계속 사용해 복구가 필요하면, 승인된 데스크톱 세션에서 원래의 시작 방식과 실행 옵션을 사용합니다. 직접 실행에 쓰던 `cua-driver serve` 명령이 있다면 기존 인자와 환경을 유지합니다. 이미 관리자가 설정한 서비스가 있다면 같은 서비스의 기존 시작 경로를 사용합니다. macOS 0.73.6의 `cua-driver autostart` CLI는 Windows에서만 동작합니다. macOS 재로그인이나 재부팅 후 자동 실행에는 미리 구성된 LaunchAgent 같은 별도 시작 설정이 필요합니다. [Cua Driver 운영 안내](https://cua.ai/docs/cua-driver/guides/operate)
-
-`tk-verify`가 동기화 대상이고 실행 파일이 없으면 기본 또는 명시적으로 선택한 Cua Driver를 설치 후보에 올립니다. 다른 제공자만 선택한 설정은 유지합니다.
-
-`tk-artifacts`가 동기화 대상이면 PATH의 Open Artifacts CLI를 확인합니다. CLI가 누락되면 공식 npm 패키지 `@openartifactsai/cli`를 설치 후보에 올립니다. 현재 전역 npm이 관리하는 사본은 갱신하고, 다른 배포본은 현재 설치를 유지합니다. 이후 PATH에서 찾은 실행 파일의 버전을 확인합니다. 동기화의 `check --python-syntax`는 선택된 TigerKit 스킬과 의존성의 Python 구문을 소스를 실행하거나 바이트코드를 생성하지 않고 검사합니다.
-
-`open-artifacts-daemon`은 상태를 조회하고 정지된 데몬을 시작한 뒤 다시 확인합니다. 상태 응답에 버전, 등록 세션이나 연결 어댑터 목록이 있으면 CLI와의 버전 일치 여부와 각 목록의 개수를 표시합니다. 실행 중인 데몬의 버전이 다르면 경고하고, 등록 세션을 끝낸 뒤 재시작할 방법을 안내합니다.
+`tk-artifacts`가 대상이면 Open Artifacts CLI와 데몬 상태를 확인합니다. CLI가 누락되면 설치 후보로 표시합니다. 데몬이 정지하면 산출물 등록을 실제로 할 때 시작합니다. 상태 응답이 제공하는 버전과 등록 세션·연결 어댑터 수를 표시하고, 데몬 버전이 CLI와 다르면 경고합니다.
 
 사용 목적에 맞춰 [공식 도구 설명](https://open-artifacts.ai/docs/integrating/tools/)과 해당 환경의 공식 연동 README를 확인합니다.
 

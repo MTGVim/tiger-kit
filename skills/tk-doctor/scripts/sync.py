@@ -9,7 +9,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 from datetime import datetime, timezone
 
 HOME = Path.home()
@@ -179,66 +178,28 @@ def cua_cli_version(driver):
     return version if re.fullmatch(r"cua-driver [0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?", version) else None
 
 
-def update_cua_driver():
+def check_cua_driver():
     driver = shutil.which("cua-driver")
     if not driver:
-        return "skip: cua-driver가 PATH에 없습니다. 설치 후보는 pending-install을 확인하세요."
-    if sys.platform == "win32":
-        return "warning: Windows 공식 갱신은 자동 시작 작업을 등록하거나 관리자 권한을 요청할 수 있습니다. 별도 승인으로 갱신하세요."
-    old_target = os.path.realpath(driver)
-    old_version = cua_cli_version(driver)
-    before = cua_daemon_status(driver)
-    failure = None
-    try:
-        subprocess.run([driver, "update", "--apply"], cwd=HOME, stdin=subprocess.DEVNULL,
-                       env={**os.environ, "CUA_DRIVER_NO_CONNECT": "1", "CUA_DRIVER_NO_TEST": "1",
-                            "CUA_DRIVER_RS_NO_MODIFY_PATH": "1"},
-                       timeout=600, check=True)
-    except subprocess.CalledProcessError as exc:
-        failure = f"갱신 종료 코드 {exc.returncode}"
-    except subprocess.TimeoutExpired:
-        failure = "갱신 시간 초과"
-    except OSError:
-        failure = "갱신 명령 실행 실패"
-    current = shutil.which("cua-driver")
-    if not current:
-        reason = f"{failure}. " if failure else ""
-        raise RuntimeError(f"{reason}갱신 후 cua-driver가 PATH에 없습니다. 데몬 상태와 앱 검증 준비를 확인할 수 없습니다.")
-    path_changed = current != driver or os.path.realpath(current) != old_target
-    version = cua_cli_version(current)
-    after = cua_daemon_status(current)
-    if after in ("starting", "unreachable") or (after == "stopped" and before != "stopped"):
-        time.sleep(1)
-        after = cua_daemon_status(current)
-
+        return "skip: cua-driver 미설치. pending-install을 확인하세요."
+    version = cua_cli_version(driver)
+    status = cua_daemon_status(driver)
     state = {
         "running": "데몬 실행 중",
         "permissions-pending": "데몬 실행 중, 권한 대기",
         "stopped": "데몬 정지",
         "starting": "데몬 시작 중",
         "unreachable": "데몬 응답 없음",
-    }.get(after, "데몬 상태 확인 불가")
+    }.get(status, "데몬 상태 확인 불가")
     detail = f"설치된 CLI {version or '버전 확인 불가'}, {state}, 앱 검증 준비 미확인"
-    if path_changed:
-        detail += ". CLI 경로 변경"
-    warning = True
-    if after == "permissions-pending":
-        detail += ". 기존 데스크톱 세션에서 Cua Driver 권한 상태를 확인하세요."
-    elif after != "running" and (after != "stopped" or before != "stopped"):
-        detail += ". 앱 검증이 필요하면 데몬의 기존 시작 방식과 옵션을 확인하고 복구한 뒤 cua-driver status를 실행하세요."
-    elif after == "running" and before in ("running", "permissions-pending") and (path_changed or old_version != version):
-        detail += ". 기존 데몬이 이전 바이너리를 실행 중인지 확인하고, 필요하면 기존 시작 방식과 옵션으로 재시작하세요."
-    else:
-        warning = False
-    if failure:
-        raise RuntimeError(f"{failure}. 현재 상태: {detail}")
-    if not version:
-        raise RuntimeError(f"갱신 후 CLI 버전을 확인할 수 없습니다. {detail}")
-    return f"warning: {detail}" if warning else detail
+    if status == "running" and version:
+        return detail
+    return (f"warning: {detail}. 앱 검증이 필요하면 기존 시작 옵션과 권한을 확인한 뒤 "
+            "cua-driver status로 다시 확인하세요.")
 
 
 def pending_dependencies(selections, roots, *, staged_skills=None):
-    candidates, unresolved = [], []
+    candidates, unresolved = pending_gh_extensions(selections, staged_skills)
     if not shutil.which("cua-driver"):
         hosts = [host for host, ids in selections.items() if "tk-verify" in ids]
         if hosts:
@@ -403,11 +364,11 @@ def skill_candidates(output, lock):
             continue
         target = source + ("@" + ref if ref else "")
         try:
-            result = subprocess.run(["npx","skills","add",target,"--list","--json"], cwd=HOME,
+            result = subprocess.run(["skills","add",target,"--list","--json"], cwd=HOME,
                                     text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     stdin=subprocess.DEVNULL)
             if "The --json flag cannot be combined with --list." in result.stdout:
-                raw = run(["npx","skills","add",target,"--list"], True)
+                raw = run(["skills","add",target,"--list"], True)
                 clean_list = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", raw)
                 count = re.findall(r"Found (\d+) skills?", clean_list)
                 values = re.findall(r"(?m)^│    ([A-Za-z0-9][A-Za-z0-9._-]*)\s*$", clean_list)
@@ -448,7 +409,7 @@ def skill_candidates(output, lock):
 
 
 def installed_global_skills():
-    rows = json.loads(run(["npx", "skills", "list", "-g", "--json"], True))
+    rows = json.loads(run(["skills", "list", "-g", "--json"], True))
     if not isinstance(rows, list):
         raise ValueError("전역 설치 목록 형식 오류")
     installed = {}
@@ -472,7 +433,7 @@ def installed_global_skills():
 def check_skill_updates(installed, entries):
     if not installed:
         return {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
-    result = subprocess.run(["npx","skills","check","-g",*sorted(installed)], cwd=HOME, text=True,
+    result = subprocess.run(["skills","check","-g",*sorted(installed)], cwd=HOME, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     print(result.stdout, end="", flush=True)
     clean = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", result.stdout)
@@ -755,20 +716,36 @@ def gh_extensions():
     return rows
 
 
-def sync_gh_extensions(selections, kind):
-    selected = {item for ids in selections.values() for item in ids}
-    needs_attach = kind == "attach" and "tk-pr-media" in selected
-    needs_stack = kind == "stack" and "tk-pr-open" in selected
-    if not needs_attach and not needs_stack:
-        return f"skip: gh {kind}을 사용하는 스킬이 없습니다"
-    if not shutil.which("gh"):
-        raise ValueError("gh가 PATH에 없습니다. GitHub CLI 설치가 필요합니다")
-    extensions = gh_extensions()
-    skill = "tk-pr-media" if needs_attach else "tk-pr-open"
-    source_root = next(HOSTS[host] / skill for host, ids in selections.items() if skill in ids)
-    reference = "references/gh-attach.md" if needs_attach else "references/split-to-stack.md"
-    reference = safe(source_root / reference)
-    if needs_attach:
+def pending_gh_extensions(selections, staged_skills):
+    candidates, unresolved = [], []
+    tools = (("attach", "tk-pr-media", "references/gh-attach.md"),
+             ("stack", "tk-pr-open", "references/split-to-stack.md"))
+    extensions = None
+    for name, skill, docs in tools:
+        hosts = [host for host, ids in selections.items() if skill in ids]
+        if not hosts:
+            continue
+        try:
+            if extensions is None:
+                if not shutil.which("gh"):
+                    raise ValueError("GitHub CLI(gh)가 PATH에 없습니다")
+                extensions = gh_extensions()
+            installed = extensions.get(name)
+            if staged_skills is None:
+                raise ValueError("확장 설치 기준을 확인할 수 없습니다")
+            reference = safe(staged_skills / skill / docs)
+            repo, ref = gh_extension_source(name, reference, installed)
+            if installed is None:
+                candidates.append({"name": f"gh {name}", "hosts": hosts, "source": repo,
+                                   "ref": ref, "reason": f"{skill}에 필요한 GitHub CLI 확장"})
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            unresolved.append({"name": f"gh {name}", "hosts": hosts,
+                               "reason": str(exc) if isinstance(exc, ValueError) else "확장 설치 상태 조회 실패"})
+    return candidates, unresolved
+
+
+def gh_extension_source(name, reference, installed):
+    if name == "attach":
         if not reference.is_file():
             raise ValueError("gh attach 검토 기준이 없습니다")
         ref = reference.read_text(encoding="utf-8")
@@ -779,66 +756,32 @@ def sync_gh_extensions(selections, kind):
         if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo) or not re.fullmatch(r"v[\w.-]+", version):
             raise ValueError("gh attach 출처 또는 태그가 올바르지 않습니다")
         allowed = re.search(r"reviewed-fork \(existing installation only\)\s+REPO=([^\s]+)\s+VERSION=(v[^\s]+)\s+COMMIT=([0-9a-f]{40})", ref)
-        if "attach" in extensions and (repo not in extensions["attach"] or version not in extensions["attach"]):
-            if not allowed or not all(value in extensions["attach"] for value in allowed.groups()[:2]):
+        if installed is not None and (repo not in installed or version not in installed):
+            if not allowed or not all(value in installed for value in allowed.groups()[:2]):
                 raise ValueError("gh attach 설치 출처나 버전이 다릅니다")
             repo, version, commit = allowed.groups()
         if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo) or not re.fullmatch(r"v[\w.-]+", version):
             raise ValueError("gh attach 출처 또는 태그가 올바르지 않습니다")
-        def verify_tag():
-            output = run(["git", "ls-remote", f"https://github.com/{repo}.git",
-                          f"refs/tags/{version}", f"refs/tags/{version}^{{}}"], True)
-            parsed = {}
-            for line in output.splitlines():
-                sha, name = line.split()
-                if name in parsed or not re.fullmatch(r"[0-9a-f]{40}", sha):
-                    raise ValueError("gh attach 태그가 모호합니다")
-                parsed[name] = sha
-            if parsed.get(f"refs/tags/{version}^{{}}", parsed.get(f"refs/tags/{version}")) != commit:
-                raise ValueError("gh attach 태그가 검토된 커밋과 다릅니다")
-        verify_tag()
-        installing = "attach" not in extensions
-        if installing:
-            run(["gh", "extension", "install", repo, "--pin", version])
-            extensions = gh_extensions()
-            verify_tag()
-        if "attach" not in extensions or repo not in extensions["attach"] or version not in extensions["attach"]:
-            raise ValueError("gh attach 설치 출처나 버전이 다릅니다")
-    if needs_stack:
-        if not reference.is_file():
-            raise ValueError("gh stack 출처 기준이 없습니다")
-        match = re.search(r"저장소가 정확히 `([^`]+)`", reference.read_text(encoding="utf-8"))
-        if not match or match.group(1) != "github/gh-stack":
-            raise ValueError("gh stack 출처 기준을 읽을 수 없습니다")
-        repo = match.group(1)
-        if "stack" not in extensions:
-            run(["gh", "extension", "install", repo])
-            extensions = gh_extensions()
-        if "stack" not in extensions or repo not in extensions["stack"]:
-            raise ValueError("gh stack 설치 출처가 다릅니다")
-        run(["gh", "extension", "upgrade", "stack"])
-    updated = gh_extensions()
-    if needs_attach:
-        if updated.get("attach") != extensions.get("attach"):
-            raise ValueError("gh attach가 검증 이후 변경됐습니다")
-        if not installing:
-            return "gh attach 출처와 태그를 검증했습니다. 기존 설치의 고정 여부는 GitHub CLI 목록에서 확인할 수 없습니다"
-        return "gh attach를 검토된 태그로 고정 설치했습니다"
-    if needs_stack and ("stack" not in updated or "github/gh-stack" not in updated["stack"]):
-        raise ValueError("gh stack 갱신 이후 출처를 확인할 수 없습니다")
-    return "필요한 gh 확장 설치와 출처 확인 완료"
-
-
-def upgrade_other_gh_extensions(selections):
-    if not shutil.which("gh"):
-        return "skip: gh가 PATH에 없습니다"
-    managed = {"attach"}
-    if any("tk-pr-open" in ids for ids in selections.values()):
-        managed.add("stack")
-    for name in gh_extensions():
-        if name not in managed:
-            run(["gh", "extension", "upgrade", name])
-    return "기타 확장 갱신 완료"
+        result = subprocess.run(["git", "ls-remote", f"https://github.com/{repo}.git",
+                                 f"refs/tags/{version}", f"refs/tags/{version}^{{}}"],
+                                cwd=HOME, env=git_environment(), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                text=True, timeout=15, check=True)
+        tags = {}
+        for line in result.stdout.splitlines():
+            sha, ref = line.split()
+            if ref in tags or not re.fullmatch(r"[0-9a-f]{40}", sha):
+                raise ValueError("gh attach 태그가 모호합니다")
+            tags[ref] = sha
+        if tags.get(f"refs/tags/{version}^{{}}", tags.get(f"refs/tags/{version}")) != commit:
+            raise ValueError("gh attach 태그가 검토된 커밋과 다릅니다")
+        return repo, version
+    repo = "github/gh-stack"
+    if not re.search(r"저장소가 정확히 `github/gh-stack`", reference.read_text(encoding="utf-8")):
+        raise ValueError("gh stack 출처 기준을 읽을 수 없습니다")
+    if installed is not None and repo not in installed:
+        raise ValueError("gh stack 설치 출처가 다릅니다")
+    return repo, None
 
 
 def public_version(value):
@@ -881,7 +824,7 @@ def open_artifacts_daemon_check(cli, cli_version):
     if not isinstance(status, dict) or type(status.get("running")) is not bool:
         raise ValueError("데몬 상태 조회 오류. 응답에서 running 값을 확인할 수 없어요.")
     if not status["running"]:
-        return "데몬 정지"
+        return "warning: 데몬 정지. 산출물을 등록할 때 Open Artifacts 시작 절차를 따르세요."
     version = public_version(status.get("version"))
     activity = []
     for key, label in (("sessions", "등록 세션"), ("adapters", "연결 어댑터")):
@@ -1123,18 +1066,10 @@ def main():
             except (OSError, ValueError) as exc:
                 print(f"user-guidance:{agent} failed", exc)
         print("Codex 프로필: " + ("기존 설정을 확인하고 누락된 티어를 설치합니다" if "codex" in selections else "Codex 선택 없음"))
-        print("필요 gh 확장:", ", ".join(name for skill, name in
-              (("tk-pr-media", "gh attach"), ("tk-pr-open", "gh stack")) if skill in selected) or "없음")
-        if shutil.which("gh"):
-            try:
-                print("설치된 gh 확장:", json.dumps(gh_extensions(), ensure_ascii=False))
-            except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-                print("gh 확장 조회 실패:", exc)
-        else:
-            print("gh: PATH에 없음")
         if "tk-artifacts" in selected:
             print("Open Artifacts CLI:", shutil.which("open-artifacts") or "미설치")
-        print("Cua Driver:", "단발성 갱신 대상" if shutil.which("cua-driver") else "미설치")
+        if "tk-verify" in selected:
+            print("Cua Driver:", check_cua_driver())
         print("sync.d:", "실행 대상 확인 필요" if args.full else "선택하지 않음")
         candidates, unresolved = pending_dependencies(selections, HOSTS, staged_skills=staged_skills)
         print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
@@ -1164,16 +1099,6 @@ def main():
         return detail
     tigerkit_status = stage("tigerkit", reinstall)
 
-    def installer_contract():
-        helptext = run(["npx", "--yes", "skills@latest", "add", "--help"], True)
-        if not all(x in helptext for x in ("--copy", "--agent", "--skill", "--global", "--yes")):
-            raise ValueError("installer options changed; tk-retro required")
-        try:
-            version = run(["npx", "--yes", "skills@latest", "--version"], True).strip()
-        except (OSError, subprocess.CalledProcessError):
-            version = "unverified"
-        return "installer version: " + version
-    contract = stage("installer-contract", installer_contract)
     pending = {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
     missing_skills, unresolved_skills = [], []
     def update_stage():
@@ -1185,11 +1110,10 @@ def main():
         pending["pending-update"] = [row for row in pending["pending-update"]
                                      if row["source"] != REPO or row["ref"] or row["name"] not in graph]
         return json.dumps(pending, ensure_ascii=False) if installed else "skip: 갱신할 전역 설치본이 없습니다"
-    stage("skills-update", update_stage if contract=="success" else lambda: "skip: installer contract not verified")
-    stage("gh-upgrade", lambda: upgrade_other_gh_extensions(selections))
-    stage("gh-attach", lambda: sync_gh_extensions(selections, "attach"))
-    stage("gh-stack", lambda: sync_gh_extensions(selections, "stack"))
-    stage("cua-driver", update_cua_driver)
+    stage("skills-update", update_stage if shutil.which("skills")
+          else lambda: "skip: 설치된 Skills CLI가 없어 외부 스킬의 갱신 후보를 확인하지 못했어요")
+    stage("cua-driver", check_cua_driver if any("tk-verify" in ids for ids in selections.values())
+          else lambda: "skip: tk-verify가 동기화 대상에 없어요")
     guidance_status = {agent: stage("user-guidance:" + agent,
                                     lambda agent=agent: guidance(agent) if tigerkit_status != "failed"
                                     else "skip: TigerKit package verification failed")
@@ -1209,34 +1133,12 @@ def main():
         cli = shutil.which("open-artifacts")
         if cli is None:
             return "skip: Open Artifacts CLI 미설치. 설치 후보는 pending-install을 확인하세요."
-        if shutil.which("npm"):
-            try:
-                npm_root = Path(run(["npm", "root", "-g"], True).strip())
-                managed = npm_root / "@openartifactsai/cli/scripts/open-artifacts.mjs"
-            except (OSError, subprocess.CalledProcessError):
-                managed = None
-            if managed is not None and managed.is_file() and Path(cli).resolve() == managed.resolve():
-                run(["npm", "update", "-g", "@openartifactsai/cli"])
-                cli = shutil.which("open-artifacts")
         cli_version = open_artifacts_version(cli)
         return f"open-artifacts {cli_version} ({', '.join(artifact_hosts)})"
 
     stage("open-artifacts-check", check_cli)
-    def ensure_daemon():
-        state = open_artifacts_daemon_check(cli, cli_version)
-        if state != "데몬 정지":
-            return state
-        try:
-            subprocess.run([cli, "daemon", "ensure"], cwd=HOME, stdin=subprocess.DEVNULL,
-                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, check=True)
-        except (OSError, subprocess.SubprocessError) as exc:
-            raise ValueError("Open Artifacts 데몬 시작 실패") from exc
-        state = open_artifacts_daemon_check(cli, cli_version)
-        if state == "데몬 정지":
-            raise ValueError("Open Artifacts 데몬이 정지 상태입니다")
-        return state
-    stage("open-artifacts-daemon", ensure_daemon if cli_version
-          else lambda: "skip: Open Artifacts CLI 확인을 완료한 동기화 대상이 없어요")
+    stage("open-artifacts-daemon", lambda: open_artifacts_daemon_check(cli, cli_version) if cli_version
+          else "skip: Open Artifacts CLI 확인을 완료한 동기화 대상이 없어요")
     if artifact_hosts:
         hosts = list(dict.fromkeys([*artifact_hosts, "orca"]))
         stage("open-artifacts-agents", lambda: open_artifacts_agents(cli, cli_version, hosts) if cli_version
