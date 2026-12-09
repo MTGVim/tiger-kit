@@ -72,6 +72,8 @@ python3 scripts/skill_dependencies.py build-catalog --root /absolute/trusted/che
 
 설치기 lock의 computedHash를 기존 checkout 기반 바이트 검증의 대체로 사용하는 것은 미검증 가설입니다. 검증 전에는 기존 check 계약을 유지합니다.
 
+구 `tk-route-mode`의 보관에는 `--replacement tk-route`를 지정합니다. 같은 설치 범위에서 `tk-route`와 그 의존성인 `tk-doctor`의 전체 파일을 확인합니다.
+
 ## 서드파티 버전 정책
 
 검토된 실행 확장인 gh-attach는 기존 검토 커밋 고정을 유지합니다. 다른 일반 서드파티 패키지·도구는 최신 버전을 사용하고 실제 기능·옵션 검사로 계약을 확인합니다. 버전 차이 자체를 실패로 처리하지 않습니다. 외부 스킬의 설치 전 출처·revision 검토와 TTS 모델 가중치의 HF 저장소·revision·파일 SHA-256 검증은 이 정책으로 완화하지 않습니다.

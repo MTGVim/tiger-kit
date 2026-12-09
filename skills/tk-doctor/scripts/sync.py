@@ -90,7 +90,7 @@ def is_staged_source(revision):
 def bootstrap_sync(argv):
     handed_revision = os.environ.pop(HANDOFF_REVISION, None)
     if handed_revision is not None and is_staged_source(handed_revision):
-        return None
+        return handed_revision
 
     temporary = None
     status = 1
@@ -117,7 +117,7 @@ def bootstrap_sync(argv):
         child_env[HANDOFF_REVISION] = revision
         stage = f"handoff to revision {revision}"
         print(f"sync handoff revision {revision}", file=sys.stderr, flush=True)
-        child = subprocess.run([sys.executable, str(entry), *argv], cwd=HOME, env=child_env)
+        child = subprocess.run([sys.executable, "-B", str(entry), *argv], cwd=HOME, env=child_env)
         status = child.returncode if child.returncode >= 0 else 128 - child.returncode
     except subprocess.TimeoutExpired:
         print(f"sync bootstrap failed at {stage}: operation timed out; current installation unchanged; retry after resolving access", file=sys.stderr)
@@ -497,6 +497,241 @@ def missing_tracked_skills(entries, installed, selections):
     return candidates, unresolved
 
 
+def global_lock_path():
+    fallback = safe(HOME / ".agents/.skill-lock.json")
+    state = os.environ.get("XDG_STATE_HOME")
+    if not state:
+        return fallback
+    state = Path(state)
+    if not state.is_absolute() or ".." in state.parts:
+        raise ValueError("XDG_STATE_HOME must be an absolute, normalized path")
+    path = safe(state / "skills/.skill-lock.json")
+    if fallback.exists() and not path.exists():
+        raise ValueError(f"global Skills lock scope changed; reconcile {fallback} and {path} first")
+    return path
+
+
+def read_global_lock(path):
+    from skill_dependencies import read_json
+
+    safe(path)
+    if path.exists() and not path.is_file():
+        raise ValueError(f"{path}: expected a regular global Skills lock")
+    value = read_json(path) if path.exists() else {"version": 3, "skills": {}}
+    entries = value.get("skills") if isinstance(value, dict) else None
+    if (not isinstance(entries, dict) or type(value.get("version", 3)) is not int
+            or value.get("version", 3) not in (1, 2, 3)
+            or len({name.casefold() for name in entries}) != len(entries)):
+        raise ValueError("invalid global Skills lock")
+    return value
+
+
+def tigerkit_entry(entry):
+    return (isinstance(entry, dict) and entry.get("sourceType") == "github"
+            and entry.get("source") == REPO)
+
+
+def safe_tigerkit_entry(name, entry):
+    return (tigerkit_entry(entry) and entry.get("skillName") in (None, name)
+            and (entry.get("ref") is None or isinstance(entry["ref"], str))
+            and entry.get("skillPath") in (None, f"skills/{name}/SKILL.md")
+            and entry.get("sourceUrl") in (None, SOURCE_URL, SOURCE_URL.removesuffix(".git")))
+
+
+def tigerkit_plan(graph, entries, staged_skills, force):
+    from skill_dependencies import closure, fingerprint, git_tree_hash, previous_release, release_records, safe_path
+
+    # Only this retired entry point unambiguously selects the new route capability.
+    legacy = {"tk-route-mode": "tk-route"}
+    releases = release_records(previous_release())
+    names = {name.casefold(): name for name in entries}
+
+    def observed(root, name):
+        path = safe_path(root, root / name)
+        if not path.exists():
+            return None
+        if not safe(path).is_dir():
+            raise ValueError(f"{path}: expected a TigerKit package directory")
+        return fingerprint(path)
+
+    def matches_release(name, digest):
+        return digest is not None and any(digest == release["fingerprints"].get(name) for release in releases)
+
+    selections, changes, tracking = {}, {}, {}
+    for agent, root in HOSTS.items():
+        if not root.is_dir() or root.is_symlink():
+            continue
+        safe_path(root, safe(root))
+        selected = set()
+        for path in sorted(root.glob("tk-*/SKILL.md")):
+            name = path.parent.name
+            if name not in graph and name not in legacy:
+                continue
+            entry = entries.get(name)
+            if tigerkit_entry(entry) and not entry.get("ref"):
+                if not safe_tigerkit_entry(name, entry):
+                    raise ValueError(f"{agent}/{name}: the TigerKit lock identity is ambiguous; preserve the copy")
+                if name in legacy and not matches_release(name, observed(root, name)):
+                    raise ValueError(f"{agent}/{name}: legacy copy differs from trusted versions; preserve it")
+                selected.add(legacy.get(name, name))
+            elif entry is None and not path.is_symlink() and not path.parent.is_symlink():
+                head = path.read_text(encoding="utf-8").split("---", 2)
+                if len(head) == 3 and re.search(r"(?m)^\s+origin:\s*tigerkit\s*$", head[1]):
+                    digest = observed(root, name)
+                    if not matches_release(name, digest) and (name not in graph or digest != fingerprint(staged_skills / name)):
+                        raise ValueError(f"{agent}/{name}: untracked copy differs from trusted versions; preserve it")
+                    selected.add(legacy.get(name, name))
+        if not selected:
+            continue
+        override = {"claude-code": "CLAUDE_CONFIG_DIR", "hermes-agent": "HERMES_HOME"}.get(agent)
+        if override and os.environ.get(override) and Path(os.environ[override]) != root.parent:
+            raise ValueError(f"{agent}: {override} changes the global collection; reconcile the host separately")
+        expected = closure(graph, selected)
+        selections[agent] = expected
+        changes[agent] = {}
+        sibling_names = {path.name.casefold() for path in root.iterdir() if path.name not in graph}
+        for name in expected:
+            entry = entries.get(name)
+            if names.get(name.casefold(), name) != name or name.casefold() in sibling_names:
+                raise ValueError(f"{agent}/{name}: case collision; preserve the existing package and lock")
+            before = observed(root, name)
+            after = fingerprint(staged_skills / name)
+            if name in entries and not safe_tigerkit_entry(name, entry):
+                raise ValueError(f"{agent}/{name}: the global lock names a different source or package; preserve it")
+            tracking[name] = entry
+            if entry and entry.get("ref"):
+                if before != after:
+                    raise ValueError(f"{agent}/{name}: a required copy is pinned; confirm the compatible installation separately")
+                continue
+            if before != after:
+                if before is not None and not (matches_release(name, before) or (
+                        entry and entry.get("skillFolderHash") == git_tree_hash(root / name))):
+                    raise ValueError(f"{agent}/{name}: installed copy differs from trusted versions; preserve it")
+            if before != after or force:
+                changes[agent][name] = (before, after)
+    return selections, changes, tracking
+
+
+def atomic_json(path, value):
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                     prefix=f".{path.name}-", delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            json.dump(value, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+            stream.close()
+            if safe(path).exists():
+                if not path.is_file():
+                    raise ValueError(f"{path}: expected a regular JSON file")
+                temporary.chmod(path.stat().st_mode & 0o777)
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def replace_tigerkit_copy(source, target, before, after):
+    from skill_dependencies import fingerprint, safe_path
+
+    safe_path(target.parent, target)
+    staging = Path(tempfile.mkdtemp(prefix=".tigerkit-sync-", dir=target.parent.parent))
+    backup = staging / "previous"
+    try:
+        prepared = staging / "new"
+        shutil.copytree(source, prepared, symlinks=True)
+        if fingerprint(prepared) != after:
+            raise ValueError(f"{source}: staged package changed")
+        safe_path(target.parent, target)
+        if (fingerprint(target) if target.exists() else None) != before:
+            raise ValueError(f"{target}: installed package changed after preflight")
+        if before is not None:
+            target.rename(backup)
+        try:
+            if target.exists() or target.is_symlink():
+                raise ValueError(f"{target}: installation path reappeared during replacement")
+            prepared.rename(target)
+        except BaseException:
+            if backup.exists() and not target.exists() and not target.is_symlink():
+                backup.rename(target)
+            raise
+        if backup.exists():
+            if fingerprint(backup) != before:
+                raise ValueError(f"{target}: previous copy changed during replacement")
+            shutil.rmtree(backup)
+    finally:
+        if backup.exists():
+            print(f"{target}: previous copy retained at {backup}", file=sys.stderr)
+        else:
+            shutil.rmtree(staging)
+
+
+def install_tigerkit(revision, staged_skills, lock_path, selections, changes, tracking):
+    from skill_dependencies import check_installed, git_command
+
+    if not selections:
+        return "skip: no existing global TigerKit collection"
+    stamp = safe(STATE / "last-success.json")
+    success = {"sha": revision, "hosts": selections}
+    trees = {}
+    for line in git_command(staged_skills.parent, "ls-tree", f"{revision}:skills").splitlines():
+        info, name = line.split("\t", 1)
+        _, kind, digest = info.split()
+        if kind == "tree":
+            trees[name] = digest
+    now = datetime.now(timezone.utc).isoformat()
+    updates = {}
+    for name, entry in tracking.items():
+        previous = entry or {}
+        if previous.get("ref"):
+            continue
+        if name not in trees:
+            raise ValueError(f"{name}: missing staged Git tree")
+        fields = {"source": REPO, "sourceType": "github", "sourceUrl": SOURCE_URL,
+                  "commit": revision, "skillPath": f"skills/{name}/SKILL.md",
+                  "skillFolderHash": trees[name], "installMode": "copy"}
+        if any(previous.get(key) != value for key, value in fields.items()):
+            updates[name] = {**previous, **fields, "installedAt": previous.get("installedAt", now),
+                             "updatedAt": now}
+
+    def verify_lock(lock):
+        entries = {name.casefold(): (name, entry) for name, entry in lock["skills"].items()}
+        for name, previous in tracking.items():
+            if entries.get(name.casefold()) != ((name, previous) if previous is not None else None):
+                raise ValueError(f"{name}: the global Skills lock changed during sync; retry")
+
+    for agent, copies in changes.items():
+        if copies:
+            verify_lock(read_global_lock(lock_path))
+        for name, (before, after) in sorted(copies.items(), key=lambda item: item[1][0] is not None):
+            replace_tigerkit_copy(staged_skills / name, HOSTS[agent] / name, before, after)
+        check_installed(HOSTS[agent], selections[agent], staged_skills.parent, python_syntax=True)
+    if updates:
+        # Vercel Skills 1.10.1 serializes brief global lock updates with this companion file.
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        mutex = lock_path.with_name(lock_path.name + ".lock")
+        with mutex.open("x") as handle:
+            try:
+                lock = read_global_lock(lock_path)
+                verify_lock(lock)
+                lock["skills"].update(updates)
+                lock.setdefault("version", 3)
+                atomic_json(lock_path, lock)
+            finally:
+                if not mutex.is_symlink() and mutex.exists() and os.path.samestat(os.fstat(handle.fileno()), mutex.stat()):
+                    mutex.unlink()
+    else:
+        verify_lock(read_global_lock(lock_path))
+    try:
+        prior_success = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else None
+    except json.JSONDecodeError:
+        prior_success = None
+    if prior_success == success and not any(changes.values()):
+        return "skip: staged TigerKit revision and verified selection unchanged"
+    atomic_json(stamp, success)
+    return f"TigerKit revision {revision}; {sum(map(len, changes.values()))} packages copied"
+
+
 def gh_extensions():
     output = run(["gh", "extension", "list"], True)
     rows = {}
@@ -823,10 +1058,12 @@ def open_artifacts_integrations(host):
 
 
 def main():
-    handoff = bootstrap_sync(sys.argv[1:])
-    if handoff is not None:
-        return handoff
+    revision = bootstrap_sync(sys.argv[1:])
+    if isinstance(revision, int):
+        return revision
     # Only the verified source checkout can supply the verification helper.
+    from skill_dependencies import closure, read_catalog, trusted_source
+
     staged_skills = ROOT.parent.resolve(strict=True)
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true")
@@ -836,48 +1073,40 @@ def main():
     ap.add_argument("--skill", nargs="+")
     ap.add_argument("--installed-root", type=Path)
     args = ap.parse_args()
-    catalog = json.loads((ROOT / "references/install-catalog.json").read_text(encoding="utf-8"))["packages"]
-    if not isinstance(catalog, dict):
-        raise ValueError("TigerKit 설치 카탈로그 형식 오류")
+    graph = read_catalog(ROOT / "references/install-catalog.json")
     if args.agent or args.skill or args.installed_root:
         if not (args.agent and args.skill and args.installed_root and args.dry_run) or args.full or args.force:
             ap.error("--agent, --skill and --installed-root require a targeted --dry-run")
-        if set(args.skill) - catalog.keys():
+        if set(args.skill) - graph.keys():
             ap.error("--skill must contain TigerKit IDs from the install catalog")
         target = args.installed_root
         if not target.is_absolute():
             ap.error("--installed-root must be an absolute path")
         safe(target)
         roots = {args.agent: target} if target == ROOT.parent else {}
-        candidates, unresolved = pending_dependencies({args.agent: args.skill}, roots, staged_skills=staged_skills)
+        candidates, unresolved = pending_dependencies({args.agent: closure(graph, args.skill)}, roots,
+                                                       staged_skills=staged_skills)
         print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
         return 0
-    lock_path = safe(HOME / ".agents/.skill-lock.json")
-    lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else {"skills": {}}
-    entries = lock.get("skills")
-    if not isinstance(entries, dict):
-        raise ValueError("전역 스킬 lock 형식 오류")
-    selections = {}
-    for agent, root in HOSTS.items():
-        if root.is_dir() and not root.is_symlink():
-            ids = []
-            for p in sorted(root.glob("tk-*/SKILL.md")):
-                if p.is_symlink() or p.parent.is_symlink():
-                    continue
-                if p.parent.name not in catalog:
-                    continue
-                head = p.read_text(encoding="utf-8").split("---", 2)
-                entry = entries.get(p.parent.name)
-                tracked = isinstance(entry, dict) and entry.get("sourceType") == "github" and entry.get("source") == REPO
-                native = entry is None and len(head) == 3 and re.search(r"(?m)^\s+origin:\s*tigerkit\s*$", head[1])
-                if tracked or native:
-                    ids.append(p.parent.name)
-            if ids:
-                selections[agent] = ids
+    def plan():
+        lock_path = global_lock_path()
+        entries = read_global_lock(lock_path)["skills"]
+        selections, changes, tracking = tigerkit_plan(graph, entries, staged_skills, args.force)
+        if selections:
+            _, source_graph, _, provenance = trusted_source(staged_skills.parent)
+            if source_graph != graph or provenance["source_head"] != revision:
+                raise ValueError("TigerKit source identity changed after the handoff")
+        return lock_path, selections, changes, tracking
+
     if args.dry_run:
+        try:
+            _, selections, changes, _ = plan()
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"tigerkit failed: {exc}", file=sys.stderr)
+            return 1
         selected = {item for ids in selections.values() for item in ids}
         print("선택된 호스트와 TigerKit 스킬:", json.dumps(selections, ensure_ascii=False))
-        print("TigerKit 및 전역 스킬:", "강제 재설치 후 갱신" if args.force else "원격 변경 확인 후 갱신")
+        print("TigerKit revision과 복사 대상:", revision, json.dumps({a: sorted(v) for a, v in changes.items()}))
         for agent in HOSTS:
             try:
                 print(f"user-guidance:{agent}", guidance(agent, apply=False))
@@ -916,6 +1145,15 @@ def main():
             out.write(json.dumps(row, ensure_ascii=False)+"\n")
         print(name, status, detail or "", flush=True)
         return status
+    selections = {}
+    def reinstall():
+        nonlocal selections
+        lock_path, planned, changes, tracking = plan()
+        detail = install_tigerkit(revision, staged_skills, lock_path, planned, changes, tracking)
+        selections = planned
+        return detail
+    tigerkit_status = stage("tigerkit", reinstall)
+
     def installer_contract():
         helptext = run(["npx", "--yes", "skills@latest", "add", "--help"], True)
         if not all(x in helptext for x in ("--copy", "--agent", "--skill", "--global", "--yes")):
@@ -926,48 +1164,31 @@ def main():
             version = "unverified"
         return "installer version: " + version
     contract = stage("installer-contract", installer_contract)
-    def reinstall():
-        if contract != "success":
-            return "skip: installer contract not verified"
-        if not selections:
-            return "skip: no existing global TigerKit collection"
-        sha = run(["git", "ls-remote", SOURCE_URL, "HEAD"], True).split()[0]
-        if not re.fullmatch(r"[0-9a-f]{40}", sha):
-            raise ValueError("invalid remote HEAD")
-        stamp = safe(STATE/"last-success.json")
-        unpinned = {agent: [name for name in ids if not (entries.get(name) or {}).get("ref")]
-                    for agent, ids in selections.items()}
-        selection = {"sha": sha, "hosts": unpinned}
-        if not args.force and stamp.exists() and json.loads(stamp.read_text()) == selection:
-            return "skip: unchanged remote HEAD and selection"
-        for agent, ids in unpinned.items():
-            if ids:
-                run(["npx","--yes","skills@latest","add",REPO,"--global","--agent",agent,"--skill",*ids,"--copy","-y"])
-        stamp.write_text(json.dumps(selection)+"\n", encoding="utf-8")
-    stage("tigerkit", reinstall)
     pending = {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
     missing_skills, unresolved_skills = [], []
     def update_stage():
         nonlocal missing_skills, unresolved_skills
+        entries = read_global_lock(global_lock_path())["skills"]
         installed = installed_global_skills()
-        if len({name.casefold() for name in entries}) != len(entries):
-            raise ValueError("대소문자만 다른 전역 설치 기록을 먼저 확인하세요")
         missing_skills, unresolved_skills = missing_tracked_skills(entries, installed, selections)
         pending.update(check_skill_updates({name: agents for name, agents in installed.items() if name in entries}, entries))
+        pending["pending-update"] = [row for row in pending["pending-update"]
+                                     if row["source"] != REPO or row["ref"] or row["name"] not in graph]
         return json.dumps(pending, ensure_ascii=False) if installed else "skip: 갱신할 전역 설치본이 없습니다"
-        return json.dumps(pending, ensure_ascii=False)
     stage("skills-update", update_stage if contract=="success" else lambda: "skip: installer contract not verified")
     stage("gh-upgrade", lambda: upgrade_other_gh_extensions(selections))
     stage("gh-attach", lambda: sync_gh_extensions(selections, "attach"))
     stage("gh-stack", lambda: sync_gh_extensions(selections, "stack"))
     stage("cua-driver", update_cua_driver)
-    guidance_status = {agent: stage("user-guidance:" + agent, lambda agent=agent: guidance(agent))
+    guidance_status = {agent: stage("user-guidance:" + agent,
+                                    lambda agent=agent: guidance(agent) if tigerkit_status != "failed"
+                                    else "skip: TigerKit package verification failed")
                        for agent in HOSTS}
-    stage("route-mode", lambda: route([agent for agent in ("claude-code", "codex")
-                                       if guidance_status[agent] == "success"]))
-    stage("route-mode:codex-profiles", lambda: codex_profiles("codex" in selections))
-    for agent, ids in selections.items():
-        stage("dependencies:"+agent, lambda agent=agent,ids=ids: run([sys.executable, "-B", HOSTS[agent]/"tk-doctor/scripts/skill_dependencies.py","check","--python-syntax","--installed-root",HOSTS[agent],"--skill",*ids]))
+    route_hosts = [agent for agent, ids in selections.items() if "tk-route" in ids]
+    stage("route-mode", lambda: route([agent for agent in route_hosts if guidance_status[agent] == "success"])
+          if route_hosts else "skip: no verified tk-route selection")
+    stage("route-mode:codex-profiles",
+          lambda: codex_profiles("codex" in route_hosts and guidance_status["codex"] == "success"))
     artifact_hosts = [agent for agent, ids in selections.items() if "tk-artifacts" in ids]
     cli = cli_version = None
 

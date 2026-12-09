@@ -271,6 +271,28 @@ def fingerprint(package):
     return hashlib.sha256(json.dumps(sorted(records)).encode()).hexdigest()
 
 
+def git_tree_hash(package):
+    """Compare an installed copy with the GitHub tree SHA in a Skills lock."""
+    def digest(kind, content):
+        return hashlib.sha1(kind + b' ' + str(len(content)).encode() + b'\0' + content).digest()
+
+    def tree(directory):
+        records = []
+        for entry in directory.iterdir():
+            safe_path(package, entry)
+            name = os.fsencode(entry.name)
+            if entry.is_dir():
+                records.append((name + b'/', b'40000 ' + name + b'\0' + tree(entry)))
+            elif entry.is_file():
+                mode = b'100755' if entry.stat().st_mode & 0o100 else b'100644'
+                records.append((name, mode + b' ' + name + b'\0' + digest(b'blob', entry.read_bytes())))
+            else:
+                raise DependencyError(f'unsupported package entry: {entry}')
+        return digest(b'tree', b''.join(record for _, record in sorted(records)))
+
+    return tree(safe_path(package, package)).hex()
+
+
 def installation_plan(graph, selected, source, target, agent, scope, upgrade_root=None):
     if not source or source.startswith('-') or any(c in source for c in '\x00\r\n'):
         raise DependencyError('source must be a nonempty literal, not an option or control text')

@@ -258,7 +258,7 @@ npx skills remove tk-autoresearch tk-discover --global --agent claude-code codex
 ## 설치 갱신
 
 기존 전역 설치는 `tk-doctor sync`로 갱신합니다. 최신 Doctor는 신뢰된 소스를 임시 checkout에 확보하고,
-확인된 revision의 Doctor에 실행을 넘겨 설치와 [호스트별 공통 지침](skills/tk-doctor/references/sync.md#user-guidance)을 갱신합니다.
+확인된 revision의 Doctor에 실행을 넘깁니다. 그 checkout으로 기존 선택과 현재 필수 의존성을 같은 호스트 컬렉션에 맞추고 [호스트별 공통 지침](skills/tk-doctor/references/sync.md#user-guidance)을 갱신합니다.
 이 인계를 지원하기 전의 Doctor에서 처음 전환할 때는 기존 범위에서 새 Doctor를 설치한 뒤 새 세션에서
 `tk-doctor sync`를 실행해야 할 수 있습니다. [동기화와 실패 복구](skills/tk-doctor/references/sync.md)를 참고합니다.
 
@@ -428,7 +428,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 질문 규약과 위임 설정 통합 (2026-12-04)
 
-당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. `tk-doctor sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 구 사본은 알려진 지문과 외부 소비자를 확인한 후 승인받아 보관합니다.
+당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. `tk-doctor sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 보관 미리보기는 `--skill tk-route-mode --replacement tk-route --preview`를 사용합니다. `tk-route`와 그 의존성인 `tk-doctor`의 전체 설치본이 검증되면 구 사본의 지문과 외부 소비자를 확인해 승인받습니다.
 
 ## UI 배치 비교 통합
 

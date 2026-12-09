@@ -2,11 +2,17 @@
 
 `tk-doctor sync [dry-run] [full] [force]`는 현재 전역 스킬을 갱신하고 설치된 TigerKit 스킬에 필요한 도구를 갖춥니다. 명시적인 sync 호출은 기존 설치의 갱신과 이 문서에 명시된 필수 확장 동기화를 승인합니다. 누락된 선택 도구·백엔드·모델은 별도로 선택합니다. `full`은 사용자 소유 sync.d 실행도 승인합니다. 스킬이나 도구 하나를 준비하려면 [대상 지정 sync](../SKILL.md#procedure)에서 에이전트와 전역·프로젝트 범위를 정합니다.
 
-패키지 루트에서 `python3 scripts/sync.py [--dry-run] [--full] [-f]`를 실행합니다. `dry-run`은 `--dry-run`, `full`은 `--full`, `force`는 `-f`로 넘깁니다. 스크립트는 신뢰된 `MTGVim/tiger-kit`의 기본 브랜치를 임시 디렉터리에 얕게 복제하고 checkout의 commit SHA를 확인합니다. 그 checkout의 `sync.py`에 원래 CLI 인자를 그대로 전달하며, 새 프로세스는 checkout SHA가 신뢰된 원격 기본 브랜치와 일치하고 작업 트리가 그대로인지 확인해 재진입을 막습니다. staged source의 `sync.py`가 전체 실행을 소유하며, 설치 단계는 기존 lock의 `ref`를 보존해 미고정 TigerKit 스킬만 `MTGVim/tiger-kit` 출처에서 갱신합니다.
+패키지 루트에서 `python3 scripts/sync.py [--dry-run] [--full] [-f]`를 실행합니다. `dry-run`은 `--dry-run`, `full`은 `--full`, `force`는 `-f`로 넘깁니다. 스크립트는 신뢰된 `MTGVim/tiger-kit`의 기본 브랜치를 임시 디렉터리에 얕게 복제하고 checkout의 commit SHA를 확인합니다. 그 checkout의 `sync.py`에 원래 CLI 인자를 그대로 전달하며, 새 프로세스는 checkout SHA가 신뢰된 원격 기본 브랜치와 일치하고 작업 트리가 그대로인지 확인해 재진입을 막습니다. TigerKit 파일, 의존성 카탈로그, 사용자 지침과 설치 성공 기록은 확인한 한 revision을 사용합니다.
 
 `dry-run`도 최신 source를 임시로 가져와 현재 설치에서 대상을 계산합니다. 이 분기는 후보를 출력하고 staging을 삭제한 뒤 끝나며, 설치·갱신·데몬 시작·영속 설정 변경 단계는 일반 sync에서 수행합니다. staging, revision 확인 또는 staged 진입점 시작에 실패하면 실패 단계와 원인을 출력하고 종료합니다. 이 단계에서는 설치 작업이 시작되지 않아 기존 설치본이 그대로 유지됩니다. staged 프로세스가 시작된 뒤 sync가 실패하면 먼저 완료한 변경이 유지될 수 있습니다. 실패한 단계와 상태를 확인하고 원인을 해결한 뒤 같은 명령을 다시 실행합니다. 새 프로세스가 시작된 뒤의 각 동기화 단계는 성공·실패 상태를 기존 sync 기록과 출력에 남깁니다.
 
-최신 설치기 계약은 [planner CLI](planner-cli.md)를 따릅니다. 원격 HEAD와 호스트별 미고정 대상 목록이 마지막 성공값과 같으면 TigerKit 재설치를 생략합니다. `-f`는 미고정 대상 스킬을 강제 갱신합니다. lock에 ref가 지정된 스킬은 기록된 리비전을 유지합니다. 전역 설치에서 카탈로그와 설치 기록으로 TigerKit 출처를 확인한 스킬에 `--copy -y`를 사용합니다. ref가 지정된 스킬은 기존 리비전과 설치 범위를 확인합니다. 이후 범위를 보존하는 전역 스킬 확인, GitHub CLI 확장 동기화, 설치된 Cua Driver 갱신, 공통 지침과 위임 규칙·프로필 갱신, 의존성·구문 검사, Open Artifacts 동기화를 수행합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다.
+기존 선택을 확인한 호스트 컬렉션마다 카탈로그의 전이 필수 의존성을 계산합니다. 누락된 필수 소유자는 같은 컬렉션에 추가합니다. 구 `tk-route-mode` 사본의 출처와 지문이 확인되면 현행 `tk-route`와 의존성을 추가합니다. 구 사본의 보관은 별도 승인을 받습니다. 외부 도구와 선택 모델은 아래의 설치 후보로 보고합니다.
+
+TigerKit은 검증된 임시 checkout에서 일반 파일을 직접 복사합니다. 기존 사본은 카탈로그와 함께 배포된 구버전 지문, 기존 GitHub lock의 tree SHA 또는 현재 출처의 전체 지문으로 확인합니다. 설치 선언을 읽으려면 승인된 Python 환경에 PyYAML이 있어야 합니다. 수정·심볼릭 링크·다른 출처·별칭 충돌은 보존하고 확인이 필요한 경로를 표시합니다. 전이 의존성에 이미 고정된 스킬이 있으면 현재 revision과 바이트가 일치할 때 그대로 사용합니다. 고정 사본이 없거나 호환 여부를 확인할 수 없으면 패키지 적용을 중단합니다. 기본 컬렉션을 벗어나는 호스트 설정은 해당 설치 범위를 별도로 확인합니다.
+
+설치 후 같은 checkout과 전체 의존성의 바이트를 대조하고 Python 구문을 검사합니다. 전역 Skills lock에는 확인한 TigerKit ID의 GitHub 출처·commit·tree SHA와 복사 설치 방식을 기록합니다. 기존 ref와 다른 출처의 기록은 보존합니다. 갱신과 검증을 마친 revision과 호스트별 선택은 `last-success.json`에 기록합니다. 같은 revision과 선택을 다시 검증하면 파일 복사를 생략하고, `-f`는 확인된 미고정 대상만 다시 복사합니다. 스킬 교체 중 충돌로 이전 사본을 제자리에 복구할 수 없으면 출력에 보존 경로를 표시합니다. 다른 전역 설치 작업이 끝난 뒤 실패 원인을 해결하고 재실행하면 이미 검증된 사본을 재사용합니다.
+
+이후 범위를 보존하는 전역 스킬 확인, GitHub CLI 확장 동기화, 설치된 Cua Driver 갱신, 공통 지침과 위임 규칙·프로필 갱신, Open Artifacts 동기화를 수행합니다. TigerKit 설치 검증이 실패하면 새 공통 지침 배포를 보류합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다. 직접 설치 계획은 [planner CLI](planner-cli.md)를 따릅니다.
 
 `tk-pr-media` 또는 `tk-pr-open`이 동기화 대상이면 각각 `gh attach` 또는 `gh stack`을 확인하고 누락된 확장을 설치합니다. 출처는 각 스킬의 `references/gh-attach.md`와 `references/split-to-stack.md`를 따릅니다. `gh attach`는 검토된 릴리스 태그가 지정된 커밋으로 해석될 때만 고정 설치합니다. 기존 `gh attach`는 갱신 대상에서 제외합니다. 출처와 태그를 대조하고, 다른 설치는 오류로 보고합니다. 기존 설치의 고정 여부는 GitHub CLI 목록에 표시되지 않습니다.
 
@@ -74,7 +80,7 @@ Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검�
 
 `skills check -g <설치 확인된 이름…>`는 설치본을 변경하지 않고 갱신 가능 여부를 조회합니다. 설치기가 자동으로 배치할 에이전트를 고르는 대신, Doctor는 `pending-update`에 표시된 각 스킬의 기존 에이전트와 lock의 출처·리비전·설치 방식을 확인하고 해당 범위만 지정해 갱신합니다. 별칭은 기존 이름과 출처 패키지의 스킬 이름을 각각 보존합니다. 외부 스킬은 [기존 정적 검토와 승인 절차](external-production.md)를 적용합니다. 설치 범위를 확인할 수 없으면 미해결로 보고합니다. 스크립트만 실행하면 갱신 후보를 출력하고, Doctor가 정확한 범위에서 갱신과 검증을 이어갑니다.
 
-설치기 출력의 신규 스킬 안내 및 deleted upstream 경고를 수집하고, 같은 출처의 전역 lock(`~/.agents/.skill-lock.json`) 항목과 `npx skills add <저장소> --list --json`의 전체 목록을 대조합니다. 설치기가 `--list --json` 조합을 지원하지 않으면 `--list`에서 전체 항목 수와 이름을 대조합니다. 축약된 미리보기만으로 후보를 만들지 않습니다. 출처·ref·목록 형식이 모호하거나 조회에 실패하면 `unresolved`로 남기고 읽기 전용 `--list`로 확인하며 추측하지 않습니다. 후보는 실행 기록과 마지막 JSON의 `pending-add`, `pending-remove`에 남깁니다.
+설치기 출력의 신규 스킬 안내 및 deleted upstream 경고를 수집하고, 같은 출처의 전역 lock 항목과 `npx skills add <저장소> --list --json`의 전체 목록을 대조합니다. 전역 lock은 기본적으로 `~/.agents/.skill-lock.json`이고, `XDG_STATE_HOME`을 설정하면 그 아래 `skills/.skill-lock.json`을 사용합니다. 설치기가 `--list --json` 조합을 지원하지 않으면 `--list`에서 전체 항목 수와 이름을 대조합니다. 출처·ref·목록 형식이 모호하거나 조회에 실패하면 `unresolved`로 남깁니다. 후보는 실행 기록과 마지막 JSON의 `pending-add`, `pending-remove`에 남깁니다.
 
 sync 종료 후 tk-doctor는 누락 도구 질문과 같은 라운드에서 저장소별 신규·삭제 후보를 별도 항목으로 제시합니다. 기본 선택은 없음입니다. 같은 이름의 다른 출처, 기존 호출 대상, 로컬 수정·의존성 및 현재 설치 대상 호스트를 대조합니다. 신규 외부 스킬은 기존 vet·설치 승인 경계를 유지합니다. 정확히 승인한 대상만 `npx skills add <저장소> --skill <이름...> -g --copy`(기록된 ref와 승인된 agent 범위 유지) 또는 `npx skills remove -g -y <이름...>`로 실행합니다. 제거 직전 lock 출처와 이름을 재확인하고 필요한 백업을 보존합니다. 선택하지 않은 항목은 유지하며 실행 후 실제 lock과 설치 상태를 확인합니다. 전역 --prune은 portable installed-content hash 부재로 건너뛸 수 있으므로 대체하지 않습니다.
 

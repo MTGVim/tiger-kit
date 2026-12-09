@@ -190,7 +190,7 @@ class RouteModeTests(unittest.TestCase):
         check = subprocess.run(
             [sys.executable, "-B", "-c",
              "import sync; from pathlib import Path; sync.ROOT=Path('missing/skills/tk-doctor'); "
-             "print(sync.route()); print(sync.codex_profiles(True))"],
+             "print(sync.route(['claude-code', 'codex'])); print(sync.codex_profiles(True))"],
             cwd=doctor_scripts, env=env, capture_output=True, text=True,
         )
         self.assertEqual(check.returncode, 0, check.stderr)
