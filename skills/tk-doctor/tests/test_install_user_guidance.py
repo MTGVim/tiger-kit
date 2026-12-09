@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import io
 import json
 import os
 from pathlib import Path
@@ -65,6 +66,40 @@ class UserGuidanceInstallTests(unittest.TestCase):
             self.assertIn("--apply --agent claude-code", excluded["detail"])
             self.assertEqual(list(profile.iterdir()), [])
 
+    def test_global_inventory_resolves_commit_hash_for_root_skill(self) -> None:
+        from skill_dependencies import git_tree_hash
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            name, source, commit = "root-skill", "example/root-skill", "a" * 40
+            package = root / name
+            package.mkdir()
+            (package / "SKILL.md").write_text("verified root skill")
+            tree = git_tree_hash(package)
+            entry = {"source": source, "sourceType": "github", "skillPath": "SKILL.md",
+                     "commit": commit, "skillFolderHash": commit}
+            row = {"name": name, "scope": "global", "path": str(package), "agents": ["Codex"]}
+            self.addCleanup(sync.github_commit_tree.cache_clear)
+            with (
+                patch.object(sync, "HOSTS", {"codex": root}),
+                patch.object(sync, "run", return_value=json.dumps([row])),
+                patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(
+                    {"sha": commit, "tree": {"sha": tree}}).encode())) as remote,
+            ):
+                self.assertEqual(sync.installed_global_skills({name: entry}), ({name: {"codex"}}, {name}, []))
+                self.assertEqual(remote.call_args.args[0], f"https://api.github.com/repos/{source}/git/commits/{commit}")
+                (package / "SKILL.md").write_text("modified root skill")
+                installed, _, unresolved = sync.installed_global_skills({name: entry})
+                self.assertFalse(installed)
+                self.assertIn("GitHub 트리 해시", unresolved[0]["reason"])
+                remote.assert_called_once()
+
+                sync.github_commit_tree.cache_clear()
+                remote.side_effect = OSError("offline")
+                installed, _, unresolved = sync.installed_global_skills({name: entry})
+                self.assertFalse(installed)
+                self.assertIn("루트 트리를 확인할 수 없어요", unresolved[0]["reason"])
+
     def test_scoped_plan_preserves_proof_for_independent_old_copy(self) -> None:
         from skill_dependencies import git_tree_hash
 
@@ -80,8 +115,17 @@ class UserGuidanceInstallTests(unittest.TestCase):
             entry = {"sourceType": "github", "source": sync.REPO,
                      "skillFolderHash": git_tree_hash(codex / name)}
             with patch.object(sync, "HOSTS", {"codex": codex, "claude-code": claude}):
-                with self.assertRaisesRegex(ValueError, "independent copy relies on the current global lock"):
-                    sync.tigerkit_plan({name: []}, {name: entry}, staged, False, {"codex": codex})
+                for lock_entry in (entry, {**entry, "skillFolderHash": "b" * 40, "commit": "b" * 40}):
+                    with (
+                        self.subTest(commit="commit" in lock_entry),
+                        patch("sync.github_commit_tree", return_value=entry["skillFolderHash"]) as remote,
+                    ):
+                        with self.assertRaisesRegex(ValueError, "independent copy relies on the current global lock"):
+                            sync.tigerkit_plan({name: []}, {name: lock_entry}, staged, False, {"codex": codex})
+                        _, changes, _ = sync.tigerkit_plan({name: []}, {name: lock_entry}, staged, False)
+                        self.assertIn(name, changes["codex"])
+                        self.assertIn(name, changes["claude-code"])
+                        self.assertEqual(remote.called, "commit" in lock_entry)
 
     def test_sync_verifies_known_shared_packages_and_rejects_foreign_aliases(self) -> None:
         from skill_dependencies import check_installed, git_tree_hash

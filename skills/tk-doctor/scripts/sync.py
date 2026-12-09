@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Explicit global synchronization; never execute user extensions without --full."""
 import argparse
+from functools import lru_cache
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -11,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
+from urllib import request
 
 HOME = Path.home()
 ROOT = Path(__file__).absolute().parent.parent
@@ -482,6 +485,33 @@ def global_skill_directory(path):
     return directory
 
 
+@lru_cache(maxsize=128)
+def github_commit_tree(source, commit):
+    url = f"https://api.github.com/repos/{source}/git/commits/{commit}"
+    try:
+        with request.urlopen(url, timeout=10) as response:
+            data = json.loads(response.read(1024 * 1024))
+        tree = data["tree"]["sha"]
+        if data["sha"] == commit and isinstance(tree, str) and re.fullmatch(r"[0-9a-f]{40}", tree):
+            return tree
+    except (OSError, HTTPException, ValueError, KeyError, TypeError):
+        pass
+    raise ValueError(f"{source}@{commit[:12]}: GitHub 커밋의 루트 트리를 확인할 수 없어요")
+
+
+def lock_tree_hash(entry):
+    expected = entry.get("skillFolderHash")
+    if entry.get("sourceType") != "github" or not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+        return None
+    if expected != entry.get("commit"):
+        return expected
+    source = entry.get("source")
+    if (not isinstance(source, str) or not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", source)
+            or source.split("/")[1] in (".", "..")):
+        raise ValueError("GitHub 커밋의 루트 트리를 조회할 저장소가 올바르지 않아요")
+    return github_commit_tree(source, expected)
+
+
 def installed_global_skills(entries, agent=None):
     from skill_dependencies import git_tree_hash
 
@@ -519,9 +549,9 @@ def installed_global_skills(entries, agent=None):
                 raise ValueError("전역 설치 파일 또는 출처 미확인")
             path = Path(path)
             directory = global_skill_directory(path)
-            expected = entry.get("skillFolderHash")
+            expected = lock_tree_hash(entry)
             canonical_hash = None
-            if entry.get("sourceType") == "github" and isinstance(expected, str) and re.fullmatch(r"[0-9a-f]{40}", expected):
+            if expected is not None:
                 canonical_hash = git_tree_hash(directory, ignore_python_cache=True)
                 if canonical_hash != expected:
                     raise ValueError("전역 설치본과 lock의 GitHub 트리 해시가 달라요")
@@ -722,7 +752,7 @@ def tigerkit_plan(graph, entries, staged_skills, force, hosts=None):
                 continue
             if before != after:
                 if before is not None and not (matches_release(name, before) or (
-                        entry and entry.get("skillFolderHash") == git_tree_hash(root / name, ignore_python_cache=True))):
+                        entry and lock_tree_hash(entry) == git_tree_hash(root / name, ignore_python_cache=True))):
                     raise ValueError(f"{agent}/{name}: installed copy differs from trusted versions; preserve it")
             if outside and entry and entry.get("skillFolderHash"):
                 for other_host, other_root in outside.items():
@@ -731,7 +761,7 @@ def tigerkit_plan(graph, entries, staged_skills, force, hosts=None):
                         continue
                     other_digest = observed(other_root, name)
                     if (other_digest != after and not matches_release(name, other_digest)
-                            and git_tree_hash(other, ignore_python_cache=True) == entry["skillFolderHash"]):
+                            and git_tree_hash(other, ignore_python_cache=True) == lock_tree_hash(entry)):
                         raise ValueError(f"{other_host}/{name}: an independent copy relies on the current global lock; sync together")
             if before != after or force:
                 changes[agent][name] = (before, after)
