@@ -3,7 +3,7 @@
 
 사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 tk-doctor를 안내합니다.
 
-이미지 생성 또는 외부 생성용 프롬프트 작성 전에 읽습니다. 도구 유무와 관계없이 동일한 근거·콘티·프롬프트를 준비합니다.
+직접 생성하거나 외부 인계용 프롬프트를 작성할 때 읽습니다. 도구가 없을 때도 외부 인계에 필요한 근거·콘티·프롬프트를 준비합니다.
 
 ## 실제 기능 확인
 
@@ -25,13 +25,13 @@
 
 이미지 호출 전에 실행 소유 `prompts/<ID>-<slug>-<candidate>.md`에 해당 그림의 완전한 프롬프트를 저장합니다. 각 프롬프트에 필요한 내용을 포함해 독립적으로 이해할 수 있게 작성합니다. 첫 후보도 파일을 먼저 만들고 실제 호출에는 그 전체 내용과 확인된 실제 참조를 전달합니다. 원본 수치 문자열·단위·조건·정확한 레이블을 보존합니다.
 
-선택한 레이아웃·스타일 카드만 읽고 다음 틀을 모두 채웁니다. 아래 영문 필드 이름은 예시이며 출력 언어는 확정된 독자 언어입니다.
+다음 틀에 사용자가 지정한 배치·화풍·색과 모델이 정한 표현을 구체적으로 기록합니다. 아래 영문 필드 이름은 예시이며 출력 언어는 확정된 독자 언어입니다.
 
 ```markdown
 # Image specifications
 - ID / candidate: <stable image ID and new candidate ID>
 - Mode / type: <single, article or infographic / content type>
-- Layout: <selected ID, zones and reading order>
+- Layout: <requested arrangement, zones and reading order>
 - Style / palette: <confirmed treatment and color roles>
 - Aspect / display size: <requested ratio and intended viewing size>
 - Language: <confirmed reader language>
@@ -60,7 +60,7 @@ No additional text or borrowed characters. Keep required caveats and reading ord
 
 ## 생성과 복구
 
-필요한 모든 프롬프트를 저장·검사한 뒤 생성합니다. 동시에 실행할 수 있는 서로 독립적인 이미지만 `--batch-size` 범위 안에서 처리합니다. 실제 기능·호출 제한·승인된 비용 범위를 넘지 않고, 이미지마다 프롬프트·실제 참조·출력·도구·가능하면 모델 식별값을 기록합니다. 모델명·토큰·금액은 실제 제공된 근거를 기록하며 공백은 미확인으로 둡니다.
+필요한 모든 프롬프트를 저장·검사한 뒤 생성합니다. 동시에 실행할 수 있는 서로 독립적인 이미지만 `batch-size`로 정한 범위 안에서 처리합니다. 실제 기능·호출 제한·승인된 비용 범위를 넘지 않고, 이미지마다 프롬프트·실제 참조·출력·도구·가능하면 모델 식별값을 기록합니다. 모델명·토큰·금액은 실제 제공된 근거를 기록하며 공백은 미확인으로 둡니다.
 
 실패한 항목은 원인을 확인하여 같은 승인 범위에서 한 번 수정·재시도할 수 있습니다. 반복 실패는 자동으로 무한 생성하지 않고 해당 ID의 준비물과 실패를 전달합니다. 성공한 항목은 보존하고 실패한 항목만 복구 대상으로 삼습니다. 이전 후보를 덮어쓰지 않고 새 프롬프트·이미지 경로를 사용하며, 검사에 통과한 후보만 최종 참조로 선택합니다.
 

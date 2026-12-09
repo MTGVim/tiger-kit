@@ -1,41 +1,33 @@
 <a id="illustration-options"></a>
 # 호출 옵션과 부분 실행
 
-호스트가 읽는 작업 지시의 인터페이스입니다. 별도 CLI 파서를 설치하거나 백엔드 옵션으로 그대로 전달하지 않습니다.
+호스트가 읽는 대화형 작업 지시입니다. 백엔드 호출 시에는 확인한 실제 지원 형식으로 입력을 구성합니다.
 
 ```text
-/tk-artifacts image architecture.md mode infographic layout structural-breakdown style technical-schematic palette cool aspect 16:9 lang ko
-/tk-artifacts image guide.md mode article density rich preset tech-explainer
+/tk-artifacts image architecture.md mode infographic aspect 16:9 lang ko 구성 요소의 상하 관계를 차분한 청색 도해로 보여 주세요.
 /tk-artifacts image component-flow.md mode single prompts-only
 /tk-artifacts image ./prepared-illustrations images-only
 /tk-artifacts image ./prepared-illustrations regenerate 2,4
 ```
 
-## 기본 축
+표의 키워드는 명시적 옵션 위치에 있을 때 적용합니다. 본문과 경로에 들어 있는 단어는 원래 의미로 읽습니다.
+
+## 제작 조건
 
 | 옵션 | 값과 적용 |
 | --- | --- |
 | `mode` | `single`은 한 장, `article`은 문서의 보조 삽화, `infographic`은 한 장의 정보 포스터입니다. 기본값은 요청에서 추론하고 알립니다. |
-| `type` | `scene`, `flowchart`, `comparison`, `framework`, `timeline`, `infographic`을 지원합니다. 모드와 다른 축입니다. `article`의 미지정 타입은 그림별로 정합니다. |
-| `layout` | [레이아웃 색인](layouts.md)의 21개 ID를 지원합니다. 지정하지 않으면 정보 구조로 고르며, 최종 프롬프트에 배치와 읽기 순서를 구체화합니다. |
-| `style` | [스타일 색인](styles.md)의 43개 ID와 명시된 별칭을 지원합니다. 사용자만의 스타일 설명은 구체적인 선·질감·색·문자 지침으로 기록합니다. 지원되는 정확한 카탈로그 ID만 사용하며 모르는 ID는 오류로 보고합니다. |
-| `palette` | [팔레트](palettes.md)의 `macaron`, `warm`, `neon`, `mono-ink`, `cool` 또는 사용자가 지정한 실제 색상을 사용합니다. 미지정이면 스타일의 색을 사용합니다. |
-| `preset` | [프리셋](presets.md)의 타입·스타일·팔레트를 펼칩니다. 개별 명시 옵션을 우선하고 프리셋은 정해진 표현 옵션에만 적용합니다. 모드·장수·생성 권한은 별도로 확인합니다. |
 | `aspect` | 양수의 유한한 `W:H` 또는 `landscape=16:9`, `portrait=9:16`, `square=1:1`을 사용합니다. 호스트의 실제 출력 크기와 비율을 확인합니다. |
 | `lang` | 이미지의 독자 언어입니다. 미지정이면 현재 대화 언어를 사용하며 기술 식별자·수치·인용은 보존합니다. |
 | `ref` | 실제 파일·첨부·호스트 자산을 받습니다. [제작](production.md)의 존재·권한·전달 기능 검사를 수행합니다. |
 | `density` | `minimal`, `balanced`, `rich`이며 `article`에서만 적용합니다. 기본값은 `balanced`이고 장수를 강제하지 않습니다. |
 | `count` | `single/infographic`에서 명시적으로 여러 그림을 요청하는 양의 정수입니다. 미지정이면 1입니다. `article`에는 사용하지 않으며 그림별 계획과 실제 수를 기록합니다. |
 | `batch-size` | 양의 정수인 동시 생성 상한입니다. 기본은 순차 실행이며 호스트가 지원하는 범위에서만 사용합니다. 미지원이면 순차 실행임을 알리고 같은 산출물 범위를 유지합니다. 비용·권한을 확대하지 않습니다. |
-| `no-confirm` | 미지정 제작 축을 위임받았다는 뜻입니다. 새 외부 전송·비용·설치·덮어쓰기 승인을 대체하지 않습니다. |
+| `no-confirm` | 아직 지정하지 않은 표현을 위임받았다는 뜻입니다. 새 외부 전송·비용·설치·덮어쓰기 승인을 대체하지 않습니다. |
 
-명시하지 않은 축은 적용 모드의 기본값·내용 추론 순서로 채웁니다. `0`, 음수·소수 장수, 비어 있거나 중복된 ID, 음수·무한 비율, 모르는 옵션은 유효하지 않습니다. 작업을 시작하기 전에 구체적인 문제를 알리고 해당 값만 수정받습니다. 경로·옵션 문자열을 셸 코드로 실행하지 않습니다.
+사용자가 요청한 그림의 유형, 배치, 화풍, 팔레트나 프리셋 이름은 자유 서술로 모델 또는 선택한 백엔드에 전달합니다. 특정 백엔드의 옵션은 설치본의 실제 지원 여부와 표현 의도를 대조한 뒤 적용합니다. 사용자의 표현 요구가 사실이나 고정된 판독 조건과 양립할 수 없으면 이유와 최소 변경안을 제시합니다. 정확한 수치·축척·토폴로지가 필요한 경우 이를 표현할 수 있는 제작 경로를 확인합니다.
 
-## 조합 검증
-
-`type`은 내용의 관계이고 `layout`은 화면 배치이며 `style`은 외관입니다. `flowchart + circular-flow`에는 실제 순환 관계가 필요하고 `comparison + binary-comparison`에는 동일 기준의 두 대상이 필요합니다. `venn-diagram`에는 실제 교집합, `funnel`에는 근거 있는 단계 축소가 있어야 합니다. 스타일은 자료에서 확인한 관계를 표현하는 데 사용합니다.
-
-스타일의 권장 조합은 금지 목록이 아닙니다. 명시된 조합이 가능하면 보존하고 글자 크기·대비·정보량을 조정합니다. 사실이나 고정된 판독 조건과 양립할 수 없으면 이유와 최소 변경안을 제시하고 그 선택만 확인합니다. 정밀 코드·측정 차트·정확한 토폴로지가 목표이면 AI 삽화 대신 정적 제작 경로를 제안하며 말없이 바꾸지 않습니다.
+명시하지 않은 조건은 요청과 모드에 맞게 정합니다. 잘못된 장수, 비어 있거나 중복된 ID, 유한한 양수가 아닌 비율과 지원하지 않는 실행 옵션은 작업 전에 해당 값만 확인합니다. 경로·옵션 문자열은 데이터로 다룹니다.
 
 ## 부분 실행 계약
 
