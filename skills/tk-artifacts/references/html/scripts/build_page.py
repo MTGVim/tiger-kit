@@ -27,6 +27,7 @@
   `코드` **굵게** [글](https://..)  인라인
 """
 import argparse, html, math, os, re, sys, tempfile
+from base64 import b64encode
 from pathlib import Path
 from html_controls import component_assets, theme_assets
 
@@ -396,6 +397,9 @@ def build(md, a):
     secs = [section(i, label, body) for i, (label, body) in enumerate(sections, 1)]
     toc = ''.join(f'<li><a href="#{s}">{esc(t)}</a></li>' for s, t, _ in secs)
     css = Path(a.css).read_text(encoding='utf-8')
+    font_assets = HERE.parents[1] / 'video/assets'
+    font = b64encode((font_assets / 'pretendard-regular.woff2').read_bytes()).decode('ascii')
+    font_license = (font_assets / 'pretendard-ofl.md').read_text(encoding='utf-8')
     js = Path(a.js).read_text(encoding='utf-8')
     wide = ' class="page is-wide"' if getattr(a, 'page_width', 'text') == 'wide' else ' class="page"'
     download_controls = '' if a.no_download else '<button type="button" data-ht-download data-tk-ui="button" data-tk-variant="icon" aria-label="다운로드" hidden>다운로드</button><span data-ht-export-status role="status" hidden></span>'
@@ -407,7 +411,12 @@ def build(md, a):
 <meta name="color-scheme" content="light dark">
 <title>{esc(title)}</title>
 {component_assets()}
+<!--
+{font_license}
+-->
 <style>
+@font-face {{font-family:Pretendard;src:url(data:font/woff2;base64,{font}) format("woff2");font-weight:400;font-display:swap}}
+
 {css}
 </style>
 </head>
