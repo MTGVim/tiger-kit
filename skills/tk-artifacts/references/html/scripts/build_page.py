@@ -10,16 +10,20 @@
   ## 절 제목 ~~               목차 항목 하나로 표시하며 본문을 접는 조용한 절(부록)
   ### 소제목                  소제목. 아래가 전부 `- 라벨: 내용` 줄이면 카드가 된다
                               카드 블록에는 `- 라벨: 내용` 줄만 둔다. 일반 문단을 섞으면 소제목이 된다
+  #### 세부 제목               본문과 접힘 블록에 쓸 수 있는 제목
   ### [A1] 제목               카드 제목의 [..] 는 번호 배지. `### ~ 제목` 은 조용한 카드
   > 문단                      결론 콜아웃. 제목 바로 다음이 아니라 첫 `##` 절 안에 둔다
   | 표 |                      표. 구분 줄의 `---:` 는 오른쪽 정렬 숫자 열. 첫 칸이 `~ ` 로 시작하면 조용한 행
+                              머리글 다음에 | 4rem | * | 8rem |처럼 너비를 지정할 수 있다. 칸 안의 <br>은 줄바꿈
   - 항목 / 1. 항목            목록
   :::tiles                    `- 값 | 설명` 줄마다 숫자 타일
   :::decision                 안의 표나 문단을 결정 블록으로 감싼다
+  :::details 제목             본문과 같은 Markdown을 쓰는 접힘 블록
   :::note                     조용한 노트
   :::bars                     caption: 지표와 unit: 단위를 먼저 적고 `- 라벨 | 숫자 | quiet(선택)`을 씁니다.
                               비율처럼 기준이 따로 있으면 max: 100 을 더해 막대 길이를 그 기준에 맞춘다
-  [[figure:이름]]             --figures 폴더의 이름.html 조각을 그 자리에 넣는다
+  [[figure:이름]]             --figures 폴더의 이름.html 조각을 본문 너비에 넣는다
+                              넓은 문서는 --page-width wide로 본문과 그림을 함께 넓힌다
   `코드` **굵게** [글](https://..)  인라인
 """
 import argparse, html, math, os, re, sys, tempfile
@@ -37,7 +41,7 @@ def asset(name):
 def esc(s): return html.escape(str(s), quote=True)
 
 
-def inline(s):
+def inline(s, *, cell_breaks=False):
     # Code spans are protected before prose markup is applied.
     output = []
     for piece in re.split(r'(`[^`]+`)', s):
@@ -45,16 +49,19 @@ def inline(s):
             output.append('<code>' + esc(piece[1:-1]) + '</code>')
             continue
         piece = esc(piece)
+        if cell_breaks:
+            piece = re.sub(r'&lt;br\s*/?&gt;', '<br>', piece, flags=re.I)
         piece = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', piece)
-        piece = re.sub(r'\[([^\]]+)\]\((https?://[^)\s]+|#[\w-]+)\)',
+        piece = re.sub(r'\[([^\]]+)\]\((https?://[^)<\s]+|#[\w-]+)\)',
                        r'<a href="\2">\1</a>', piece)
         output.append(piece)
     return ''.join(output)
 
 
 # ---------- 블록 분해 ----------
-FENCES = {'tiles', 'bars', 'decision', 'note'}
-FENCE_OPEN = re.compile(r':::(\w+)\s*')
+FENCES = {'tiles', 'bars', 'decision', 'note', 'details'}
+FENCE_OPEN = re.compile(r':::(\w+)(?:[ \t]+(.*))?')
+HEADING = re.compile(r'^(#{1,})(?:[ \t]+(.*)|$)')
 
 
 def split_blocks(text):
@@ -64,14 +71,43 @@ def split_blocks(text):
     i = 0
     while i < len(lines):
         ln = lines[i]
-        m = FENCE_OPEN.fullmatch(ln)
-        if m:
-            if cur: out.append(('p', '\n'.join(cur))); cur = []
-            if m.group(1) not in FENCES: sys.exit(f'알 수 없는 블록 :::{m.group(1)}')
+        if m := FENCE_OPEN.fullmatch(ln):
+            if cur:
+                out.append(('p', '\n'.join(cur)))
+                cur = []
+            name, label = m[1], (m[2] or '').strip()
+            if name not in FENCES or bool(label) != (name == 'details'):
+                raise ValueError(f'잘못된 블록 시작: {ln}')
+            depth = 1
             j = i + 1
-            while j < len(lines) and lines[j].strip() != ':::': j += 1
-            if j == len(lines): sys.exit(f':::{m.group(1)} 를 닫는 ::: 가 없다')
-            out.append((m.group(1), '\n'.join(lines[i + 1:j]))); i = j + 1; continue
+            while j < len(lines):
+                if lines[j].strip() == ':::':
+                    depth -= 1
+                    if not depth:
+                        break
+                elif FENCE_OPEN.fullmatch(lines[j]):
+                    depth += 1
+                j += 1
+            if j == len(lines):
+                raise ValueError(f':::{name} 블록을 닫는 :::가 필요합니다.')
+            content = lines[i + 1:j]
+            if label:
+                content = [label, *content]
+            out.append((name, '\n'.join(content)))
+            i = j + 1
+            continue
+        if ln.strip() == ':::':
+            raise ValueError('여는 블록 없이 :::를 닫을 수 없습니다.')
+        if m := HEADING.fullmatch(ln):
+            level, title = len(m[1]), (m[2] or '').strip()
+            if not (2 <= level <= 4 and title):
+                raise ValueError(f'지원하지 않는 제목: {ln}. 본문에는 ##, ###, #### 뒤에 제목을 써 주세요.')
+            if cur:
+                out.append(('p', '\n'.join(cur)))
+                cur = []
+            out.append((f'h{level}', title))
+            i += 1
+            continue
         if ln.strip() == '':
             j = i + 1
             while j < len(lines) and not lines[j].strip():
@@ -97,26 +133,45 @@ def split_blocks(text):
     return out
 
 
+TABLE_WIDTH = re.compile(r'(?:[1-9][0-9]*(?:\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)(?:px|rem)')
+TABLE_SEPARATOR = re.compile(r':?-{3,}:?')
+
+
 def table(b):
-    rows = [[c.strip() for c in l.strip().strip('|').split('|')] for l in b.splitlines()]
-    if len(rows) < 3 or not all(re.fullmatch(r':?-{3,}:?', c) for c in rows[1]):
-        sys.exit('표의 둘째 줄이 구분 줄이 아니다: ' + b.splitlines()[0])
-    hdr, body, n = rows[0], rows[2:], len(rows[0])
-    if len(rows[1]) != n:
-        raise ValueError('table header and separator must have the same number of columns')
+    rows = [[c.strip() for c in line.strip().removeprefix('|').removesuffix('|').split('|')]
+            for line in b.splitlines()]
+    hdr, n = rows[0], len(rows[0])
+    widths = []
+    if len(rows) > 2 and not all(TABLE_SEPARATOR.fullmatch(c) for c in rows[1]):
+        widths = rows.pop(1)
+        if len(widths) != n or not all(c == '*' or TABLE_WIDTH.fullmatch(c) for c in widths):
+            raise ValueError('표 너비는 머리글과 같은 열 수로 쓰고 각 칸에는 px, rem 또는 *를 써 주세요.')
+    if len(rows) < 3 or len(rows[1]) != n or not all(TABLE_SEPARATOR.fullmatch(c) for c in rows[1]):
+        raise ValueError('표에는 머리글 열 수와 같은 구분 줄과 내용 행이 필요합니다.')
     num = [c.endswith(':') for c in rows[1]]
-    cls = ' class="wide"' if n >= 4 else ''
-    o = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(hdr[0])} 표"><table{cls}><thead><tr>']
-    o += [f'<th scope="col"{" class=num" if num[i] else ""}>{inline(h)}</th>' for i, h in enumerate(hdr)]
+    colgroup = ''
+    if widths:
+        minimum = ' + '.join('4rem' if width == '*' else width for width in widths)
+        attrs = f' class="hinted" style="min-width:calc({minimum})"'
+        colgroup = '<colgroup>' + ''.join(
+            '<col>' if width == '*' else f'<col style="width:{width}">' for width in widths
+        ) + '</colgroup>'
+    else:
+        attrs = ' class="wide"' if n >= 4 else ''
+    label = re.sub(r'<br\s*/?>', ' ', hdr[0], flags=re.I)
+    o = [f'<div class="scroll" tabindex="0" role="region" aria-label="{esc(label)} 표"><table{attrs}>{colgroup}<thead><tr>']
+    o += [f'<th scope="col"{" class=num" if num[i] else ""}>{inline(h, cell_breaks=True)}</th>' for i, h in enumerate(hdr)]
     o.append('</tr></thead><tbody>')
-    for r in body:
-        if len(r) != n: sys.exit(f'열 수가 다르다: {r}')
+    for r in rows[2:]:
+        if len(r) != n:
+            raise ValueError(f'표의 열 수가 다릅니다: {r}')
         quiet = r[0].startswith('~ ')
-        if quiet: r[0] = r[0][2:]
+        if quiet:
+            r[0] = r[0][2:]
         o.append('<tr class="quiet">' if quiet else '<tr>')
         for i, c in enumerate(r):
-            if i == 0: o.append(f'<th scope="row">{inline(c)}</th>')
-            else: o.append(f'<td{" class=num" if num[i] else ""}>{inline(c)}</td>')
+            if i == 0: o.append(f'<th scope="row">{inline(c, cell_breaks=True)}</th>')
+            else: o.append(f'<td{" class=num" if num[i] else ""}>{inline(c, cell_breaks=True)}</td>')
         o.append('</tr>')
     return ''.join(o) + '</tbody></table></div>'
 
@@ -197,7 +252,7 @@ def list_indent_width(line):
 def list_block_continues(lines, start, indent):
     for index in range(start, len(lines)):
         line = lines[index]
-        if not line.strip() or FENCE_OPEN.fullmatch(line):
+        if not line.strip() or FENCE_OPEN.fullmatch(line) or HEADING.fullmatch(line):
             break
         if item := LIST_ITEM.fullmatch(line):
             indent = list_indent_width(item[1])
@@ -239,7 +294,25 @@ def render_list(block):
 
 def render(blocks):
     o = []
-    for kind, b in blocks:
+    cards = []
+    skip = False
+    for index, (kind, b) in enumerate(blocks):
+        if skip:
+            skip = False
+            continue
+        if kind == 'h3' and index + 1 < len(blocks):
+            next_kind, next_body = blocks[index + 1]
+            ends_subsection = index + 2 == len(blocks) or blocks[index + 2][0] == 'h3'
+            if next_kind == 'p' and ends_subsection and (values := fields(next_body)):
+                cards.append(card(b, values))
+                skip = True
+                continue
+            if re.match(r'^(?:\[[^\]]+\]\s*|~\s*)', b) and re.search(r'(?m)^-\s+[^:]+:', next_body):
+                print('경고: 카드처럼 보이는 ### 블록에 필드 이외의 본문이 있어 일반 소제목으로 처리합니다: ' + b, file=sys.stderr)
+        if cards:
+            o.append('<div class="cards">' + ''.join(cards) + '</div>')
+            cards.clear()
+
         if kind == 'tiles':
             items = [[x.strip() for x in t.split('|')] for t in bullets(b)]
             if any(len(item) != 2 or not all(item) for item in items):
@@ -247,6 +320,12 @@ def render(blocks):
             o.append('<ul class="tiles">' + ''.join(f'<li><span class="cap">{inline(c)}</span><span class="big">{inline(v)}</span></li>' for v, c in items) + '</ul>')
         elif kind == 'bars':
             o.append(bars(b))
+        elif kind == 'details':
+            label, _, content = b.partition('\n')
+            o.append(f'<details class="rp-details"><summary>{inline(label)}</summary>' +
+                     render(split_blocks(content)) + '</details>')
+        elif kind in ('h2', 'h3', 'h4'):
+            o.append(f'<{kind} class="sub">{inline(b)}</{kind}>')
         elif kind in ('decision', 'note'):
             o.append(f'<div class="{kind}">' + render(split_blocks(b)) + '</div>')
         elif b.startswith('|'): o.append(table(b))
@@ -254,6 +333,8 @@ def render(blocks):
         elif LIST_ITEM.fullmatch(b.partition("\n")[0]): o.append(render_list(b))
         elif (m := re.fullmatch(r'\[\[figure(-wide)?:([\w-]+)\]\]', b)): o.append('<div class="tk-figure-spacing' + (' is-wide' if m.group(1) else '') + '" style="display:flow-root;margin-block:24px 48px">' + figure(m.group(2)) + '</div>')
         else: o.append(f'<p>{inline(" ".join(b.splitlines()))}</p>')
+    if cards:
+        o.append('<div class="cards">' + ''.join(cards) + '</div>')
     return '\n'.join(o)
 
 
@@ -282,25 +363,11 @@ def section(i, title, body):
     quiet = folded or title.endswith(' ~')
     title = title[:-3] if folded else title[:-2] if quiet else title
     sid = f's{i}'
-    parts = re.split(r'^### ', body, flags=re.M)
     if folded:
         o = [f'<section id="{sid}" class="is-quiet is-folded" aria-labelledby="{sid}-h"><details class="rp-fold"><summary><h2 id="{sid}-h">{esc(title)}</h2></summary>']
     else:
         o = [f'<section id="{sid}" aria-labelledby="{sid}-h"{" class=is-quiet" if quiet else ""}><h2 id="{sid}-h">{esc(title)}</h2>']
-    if parts[0].strip(): o.append(render(split_blocks(parts[0].strip('\n'))))
-    run = []
-
-    def flush():
-        if run: o.append('<div class="cards">' + ''.join(run) + '</div>'); run.clear()
-    for blk in parts[1:]:
-        h, _, txt = blk.partition('\n')
-        f = fields(txt)
-        if f: run.append(card(h.strip(), f)); continue
-        if re.match(r'^(?:\[[^\]]+\]\s*|~\s*)', h.strip()) and re.search(r'(?m)^-\s+[^:]+:', txt):
-            print('경고: 카드처럼 보이는 ### 블록에 필드 이외의 본문이 있어 일반 소제목으로 처리합니다: ' + h.strip(), file=sys.stderr)
-        flush()
-        o.append(f'<h3 class="sub">{esc(h.strip())}</h3>' + render(split_blocks(txt.strip('\n'))))
-    flush()
+    o.append(render(body))
     if folded:
         o.append('</details>')
     o.append('</section>')
@@ -308,26 +375,30 @@ def section(i, title, body):
 
 
 def build(md, a):
-    parts = re.split(r'^## ', md, flags=re.M)
-    m = re.match(r'# (.+)', parts[0])
-    if not m: sys.exit('원고 첫 줄이 `# 제목` 이 아니다')
-    title = m.group(1).strip()
-    rest = [l for l in parts[0].splitlines()[1:] if l.strip()]
-    if len(rest) > 1:
-        raise ValueError('제목 다음에는 부제 한 줄만 둘 수 있습니다. 결론 콜아웃(> 문단)과 본문은 첫 ## 절 안에 작성하세요.')
-    if len(parts) < 2:
+    first, _, content = md.partition('\n')
+    m = re.fullmatch(r'# (.+)', first)
+    if not m or not m[1].strip():
+        raise ValueError('원고 첫 줄에 # 제목이 필요합니다.')
+    title = m[1].strip()
+    intro, sections = [], []
+    for kind, block in split_blocks(content):
+        if kind == 'h2':
+            sections.append((block, []))
+        elif sections:
+            sections[-1][1].append((kind, block))
+        else:
+            intro.append((kind, block))
+    if not sections:
         raise ValueError('보고서에 ## 절이 하나 이상 필요합니다. 결론 콜아웃은 첫 ## 절 안에 두세요.')
-    meta = rest[0].strip() if rest else ''
-    secs = []
-    for i, p in enumerate(parts[1:], 1):
-        t, _, body = p.partition('\n')
-        if not t.strip():
-            raise ValueError('## 절 제목이 비어 있습니다.')
-        secs.append(section(i, t.strip(), body.strip('\n')))
+    if intro and (len(intro) != 1 or intro[0][0] != 'p' or '\n' in intro[0][1]):
+        raise ValueError('제목 다음에는 부제 한 줄만 둘 수 있습니다. 결론 콜아웃(> 문단)과 본문은 첫 ## 절 안에 작성하세요.')
+    meta = intro[0][1].strip() if intro else ''
+    secs = [section(i, label, body) for i, (label, body) in enumerate(sections, 1)]
     toc = ''.join(f'<li><a href="#{s}">{esc(t)}</a></li>' for s, t, _ in secs)
     css = Path(a.css).read_text(encoding='utf-8')
     js = Path(a.js).read_text(encoding='utf-8')
-    download_controls = '' if a.no_download else '<button type="button" data-ht-download aria-label="다운로드" hidden>다운로드</button><span data-ht-export-status role="status" hidden></span>'
+    wide = ' class="page is-wide"' if getattr(a, 'page_width', 'text') == 'wide' else ' class="page"'
+    download_controls = '' if a.no_download else '<button type="button" data-ht-download data-tk-ui="button" data-tk-variant="icon" aria-label="다운로드" hidden>다운로드</button><span data-ht-export-status role="status" hidden></span>'
     return f'''<!doctype html>
 <html lang="{esc(a.lang)}" data-tk-report>
 <head>
@@ -341,7 +412,7 @@ def build(md, a):
 </style>
 </head>
 <body>
-<div class="page">
+<div{wide}>
 <div class="rp-bar">
 <div class="rp-tools" data-tk-report-controls><fieldset class="ht-theme-control" data-ht-theme-control hidden><legend class="ht-visually-hidden">테마</legend><div class="ht-theme-buttons"></div></fieldset>{download_controls}<nav class="toc" aria-label="{esc(a.toc_label)}"><details><summary data-tk-ui="button" data-tk-variant="icon" aria-label="{esc(a.toc_label)}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1 3h12M1 7h12M1 11h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></summary><ol>{toc}</ol></details></nav>
 </div>
@@ -365,6 +436,7 @@ def main():
     ap.add_argument('manuscript'); ap.add_argument('output')
     ap.add_argument('--figures'); ap.add_argument('--css', default=asset('page.css'))
     ap.add_argument('--js', default=asset('page.js')); ap.add_argument('--lang', default='ko')
+    ap.add_argument('--page-width', choices=('text', 'wide'), default='text')
     ap.add_argument('--toc-label', default='목차'); ap.add_argument('--allow-missing-figures', action='store_true')
     ap.add_argument('--no-download', action='store_true', help='omit download button/status and export payload in report delivery')
     a = ap.parse_args()

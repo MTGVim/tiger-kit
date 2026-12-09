@@ -36,6 +36,8 @@
 
 공용 조작 영역은 기본 44px 이상이며 키보드 포커스를 표시합니다. 공용 아이콘에는 `data-tk-icon`과 `aria-hidden="true"`를 지정하고 아이콘만 표시하는 버튼에는 접근성 이름을 붙입니다.
 
+한글을 포함한 문서의 공용 서체는 Pretendard입니다. 기준 배포본은 [Pretendard v1.3.9](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9), revision `5c41199ea0024a9e0b2cb31735265056e5472d76`의 [SIL Open Font License 1.1](https://github.com/orioncactus/pretendard/blob/5c41199ea0024a9e0b2cb31735265056e5472d76/LICENSE)을 따릅니다. 공용 HTML은 기기에 설치된 Pretendard 또는 Pretendard Variable을 사용하며, 없으면 시스템 한글 서체로 표시합니다. 특정 산출물에 같은 글꼴을 임베드해야 하면 위 revision의 공식 글꼴 파일과 라이선스 고지를 산출물에 포함해 오프라인에서 읽을 수 있게 합니다.
+
 <a id="document-navigation"></a>
 ### 문서 목차와 상단 조작
 

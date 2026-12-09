@@ -18,7 +18,7 @@ async function main() {
       await page.goto(pathToFileURL(input).href);
       for (const theme of ['light', 'dark']) {
         const changed = await evaluate(page, '(() => { const theme=' + JSON.stringify(theme) +
-          '; const dock=document.querySelector(".fs-reading-controls .fs-theme");' +
+          '; const dock=document.querySelector(".fs-reading-controls .fs-theme, [data-tk-report-controls] .fs-theme");' +
           'const control=document.querySelector("[data-ht-theme-control] input[value=\\""+theme+"\\"]");' +
           'if(dock){ const dark=document.documentElement.dataset.theme==="dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme:dark)").matches);' +
           'if((theme==="dark")!==dark) dock.click(); else return true;' +
@@ -33,6 +33,8 @@ async function main() {
           row.ratio = ratio;
           row.page_errors = [];
           if ([0, 0.5, 1].includes(ratio) && [375, 1440].includes(width)) {
+            await evaluate(page, "Promise.all(document.getAnimations().filter(animation => " +
+              "animation.effect?.target?.hasAttribute('data-tk-floating')).map(animation => animation.finished.catch(() => {})))");
             const name = 'chrome-pipe-' + width + '-' + theme + '-' + ratio + '.png';
             const png = await page.screenshot({clip: {x: 0, y: 0, width, height: 900}});
             await writeFile(join(evidenceDir, name), png, {flag: 'wx'});

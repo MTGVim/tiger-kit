@@ -113,6 +113,7 @@ SCROLL_RUNTIME = '(ratio) => { const scroller = (' + READING_SCROLLER + r''')();
 }'''
 
 RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
+  const visible = element => element.checkVisibility({checkOpacity: true, checkVisibilityCSS: true});
   const errors = [], warnings = [];
   if (scroller.scrollWidth > innerWidth + 1)
     errors.push('horizontal overflow');
@@ -128,6 +129,41 @@ RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
       const style = getComputedStyle(node);
       return style.backgroundColor !== canvas || style.backgroundImage !== "none";
     })) errors.push("document canvas differs from the shared TigerKit surface");
+  }
+  const headingLeaks = new Set();
+  const textNodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node; (node = textNodes.nextNode());) {
+    const match = node.data.match(/(?:^|\n)[ \t]*(#{1,}[ \t]+[^\n]+|#{1,}[ \t]*(?=\n|$))/);
+    if (!match || node.parentElement.closest('code,pre,script,style,textarea')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    if (visible(node.parentElement) && range.getBoundingClientRect().width)
+      headingLeaks.add(match[1].trim());
+  }
+  errors.push(...[...headingLeaks].map(heading => 'visible Markdown heading: ' + heading));
+  if (innerWidth === 400) {
+    for (const table of document.querySelectorAll('table')) {
+      if (!visible(table)) continue;
+      const title = table.caption?.textContent.trim() || table.querySelector('th')?.textContent.trim() || '(untitled)';
+      const columns = [...table.rows].reduce((maximum, row) => Math.max(maximum,
+        [...row.cells].reduce((count, cell) => count + cell.colSpan, 0)), 0);
+      if (columns > 6) warnings.push('table exceeds six columns at 400px: ' + title + ' (' + columns + ')');
+      let boundary = table.parentElement;
+      while (boundary && !['auto', 'scroll'].includes(getComputedStyle(boundary).overflowX))
+        boundary = boundary.parentElement;
+      const box = (boundary || table).getBoundingClientRect();
+      if (box.left < -1 || box.right > innerWidth + 1)
+        warnings.push('table lacks a contained horizontal scroll area at 400px: ' + title);
+    }
+    for (const label of document.querySelectorAll('svg :is(text,tspan,textPath)')) {
+      const text = [...label.childNodes].filter(node => node.nodeType === Node.TEXT_NODE)
+        .map(node => node.textContent).join('').trim();
+      if (!text || !visible(label)) continue;
+      const matrix = label.getScreenCTM();
+      const size = matrix && parseFloat(getComputedStyle(label).fontSize) * Math.hypot(matrix.c, matrix.d);
+      if (size > 0 && size < 11)
+        warnings.push('SVG label below 11px at 400px: ' + text + ' (' + size.toFixed(1) + 'px)');
+    }
   }
   const elements = [...document.querySelectorAll('button,input:not([type=hidden]),select,textarea,summary,a[href]')];
   let checked = 0;
@@ -336,7 +372,7 @@ def browser_check(path, evidence, executable, widths, dom_only=False):
                         page.goto(origin + '/entry.html')
                     for theme in ('light','dark'):
                         control = page.locator(f'[data-ht-theme-control] input[value="{theme}"]')
-                        dock = page.locator('.fs-reading-controls .fs-theme')
+                        dock = page.locator('.fs-reading-controls .fs-theme, [data-tk-report-controls] .fs-theme')
                         # Reports must exercise their actual UI; galleries support OS theme.
                         if dock.count():
                             action = '밝게 전환' if theme == 'light' else '어둡게 전환'
@@ -389,7 +425,7 @@ def main():
     parser.add_argument('--dom-only', action='store_true', help='render known self-contained bytes without URL navigation; does not test origin storage or file delivery')
     parser.add_argument('--chromium', default='/usr/bin/chromium', help='existing Chromium executable')
     parser.add_argument('--evidence', type=Path)
-    parser.add_argument('--widths', nargs='+', type=int, default=[375,1056,1100,1206,1216,1440])
+    parser.add_argument('--widths', nargs='+', type=int, default=[375,400,1056,1100,1206,1216,1440])
     args = parser.parse_args()
     try:
         raw = args.html.read_bytes()

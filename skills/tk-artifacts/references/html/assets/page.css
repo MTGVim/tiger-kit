@@ -24,6 +24,7 @@ ul, ol { padding-left: 1.25rem; margin: 0 0 1em; }
 
 /* 쪽 뼈대 */
 .page { max-width: 50rem; margin: 0 auto; padding: 0 var(--gutter) 64px; }
+.page.is-wide { max-width: 74rem; }
 h1 { margin: 0; font-size: 1.75rem; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; color: var(--ink-h); }
 .meta { margin: 6px 0 0; color: var(--muted); font-size: .9375rem; }
 header { margin-bottom: 12px; }
@@ -44,7 +45,6 @@ body { overflow-x: clip; container-type: inline-size; }
 .rp-bar { display: contents; }
 .rp-tools { position: fixed; inset-block-start: var(--rp-tools-top); inset-inline-end: var(--rp-tools-end); z-index: 40;
   display: flex; align-items: center; gap: var(--tk-control-gap); }
-.rp-tools .fs-theme svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rp-tools [data-ht-export-status] { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 8px);
   width: max-content; max-width: calc(100vw - var(--rp-tools-end) - 12px); padding: 4px 8px; background: var(--bg); border-radius: 8px; }
 @media print { .rp-tools { display: none; } .page > header { padding-top: 0; } }
@@ -86,7 +86,8 @@ body { overflow-x: clip; container-type: inline-size; }
 @media (max-width: 480px) { .tiles .big { font-size: 1.5rem; } }
 
 /* 표 */
-.scroll { overflow-x: auto; margin: 0 0 1.25em; max-width: 100%; }
+.scroll { position: relative; overflow-x: auto; margin: 0 0 1.25em; max-width: 100%; }
+.scroll table.hinted { table-layout: fixed; }
 .scroll:focus-visible { outline-offset: 0; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; line-height: 1.55; }
 .scroll table.wide { min-width: 40rem; }
@@ -98,6 +99,7 @@ tbody th { font-weight: 600; }
 tbody td[rowspan], tbody th[rowspan] { background: var(--bg); }
 th.num, td.num { text-align: right; }
 td.num { white-space: nowrap; font-weight: 700; color: var(--ink-h); }
+.hinted td.num { white-space: normal; }
 tr.quiet th, tr.quiet td { color: var(--quiet-fg); background: var(--quiet-bg); }
 tr.quiet th { font-weight: 400; }
 tr.quiet td.num { color: var(--quiet-fg); }
@@ -140,9 +142,13 @@ section.is-quiet h2 { border-left-color: var(--quiet-bd); }
 .rp-fold > summary h2 { display: inline-block; margin: 0; vertical-align: middle; }
 .rp-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .rp-fold[open] > summary { margin-bottom: 16px; }
+.rp-details { margin: 0 0 1.25em; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.rp-details > summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.rp-details[open] > summary { margin-bottom: .75rem; }
 
 .sub { margin: 2rem 0 .75rem; font-size: 1.125rem; }
 .sub:first-child { margin-top: 0; }
+h4.sub { margin-top: 1.25rem; font-size: 1rem; }
 
 /* 그림 */
 .fig { margin: 4px 0 1.5em; padding: 14px 14px 10px; border: 1px solid var(--tint-2); border-radius: var(--radius); background: var(--tint-1); font-size: .875rem; text-align: left; }
@@ -166,11 +172,9 @@ section.is-quiet h2 { border-left-color: var(--quiet-bd); }
 .fig-wide { margin: 8px 0 20px; overflow-x: clip; }
 
 /* One-page reader controls */
-.rp-tools [data-ht-download] { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 50%; min-inline-size: var(--tk-control-height); min-block-size: var(--tk-control-height); padding: 0; cursor: pointer; }
-.rp-tools [data-ht-download] { display: inline-flex; align-items: center; justify-content: center; }
-.rp-tools [data-ht-download] svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .rp-tools [data-ht-download][hidden], .rp-tools [data-ht-export-status][hidden] { display: none; }
 
 /* Wide fragments expand equally beyond the reading column. */
 .tk-figure-spacing{min-width:0;max-width:100%}.tk-figure-spacing.is-wide{max-width:none;width:min(74rem,calc(100cqw - 2 * var(--gutter)));margin-inline:calc((100% - min(74rem,calc(100cqw - 2 * var(--gutter)))) / 2)}
+.page.is-wide .tk-figure-spacing.is-wide{width:auto;margin-inline:0}
 .tk-visual-stack :is(img,svg) { max-inline-size: 100%; height: auto; }

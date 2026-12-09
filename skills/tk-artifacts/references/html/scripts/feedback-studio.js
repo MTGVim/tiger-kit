@@ -64,7 +64,7 @@
   // === STYLE: own tokens; follows html[data-theme] (archify, TigerKit pages) and falls back to the OS preference ===
   const css = `
   .fs-root{--fs-bg:#ffffff;--fs-ink:#111318;--fs-ink2:#6a707c;--fs-line:#e5e7eb;--fs-line-strong:#d3d7dd;--fs-accent:#2457d6;--fs-accent-bg:#eaf0fd;--fs-danger:#c4321f;--fs-on-accent:#fff;
-    font:14px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;color:var(--fs-ink)}
+    font:14px/1.5 var(--tk-font, sans-serif);color:var(--fs-ink)}
   @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .fs-root{--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}}
   html[data-theme="dark"] .fs-root{--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}
   .fs-root{--fs-shadow:0 2px 6px rgb(0 0 0/.16),0 8px 24px rgb(0 0 0/.19);
@@ -75,7 +75,7 @@
   .fs-root button.fs-primary:where(:not([data-tk-ui])){background:var(--fs-accent);border-color:var(--fs-accent);color:var(--fs-on-accent)}
   .fs-root button.fs-danger{color:var(--fs-danger)}
   .fs-controls{position:fixed;right:var(--fs-right);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:calc(100vw - var(--fs-left) - var(--fs-right))}
-  .fs-controls button{min-height:44px;box-shadow:var(--fs-shadow)}
+  .fs-controls button:where(:not([data-tk-ui])){min-height:44px;box-shadow:var(--fs-shadow)}
   .fs-drawer{position:fixed;right:var(--fs-right);bottom:64px;z-index:2147483000;box-sizing:border-box;width:min(440px,calc(100vw - var(--fs-left) - var(--fs-right)));max-height:min(70vh,640px);display:flex;flex-direction:column;overflow:auto;
     background:var(--fs-bg);border:1px solid var(--fs-line-strong);border-radius:12px;box-shadow:var(--fs-shadow)}
   .fs-root [hidden]{display:none!important}
@@ -130,9 +130,9 @@
     html.fs-reading-page{--tk-dock-bottom:calc(12px + max(48px, env(safe-area-inset-bottom,0px)))}
   }
   .fs-reading-controls{bottom:var(--tk-dock-bottom);gap:8px}
-  .fs-root .fs-reading-controls > button{position:relative;inline-size:var(--tk-control-height);padding:0;border-radius:50%}
+  .fs-root .fs-reading-controls > button{position:relative}
   .fs-root .fs-reading-controls > .fs-top{position:absolute;right:0;bottom:calc(100% + 8px)}
-  .fs-count{position:absolute;right:-3px;top:-5px;min-width:18px;padding:0 2px;background:var(--fs-accent);color:var(--fs-on-accent);border:1px solid var(--fs-bg);border-radius:12px;font-size:10px;line-height:16px}
+  .fs-count{position:absolute;right:-3px;top:-5px;display:inline-grid;place-items:center;box-sizing:border-box;min-width:18px;height:18px;padding:0 4px;background:#d92d20;color:#fff;border:1px solid var(--fs-bg);border-radius:12px;font-size:10px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
   .fs-reading-controls [data-ht-export-status]{position:absolute;right:52px;bottom:calc(100% + 8px);width:max-content;max-width:calc(100vw - 80px);padding:4px 8px;background:var(--fs-bg);border-radius:8px}
   .fs-root .fs-reading-drawer{inset:auto var(--fs-right) 64px auto;margin:0;max-width:none;padding:0;color:var(--fs-ink)}
   .fs-reading-drawer::backdrop{background:transparent}
@@ -272,14 +272,12 @@
   // === TRAY: floating counter + drawer with select / jump / delete / copy / clear ===
   const controls = root.querySelector('.fs-controls') || el('div', 'fs-controls');
   const trayBtn = controls.querySelector('.fs-tray-btn') || el('button', 'fs-tray-btn fs-primary'); trayBtn.type = 'button'; trayBtn.setAttribute('aria-expanded', 'false');
-  const copyAll = el('button', 'fs-copy-all', '피드백 복사'); copyAll.type = 'button';
-  copyAll.setAttribute('aria-label', '피드백 전체 복사');
-  trayBtn.hidden = copyAll.hidden = true;
+  trayBtn.hidden = true;
   const drawer = el(readingPage ? 'dialog' : 'section', 'fs-drawer'); drawer.hidden = true; drawer.setAttribute('aria-label', LIST_LABEL);
   drawer.innerHTML = '<header><h2></h2><label class="fs-hint"><input type="checkbox" class="fs-all" checked> 전체 선택</label></header><ul class="fs-list"></ul><footer><button type="button" class="fs-danger fs-clear">모두 지우기</button><span style="flex:1"></span><button type="button" class="fs-primary fs-copy">선택한 피드백 복사</button></footer><p class="fs-hint" style="margin:0;padding:0 12px 10px">페이지에서 모은 피드백을 한 번에 복사해 에이전트에게 붙여 넣으세요. 이 목록은 이 브라우저에만 저장됩니다. 보내려면 복사해서 전달해 주세요.</p>';
   const list = drawer.querySelector('.fs-list');
   const markers = el('div', 'fs-markers');
-  controls.append(trayBtn, copyAll); root.append(markers, drawer, controls);
+  controls.append(trayBtn); root.append(markers, drawer, controls);
   const closeButton = el('button', 'fs-close', '닫기');
   let drawerOpener = trayBtn;
   function closeDrawer() {
@@ -338,7 +336,8 @@
     trayBtn.setAttribute('aria-haspopup', 'dialog');
     trayBtn.title = '피드백';
     trayBtn.dataset.tkUi = 'button';
-    trayBtn.dataset.tkVariant = 'primary';
+    trayBtn.dataset.tkVariant = 'icon primary';
+    trayBtn.dataset.tkFloating = '';
     badge.setAttribute('aria-hidden', 'true');
     trayBtn.innerHTML = dockIcon('M21 11.5a8.4 8.4 0 0 1-9 8.5 10 10 0 0 1-3.3-.5L4 21l1.6-4A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z');
     trayBtn.append(badge);
@@ -352,7 +351,6 @@
       else open({ id: '', label: '페이지 전체' });
     });
     drawer.querySelector('h2').after(closeButton, pageFeedbackButton(open));
-    drawer.querySelector('footer').prepend(copyAll);
 
     const theme = controls.querySelector('.fs-theme') || dockButton('테마 전환', '');
     theme.className = 'fs-theme';
@@ -386,8 +384,8 @@
     refresh.addEventListener('click', () => location.reload());
     const floatingReport = reportLayout && report.matches('[data-tk-report-controls]');
     if (floatingReport) {
-      controls.prepend(refresh);
-      report.prepend(theme);
+      report.prepend(refresh, theme);
+      for (const button of report.querySelectorAll('[data-tk-ui~="button"]')) button.dataset.tkFloating = '';
     } else {
       controls.prepend(refresh, theme);
     }
@@ -397,6 +395,8 @@
       const exportStatus = document.querySelector('[data-ht-export-status]');
       if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
         theme.after(download);
+        download.dataset.tkUi = 'button';
+        download.dataset.tkVariant = 'icon';
         if (exportStatus) (floatingReport ? report : controls).append(exportStatus);
       } else {
         download.remove();
@@ -405,10 +405,12 @@
     }
     const top = dockButton('맨 위로', 'M6 14l6-6 6 6M6 4h12');
     top.className = 'fs-top';
+    top.inert = true;
     controls.append(top);
+    for (const button of controls.querySelectorAll(':scope > button')) button.dataset.tkFloating = '';
     updateTop = () => {
       const scroller = readingScroller();
-      top.hidden = scroller.scrollTop < scroller.clientHeight || !drawer.hidden;
+      top.inert = scroller.scrollTop < scroller.clientHeight || !drawer.hidden;
     };
     top.addEventListener('click', () => {
       const heading = document.querySelector('h1');
@@ -688,7 +690,6 @@
     const restoreFocus = emptied && (document.activeElement === trayBtn || drawer.contains(document.activeElement));
     if (!items.length && !readingPage) setDrawer(false);
     trayBtn.hidden = !readingPage && !items.length;
-    copyAll.hidden = !items.length;
     if (restoreFocus) {
       const target = readingPage ? drawer.querySelector('.fs-add-btn') : document.querySelector('main') || document.body;
       if (!target.hasAttribute('tabindex')) {
@@ -754,7 +755,6 @@
     if (!sel.length) { toast('복사할 피드백을 선택하세요.'); return; }
     toast((await copyText(asMessage(sel))) ? `피드백 ${sel.length}건을 복사했습니다.` : '복사하지 못했습니다. 브라우저 권한을 확인하세요.');
   }
-  copyAll.addEventListener('click', () => copyFeedback(items));
   drawer.querySelector('.fs-copy').addEventListener('click', () => copyFeedback(items.filter((x) => x.checked !== false)));
   function add(where, quote, text, anchor) {
     text = (text || '').trim();

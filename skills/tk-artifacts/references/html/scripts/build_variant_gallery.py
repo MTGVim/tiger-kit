@@ -22,7 +22,7 @@ CSS = '''
 :root[data-theme="dark"] { color-scheme: dark; --bg:#0f1115; --text:#e9ebee; --muted:#b4bbc6; --line:#262a31; --line-strong:#4a515c; --accent:#8db3ff; --ink-h:#b9d0ff; --tint-2:#1f2940; --on-accent:#0c1a38; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg:#0f1115; --text:#e9ebee; --muted:#b4bbc6; --line:#262a31; --line-strong:#4a515c; --accent:#8db3ff; --ink-h:#b9d0ff; --tint-2:#1f2940; --on-accent:#0c1a38; } }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; word-break: keep-all; overflow-wrap: break-word; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.7 var(--tk-font, Pretendard, "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif); word-break: keep-all; overflow-wrap: break-word; }
 a { color: var(--accent); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .page { max-width: 64rem; margin: 0 auto; padding: 24px 16px 16px; }

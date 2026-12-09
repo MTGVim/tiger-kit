@@ -90,6 +90,46 @@ class ReportPageTests(unittest.TestCase):
         self.assertIn('<section id="s1" aria-labelledby="s1-h" class=is-quiet>', page)
         self.assertNotIn('<details class="rp-fold">', page)
 
+    def test_details_use_the_same_markdown_without_adding_toc_items(self):
+        manuscript = """# 보고서
+
+## 한 절
+첫 줄입니다.
+둘째 줄입니다.
+:::details **참고**
+## 내부 제목
+#### 세부 제목
+:::note
+- 항목
+:::
+:::
+#### 다음 제목
+"""
+        page = build_page.build(manuscript, self.args)
+        self.assertIn('<p>첫 줄입니다. 둘째 줄입니다.</p>', page)
+        self.assertIn('<details class="rp-details"><summary><strong>참고</strong></summary>', page)
+        self.assertIn('<h2 class="sub">내부 제목</h2>', page)
+        self.assertIn('<h4 class="sub">세부 제목</h4>', page)
+        self.assertIn('<div class="note"><ul><li>항목</li></ul></div></details>', page)
+        self.assertIn('<h4 class="sub">다음 제목</h4>', page)
+        self.assertEqual(page.count('<li><a href="#s'), 1)
+
+    def test_report_rejects_unsupported_headings_and_unclosed_details(self):
+        for text in ('##### 제목', '# 제목', '####', ':::details 제목'):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                build_page.build('# 보고서\n\n## 절\n:::note\n' + text + '\n:::', self.args)
+
+    def test_hinted_table_escapes_html_and_keeps_code_literal(self):
+        table = ('| 계정 | 사유 | 판정 |\n| 4rem | * | 8rem |\n| --- | --- | ---: |\n'
+                 '| id | **먼저<br />다음** `<br>` <img src=x> | 확인 |')
+        result = build_page.table(table)
+        self.assertIn('<colgroup><col style="width:4rem"><col><col style="width:8rem"></colgroup>', result)
+        self.assertIn('<strong>먼저<br>다음</strong> <code>&lt;br&gt;</code> &lt;img src=x&gt;', result)
+        self.assertIn('<td class=num>확인</td>', result)
+        self.assertIn('min-width:calc(4rem + 4rem + 8rem)', result)
+        with self.assertRaises(ValueError):
+            build_page.table(table.replace('4rem', 'url(https://example.invalid/)'))
+
     def test_no_download_removes_controls_status_and_export(self):
         page = build_page.build(self.manuscript, self.args)
         self.assertNotIn('<button type="button" data-ht-download', page)
