@@ -10,7 +10,7 @@
 
 TigerKit은 검증된 임시 checkout에서 일반 파일을 직접 복사합니다. 기존 사본은 카탈로그와 함께 배포된 구버전 지문, 기존 GitHub lock의 tree SHA 또는 현재 출처의 전체 지문으로 확인합니다. 설치 선언을 읽으려면 승인된 Python 환경에 PyYAML이 있어야 합니다. 수정·심볼릭 링크·다른 출처·별칭 충돌은 보존하고 확인이 필요한 경로를 표시합니다. 전이 의존성에 이미 고정된 스킬이 있으면 현재 revision과 바이트가 일치할 때 그대로 사용합니다. 고정 사본이 없거나 호환 여부를 확인할 수 없으면 패키지 적용을 중단합니다. 기본 컬렉션을 벗어나는 호스트 설정은 해당 설치 범위를 별도로 확인합니다.
 
-설치 후 같은 checkout과 전체 의존성의 바이트를 대조하고 Python 구문을 검사합니다. 전역 Skills lock에는 확인한 TigerKit ID의 GitHub 출처·commit·tree SHA와 복사 설치 방식을 기록합니다. 기존 ref와 다른 출처의 기록은 보존합니다. 갱신과 검증을 마친 revision과 호스트별 선택은 `last-success.json`에 기록합니다. 같은 revision과 선택을 다시 검증하면 파일 복사를 생략하고, `-f`는 확인된 미고정 대상만 다시 복사합니다. 스킬 교체 중 충돌로 이전 사본을 제자리에 복구할 수 없으면 출력에 보존 경로를 표시합니다. 다른 전역 설치 작업이 끝난 뒤 실패 원인을 해결하고 재실행하면 이미 검증된 사본을 재사용합니다.
+패키지 복사 전에 전역 Skills 잠금을 획득하고 설치 기록을 다시 대조합니다. 잠금이 사용 중이면 패키지 교체와 성공 기록 갱신을 보류합니다. 설치 후 같은 checkout과 전체 의존성의 바이트를 대조하고 Python 구문을 검사합니다. 전역 Skills lock에는 확인한 TigerKit ID의 GitHub 출처·commit·tree SHA와 복사 설치 방식을 기록합니다. 기존 ref와 다른 출처의 기록은 보존합니다. 갱신과 검증을 마친 revision과 호스트별 선택은 `last-success.json`에 기록합니다. 같은 revision과 선택을 다시 검증하면 파일 복사를 생략하고, `-f`는 확인된 미고정 대상만 다시 복사합니다. 스킬 교체 중 충돌로 이전 사본을 제자리에 복구할 수 없으면 출력에 보존 경로를 표시합니다. 다른 전역 설치 작업이 끝난 뒤 실패 원인을 해결하고 재실행하면 이미 검증된 사본을 재사용합니다.
 
 이후 범위를 보존하는 전역 스킬 확인, GitHub CLI 확장 동기화, 설치된 Cua Driver 갱신, 공통 지침과 위임 규칙·프로필 갱신, Open Artifacts 동기화를 수행합니다. TigerKit 설치 검증이 실패하면 새 공통 지침 배포를 보류합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다. 직접 설치 계획은 [planner CLI](planner-cli.md)를 따릅니다.
 
@@ -63,7 +63,7 @@ sync.d는 사용자 소유의 실행 가능한 일반 파일만 이름순으로 
 
 스크립트는 필요한 설정을 `pending-install`에 담습니다. 전체 sync에서는 설치본을 확인한 전역 스킬의 갱신 가능 여부를 조회합니다. 전역 설치 기록만 남은 스킬도 누락으로 표시합니다. `tk-artifacts`가 대상이면 기존 Baoyu·motion-graphics·Stickman Video Director 설치 기록과 실제 스킬 파일도 대조합니다. 누락된 스킬의 기존 에이전트를 입증할 수 있으면 기존 범위를 제시합니다. 설치 기록에 에이전트가 없으면 전역 범위만 확인된 후보로 표시하고, 에이전트를 먼저 정한 뒤 설치를 묻습니다. TigerKit 스킬은 [대상 지정 sync](../SKILL.md#procedure), 외부 스킬은 [제작 도구 기준](external-production.md)으로 확인합니다. 새 백엔드나 영상 모델은 사용자가 대상을 지정했을 때 [제작 도구 기준](external-production.md)에서 이름과 설치 가능성을 확인합니다. 선택 기록이나 대상 지정 없이 외부 저장소의 전체 목록을 설치 후보로 올리지 않습니다.
 
-대상 지정 sync에서는 설치 계획의 `closure`와 `installed_root`를 `python3 scripts/sync.py --dry-run --agent <에이전트> --installed-root <절대 설치 경로> --skill <closure의 스킬 ID들>`에 전달합니다. 모델은 선택한 설치 경로에 있는 신뢰한 Doctor에서만 같은 범위의 도우미로 확인합니다. 다른 범위의 Doctor로 설치 전 확인을 할 때는 모델 확인을 미해결로 표시합니다. 새 모듈이 설치되어야 확인할 수 있는 항목은 선택한 설치본의 검사 후 그 범위에서 다시 조회합니다. 확인된 후보는 아래 공통 선택 절차에 넘깁니다.
+대상 지정 sync에서는 설치 계획의 `closure`와 `installed_root`를 `python3 scripts/sync.py --dry-run --agent <에이전트> --installed-root <절대 설치 경로> --skill <closure의 스킬 ID들>`에 전달합니다. 선택한 설치 경로에서 Doctor를 호출하면 검증된 임시 checkout의 도우미로 사용자 모델 캐시와 ACE-Step Lab을 읽기 전용으로 확인합니다. 다른 범위의 Doctor로 확인하면 모델 상태를 미해결로 표시합니다. 확인된 후보는 아래 공통 선택 절차에 넘깁니다.
 
 Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검증된 staged checkout의 `tk-verify` 선호 설정 도우미를 읽기 전용으로 실행해 판단합니다. 확인 도우미의 경로는 staged checkout에 고정하고, `--installed-root`는 설치 범위를 지정하는 데 사용합니다. staged 소유 스킬이나 도우미가 없거나 안전하게 열 수 없으면 `unresolved`에 `tk-verify` 확인 실패를 표시합니다. 읽기 전용 의존성 설치 계획은 설치된 Doctor의 카탈로그만으로 만들 수 있습니다.
 

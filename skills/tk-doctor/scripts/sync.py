@@ -18,6 +18,7 @@ STATE = HOME / ".config" / "tiger-kit"
 REPO = "MTGVim/tiger-kit"
 SOURCE_URL = "https://github.com/" + REPO + ".git"
 HANDOFF_REVISION = "TIGERKIT_SYNC_HANDOFF_REVISION"
+HANDOFF_COLLECTION = "TIGERKIT_SYNC_HANDOFF_COLLECTION"
 HOSTS = {"claude-code": HOME/".claude/skills", "codex": HOME/".agents/skills",
          "hermes-agent": HOME/".hermes/skills"}
 PRODUCTION_SOURCES = {"jimliu/baoyu-skills", "barty-bart/motion-graphics",
@@ -52,15 +53,21 @@ def checkout_revision(root, env):
     return revision
 
 
+def invoked_from_staging():
+    source = ROOT.parent.parent
+    staging = source.parent
+    return (ROOT.parent.name == "skills" and ROOT.name == "tk-doctor"
+            and source.name == "source" and staging.name.startswith("tk-doctor-sync-")
+            and staging.parent.resolve() == Path(tempfile.gettempdir()).resolve())
+
+
 def is_staged_source(revision):
     try:
-        if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        if not revision or not re.fullmatch(r"[0-9a-f]{40}", revision):
             return False
-        source = Path(__file__).resolve(strict=True).parents[3]
-        temporary_root = Path(tempfile.gettempdir()).resolve(strict=True)
-        staging = source.parent
-        if (source.name != "source" or not staging.name.startswith("tk-doctor-sync-")
-                or staging.parent != temporary_root):
+        source = safe(ROOT.parent.parent)
+        staging = safe(source.parent)
+        if staging.stat().st_mode & 0o077 or not safe(Path(__file__).absolute()).is_file():
             return False
         env = git_environment()
         if checkout_revision(ROOT, env) != revision:
@@ -89,8 +96,13 @@ def is_staged_source(revision):
 
 def bootstrap_sync(argv):
     handed_revision = os.environ.pop(HANDOFF_REVISION, None)
-    if handed_revision is not None and is_staged_source(handed_revision):
-        return handed_revision
+    if invoked_from_staging():
+        if is_staged_source(handed_revision):
+            return handed_revision
+        sha = handed_revision if re.fullmatch(r"[0-9a-f]{40}", handed_revision or "") else "unknown"
+        print(f"sync bootstrap failed at staged handoff verification (SHA {sha}); current installation unchanged",
+              file=sys.stderr)
+        return 1
 
     temporary = None
     status = 1
@@ -98,7 +110,7 @@ def bootstrap_sync(argv):
     revision = None
     try:
         temporary = tempfile.TemporaryDirectory(prefix="tk-doctor-sync-")
-        source = Path(temporary.name) / "source"
+        source = Path(temporary.name).resolve(strict=True) / "source"
         cloned = subprocess.run(
             ["git", "clone", "--quiet", "--depth", "1", "--no-tags", SOURCE_URL, str(source)],
             cwd=HOME, env=git_environment(), stdin=subprocess.DEVNULL,
@@ -115,6 +127,7 @@ def bootstrap_sync(argv):
             raise ValueError("staged Doctor sync entry is missing or unsafe")
         child_env = os.environ.copy()
         child_env[HANDOFF_REVISION] = revision
+        child_env[HANDOFF_COLLECTION] = str(ROOT.parent)
         stage = f"handoff to revision {revision}"
         print(f"sync handoff revision {revision}", file=sys.stderr, flush=True)
         child = subprocess.run([sys.executable, "-B", str(entry), *argv], cwd=HOME, env=child_env)
@@ -287,11 +300,10 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
         if skill == "tk-music" and sys.platform != "darwin":
             unresolved.append({"name": name, "hosts": hosts, "reason": "검증된 ACE-Step 실행 경로는 macOS Metal을 사용함"})
             continue
-        root = next((roots[host] / owner for host in hosts if host in roots and owner in selections[host]), None)
         try:
-            if root is None:
+            if staged_skills is None or not any(host in roots and owner in selections[host] for host in hosts):
                 raise ValueError("모델 확인 스크립트를 소유한 스킬을 확인할 수 없습니다")
-            helper = safe(root / script)
+            helper = safe(staged_skills / owner / script)
             result = subprocess.run([sys.executable, "-B", str(helper), *flags], cwd=HOME, text=True,
                                     capture_output=True, check=True, timeout=90)
             model = json.loads(result.stdout)
@@ -700,35 +712,32 @@ def install_tigerkit(revision, staged_skills, lock_path, selections, changes, tr
             if entries.get(name.casefold()) != ((name, previous) if previous is not None else None):
                 raise ValueError(f"{name}: the global Skills lock changed during sync; retry")
 
-    for agent, copies in changes.items():
-        if copies:
+    # Hold the Vercel Skills companion lock across package and metadata writes.
+    safe(lock_path.parent).mkdir(parents=True, exist_ok=True)
+    mutex = lock_path.with_name(lock_path.name + ".lock")
+    with mutex.open("x") as handle:
+        try:
             verify_lock(read_global_lock(lock_path))
-        for name, (before, after) in sorted(copies.items(), key=lambda item: item[1][0] is not None):
-            replace_tigerkit_copy(staged_skills / name, HOSTS[agent] / name, before, after)
-        check_installed(HOSTS[agent], selections[agent], staged_skills.parent, python_syntax=True)
-    if updates:
-        # Vercel Skills 1.10.1 serializes brief global lock updates with this companion file.
-        lock_path.parent.mkdir(parents=True, exist_ok=True)
-        mutex = lock_path.with_name(lock_path.name + ".lock")
-        with mutex.open("x") as handle:
-            try:
-                lock = read_global_lock(lock_path)
-                verify_lock(lock)
+            for agent, copies in changes.items():
+                for name, (before, after) in sorted(copies.items(), key=lambda item: item[1][0] is not None):
+                    replace_tigerkit_copy(staged_skills / name, HOSTS[agent] / name, before, after)
+                check_installed(HOSTS[agent], selections[agent], staged_skills.parent, python_syntax=True)
+            lock = read_global_lock(lock_path)
+            verify_lock(lock)
+            if updates:
                 lock["skills"].update(updates)
                 lock.setdefault("version", 3)
                 atomic_json(lock_path, lock)
-            finally:
-                if not mutex.is_symlink() and mutex.exists() and os.path.samestat(os.fstat(handle.fileno()), mutex.stat()):
-                    mutex.unlink()
-    else:
-        verify_lock(read_global_lock(lock_path))
-    try:
-        prior_success = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else None
-    except json.JSONDecodeError:
-        prior_success = None
-    if prior_success == success and not any(changes.values()):
-        return "skip: staged TigerKit revision and verified selection unchanged"
-    atomic_json(stamp, success)
+            try:
+                prior_success = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else None
+            except json.JSONDecodeError:
+                prior_success = None
+            if prior_success == success and not any(changes.values()):
+                return "skip: staged TigerKit revision and verified selection unchanged"
+            atomic_json(stamp, success)
+        finally:
+            if not mutex.is_symlink() and mutex.exists() and os.path.samestat(os.fstat(handle.fileno()), mutex.stat()):
+                mutex.unlink()
     return f"TigerKit revision {revision}; {sum(map(len, changes.values()))} packages copied"
 
 
@@ -1061,6 +1070,7 @@ def main():
     revision = bootstrap_sync(sys.argv[1:])
     if isinstance(revision, int):
         return revision
+    caller_collection = os.environ.pop(HANDOFF_COLLECTION, None)
     # Only the verified source checkout can supply the verification helper.
     from skill_dependencies import closure, read_catalog, trusted_source
 
@@ -1083,7 +1093,7 @@ def main():
         if not target.is_absolute():
             ap.error("--installed-root must be an absolute path")
         safe(target)
-        roots = {args.agent: target} if target == ROOT.parent else {}
+        roots = {args.agent: target} if str(target) == caller_collection else {}
         candidates, unresolved = pending_dependencies({args.agent: closure(graph, args.skill)}, roots,
                                                        staged_skills=staged_skills)
         print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))

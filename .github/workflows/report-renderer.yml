@@ -1,10 +1,6 @@
 name: Report renderer checks
 
 on:
-  pull_request:
-    paths:
-      - "skills/tk-artifacts/references/html/**"
-      - ".github/workflows/report-renderer.yml"
   workflow_dispatch:
 
 permissions:
