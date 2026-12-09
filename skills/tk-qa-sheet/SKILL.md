@@ -1,7 +1,7 @@
 ---
 name: tk-qa-sheet
 description: "[user] 사용자가 직접 수행할 QA를 위해 영향을 받는 화면과 경로를 정리한 HTML 체크 시트를 명시 요청 시 생성합니다. 자동 검증과 수동 확인을 구별하며 일반 구현·리뷰 완료 후 자동 생성하지 않습니다. Markdown이나 파일 없는 목록은 별도 요청 시에만 반환합니다."
-argument-hint: "<diff, PR, or affected UI scope; optional Markdown/no-file override>"
+argument-hint: "<변경 범위 또는 PR> [--format md | --no-file]"
 disable-model-invocation: true
 metadata:
   tigerkit:
@@ -9,6 +9,25 @@ metadata:
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-qa-sheet <변경 범위 또는 PR> [--format md | --no-file]
+```
+
+- `--format md` · HTML 대신 Markdown 시트를 반환합니다.
+- `--no-file` · 파일을 만들지 않고 채팅에 점검 목록을 반환합니다.
+
+```text
+/tk-qa-sheet PR #42의 수동 QA 시트를 만들어 줘
+/tk-qa-sheet 설정 UI --format md
+```
+
+사람이 직접 확인할 QA 항목을 정리합니다. 실제 앱 동작 검증은 tk-verify가 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
@@ -62,7 +81,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
    `auto-verified` 행은 근거 참조와 함께 접힌 `Automated` 그룹에 미리 체크되고 편집 불가능한 상태로 표시합니다. `partial`, `failed`, `manual` 행은 각각의 독립적인 `observed | code-only` 출처를 보존하면서 수동 목록에 유지합니다. 낮춰진 수동 행에는 이전 근거도 표시하여 한 번도 실행하지 않은 점검과 구분합니다. `auto-verified` 레이블은 런타임 근거 재사용이며 제품 인수 판정이 아닙니다.
 
    전달 전에 실행하지 않은 모든 행을 분류합니다. 확립된 권한 안에 있으면서 실행 기록, 기록된 `search_scope`, 검증된 기능 공백이 없는 행은 사람이 할 일이 아니라 `verification-gap`입니다. 모든 읽기 전용 행은 해당 권한 안에 있습니다. 쓰기는 명시적 승인이나 검증된 정책 파일 권한이 포함할 때만 범위 안에 있습니다. 여기서 대상 자격 증명을 요청하거나 대상 런타임을 실행하지 않습니다. 해당 검증 단계의 소유자에게 공백을 보고합니다. 누락된 쓰기 권한 또는 되돌릴 수 없는 쓰기 권한 문제, 기록된 검색 후에도 사용할 수 없는 데이터, 실제 시도 후 검증된 기능 공백만 `manual`로 남깁니다. 사람이 해야 하는 각 수동 행에 `manualReason`, `unblock`을 지정하고 데이터나 기능 한계에는 시도한 `searchScope`를 지정합니다. 런타임 결과가 없으면 그 외 실행 가능한 모든 행은 공백입니다. 사용자가 사람용 체크리스트를 명시적으로 요청하면 공백 행을 `automatable: true`인 편집 가능한 수동 점검으로 표시합니다. 공백이 있으면 다음 단계를 시트 범례와 채팅 보고 양쪽에 넣습니다. 인자 없이 `/tk-verify`를 실행하여 모든 공백을 시도한 후 시트를 재생성합니다. 사용자가 행 ID를 고르게 하거나 이 사용자 전용 스킬에서 제품 기준 검증기를 호출하지 않습니다.
-4. 기본값은 HTML 시트입니다. [HTML 출력](../tk-artifacts/references/html/references/html-output.md)과 [데이터와 렌더링](references/qa-sheet-data.md)을 읽고 산출물 경로 점검 후 [템플릿](assets/qa-sheet-template.html)을 작업 원본으로 복사합니다. 현재 후보 commit을 최상위 `qa-data.head`에 넣고 나머지 `qa-data` JSON을 교체한 후 `python3 <package>/scripts/render_static_inventory.py <generated-file>`을 실행하여 같은 데이터에서 JavaScript 없는 인벤토리를 다시 생성합니다. 완성한 작업 원본을 [공용 전달 셸](../tk-artifacts/references/html/references/feedback-studio.md)로 조립해 `<state-root>/qa/<task>-<topic>.html`을 만듭니다. 작업 시트를 생성하는 동안 번들 런타임 렌더러는 변경하지 않습니다. 같은 작업을 재생성할 때는 같은 저장 키와 콘텐츠 식별 정보를 보존하고 독립적인 작업·revision에는 새 키를 사용합니다. 관련 없는 기존 파일을 보존하고 새 목적지를 선택합니다. 자격 증명, 민감한 레코드, 비밀이 포함된 URL·query 값과 내부 소스 위치를 전달물에 넣지 않습니다. 사용자가 Markdown, 파일 없는 목록 또는 6단계의 선택적 PR 절을 명시적으로 요청한 경우에만 Markdown을 대신 반환합니다.
+4. `--format md` 또는 Markdown 요청은 Markdown으로, `--no-file` 또는 파일 없는 목록 요청은 채팅의 점검 목록으로 반환합니다. 두 경우 HTML 생성과 5단계의 HTML 자체 점검을 건너뜁니다. 선택적 PR 문구는 6단계의 조건을 따릅니다. 기본값은 HTML 시트입니다. [HTML 출력](../tk-artifacts/references/html/references/html-output.md)과 [데이터와 렌더링](references/qa-sheet-data.md)을 읽고 산출물 경로 점검 후 [템플릿](assets/qa-sheet-template.html)을 작업 원본으로 복사합니다. 현재 후보 commit을 최상위 `qa-data.head`에 넣고 나머지 `qa-data` JSON을 교체한 후 `python3 <package>/scripts/render_static_inventory.py <generated-file>`을 실행하여 같은 데이터에서 JavaScript 없는 인벤토리를 다시 생성합니다. 완성한 작업 원본을 [공용 전달 셸](../tk-artifacts/references/html/references/feedback-studio.md)로 조립해 `<state-root>/qa/<task>-<topic>.html`을 만듭니다. 작업 시트를 생성하는 동안 번들 런타임 렌더러는 변경하지 않습니다. 같은 작업을 재생성할 때는 같은 저장 키와 콘텐츠 식별 정보를 보존하고 독립적인 작업·revision에는 새 키를 사용합니다. 관련 없는 기존 파일을 보존하고 새 목적지를 선택합니다. 자격 증명, 민감한 레코드, 비밀이 포함된 URL·query 값과 내부 소스 위치를 전달물에 넣지 않습니다.
 5. HTML에는 실행 소유의 일회용 프로필에서 로컬 파일을 headless로 검증하도록 `tk-verify`에 요청합니다. 독립적인 두 행을 체크하고 메모를 입력하고 다시 로드하여 복원을 관찰합니다. 고유 ID, 기준·편집 가능 항목 수, 체크박스가 없는 별도의 `verification-gap` 절과 그 명령, code-only 배지, 메모·테마를 유지하는 초기화와 예시 placeholder가 없음을 검증합니다. 표시된 분할형 테마 라디오를 `system / light / dark` 순서로 조작합니다. system은 `data-theme` 없이 에뮬레이션한 OS light/dark 선호를 따라야 하고, 수동 선택은 이를 덮어쓰며 저장소를 사용할 수 있으면 다시 로드한 뒤 복원되어야 합니다. 저장소 접근 거부 시에도 시트를 읽을 수 있고 다음 로드에서는 system으로 돌아가야 합니다. 짧은 체크리스트에도 공통 필수 desktop/mobile, light/dark 및 수치 기반 가독성 점검을 적용합니다. JavaScript 없는 읽기에서는 최종 인벤토리를 보여 주면서 체크·메모 영속화에는 JavaScript가 필요함을 설명해야 합니다. 해당 프로필만 닫고 삭제합니다. 점검을 실행할 수 없으면 시트를 보존하고 `Unverifiable`을 알립니다. 소스만으로 영속화를 검증했다고 주장하지 않습니다.
 6. 절대 파일 경로(HTML만), 인벤토리 `head`, 전체 기준 수와 편집 가능한 점검 수, `auto-verified`, `partial`, `failed`, `verification-gap`, `manual`, head 변경으로 낮춰진 행과 code-only 수, 고정한 대상, 낮춰진 행의 이전 근거 head, 무관한 diff를 넘어 계속 적용한 근거와 경로 기반 이유, 미검증 화면·연결과 이유, 실제 자체 점검 상태와 확인한 viewport·테마 또는 실행할 수 없었던 정확한 렌더링 점검을 반환합니다. 이전에 실행한 행이 영향받은 이전 head의 근거 때문에 계속 `manual`이면 그 수, 근거 head와 현재 head 및 다시 수집하는 데 정확히 필요한 내용을 보고합니다. 제품 행을 다시 수집해야 하고 검증기에 사용자만 제공할 수 있는 인증이나 입력이 필요하면 대기 중인 해당 검증 단계와 이전 근거·세션으로 충족할 수 없는 이유를 명시합니다. 이 시트 워크플로에서 대상 자격 증명을 수집하거나 저장하지 않습니다.
    `verification-gap`, 실제 `manual`, 자동화 가능한 수동 항목 수를 영향받은 기준 ID와 각 수동 사유와 함께 따로 보고합니다. 승인된 런타임 시도 전에 행이 사람만 할 수 있는 일이라고 주장하지 않습니다. 데이터 사용 불가와 기능 한계 사유에는 기록된 검색·시도 범위가 필요합니다. 확보한 근거로 분류할 수 없으면 해당 행을 `Unverifiable`로 보고합니다. 선택적 PR Markdown도 같은 인벤토리와 한계를 사용합니다. 선택적 PR 절은 `tk-pr-open`에 인계합니다. push, 발행, PR 편집을 하거나 발행 전용 작업 안에서 QA 조사를 시작하지 않습니다.

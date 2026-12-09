@@ -2,6 +2,7 @@
 name: tk-music
 description: "[user/auto] 새 배경음악이나 보컬곡을 생성할 때 ACE-Step 로컬 합성을 실행하고 WAV 파일을 검증합니다. 영상·게임·다른 산출물에서 새 음악이 필요할 때도 이 진입점을 재사용합니다."
 disable-model-invocation: false
+argument-hint: "<음악 생성 요청>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -9,6 +10,22 @@ metadata:
     relationship: native
     role: production
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-music <음악 생성 요청>
+```
+
+```text
+/tk-music 대사 아래에 깔 30초 잔잔한 피아노곡을 만들어 줘
+/tk-music 한국어 보컬이 있는 밝은 일렉트로닉 곡을 합성해 줘
+```
+
+새 배경음악이나 노래를 합성합니다. 말하는 음성은 tk-tts가 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

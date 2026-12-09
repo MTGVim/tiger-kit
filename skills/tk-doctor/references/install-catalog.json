@@ -42,6 +42,7 @@
         "tk-artifacts",
         "tk-ask-repo",
         "tk-brainstorm",
+        "tk-doctor",
         "tk-handoff",
         "tk-questioning",
         "tk-research",
@@ -54,6 +55,7 @@
       "requires": [
         "tk-artifacts",
         "tk-audit",
+        "tk-doctor",
         "tk-questioning",
         "tk-research",
         "tk-verify",
@@ -71,6 +73,7 @@
     "tk-delegation": {
       "requires": [
         "tk-develop",
+        "tk-doctor",
         "tk-review"
       ]
     },
@@ -113,6 +116,7 @@
       "requires": [
         "tk-artifacts",
         "tk-delegation",
+        "tk-doctor",
         "tk-handoff",
         "tk-questioning",
         "tk-writing"
@@ -140,6 +144,7 @@
       "requires": [
         "tk-artifacts",
         "tk-ask-repo",
+        "tk-doctor",
         "tk-questioning",
         "tk-writing"
       ]
@@ -163,6 +168,7 @@
     "tk-pr-media": {
       "requires": [
         "tk-artifacts",
+        "tk-doctor",
         "tk-pr-open",
         "tk-questioning",
         "tk-verify",
@@ -173,6 +179,7 @@
       "requires": [
         "tk-artifacts",
         "tk-ask-repo",
+        "tk-doctor",
         "tk-questioning",
         "tk-verify",
         "tk-writing"
@@ -182,6 +189,7 @@
       "requires": [
         "tk-artifacts",
         "tk-develop",
+        "tk-doctor",
         "tk-questioning",
         "tk-writing"
       ]
@@ -191,6 +199,7 @@
         "tk-artifacts",
         "tk-ask-repo",
         "tk-develop",
+        "tk-doctor",
         "tk-handoff",
         "tk-pr-open",
         "tk-pr-rebase",
@@ -204,6 +213,7 @@
       "requires": [
         "tk-artifacts",
         "tk-develop",
+        "tk-doctor",
         "tk-pr-open",
         "tk-pr-rebase",
         "tk-questioning",
@@ -223,6 +233,7 @@
     "tk-questioning": {
       "requires": [
         "tk-artifacts",
+        "tk-doctor",
         "tk-writing"
       ]
     },
@@ -232,6 +243,7 @@
         "tk-ask-repo",
         "tk-delegation",
         "tk-develop",
+        "tk-doctor",
         "tk-explain",
         "tk-handoff",
         "tk-questioning",
@@ -252,6 +264,7 @@
         "tk-ask-repo",
         "tk-delegation",
         "tk-develop",
+        "tk-doctor",
         "tk-handoff",
         "tk-questioning",
         "tk-verify",
@@ -321,13 +334,16 @@
       "requires": [
         "tk-artifacts",
         "tk-ask-repo",
+        "tk-doctor",
         "tk-questioning",
         "tk-verify",
         "tk-writing"
       ]
     },
     "tk-writing": {
-      "requires": []
+      "requires": [
+        "tk-doctor"
+      ]
     }
   },
   "version": 1

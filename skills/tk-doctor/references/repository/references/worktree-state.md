@@ -37,7 +37,7 @@ Git 저장소 밖에서는 `session-resolve --cwd <절대 cwd>`와 `session-crea
 | 사용자 호출 | 읽기 전용 준비 | 승인된 실행 |
 | --- | --- | --- |
 | `tk-doctor migrate` | `migrate-plan --repo <worktree>`로 원본, 목적지, 크기, 제외 및 충돌 확인 | `migrate-apply --repo <worktree> --approve <token>`으로 복사 |
-| `tk-doctor migrate cleanup` | `legacy-cleanup-plan --repo <worktree>`로 복사가 확인된 원본 목록 조회 | `legacy-cleanup-apply --repo <worktree> --approve <token>`으로 그 원본만 정리 |
+| `tk-doctor migrate --cleanup` | `legacy-cleanup-plan --repo <worktree>`로 복사가 확인된 원본 목록 조회 | `legacy-cleanup-apply --repo <worktree> --approve <token>`으로 그 원본만 정리 |
 | `tk-doctor cleanup` | `inventory`로 상태 확인 후 선택한 키에 대해 `cleanup-plan <key> [<key> ...]` 조회 | `cleanup-apply <key> [<key> ...] --approve <token>`으로 휴지통 이동 |
 | `tk-doctor cleanup restore <key>` | `restore-plan <key>`로 휴지통의 기록과 복원 목적지 확인 | `restore-apply <key> --approve <token>`으로 복원 |
 

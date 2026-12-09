@@ -10,11 +10,13 @@
 npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
 ```
 
-기존 설치를 갱신하고 누락된 도구를 확인하려면 `using tk-doctor, sync`를 요청하세요. 제안된 도구는 선택한 항목만 설치합니다. 특정 스킬만 준비하려면 `sync tk-verify`처럼 대상과 적용할 에이전트·범위를 지정합니다. `sync dry-run`으로 대상을 미리 확인할 수 있습니다. 이전 버전에서 전환하는 경우 [설치 이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
+기존 설치를 갱신하고 누락된 도구를 확인하려면 `using tk-doctor, sync`를 요청하세요. 제안된 도구는 선택한 항목만 설치합니다. 특정 스킬만 준비하려면 `sync tk-verify`처럼 대상과 적용할 에이전트·범위를 지정합니다. `sync --dry-run`으로 대상을 미리 확인할 수 있습니다. 이전 버전에서 전환하는 경우 [설치 이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
 
 Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치 상태를 점검하고 필요한 스킬을 선택할 수 있습니다.
 
 ## 시작하기
+
+스킬의 사용법은 `/tk-스킬이름 --help` 또는 `$tk-스킬이름 --help`로 확인할 수 있습니다. `-h`와 `help`도 같은 도움말을 표시합니다. 예를 들어 `/tk-audit --depth quick --focus perf`는 성능 위주로 짧게 감사합니다. [공통 호출 규칙](skills/tk-doctor/references/cli-arguments.md)
 
 일반 작업은 목적에 맞는 스킬 하나로 시작합니다. 이후 필요한 리뷰, 검증 및 다른 스킬은 기존 작업 절차에 따라 조합합니다. 모든 호출 순서를 외울 필요는 없습니다.
 
@@ -156,7 +158,7 @@ using tk-doctor, sync
 
 [tk-artifacts](skills/tk-artifacts/SKILL.md)로 다음 콘텐츠를 제작할 수 있습니다.
 
-공용 HTML 컴포넌트와 전달 동작은 TigerKit 작업본의 [Design System Playground](docs/design-system-playground.html)에서 확인할 수 있습니다. 기존 `$tk-artifacts template` 열람 경로는 이 페이지로 대체했습니다.
+`/tk-artifacts --playground` 또는 `$tk-artifacts --playground`로 설치본의 [Design System Playground](skills/tk-artifacts/references/design-system-playground.html)를 엽니다. 이 페이지에서 공용 HTML 컴포넌트와 전달 동작을 확인할 수 있습니다. 이전 `template` 호출은 새 명령을 안내합니다.
 
 | 형식 | 제작 예시 |
 | --- | --- |

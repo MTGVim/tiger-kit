@@ -2,13 +2,29 @@
 name: tk-retro
 description: "[user/auto] 현재 또는 지정한 코딩 세션의 실행 과정·반복 실수·도구 낭비를 회고하거나, 관찰된 Agent Skill 장애의 원인을 조사하고 재발 방지 개선안을 제안합니다. 현재 또는 지정 세션에서 관찰한 스킬 문제의 상류 피드백 초안 요청도 다룹니다. 일반 코드 리뷰, 정적 스킬 카탈로그 감사, 직접 구현에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[current session | session reference | skill incident | supplied experience]"
+argument-hint: "[<회고할 세션 또는 경험>]"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: adapted
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-retro [<회고할 세션 또는 경험>]
+```
+
+```text
+/tk-retro
+/tk-retro 이 세션에서 같은 수정이 반복된 이유를 회고해 줘
+```
+
+작업 과정과 관찰한 스킬 장애를 회고합니다. 독립 코드 리뷰는 tk-review, 스킬 정적 검토는 tk-skill-vet이 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

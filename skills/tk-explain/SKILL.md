@@ -2,13 +2,29 @@
 name: tk-explain
 description: "[user/auto] 개념·상황·코드 변경의 배경, 원리와 영향을 채팅 텍스트로 설명합니다. 이해 실패를 짚어 다시 설명하거나 학습자의 실제 답변에 맞춰 이어서 가르칠 때 사용합니다."
 disable-model-invocation: false
-argument-hint: "<주제 | 변경 대상 | 학습자 답변>"
+argument-hint: "[<설명하거나 다시 다룰 내용>]"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: adapted
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-explain [<설명하거나 다시 다룰 내용>]
+```
+
+```text
+/tk-explain Git rebase가 커밋을 어떻게 다시 적용하는지 설명해 줘
+/tk-explain 이 변경이 기존 사용자 데이터에 주는 영향을 설명해 줘
+```
+
+채팅에서 설명합니다. 독립 설명 자료 제작은 tk-artifacts가 담당합니다.
+
 # 개념과 변경 설명
 
 개념이나 변경을 이해하는 데 필요한 결론, 배경, 원리와 사례를 현재 대화에서 연결합니다. 독자가 지정한 언어를 우선하고, 별도 요청이 없으면 현재 대화의 언어를 사용합니다. 단순 저장소 위치·값 조회는 `tk-ask-repo`가 담당합니다.

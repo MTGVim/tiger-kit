@@ -2,13 +2,31 @@
 name: tk-handoff
 description: "[user/auto] 현재 작업의 인수인계 스냅샷을 파일로 저장하거나 기존 스냅샷을 선택해 재개합니다. 인자 없는 호출은 반드시 파일을 생성합니다. 일반 현황 질문에는 적용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[topic] | resume [<handoff-path>]"
+argument-hint: "[<주제> | resume [<경로>]]"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-handoff [<주제> | resume [<경로>]]
+```
+
+- `resume [<경로>]` · 경로를 지정한 인수인계를 복원합니다. 경로를 생략하면 기존 파일에서 선택합니다.
+
+```text
+/tk-handoff
+/tk-handoff resume
+```
+
+인자 없는 호출은 인수인계 파일을 작성합니다. 재개 시에는 저장된 승인 범위를 확인합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

@@ -1,7 +1,7 @@
 ---
 name: tk-pr-open
 description: "[user/auto] 검증된 현재 브랜치 `commit`을 하나의 GitHub `pull request` 또는 필요한 경우 reviewable `stacked PR`로 준비·발행하며, 원격 발행은 정확한 작업 범위·대상에 대한 명시적 승인을 확인합니다."
-argument-hint: "<repository or branch>"
+argument-hint: "[<저장소 또는 브랜치>]"
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -10,6 +10,22 @@ metadata:
     relationship: adapted
     upstream-skill: pr
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-pr-open [<저장소 또는 브랜치>]
+```
+
+```text
+/tk-pr-open 현재 브랜치의 PR을 준비해 줘
+/tk-pr-open feature/settings 브랜치에서 draft PR을 준비해 줘
+```
+
+검증한 커밋으로 PR을 준비합니다. 원격 발행은 정확한 범위와 대상에 대한 명시적 승인이 필요합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

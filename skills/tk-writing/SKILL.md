@@ -2,12 +2,28 @@
 name: tk-writing
 description: "[user/auto] 사람이 읽는 글을 작성·수정·검수할 때 명확한 글쓰기, 저작 품질 및 전달 기준을 적용합니다. 외부 스킬과 일반 대화에도 사용합니다."
 disable-model-invocation: false
+argument-hint: "<저작 또는 글 검수 요청>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-writing <저작 또는 글 검수 요청>
+```
+
+```text
+/tk-writing 이 공지가 처음 읽는 사람에게 명확한지 검수해 줘
+/tk-writing 설치 절차에서 동작 주체가 모호한 문장을 찾아 줘
+```
+
+현재 작업의 글쓰기 기준을 적용합니다. 기존 글 자체의 재작성은 tk-rewrite가 담당합니다.
 
 # 글쓰기 품질
 

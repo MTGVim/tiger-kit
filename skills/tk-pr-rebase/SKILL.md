@@ -2,13 +2,29 @@
 name: tk-pr-rebase
 description: "[user/auto] 특정 PR의 기준 브랜치 변경이나 충돌에 rebase가 필요할 때 사용합니다. 활성 `tk-pr-sweep` 또는 `tk-pr-respond`가 정확한 PR/base/head와 승인된 rebase 범위를 넘기는 handoff도 받습니다. 일반 브랜치 작업과 rebase 근거가 확인되지 않은 리뷰 대응에는 자동 적용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "<pull request or repository>"
+argument-hint: "<PR 또는 저장소>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-pr-rebase <PR 또는 저장소>
+```
+
+```text
+/tk-pr-rebase PR #42를 main 기준으로 rebase해 줘
+/tk-pr-rebase PR #42의 base를 develop로 바꿀 수 있는지 확인해 줘
+```
+
+지정한 PR의 base와 head를 확인합니다. rebase와 원격 갱신은 각 행동의 승인 범위에서 수행합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

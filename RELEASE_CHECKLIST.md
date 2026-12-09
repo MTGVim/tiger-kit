@@ -66,6 +66,9 @@ python3 skills/tk-doctor/scripts/skill_dependencies.py build-catalog \
 
 ## 문서와 반영
 
+- 모든 스킬의 `argument-hint`와 `## 사용법`을 [ADR 0028](docs/adr/0028-cli-style-skill-arguments.md)에 맞춥니다. 기본 `validate` 검사가 사용법 누락과 구문 불일치를 검사합니다.
+- 하위 명령이나 플래그를 바꾸면 같은 변경에 대체 진입점 또는 폐기 안내를 넣고 `git grep -n -F '<이전 키워드>' -- skills README.md`로 기존 안내를 확인합니다.
+- README와 사용법이 가리키는 사용자 진입 파일은 sync 설치 패키지에 포함되는지 확인합니다. 격리 설치에서 변경된 스킬의 `--help` 출력이 `## 사용법`과 일치하고 업무 실행이 시작되지 않는지 확인합니다.
 - 공개 스킬 추가·삭제·이름·호출 방식·역할이 달라지면 README 카탈로그와 설치 문서를 함께 갱신합니다. 내부 구현만 바뀌면 의례적인 README 수정이나 변경 manifest를 만들지 않습니다.
 - README에는 짧은 소개, 설치, 사용자 진입점과 대표 워크플로, 스킬 카탈로그 및 참고 링크를 둡니다. 상세 동작과 권한의 정본은 각 `SKILL.md`와 해당 참조입니다.
 - 정확한 전체 변경 범위에 대한 독립 리뷰, 필요한 보정과 최종 기능 확인을 마칩니다.

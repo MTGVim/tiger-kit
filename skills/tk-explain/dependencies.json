@@ -3,6 +3,7 @@
   "requires": [
     "tk-artifacts",
     "tk-delegation",
+    "tk-doctor",
     "tk-handoff",
     "tk-questioning",
     "tk-writing"

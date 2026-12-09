@@ -2,12 +2,29 @@
 name: tk-merge-conflict
 description: "[user/auto] 의도 증거를 바탕으로 활성 `merge`, `rebase`, `cherry-pick`, `revert` 충돌을 해결하고 작업을 완료합니다. 활성 충돌이 없는 일반 파일 수정에는 적용하지 않습니다."
 disable-model-invocation: false
+argument-hint: "[<충돌 해결 요청>]"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-merge-conflict [<충돌 해결 요청>]
+```
+
+```text
+/tk-merge-conflict
+/tk-merge-conflict 현재 rebase의 설정 파일 충돌을 해결해 줘
+```
+
+활성 Git 작업의 충돌을 해결합니다. 일반 코드 수정은 tk-develop이 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

@@ -2,13 +2,29 @@
 name: tk-develop
 description: "[user/auto] 오류·크래시·회귀의 원인을 묻는 읽기 전용 진단과 신규 프로젝트·기능 추가·버그 수정·리팩터링 등 SWE 구현을 담당합니다. 요구사항이 모호한 구현·수정도 이 흐름에서 구체화합니다. 원인만 묻는 경우 수정하지 않으며 구현은 준비·승인 후 수행합니다. 단순 저장소 질문·외부 연구·UX 일감 발굴에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "<구현 요청 | 오류 원인 | 버그 | 이슈>"
+argument-hint: "<구현 또는 오류 진단 요청>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: adapted
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-develop <구현 또는 오류 진단 요청>
+```
+
+```text
+/tk-develop 저장 버튼이 비활성화되는 원인을 찾아 줘
+/tk-develop 설정 화면에 다크 모드를 추가해 줘
+```
+
+원인 조사만 요청하면 읽기 전용으로 진단합니다. 코드 변경에는 승인된 로컬 구현 범위가 필요합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

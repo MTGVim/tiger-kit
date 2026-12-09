@@ -2,7 +2,7 @@
 name: tk-audit
 description: "[user/auto] 저장소 전반이나 명시된 범주의 기술적 문제·품질·개선 기회를 근거 기반으로 읽기 전용 감사해 달라는 요청에 사용합니다. 실제 제품 과업의 마찰과 개선 기회를 관찰·조사하는 읽기 전용 요청을 담당하며, 대안 비교가 함께 요청된 경우도 포함합니다. 일반 코드 질문, 특정 변경의 독립 리뷰, 버그 수정, 구현 요청에 자동 적용하지 않습니다."
 license: MIT
-argument-hint: "[quick|standard|deep] [security|perf|tests|architecture|docs|policy|branch|next] [save]"
+argument-hint: "[--depth quick|standard|deep] [--focus security|perf|tests|architecture|docs|policy|branch|next] [--save [<경로>]]"
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -11,6 +11,26 @@ metadata:
     upstream-skill: improve
     relationship: adapted
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-audit [--depth quick|standard|deep] [--focus security|perf|tests|architecture|docs|policy|branch|next] [--save [<경로>]]
+```
+
+- `--depth` · 감사 깊이를 정합니다. 기본값은 `standard`입니다.
+- `--focus` · 감사할 범주를 정합니다.
+- `--save` · 감사 결과를 저장합니다. 경로를 생략하면 현재 worktree의 감사 장부에 보존합니다.
+
+```text
+/tk-audit --depth quick --focus perf
+/tk-audit --focus branch --save
+```
+
+감사와 요청한 결과 저장을 수행합니다. 구현은 tk-develop이 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
@@ -43,7 +63,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 
 `$tk-audit`, `/tk-audit`, 호스트 선택 또는 기술적 위험이나 제품 과업의 사용성 개선 기회를 찾아 달라는 명확한 요청으로 시작합니다. 단순 저장소 질문은 `tk-ask-repo`, 특정 변경의 판정은 `tk-review`, 원인 진단과 기능 구현은 `tk-develop`이 담당합니다(원인만 묻는 경우에는 진단 전용 읽기 경로). 일반 구현 중 예방적 감사를 자동으로 추가하거나 깊이·범위를 임의로 확대하지 않습니다.
 읽기 전용으로 조사하고 소스, 테스트, 설정과 이력을 보존합니다.
-지속적으로 보존할 발견 사항이 필요할 때 유일하게 소유하는 산출물은 현재 worktree에 귀속된 `<state-root>/audit.md`입니다.
+지속적으로 보존할 발견 사항의 장부는 현재 worktree에 귀속된 `<state-root>/audit.md`입니다.
 
 ## 제품 사용성 감사
 
@@ -52,15 +72,15 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 <a id="invocation"></a>
 ## 호출
 
-- `bare`: 모든 범주를 표준 깊이로 감사합니다.
-- `quick | standard | deep`: 깊이와 한정된 검토 범위를 변경합니다.
-- `security | perf | tests | architecture | docs`: 한 범주에 집중합니다. `docs`는 [문서](references/documentation.md)를 사용합니다.
-- `policy`: [policy-refactoring.md](references/policy-refactoring.md)를 사용해 비즈니스 정책의 복잡성에 집중합니다.
-- `branch`: merge-base 이후 변경과 직접 소비자를 확인하고 `introduced | pre-existing`을 표시합니다.
-- `next`: [작업 발굴](references/work-discovery.md)을 사용해 근거가 있는 기술 작업을 발굴하고 기존 tracker를 확인합니다. 기회와 결함을 구분합니다.
-- `save`: 인계나 이후 재사용을 위해 현재 발견 사항을 보존합니다.
+- 인자 없는 호출은 모든 범주를 표준 깊이로 감사합니다.
+- `--depth`는 깊이와 한정된 검토 범위를 변경합니다.
+- `--focus`는 `security`, `perf`, `tests`, `architecture`, `docs` 중 원하는 범주를 선택합니다. `docs`는 [문서](references/documentation.md)를 사용합니다.
+- `--focus policy`: [policy-refactoring.md](references/policy-refactoring.md)를 사용해 비즈니스 정책의 복잡성에 집중합니다.
+- `--focus branch`: merge-base 이후 변경과 직접 소비자를 확인하고 `introduced | pre-existing`을 표시합니다.
+- `--focus next`: [작업 발굴](references/work-discovery.md)을 사용해 근거가 있는 기술 작업을 발굴하고 기존 tracker를 확인합니다. 기회와 결함을 구분합니다.
+- `--save`: 인계나 이후 재사용을 위해 현재 발견 사항을 보존합니다.
 
-수식자는 조합할 수 있습니다. 구현하거나, Seed를 작성하거나, issue를 발행하거나, worktree를 만들지 않습니다.
+깊이, 범주와 저장 플래그를 조합할 수 있습니다. 저장 경로를 지정한 경우 [산출물 경로](#artifact-paths)를 확인하고 해당 경로에 이번 결과를 Markdown으로 기록합니다. 기존 파일과 충돌하면 덮어쓰기 승인을 확인합니다. 지정한 경로는 감사 장부의 위치를 변경하지 않습니다. 구현하거나, Seed를 작성하거나, issue를 발행하거나, worktree를 만들지 않습니다.
 
 <a id="workflow"></a>
 ## 워크플로
@@ -78,7 +98,7 @@ ID를 부여하기 전에 저장소나 런타임 근거가 같은 근본 원인,
 
 잠재적인 아키텍처 발견 사항에서는 ADR이 관찰된 절충을 직접 소유할 때만 설계 근거를 읽습니다. 의도적인 ADR 절충을 일반적인 code smell로 보고하지 않습니다. 현재 근거가 실제 마찰이나 변경된 제약을 보여줄 때만 `revisit ADR`을 제시하고 관련 없는 ADR이나 맥락 tree를 훑지 않습니다.
 
-현재 턴에서 결과를 활용할 수 있으면 기본적으로 대화형 보고를 사용합니다. 사용자가 `save`/안정적인 `AUD-*` ID를 요청하거나, 후속 인계에 장부가 필요하거나, 복잡하거나 중단된 검토 범위를 지속적으로 복구해야 할 때만 장부를 보존합니다. 감사 깊이만으로 산출물이 필요하지는 않습니다.
+현재 턴에서 결과를 활용할 수 있으면 기본적으로 대화형 보고를 사용합니다. 사용자가 경로 없는 `--save` 또는 안정적인 `AUD-*` ID를 요청하거나, 후속 인계에 장부가 필요하거나, 복잡하거나 중단된 검토 범위를 지속적으로 복구해야 할 때만 장부를 보존합니다. 감사 깊이만으로 산출물이 필요하지는 않습니다.
 
 <a id="-checkpoint---stop--ledger-preflight"></a>
 ## 🔴 CHECKPOINT · 🛑 STOP · 장부 사전 점검

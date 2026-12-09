@@ -3,6 +3,27 @@ name: tk-route
 description: "위임 모델 대응표를 조회·추천·초기화하고 현재 worktree의 실제 위임에만 적용할 티어 정책을 설정합니다."
 argument-hint: "[recommend | reset | inherit | light | standard | top | clear]"
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-route [recommend | reset | inherit | light | standard | top | clear]
+```
+
+- `recommend` · 근거를 조사해 대응표 변경을 제안합니다.
+- `reset` · 백업 후 사용자 대응표를 번들 기본값으로 되돌립니다.
+- `inherit | light | standard | top` · 현재 worktree의 위임 정책을 지정합니다.
+- `clear` · 현재 worktree의 위임 정책 파일을 제거합니다.
+
+```text
+/tk-route
+/tk-route recommend
+```
+
+사용자 대응표와 현재 worktree의 위임 정책을 관리합니다. 실제 역할 선택과 위임은 해당 업무의 tk-delegation 기준을 따릅니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

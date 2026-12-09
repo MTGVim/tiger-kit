@@ -2,12 +2,28 @@
 name: tk-image-gen
 description: "[user/auto] 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다."
 disable-model-invocation: false
+argument-hint: "<이미지 생성 또는 편집 요청>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-image-gen <이미지 생성 또는 편집 요청>
+```
+
+```text
+/tk-image-gen 투명 배경의 고양이 캐릭터를 PNG로 만들어 줘
+/tk-image-gen 첨부한 사진에서 배경을 제거해 줘
+```
+
+래스터 이미지 파일을 만듭니다. 요청된 이미지와 승인된 생성 도구 범위에서 작업합니다.
 
 # 이미지 생성과 편집
 

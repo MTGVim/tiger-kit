@@ -2,13 +2,29 @@
 name: tk-pr-respond
 description: "[user/auto] 특정 PR의 리뷰 피드백이나 저장소 원인으로 실패한 GitHub Actions에 대응할 때 사용합니다. 일반 코드 리뷰, 여러 PR 현황 조회, 충돌만 해결하는 요청에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "<pull request or repository>"
+argument-hint: "<PR 또는 저장소>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: adapted
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-pr-respond <PR 또는 저장소>
+```
+
+```text
+/tk-pr-respond PR #42의 리뷰 요청에 대응해 줘
+/tk-pr-respond PR #42에서 실패한 GitHub Actions를 확인해 줘
+```
+
+지정된 PR의 기존 피드백과 저장소 원인으로 실패한 CI를 처리합니다. 독립 코드 리뷰는 tk-review가 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

@@ -2,7 +2,7 @@
 name: tk-artifacts
 description: "[user/auto] 독립 문서·슬라이드·화이트보드·모션·데이터·페이지·그림·카드뉴스·만화·영상·음원·지식 도감·제작 비교 갤러리를 명시적으로 요청하거나 제작을 위임받았을 때, 또는 제작 비교의 결과를 갱신하거나 사용자 결정만 기록할 때 사용합니다. 저장소가 계속 관리하는 README·AGENTS·docs의 작성과 갱신은 tk-docs가 담당합니다."
 disable-model-invocation: false
-argument-hint: "<산출물 요청>"
+argument-hint: "<산출물 요청> | --playground"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,6 +10,30 @@ metadata:
     relationship: adapted
     role: production
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-artifacts <산출물 요청> | --playground
+```
+
+- `--playground` · 설치본의 [Design System Playground](references/design-system-playground.html)를 읽기 전용으로 엽니다.
+
+```text
+/tk-artifacts 이 원고로 독립 HTML 설명 페이지를 만들어 줘
+/tk-artifacts --playground
+```
+
+산출물 제작은 요청 범위와 매체별 승인 조건을 따릅니다. 저장소가 계속 관리하는 문서는 tk-docs가 담당합니다.
+
+## Playground 열람
+
+명시 호출의 인자가 `--playground` 하나이면 현재 설치된 `tk-artifacts`의 일반 파일 `references/design-system-playground.html`을 확인합니다. 확인한 파일을 호스트의 로컬 HTML 열람 기능으로 열고 종료합니다. 호스트에서 열 수 없으면 확인한 절대 경로를 링크로 반환합니다. 파일이 없거나 소유자가 다르면 해당 경로와 `tk-doctor sync tk-artifacts`를 안내합니다. 이 분기는 제작, 파일 생성, 복사, 등록 또는 발행을 시작하지 않습니다. `--playground`에 다른 요청이나 인자를 섞으면 오류와 사용법을 출력합니다.
+
+인자가 정확히 `template`이면 “Playground 열람은 `/tk-artifacts --playground`로 이동했습니다.” 한 줄을 출력하고 종료합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

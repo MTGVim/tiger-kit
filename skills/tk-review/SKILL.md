@@ -2,13 +2,29 @@
 name: tk-review
 description: "[user/auto] 특정 PR·커밋 범위·현재 worktree를 리뷰하거나 변경의 Spec/AC·품질을 독립 판정해 달라는 명확한 요청에 사용합니다. 대상이 특정되지 않은 일반 코드 질문, 구현·수정·발행에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "<base..head | GitHub PR URL/number | current worktree>"
+argument-hint: "[<변경 범위 또는 PR>]"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-review [<변경 범위 또는 PR>]
+```
+
+```text
+/tk-review main..HEAD
+/tk-review PR #42의 저장 동작과 오류 처리를 리뷰해 줘
+```
+
+특정 변경을 독립적으로 검토합니다. 코드 수정은 승인된 tk-develop 흐름에서 진행합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

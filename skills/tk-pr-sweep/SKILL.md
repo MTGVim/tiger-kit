@@ -2,21 +2,37 @@
 name: tk-pr-sweep
 description: "[user] 여러 열린 PR의 현황 보고 또는 일괄 유지보수를 사용자가 명시적으로 요청했을 때 실행합니다. 대상·승인 범위를 확정해야 하므로 단일 PR 리뷰 대응이나 일반 CI 오류에서 자동 호출하지 않습니다."
 disable-model-invocation: true
-argument-hint: "[report] [repo <owner/name>]"
+argument-hint: "[--report] [--repo <소유자/저장소>]"
 metadata:
   tigerkit:
     kind: user-invoked
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-pr-sweep [--report] [--repo <소유자/저장소>]
+```
+
+- `--report` · 변경 없이 열린 PR 현황을 보고합니다.
+- `--repo <소유자/저장소>` · 이번 실행의 범위를 지정한 저장소 하나로 좁힙니다.
+
+```text
+/tk-pr-sweep --report
+/tk-pr-sweep --report --repo MTGVim/tiger-kit
+```
+
+여러 PR을 조사합니다. 원격 유지보수는 승인 범위에서 진행하며 단일 PR 리뷰 대응은 tk-pr-respond가 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
 이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
-
-사용자 호출의 명시적 옵션 위치에서는 `report`, `repo`를 사용합니다. 명시적인 옵션 위치의 단어만 옵션으로 해석합니다. 기존 승인과 실행 경계는 그대로 유지합니다.
-
 
 <a id="multi-pr-cleanup"></a>
 # 여러 PR 정리
@@ -81,7 +97,7 @@ $XDG_CONFIG_HOME/tigerkit/pr-triage.json
 마커 값은 HTML comment 접두사여야 합니다. 마커가 있는 코멘트만 식별하며 계정을 봇으로 바꾸지 않습니다. 마커 목록이 없으면 triage는 계정 유형과 `[bot]` 접미사 근거로 대체합니다.
 정보성 마커는 일치하는 코멘트만 답글 triage에서 제외합니다. 검토자 식별 정보, 리뷰 결정 또는 재검토 대상을 바꾸지 않습니다. 저장소의 보고 도구가 출력하는 경우에만 마커를 설정합니다.
 
-이 설정이 없으면 현재 checkout의 검증된 origin과 제공된 저장소 범위를 먼저 조사합니다. 저장소, 코멘트 작성 주체 의미 또는 행동 범위에 관한 중요한 선택은 짧은 인터뷰로 묻고 승인된 저장 전에 정확한 설정을 미리 보여 줍니다. 도우미의 실행 모드 bootstrap은 낮은 수준의 기능이며, 필수 첫 실행 인터뷰를 생략할 **권한이 아닙니다**. 범위가 명확한 단일 저장소 읽기 전용 `report`는 파일이나 형식 절차 없이 `--no-bootstrap`으로 origin에서 얻은 범위를 메모리에 유지할 수 있습니다. 범위를 모르거나 여러 범위가 있으면 사용자에게 묻습니다. 실행에 설정된 저장소 목록이 필요하면 스크립트를 호출하기 전에 확정합니다. 기존 `repo owner/name`은 항상 단일 실행의 범위를 좁힙니다. 사용자 수준의 선택적 `policy` 문자열은 설명 어조나 질문 표현을 안내할 수 있지만 결정적 스크립트에서 사용하거나 게시 권한으로 취급하지 않습니다.
+이 설정이 없으면 현재 checkout의 검증된 origin과 제공된 저장소 범위를 먼저 조사합니다. 저장소, 코멘트 작성 주체 의미 또는 행동 범위에 관한 중요한 선택은 짧은 인터뷰로 묻고 승인된 저장 전에 정확한 설정을 미리 보여 줍니다. 도우미의 실행 모드 bootstrap은 낮은 수준의 기능이며, 필수 첫 실행 인터뷰를 생략할 **권한이 아닙니다**. 범위가 명확한 단일 저장소 읽기 전용 `--report`는 파일이나 형식 절차 없이 `--no-bootstrap`으로 origin에서 얻은 범위를 메모리에 유지할 수 있습니다. 범위를 모르거나 여러 범위가 있으면 사용자에게 묻습니다. 실행에 설정된 저장소 목록이 필요하면 스크립트를 호출하기 전에 확정합니다. `--repo <소유자/저장소>`는 항상 단일 실행의 범위를 좁힙니다. 사용자 수준의 선택적 `policy` 문자열은 설명 어조나 질문 표현을 안내할 수 있지만 결정적 스크립트에서 사용하거나 게시 권한으로 취급하지 않습니다.
 
 <a id="deterministic-triage"></a>
 ## 결정적 triage
@@ -106,11 +122,11 @@ $XDG_CONFIG_HOME/tigerkit/pr-triage.json
 
 캐시된 사용자 제공 목록이나 이전 `<state-root>/pr-sweep.md`를 현재 사실로 취급하지 않습니다.
 
-## `report`
+## `--report`
 
-`report`는 엄격히 읽기 전용입니다.
+`--report`는 엄격히 읽기 전용입니다.
 
-사용자 수준 설정이 없으면 현재 checkout의 origin을 이번 실행에만 읽습니다. 설정 디렉터리/파일을 만들지 않습니다. 안전한 origin이 없으면 명시적인 `repo owner/name`을 사용합니다.
+사용자 수준 설정이 없으면 현재 checkout의 origin을 이번 실행에만 읽습니다. 설정 디렉터리/파일을 만들지 않습니다. 안전한 origin이 없으면 명시한 `--repo <소유자/저장소>`를 사용합니다.
 
 기본 출력은 짧은 설명으로 유지합니다. lifecycle Markdown, Seed, worktree, commit, push, 답글 또는 해결 처리를 만들거나 수행하지 않습니다.
 저장소를 읽을 수 없으면 그 실패를 성공한 저장소 결과와 분리하고 어떤 상태를 가져오지 못했는지 설명합니다.
@@ -160,7 +176,7 @@ TigerKit은 실행 형태만 결정합니다. 모델 선택은 호스트/사용�
 
 새 workspace가 필요한 행은 기본적으로 이번 실행에서 생성한 workspace 정리를 해당 행의 발행 범위에 포함합니다. 정리는 검증된 발행 뒤에 수행하고 더럽거나, 미발행이거나, 소유권이 모호한 workspace는 보존한다고 명시합니다. 사용자는 정리를 제외할 수 있습니다.
 
-승인이 필요한 PR이 없으면 승인 표와 질문을 생략합니다. 이 배치는 실행 모드 계획에 적용합니다. `report`는 짧은 읽기 전용 상태 설명으로 유지합니다.
+승인이 필요한 PR이 없으면 승인 표와 질문을 생략합니다. 이 배치는 실행 모드 계획에 적용합니다. `--report`는 짧은 읽기 전용 상태 설명으로 유지합니다.
 
 <a id="-checkpoint---stop--batch-approval"></a>
 ## 🔴 CHECKPOINT · 🛑 STOP · 일괄 승인
@@ -170,7 +186,7 @@ TigerKit은 실행 형태만 결정합니다. 모델 선택은 호스트/사용�
 일괄 승인 후에는 정확한 PR, head, 작업 유형, 발행 범위와 필수 자식 격리를 포함해 사용자가 승인한 범위에서만 실행합니다. setup 대체 준비와 위치, 실행 소유 workspace 정리는 해당 행에 명시해 승인받은 범위에서 실행합니다.
 각 자식이나 승인된 격리를 구현하는 데 쓰이는 호스트 네이티브 workspace 기능에 같은 승인을 다시 요청하지 않습니다.
 
-승인 후 어느 행이든 코드/Git을 변경하거나 자식 작업을 배정하면 workspace를 만들거나 첫 자식을 시작하기 전에 [승인된 실행](references/execution.md)을 읽습니다. 이 참조가 workspace 격리, setup 재사용과 자원 제한, 조건부 PR별 Seed, 중첩 SDD 일정, 행 내부 실패 처리와 최종 큐 triage를 소유합니다. `report`와 승인 전 계획에서는 읽지 않습니다.
+승인 후 어느 행이든 코드/Git을 변경하거나 자식 작업을 배정하면 workspace를 만들거나 첫 자식을 시작하기 전에 [승인된 실행](references/execution.md)을 읽습니다. 이 참조가 workspace 격리, setup 재사용과 자원 제한, 조건부 PR별 Seed, 중첩 SDD 일정, 행 내부 실패 처리와 최종 큐 triage를 소유합니다. `--report`와 승인 전 계획에서는 읽지 않습니다.
 
 <a id="per-pr-handling"></a>
 ## PR별 처리

@@ -1,7 +1,7 @@
 ---
 name: tk-adhd
 description: "[hybrid] 현재 상황과 목표를 놓쳤거나 다음 행동이 불명확할 때 대화와 확인 가능한 상태를 복구하고, 사용자와 에이전트의 다음 행동 및 필요한 결정을 구분합니다. AI의 판단 교정도 지원하며 호출 자체는 실행 승인이 아닙니다."
-argument-hint: "[상황 또는 확인할 판단]"
+argument-hint: "[<상황 또는 판단할 내용>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -9,6 +9,22 @@ metadata:
     relationship: native
     role: decision-review
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-adhd [<상황 또는 판단할 내용>]
+```
+
+```text
+/tk-adhd
+/tk-adhd 이번 작업을 그대로 계속해도 될지 판단해 줘
+```
+
+현재 상황과 다음 행동을 정리합니다. 실제 실행과 재개는 사용자가 선택한 뒤 해당 작업의 담당 스킬에서 진행합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

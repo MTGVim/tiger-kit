@@ -2,12 +2,28 @@
 name: tk-delegation
 description: "[user/auto] 위임의 필요성을 판단하거나 실제 위임 전에 역할·능력 티어·독립 리뷰·재수정 기준을 정할 때 사용합니다. 외부 스킬의 위임에도 적용합니다."
 disable-model-invocation: false
+argument-hint: "<위임 상황 또는 판단할 내용>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-delegation <위임 상황 또는 판단할 내용>
+```
+
+```text
+/tk-delegation 이 변경의 구현과 독립 리뷰 역할을 나눠 줘
+/tk-delegation 이 작업에 필요한 위임 티어를 판단해 줘
+```
+
+현재 업무의 위임 여부와 역할을 판단합니다. 사용자 모델 대응표와 worktree 정책은 tk-route가 관리합니다.
 
 # 위임과 독립 평가
 

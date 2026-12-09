@@ -2,12 +2,28 @@
 name: tk-skill-vet
 description: "[user/auto] 외부 에이전트 스킬·플러그인의 설치 전 또는 업데이트 후 안전성·설명 주장·공급망 위험을 읽기 전용으로 정적 검토할 때 사용합니다."
 disable-model-invocation: false
+argument-hint: "<검토할 외부 스킬 또는 플러그인>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-skill-vet <검토할 외부 스킬 또는 플러그인>
+```
+
+```text
+/tk-skill-vet 이 외부 스킬의 설치 스크립트를 검토해 줘
+/tk-skill-vet 업데이트한 플러그인에 새 실행 파일이 추가됐는지 확인해 줘
+```
+
+제공된 버전을 정적으로 검토합니다. 설치·갱신은 승인된 tk-doctor 절차에서 진행합니다.
 
 # 외부 스킬 정적 검토
 

@@ -1,6 +1,7 @@
 ---
 name: tk-sfx
 description: "[user/auto] UI, 게임, 영상·인터랙티브 산출물에 쓸 새 효과음, 폴리(동작에 맞춘 소리), 환경음을 Earshot으로 생성하고 WAV를 검증합니다. 단발 효과음, 여러 변형, 반복 환경음과 기본 효과음 세트에 사용합니다."
+argument-hint: "<효과음 요청>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -8,6 +9,21 @@ metadata:
     relationship: native
     role: production
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-sfx <효과음 요청>
+```
+
+```text
+/tk-sfx 버튼 클릭 효과음 3종을 만들어 줘
+/tk-sfx 반복 재생할 빗소리 환경음을 만들어 줘
+```
+
+효과음과 환경음 WAV를 생성합니다. 배경음악은 tk-music, 새 음성은 tk-tts가 담당합니다.
 
 # 효과음 생성
 

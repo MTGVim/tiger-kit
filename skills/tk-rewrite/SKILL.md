@@ -2,7 +2,7 @@
 name: tk-rewrite
 description: "[user/auto] 이미 작성된 글이나 답변을 사용자가 원하는 어조·뉘앙스·독자·상황에 맞게 다듬습니다. 더 부드럽게·단호하게·자연스럽게, AI 말투 제거, 글 구성 개선과 검토 요청에 사용합니다. 새 설명 자료 제작, 세션 조회, 코드 수정에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[text or document] [tone | nuance | structure | deslop | review]"
+argument-hint: "[<글 또는 문서>] [--mode tone|nuance|structure|deslop|review]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,6 +10,24 @@ metadata:
     relationship: adapted
     upstream-skill: plain-writing, humanizer-kr, fluent-korean
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-rewrite [<글 또는 문서>] [--mode tone|nuance|structure|deslop|review]
+```
+
+- `--mode` · 말투(`tone`), 뉘앙스(`nuance`), 구조(`structure`), AI 말투 제거(`deslop`), 검토(`review`) 중 요청을 구체화합니다.
+
+```text
+/tk-rewrite 이 문단을 조금 더 단호하게 써 줘 --mode tone
+/tk-rewrite --mode review
+```
+
+기존 글의 의도와 사실을 보존합니다. 새 독립 설명 자료 제작은 tk-artifacts가 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
@@ -36,6 +54,8 @@ metadata:
 
 <a id="intent-first"></a>
 ## 요청한 어조와 뉘앙스부터 반영
+
+`--mode`로 지정한 편집 요구를 먼저 반영합니다. `review`는 기존 검토 분기로 진행합니다.
 
 사용자가 어떤 부분을 어떻게 바꾸고 싶은지 먼저 판단합니다. 함께 전달한 독자, 관계, 사용 장소와 앞선 대화 맥락을 사용합니다. 이미 제공된 정보를 재사용하고 필요한 미확정 결정만 질문합니다.
 

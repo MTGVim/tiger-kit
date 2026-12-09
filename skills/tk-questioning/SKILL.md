@@ -2,12 +2,28 @@
 name: tk-questioning
 description: "[user/auto] 사용자에게 명확화·결정·선택·확인·승인 또는 선행 조건을 질문할 때 호출합니다. 외부 스킬과 일반 대화의 질문 형식 및 검사에도 적용합니다."
 disable-model-invocation: false
+argument-hint: "<질문을 만들거나 점검할 상황>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-questioning <질문을 만들거나 점검할 상황>
+```
+
+```text
+/tk-questioning 이번 구현의 승인 질문을 작성해 줘
+/tk-questioning 이 두 선택지가 서로 겹치는지 확인해 줘
+```
+
+현재 작업에 필요한 질문의 형식과 조건을 다룹니다. 다른 담당자에게 보낼 초안은 tk-inquiry가 담당합니다.
 
 # 질문과 승인
 

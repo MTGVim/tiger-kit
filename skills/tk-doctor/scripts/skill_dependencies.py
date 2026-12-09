@@ -73,7 +73,47 @@ def declaration(value, label):
     return sorted(requires)
 
 
-def read_manifest(base, name):
+def validate_cli_usage(package, name, metadata, body, requires):
+    """Validate the public usage contract for current release source."""
+    sections = re.findall(r'^## 사용법[ \t]*\n(.*?)(?=^#{1,6} |^<!--|^<a |\Z)', body, re.M | re.S)
+    if len(sections) != 1:
+        raise DependencyError(f'{name}: expected one ## 사용법 section')
+
+    usage = sections[0]
+    synopsis = re.match(r'\s*```text\n([^\n]+)\n```\n', usage)
+    hint = metadata.get('argument-hint')
+    if not isinstance(hint, str) or not hint.strip() or not synopsis or synopsis[1] != f'/{name} {hint}':
+        raise DependencyError(f'{name}: argument-hint differs from ## 사용법 synopsis')
+
+    flag_pattern = r'(?<![\w-])--[a-z][a-z0-9-]*(?![\w-])'
+    documented = re.findall(r'^- `([^`]+)`', usage, re.M)
+    if set(re.findall(flag_pattern, hint)) != set(re.findall(flag_pattern, ' '.join(documented))):
+        raise DependencyError(f'{name}: documented flags differ from argument-hint')
+
+    examples = re.findall(r'^```text\n(.*?)^```$', usage[synopsis.end():], re.M | re.S)
+    if sum(line == f'/{name}' or line.startswith(f'/{name} ')
+           for block in examples for line in block.splitlines()) < 2:
+        raise DependencyError(f'{name}: ## 사용법 needs at least two invocation examples')
+
+    reference = 'references/cli-arguments.md'
+    if name != 'tk-doctor':
+        reference = '../tk-doctor/' + reference
+        if 'tk-doctor' not in requires:
+            raise DependencyError(f'{name}: missing tk-doctor dependency for CLI argument rules')
+    if f']({reference})' not in body:
+        raise DependencyError(f'{name}: missing shared CLI argument rules link')
+
+    resources = {
+        'tk-doctor': 'references/cli-arguments.md',
+        'tk-artifacts': 'references/design-system-playground.html',
+    }
+    if name in resources:
+        path = safe_path(package, package / resources[name])
+        if not path.is_file():
+            raise DependencyError(f'missing shared resource: {path}')
+
+
+def read_manifest(base, name, *, validate_cli=False):
     """Read one package identity and declaration without requiring unused resources."""
     exact_id(name)
     package = safe_path(base, Path(base) / name)
@@ -129,11 +169,14 @@ def read_manifest(base, name):
     dep = safe_path(base, package / 'dependencies.json')
     if not dep.is_file():
         raise DependencyError(f'{name}: missing or nonregular dependencies.json')
-    return declaration(read_json(dep), dep)
+    requires = declaration(read_json(dep), dep)
+    if validate_cli:
+        validate_cli_usage(package, name, metadata, text[match.end():], requires)
+    return requires
 
 
-def read_package(base, name):
-    requires = read_manifest(base, name)
+def read_package(base, name, *, validate_cli=False):
+    requires = read_manifest(base, name, validate_cli=validate_cli)
     package = Path(base) / name
     for entry in package.rglob('*'):
         if entry.is_symlink():
@@ -156,14 +199,14 @@ def read_package(base, name):
     return requires
 
 
-def read_source(root):
+def read_source(root, *, validate_cli=False):
     base = safe_path(root, Path(root) / 'skills')
     if not base.is_dir():
         raise DependencyError(f'missing skills directory: {base}')
     graph = {}
     for package in sorted(base.iterdir()):
         if package.name.startswith('tk-'):
-            graph[exact_id(package.name)] = read_package(base, package.name)
+            graph[exact_id(package.name)] = read_package(base, package.name, validate_cli=validate_cli)
     if not graph:
         raise DependencyError(f'no skill packages: {base}')
     for name, deps in graph.items():
@@ -174,9 +217,9 @@ def read_source(root):
 
 
 def validate_dependencies(root: Path) -> list[str]:
-    """Return source-declaration errors; no catalog generation required."""
+    """Return current release metadata and CLI usage errors."""
     try:
-        read_source(Path(root))
+        read_source(Path(root), validate_cli=True)
         return []
     except (DependencyError, OSError, UnicodeError, RuntimeError) as exc:
         return [str(exc)]
@@ -368,9 +411,9 @@ def consumer_requirements(collection, consumer, candidates, pristine_retired, de
     # A concrete local path can span Markdown container syntax we do not parse.
     local_path = re.compile(r'(?<![\w./-])(?:\./)*' + names + r'(?=/)')
     invoke_before = re.compile(r'\b(?:use|invoke|call|load|run|require|read|follow|activate|apply|select|open)\s+'
-                               r'(?:the\s+)?[\x60"\x27]?' + names, re.IGNORECASE)
+                               r'(?:the\s+)?[`"\x27]?' + names, re.IGNORECASE)
     invoke_after = re.compile(r'(?<![\w./-])' + names
-                              + r'[\x60"\x27]?(?:[ \t]*스킬)?(?:을|를|으로|로)?[ \t]*'
+                              + r'[`"\x27]?(?:[ \t]*스킬)?(?:을|를|으로|로)?[ \t]*'
                               r'(?:(?:먼저|직접|명시적으로)[ \t]+)?'
                               r'(?:호출|실행|사용|읽|불러|선택|참조|적용)')
     mention = re.compile(r'(?<![\w./-])' + names)

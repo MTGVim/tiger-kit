@@ -2,13 +2,29 @@
 name: tk-pr-media
 description: "[user/auto] 기존 GitHub PR 본문 또는 지정된 댓글에 로컬 이미지·GIF·MP4를 첨부합니다. 명시적 미디어 요청이나 정확한 근거 인계에만 사용합니다."
 disable-model-invocation: false
-argument-hint: "<PR and local media path(s)>"
+argument-hint: "<PR과 로컬 미디어 경로>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-pr-media <PR과 로컬 미디어 경로>
+```
+
+```text
+/tk-pr-media PR #42 본문에 ./screen.png를 첨부해 줘
+/tk-pr-media PR #42의 지정된 댓글에 ./demo.mp4를 첨부해 줘
+```
+
+사용자가 지정하고 승인한 PR 본문이나 댓글에만 첨부합니다. 새 PR 발행은 tk-pr-open이 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

@@ -2,13 +2,29 @@
 name: tk-docs
 description: "[user/auto] 저장소가 계속 관리할 문서를 작성·정리·갱신하거나 탐색 구조, 도메인 용어, ADR, 재현 가능한 트러블슈팅을 정리해 달라는 요청에 사용합니다."
 disable-model-invocation: false
-argument-hint: "<문서 | 탐색 구조 | 도메인 용어 | ADR | 트러블슈팅>"
+argument-hint: "<저장소 문서 요청>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-docs <저장소 문서 요청>
+```
+
+```text
+/tk-docs README 설치 절차를 최신 명령에 맞춰 고쳐 줘
+/tk-docs 이 설계 결정을 ADR에 정리해 줘
+```
+
+저장소가 계속 관리할 문서를 다룹니다. 별도로 전달할 독립 산출물은 tk-artifacts가 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

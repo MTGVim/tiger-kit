@@ -3,6 +3,7 @@
   "requires": [
     "tk-artifacts",
     "tk-ask-repo",
+    "tk-doctor",
     "tk-questioning",
     "tk-writing"
   ]

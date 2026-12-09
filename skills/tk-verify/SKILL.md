@@ -2,13 +2,29 @@
 name: tk-verify
 description: "[user/auto] 웹과 데스크톱 앱의 실제 화면·동작·접근성을 검증하거나 승인된 데모 근거를 캡처합니다. 웹의 headless 세션과 데스크톱의 실제 창에서 기준에 맞는 제공자를 사용합니다."
 disable-model-invocation: false
-argument-hint: "<대상 URL | 앱·창> [검증 기준 | 데모 캡처]"
+argument-hint: "[<대상과 검증 요청>]"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: adapted
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-verify [<대상과 검증 요청>]
+```
+
+```text
+/tk-verify https://example.com의 모바일 메뉴를 검증해 줘
+/tk-verify 앱 설정 창에서 테마 전환 데모를 캡처해 줘
+```
+
+승인된 화면·동작을 확인하고 데모 근거를 캡처합니다. 제품 수정은 tk-develop이 담당합니다.
+
 # 웹·데스크톱 검증
 
 검증할 대상, 빌드·환경과 기준, 현재 승인된 동작을 확인합니다. 요청이나 부모의 인계에서 확인한 사실과 승인을 재사용합니다.

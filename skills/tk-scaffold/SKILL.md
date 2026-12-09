@@ -2,13 +2,28 @@
 name: tk-scaffold
 description: "[user/auto] 새 프로젝트를 초기화하거나 기존 프로젝트의 기술 스택, 개발·테스트·문서·에이전트 환경을 구성, 확장 또는 전환하는 요청에 사용합니다."
 disable-model-invocation: false
-argument-hint: "<대상 프로젝트 | 구성할 개발 기반>"
+argument-hint: "<프로젝트 또는 개발 환경 구성 요청>"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-scaffold <프로젝트 또는 개발 환경 구성 요청>
+```
+
+```text
+/tk-scaffold 새 Python CLI 프로젝트를 준비해 줘
+/tk-scaffold 기존 앱에 테스트와 개발 명령을 구성해 줘
+```
+
+승인된 프로젝트 기반과 개발 환경을 구성합니다. 기능 추가와 버그 수정은 tk-develop이 담당합니다.
 
 # 프로젝트 개발 기반 구성
 

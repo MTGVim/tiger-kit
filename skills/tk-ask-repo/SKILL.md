@@ -9,6 +9,22 @@ metadata:
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-ask-repo <저장소 질문>
+```
+
+```text
+/tk-ask-repo 설정 파일을 어디서 읽는지 알려 줘
+/tk-ask-repo 이 값의 호출자와 영향 범위를 찾아 줘
+```
+
+저장소를 읽기 전용으로 조사합니다. 코드를 바꾸는 작업은 tk-develop이 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 

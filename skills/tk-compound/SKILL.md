@@ -2,7 +2,7 @@
 name: tk-compound
 description: "[user] 여러 완료 PR과 관련 세션 이력에 나타난 반복 문제와 재발 방지 기회를 분석하는 명시 호출 전용 읽기 전용 회고입니다. 단일 PR 리뷰·세션 회고·일반 구현 완료에 자동 연결하지 않습니다."
 license: MIT
-argument-hint: "[since 30d] [focus testing|review|...] [PRs]"
+argument-hint: "[--since <기간>] [--focus <범주>] [<PR>...]"
 disable-model-invocation: true
 metadata:
   tigerkit:
@@ -10,14 +10,30 @@ metadata:
     origin: tigerkit
     relationship: native
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-compound [--since <기간>] [--focus <범주>] [<PR>...]
+```
+
+- `--since <기간>` · 리뷰 활동 기간을 지정합니다. 기본값은 최근 30일입니다.
+- `--focus <범주>` · 진단 범주를 지정합니다.
+
+```text
+/tk-compound --since 30d --focus testing
+/tk-compound --focus review 124 135
+```
+
+완료된 PR의 반복 문제를 읽기 전용으로 조사합니다. 현재 세션의 작업 과정은 tk-retro가 담당합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
 이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
-
-사용자 호출의 명시적 옵션 위치에서는 `since`, `focus`를 사용합니다. 일반 요청 본문이나 경로의 단어를 옵션으로 해석하지 않습니다. 기존 승인과 실행 경계는 그대로 유지합니다.
-
 
 <a id="retrospective-repository-diagnosis"></a>
 # 저장소 회고 진단
@@ -41,7 +57,7 @@ metadata:
 <a id="scope-and-evidence"></a>
 ## 범위와 근거
 
-`since <duration-or-date>`는 리뷰 활동 기간을 덮어쓰고, `focus <area>`는 진단 주제의
+`--since <기간>`은 리뷰 활동 기간을 덮어쓰고, `--focus <범주>`는 진단 주제의
 범위를 좁힙니다(예: `testing` 또는 `review`). 명시적인 PR은 후보 집합을 제한합니다.
 잘못되거나 상충하는 수식 인수는 확인이 필요합니다.
 

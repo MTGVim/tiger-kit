@@ -16,7 +16,7 @@ TigerKit이 전달하는 독립 HTML은 [공용 컴포넌트 CSS](skills/tk-arti
 
 ## 적용과 갱신
 
-[Design System Playground](docs/design-system-playground.html)에서 공용 컴포넌트와 목차, 테마, 다운로드, 피드백을 확인합니다. 변경할 때는 [원고](docs/design-system-playground/manuscript.md)와 해당 HTML 조각을 수정하고, 공용 스타일의 변경은 CSS 정본에 반영합니다.
+[Design System Playground](skills/tk-artifacts/references/design-system-playground.html)에서 공용 컴포넌트와 목차, 테마, 다운로드, 피드백을 확인합니다. 변경할 때는 [원고](docs/design-system-playground/manuscript.md)와 해당 HTML 조각을 수정하고, 공용 스타일의 변경은 CSS 정본에 반영합니다.
 
 저장소 루트에서 다음 명령을 실행합니다. `scratch`에는 현재 실행에 할당한 빈 작업 디렉터리의 절대 경로를 지정합니다.
 
@@ -24,7 +24,7 @@ TigerKit이 전달하는 독립 HTML은 [공용 컴포넌트 CSS](skills/tk-arti
 html_tools=skills/tk-artifacts/references/html/scripts
 playground=docs/design-system-playground
 python3 -B "$html_tools/build_page.py" "$playground/manuscript.md" "$scratch/playground-source.html" --figures "$playground" &&
-python3 -B "$html_tools/deliver_page.py" "$scratch/playground-source.html" "$scratch/design-system-playground.html" --owner-skill tk-docs
+python3 -B "$html_tools/deliver_page.py" "$scratch/playground-source.html" "$scratch/design-system-playground.html" --owner-skill tk-artifacts
 ```
 
-생성본을 브라우저에서 확인한 뒤 `docs/design-system-playground.html`을 갱신합니다. 피드백을 전달할 때는 공용 피드백 버튼으로 위치와 의견을 기록하고 목록에서 복사합니다.
+생성본을 브라우저에서 확인한 뒤 `skills/tk-artifacts/references/design-system-playground.html`을 갱신합니다. 피드백을 전달할 때는 공용 피드백 버튼으로 위치와 의견을 기록하고 목록에서 복사합니다.

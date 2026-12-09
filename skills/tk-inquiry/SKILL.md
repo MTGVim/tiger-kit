@@ -2,13 +2,32 @@
 name: tk-inquiry
 description: "[user/auto] 사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 현재 사용자와 결정을 확정하는 tk-brainstorm, 메시지 전송, 이슈 수정은 담당하지 않습니다."
 disable-model-invocation: false
-argument-hint: "<recipient and answer needed> [slack|github|jira|email|markdown] [save <path>]"
+argument-hint: "<수신자와 필요한 답> [--channel slack|github|jira|email|markdown] [--save [<경로>]]"
 metadata:
   tigerkit:
     kind: hybrid
     origin: tigerkit
     relationship: adapted
 ---
+
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-inquiry <수신자와 필요한 답> [--channel slack|github|jira|email|markdown] [--save [<경로>]]
+```
+
+- `--channel` · 초안을 붙여 넣을 채널을 정합니다.
+- `--save` · 초안을 Markdown 파일로 저장합니다. 경로를 생략하면 산출물 경로 기준을 적용합니다.
+
+```text
+/tk-inquiry 배포 담당자에게 롤백 기준을 물어봐 줘 --channel slack
+/tk-inquiry API 팀에 삭제 정책을 묻는 초안을 작성해 줘 --save questions.md
+```
+
+다른 담당자에게 보낼 초안을 작성합니다. 전송이나 이슈 변경은 해당 행동의 별도 승인이 필요합니다.
+
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
@@ -97,7 +116,7 @@ Jira 수정, 이메일 전송이나 스레드 답글 게시는 이 스킬의 소
    덧붙입니다(예: 해당 응답을 기다리며 구현을 보류 중). 따옴표로 직접 인용할 문장은 반환 직전에
    출처를 다시 조회하여 원문과 대조합니다. 접근할 수 없을 때만 미검증으로 표시하고 직접 인용을
    피합니다. 접근 가능한 대조 작업을 사용자에게 넘기지 않습니다.
-5. 선택한 목적지의 참조만 읽습니다. [Slack](references/channels/slack.md),
+5. `--channel`이 지정한 채널 또는 요청에서 확인된 목적지의 참조만 읽습니다. [Slack](references/channels/slack.md),
    [GitHub](references/channels/github.md), [Jira](references/channels/jira.md),
    [이메일](references/channels/email.md) 또는 [Markdown](references/channels/markdown.md)입니다.
    해당 서식과 멘션 규칙을 적용합니다. 설정된 템플릿은 이 서식 역할에만 사용합니다.
@@ -107,7 +126,7 @@ Jira 수정, 이메일 전송이나 스레드 답글 게시는 이 스킬의 소
    실제 목적지에 붙여 넣을 수 있으며, 그대로 출력되어 버리는 채팅 전용 마크업이 없는 텍스트를
    사용합니다. clipboard 도구가 있으면 마지막에 복사를 제안하고 사용자가 수락한 뒤에만 복사합니다.
    복사는 게시가 아닙니다. 명시적 저장 요청이 있고 산출물 경로 안전 점검을 마친 뒤에만 Markdown
-   파일을 만듭니다. 지정한 목적지가 출력 경로를 결정합니다. 모든 메시지에 산출물을 만들지 않습니다.
+   파일을 만듭니다. `--save <경로>`는 해당 출력 경로를 지정합니다. `--save`에서 경로를 생략하면 [산출물 경로](#artifact-paths)의 기준을 적용합니다. 모든 메시지에 산출물을 만들지 않습니다.
 
 <a id="contract"></a>
 ## 계약
