@@ -118,6 +118,14 @@ class UserGuidanceInstallTests(unittest.TestCase):
                     sync.tigerkit_plan(graph, entries, staged, False, {"claude-code": claude})
 
                 alias.unlink()
+                (foreign / "subdir").mkdir()
+                (codex / "jump").symlink_to(foreign / "subdir")
+                alias.symlink_to(Path("..") / "codex/jump/.." / name)
+                self.assertEqual(alias.resolve(), foreign / name)
+                with self.assertRaisesRegex(ValueError, "symlink boundary"):
+                    sync.tigerkit_plan(graph, entries, staged, False)
+
+                alias.unlink()
                 alias.symlink_to(foreign / name)
                 with self.assertRaisesRegex(ValueError, "symlink boundary"):
                     sync.tigerkit_plan(graph, entries, staged, False)
@@ -156,8 +164,16 @@ class UserGuidanceInstallTests(unittest.TestCase):
             (old / retro_state.WRITER_LOCK).rmdir()
             other = old.with_name("2020-01-01-010101-other")
             other.mkdir(mode=0o700)
+            payload = old / "notes.md"
+            payload.write_text("keep unless removal is possible")
+            os.utime(payload, (1577840461, 1577840461))
             os.utime(old, (1577840461, 1577840461))
             os.utime(other, (1577840461, 1577840461))
+            with patch.object(retro_state.os, "access", side_effect=lambda path, _: path != old.parent):
+                self.assertEqual(retro_state.cleanup(base, dry_run=True), [])
+                with self.assertRaisesRegex(retro_state.StateError, "Cannot remove a run from directory"):
+                    retro_state.cleanup(base, selected=old)
+                self.assertTrue(payload.is_file())
             self.assertEqual(retro_state.cleanup(base, selected=old), [str(old)])
             self.assertTrue(other.is_dir())
 

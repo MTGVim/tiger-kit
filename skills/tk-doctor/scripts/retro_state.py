@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -42,6 +43,10 @@ def cleanup(base, *, dry_run=False, selected=None):
                 files, _ = tree_files(run)
                 if any(time.time()-entry.st_mtime < 2*86400 for _,entry in files):
                     continue
+                if not os.access(group, os.W_OK | os.X_OK):
+                    raise StateError(f"Cannot remove a run from directory: {group}")
+                if any(not os.access(directory, os.W_OK | os.X_OK) for directory, _, _ in os.walk(run)):
+                    raise StateError(f"Cannot remove contents from run: {run}")
                 if dry_run:
                     removed.append(str(run))
                     continue
@@ -53,7 +58,8 @@ def cleanup(base, *, dry_run=False, selected=None):
                 shutil.rmtree(run)
                 removed.append(str(run))
             except (StateError, OSError, ValueError):
-                continue
+                if selected is not None:
+                    raise
     return removed
 
 def prepare_run(root, session):

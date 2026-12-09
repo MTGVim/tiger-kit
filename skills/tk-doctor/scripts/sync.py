@@ -565,7 +565,11 @@ def shared_skill_root(root, name):
         if other != root and destination == other / name and destination.is_dir():
             safe(root)
             safe(destination)
-            return other
+            try:
+                if link.resolve(strict=True) == destination:
+                    return other
+            except (OSError, RuntimeError):
+                return None
     return None
 
 
