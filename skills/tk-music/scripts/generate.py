@@ -5,6 +5,7 @@ import math
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,8 @@ HERE = Path(__file__).resolve().parent
 MANIFEST = HERE / "ace-step-files.json"
 MANIFEST_SHA256 = "15bac5e2082a459658b9e1934cd5a8ed37d2a9131452e9943befe6e936d1e4e6"
 DEFAULT_LAB = Path.home() / ".tigerkit" / "artifacts" / "lab"
+LOCAL_LAB = DEFAULT_LAB / "ace-step"
+LOCAL_BUILD_RECORD = Path.home() / ".config/tiger-kit/ace-step-build-sha256.json"
 MODEL_NAME = "acestep-v15-turbo-Q4_K_M.gguf"
 PLANNER_NAME = "acestep-5Hz-lm-0.6B-Q8_0.gguf"
 RUNTIME_RELATIVE = {
@@ -23,6 +26,13 @@ RUNTIME_RELATIVE = {
     "planner_models": Path("bgm-gen/edm-e3404/plan/models"),
     "synth_models": Path("bgm-gen/edm-e3404/Q4_K_M/models"),
     "sandbox": Path("bgm-gen/edm-e3404/offline.sb"),
+}
+MODEL_LINKS = {
+    RUNTIME_RELATIVE["planner_models"] / PLANNER_NAME: Path("music-gen/runtime/weights") / PLANNER_NAME,
+    RUNTIME_RELATIVE["synth_models"] / MODEL_NAME: Path("music-gen/runtime/quant357-weights") / MODEL_NAME,
+    RUNTIME_RELATIVE["synth_models"] / "Qwen3-Embedding-0.6B-Q8_0.gguf":
+        Path("music-gen/runtime/weights/Qwen3-Embedding-0.6B-Q8_0.gguf"),
+    RUNTIME_RELATIVE["synth_models"] / "vae-BF16.gguf": Path("music-gen/runtime/weights/vae-BF16.gguf"),
 }
 
 
@@ -168,17 +178,53 @@ def load_manifest(raw=None):
     return manifest
 
 
-def runtime_paths(lab_root):
-    root = Path(lab_root).expanduser().resolve(strict=True)
+def default_lab():
+    return LOCAL_LAB if os.path.lexists(LOCAL_BUILD_RECORD) else DEFAULT_LAB
+
+
+def sandbox_profile(root):
+    weights = json.dumps(str(root / "bgm-gen/runtime/weights"), ensure_ascii=False)
+    music = json.dumps(str(root / "music-gen"), ensure_ascii=False)
+    return (
+        "(version 1)\n(allow default)\n(deny network*)\n"
+        f"(deny file-write* (subpath {weights}) (subpath {music}))\n"
+    )
+
+
+def runtime_paths(lab_root, local_build_record=None):
+    lab_root = Path(lab_root).expanduser().absolute()
+    root = lab_root.resolve(strict=True)
     manifest = load_manifest()
     paths = {name: root / relative for name, relative in RUNTIME_RELATIVE.items()}
-    expected_profile = (
-        "(version 1)\n(allow default)\n(deny network*)\n"
-        f'(deny file-write* (subpath "{root / "bgm-gen/runtime/weights"}") (subpath "{root / "music-gen"}"))\n'
-    )
-    if paths["sandbox"].read_text(encoding="utf-8") != expected_profile:
+    files = manifest["files"].copy()
+    receipt = local_build_record
+    if receipt is None and lab_root == LOCAL_LAB and os.path.lexists(LOCAL_BUILD_RECORD):
+        receipt = LOCAL_BUILD_RECORD
+    if receipt is not None:
+        receipt = Path(receipt).expanduser().absolute()
+        try:
+            info = receipt.lstat()
+        except FileNotFoundError:
+            raise ValueError("ACE-Step local build record is missing") from None
+        owner = os.getuid()
+        root_info = root.stat()
+        parent = receipt.parent.stat()
+        if (root != lab_root or receipt.parent.resolve() != receipt.parent or inside(receipt, root)
+                or not stat.S_ISREG(info.st_mode) or info.st_uid != owner or info.st_mode & 0o022
+                or root_info.st_uid != owner or root_info.st_mode & 0o022
+                or parent.st_uid != owner or parent.st_mode & 0o022):
+            raise ValueError("unsafe ACE-Step local build record or Lab path")
+        local = json.loads(receipt.read_text(encoding="utf-8"))
+        executables = {str(RUNTIME_RELATIVE[name]) for name in ("planner", "synth")}
+        if not isinstance(local, dict) or local.keys() != executables or any(
+            not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)
+            for digest in local.values()
+        ):
+            raise ValueError("invalid ACE-Step local build record")
+        files.update(local)
+    if paths["sandbox"].read_text(encoding="utf-8") != sandbox_profile(root):
         raise ValueError("ACE-Step Lab offline sandbox profile differs from the verified profile")
-    for relative, expected in manifest["files"].items():
+    for relative, expected in files.items():
         path = (root / relative).resolve(strict=True)
         if not inside(path, root) or not path.is_file() or sha256(path) != expected:
             raise ValueError(f"ACE-Step runtime or model verification failed: {relative}")
@@ -187,14 +233,9 @@ def runtime_paths(lab_root):
     synth_models = paths["synth_models"].resolve(strict=True)
     if not planner_models.is_dir() or not synth_models.is_dir():
         raise ValueError("ACE-Step model directories are unavailable")
-    expected_links = {
-        planner_models / PLANNER_NAME: root / "music-gen/runtime/weights" / PLANNER_NAME,
-        synth_models / MODEL_NAME: root / "music-gen/runtime/quant357-weights" / MODEL_NAME,
-        synth_models / "Qwen3-Embedding-0.6B-Q8_0.gguf": root / "music-gen/runtime/weights/Qwen3-Embedding-0.6B-Q8_0.gguf",
-        synth_models / "vae-BF16.gguf": root / "music-gen/runtime/weights/vae-BF16.gguf",
-    }
-    for link, target in expected_links.items():
-        if link.resolve(strict=True) != target.resolve(strict=True):
+    for relative, target in MODEL_LINKS.items():
+        link = root / relative
+        if link.resolve(strict=True) != (root / target).resolve(strict=True):
             raise ValueError(f"ACE-Step model link differs from the verified Lab: {link.name}")
     return paths, manifest
 
@@ -207,7 +248,7 @@ def run_checked(command, timeout=1800):
     return result
 
 
-def generate(input_path, output_path, lab_root=DEFAULT_LAB):
+def generate(input_path, output_path, lab_root=None, *, local_build_record=None):
     if sys.platform != "darwin":
         raise ValueError("the verified ACE-Step runtime requires macOS Metal")
     sandbox_exec = shutil.which("sandbox-exec")
@@ -219,7 +260,8 @@ def generate(input_path, output_path, lab_root=DEFAULT_LAB):
     source = Path(input_path).expanduser()
     data = json.loads(source.read_text(encoding="utf-8"))
     request = build_request(data)
-    paths, manifest = runtime_paths(lab_root)
+    root = default_lab() if lab_root is None else lab_root
+    paths, manifest = runtime_paths(root, local_build_record)
 
     requested_output = Path(output_path).expanduser()
     parent = requested_output.parent.resolve(strict=True)
@@ -275,8 +317,12 @@ def main():
     parser.add_argument("--input", type=Path, help="UTF-8 JSON music request")
     parser.add_argument("--output", type=Path, help="new WAV output path")
     parser.add_argument("--check-runtime", action="store_true", help="Verify the local Lab without generating audio")
-    parser.add_argument("--lab-root", type=Path, default=DEFAULT_LAB, help="existing Lab artifacts root")
+    parser.add_argument("--lab-root", type=Path, help="existing Lab artifacts root")
+    parser.add_argument("--local-build-record", type=Path, help="trusted local binary hashes outside the Lab")
     args = parser.parse_args()
+    if args.local_build_record is not None and args.lab_root is None:
+        parser.error("--local-build-record requires --lab-root")
+    root = args.lab_root if args.lab_root is not None else default_lab()
     if args.check_runtime and (args.input or args.output):
         parser.error("--check-runtime cannot be combined with an input or output")
     if not args.check_runtime and (args.input is None or args.output is None):
@@ -284,19 +330,21 @@ def main():
     try:
         if args.check_runtime:
             manifest = load_manifest()
-            root = args.lab_root.expanduser().absolute()
+            root = root.expanduser().absolute()
             if sys.platform != "darwin":
                 raise ValueError("the verified ACE-Step runtime requires macOS Metal")
             try:
-                runtime_paths(root)
+                runtime_paths(root, args.local_build_record)
             except FileNotFoundError:
                 status = "missing"
             else:
                 status = "verified"
-            print(json.dumps({"status": status, "model_revision": manifest["model_revision"],
+            print(json.dumps({"status": status, "revision": manifest["runtime_revision"],
+                              "model_revision": manifest["model_revision"],
                               "lab_root": str(root)}, ensure_ascii=False))
             return 0
-        print(json.dumps(generate(args.input, args.output, args.lab_root), ensure_ascii=False))
+        print(json.dumps(generate(args.input, args.output, root, local_build_record=args.local_build_record),
+                         ensure_ascii=False))
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
         print(f"tk-music: {exc}", file=sys.stderr)
         return 1

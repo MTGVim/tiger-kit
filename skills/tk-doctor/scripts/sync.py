@@ -280,6 +280,10 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
             candidates.append({"name": name, "hosts": hosts, "reason": f"{skill} 로컬 모델",
                                **{key: model[key] for key in ("revision", "model_revision", "model_bytes",
                                                               "model_dir", "lab_root", "speaker") if key in model}})
+    # The Agents collection can serve several hosts even without Codex settings.
+    if roots.get("codex") == HOSTS["codex"]:
+        for item in candidates + unresolved:
+            item["hosts"] = ["agents" if host == "codex" else host for host in item["hosts"]]
     return candidates, unresolved
 
 
