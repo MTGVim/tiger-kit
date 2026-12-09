@@ -48,3 +48,11 @@ TigerKit의 `tk-writing/references/clear-writing.md`는 스킬을 실행할 때 
 - 일반 세션에서 목표 달성 여부와 확인된 실패를 우선 판단합니다. 이미 확인한 실패를 미확인으로 표현하거나, 작업 내역만 나열하고 후속 조치를 사용자가 설계하도록 떠넘기지 않습니다.
 - 승인된 실제 업무는 담당 작업에서 계속 수행하지만, 사용자가 진단·검토·제안만 요청했거나 명시적 `tk-sowhat` 교정 중이면 실행하지 않습니다. 판단 교정과 사용자 결정은 [ADR 0013](0013-judgment-correction-boundaries.md)이 담당합니다.
 - 출력의 세부 구성과 선택적 후속 작업 제안은 `tk-writing`에서만 소유합니다. 사용자 공통 지침의 짧은 판단 원칙을 유지하며 매번 참조 로드나 새 자동 스킬 호출을 강제하지 않습니다.
+
+## 2026-12-09 후속 결정
+
+[Doctor의 TK.md](../../skills/tk-doctor/references/TK.md)를 정본으로 유지하고, 위 결정의 설치 경로와 형식은 [호스트별 배포와 복구](../../skills/tk-doctor/references/sync.md#user-guidance)로 갱신합니다.
+
+- `keep` RTK는 Claude Code의 `CLAUDE.md`에서 같은 폴더의 `RTK.md`를 참조하고 기존 인라인 영역을 이전합니다. TigerKit도 상대 import를 사용하고 두 파일을 각각 관리 마커로 식별합니다. [RTK Claude Code 소스](https://github.com/rtk-ai/rtk/blob/15bbde24ccd73d2c823edafad5037915133fed47/src/hooks/init/claude.rs), [Claude Code 설정 경로](https://code.claude.com/docs/en/settings)
+- `adapt` RTK의 Codex 통합에는 `AGENTS.md` 참조 추가와 관리 블록 갱신이 모두 있습니다. Codex 공식 지침에서 파일 import를 확인하지 못해 활성 사용자 지침에 본문을 삽입합니다. 고정 소스에서 비어 있지 않은 override의 우선순위와 `CODEX_HOME` 디렉터리 검사를 확인했습니다. Doctor는 호출 위치에 따라 달라질 수 있는 상대 경로와 심볼릭 링크를 거절합니다. [RTK Codex 초기화](https://github.com/rtk-ai/rtk/blob/15bbde24ccd73d2c823edafad5037915133fed47/src/hooks/init/codex.rs), [RTK AGENTS.md 갱신](https://github.com/rtk-ai/rtk/blob/15bbde24ccd73d2c823edafad5037915133fed47/src/hooks/init/agents_md.rs), [Codex 사용자 지침 선택](https://github.com/openai/codex/blob/0861c8e3c48f330876110607552f5af486013f7f/codex-rs/codex-home/src/instructions/mod.rs), [Codex 홈 선택](https://github.com/openai/codex/blob/0861c8e3c48f330876110607552f5af486013f7f/codex-rs/utils/home-dir/src/lib.rs)
+- `omit` RTK의 Hermes 통합은 명령 재작성 플러그인을 설치·제거합니다. Hermes는 `HERMES_HOME`과 활성 프로필로 정체성 파일 위치를 결정하며, 프로젝트 지침은 작업 디렉터리에서 탐색합니다. `@file:`은 사용자 메시지에서 동작합니다. 별도 전역 정책 진입점을 확인하지 못해 기존 관리 영역을 남깁니다. [RTK Hermes 소스](https://github.com/rtk-ai/rtk/blob/15bbde24ccd73d2c823edafad5037915133fed47/src/hooks/init/hermes.rs), [Hermes 문맥 로더](https://github.com/NousResearch/hermes-agent/blob/1e801ff623d4ddb31601cfe4ed8354b563ae9d8e/agent/prompt_builder.py), [Hermes 프로필 선택](https://github.com/NousResearch/hermes-agent/blob/1e801ff623d4ddb31601cfe4ed8354b563ae9d8e/hermes_cli/main.py), [Hermes 메시지 참조](https://hermesagent.com/docs/user-guide/features/context-references)

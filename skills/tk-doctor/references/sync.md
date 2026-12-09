@@ -34,6 +34,19 @@ Orca는 현재 Mac 또는 로컬 호스트의 플러그인과 MCP 레지스트�
 
 sync.d는 사용자 소유의 실행 가능한 일반 파일만 이름순으로 실행합니다. 코드 그래프·세션 기록 등 개인 환경 도구는 여기에 둡니다. 링크나 비소유 파일은 실행하지 않습니다. 사용자 스크립트의 원시 출력·비밀은 기록에 저장하지 않습니다. `tk-route` 설정의 호스트 적용이 입증되지 않은 경우 해당 호스트를 건너뛰고 미검증으로 표시합니다.
 
+<a id="user-guidance"></a>
+## 사용자 공통 지침
+
+명시적 sync는 별도 질문 없이 [TK.md](TK.md)에서 배포물을 갱신합니다. `dry-run`은 파일별 계획만 보여 줍니다.
+
+- Claude Code의 기본 설정 폴더는 `~/.claude`이며 `CLAUDE_CONFIG_DIR`로 바꿀 수 있습니다. `CLAUDE.md`의 관리 영역에는 `@TK.md`를 두고, 같은 폴더의 TigerKit 관리 `TK.md`에 정본을 배포합니다. Claude Code는 참조를 `CLAUDE.md` 기준으로 해석합니다. [Claude Code 지침 로딩](https://code.claude.com/docs/en/memory#import-additional-files)
+- Codex의 기본 설정 폴더는 `~/.codex`이며 `CODEX_HOME`으로 바꿀 수 있습니다. 비어 있지 않은 `AGENTS.override.md`가 있으면 그 파일을, 그 외에는 `AGENTS.md`를 갱신합니다. 활성 파일의 TigerKit 영역에 정본을 직접 넣습니다. [Codex 지침 로딩](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+- Hermes의 `.hermes.md`와 `AGENTS.md`는 작업 디렉터리 범위의 지침입니다. 전역 지침 배포는 미검증으로 보고하고 기존 `SOUL.md`의 정체성과 레거시 관리 영역 및 활성 프로필을 보존합니다. [Hermes 지침 로딩](https://hermesagent.com/docs/user-guide/features/context-files)
+
+기본 설정 폴더가 없으면 해당 호스트를 건너뜁니다. 환경변수로 지정한 경로는 이미 존재하는 절대 경로여야 합니다. 심볼릭 링크와 소유권을 확인할 수 없는 경로는 거절합니다. 기존 관리 영역은 `TIGERKIT_USER_GUIDANCE_BEGIN/END` 또는 `MTGVIM_SHARED_AGENT_BASE_START/END`로 식별하고, 이전 `MTGVIM_FLUENT_KOREAN_START/END` 영역은 같은 파일에서 정리합니다. 중복·겹침·깨진 마커나 관리 표식 없는 Claude `TK.md`가 있으면 해당 호스트 적용을 멈춥니다.
+
+바뀌는 기존 파일은 옆에 `<파일명>.bak-*`로 백업한 뒤 원자적으로 교체합니다. Claude Code는 참조 파일보다 `TK.md`를 먼저 씁니다. 중간 실패 후에는 기록된 원인을 해결하고 재실행하면 이미 반영한 파일을 재사용합니다. 이전 상태로 복구하려면 출력된 백업과 현재 파일을 비교해 이후에 추가한 내용을 확인한 뒤 복원합니다. 파일 배치, 새 세션의 실제 로딩, 모델의 지침 준수는 각각 확인합니다.
+
 ## 누락 도구와 모델 선택
 
 스크립트는 필요한 설정을 `pending-install`에 담습니다. 전체 sync에서는 설치본을 확인한 전역 스킬의 갱신 가능 여부를 조회합니다. 전역 설치 기록만 남은 스킬도 누락으로 표시합니다. `tk-artifacts`가 대상이면 기존 Baoyu·motion-graphics·Stickman Video Director 설치 기록과 실제 스킬 파일도 대조합니다. 누락된 스킬의 기존 에이전트를 입증할 수 있으면 기존 범위를 제시합니다. 설치 기록에 에이전트가 없으면 전역 범위만 확인된 후보로 표시하고, 에이전트를 먼저 정한 뒤 설치를 묻습니다. TigerKit 스킬은 [대상 지정 sync](../SKILL.md#procedure), 외부 스킬은 [제작 도구 기준](external-production.md)으로 확인합니다. 새 백엔드나 영상 모델은 사용자가 대상을 지정했을 때 [제작 도구 기준](external-production.md)에서 이름과 설치 가능성을 확인합니다. 선택 기록이나 대상 지정 없이 외부 저장소의 전체 목록을 설치 후보로 올리지 않습니다.

@@ -6,9 +6,9 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
-import shutil
+import re
+import stat
 import tempfile
-import time
 
 SHARED_START = "<!-- TIGERKIT_USER_GUIDANCE_BEGIN -->"
 SHARED_END = "<!-- TIGERKIT_USER_GUIDANCE_END -->"
@@ -20,6 +20,11 @@ OLD_ROUTE_START = "<!-- route-mode:begin -->"
 OLD_ROUTE_END = "<!-- route-mode:end -->"
 LEGACY_START = "<!-- MTGVIM_FLUENT_KOREAN_START -->"
 LEGACY_END = "<!-- MTGVIM_FLUENT_KOREAN_END -->"
+HOST_CONFIG = {"claude-code": ("CLAUDE_CONFIG_DIR", ".claude"),
+               "codex": ("CODEX_HOME", ".codex")}
+HERMES_UNVERIFIED = ("unverified (hermes-agent): project context files are working-directory scoped. "
+                     "No supported global policy file verified; existing SOUL.md and profiles preserved.")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
 def marker_range(text: str, start: str, end: str) -> tuple[int, int] | None:
@@ -31,6 +36,10 @@ def marker_range(text: str, start: str, end: str) -> tuple[int, int] | None:
     j = text.index(end)
     if j <= i:
         raise ValueError("managed markers in the wrong order")
+    for offset, marker in ((i, start), (j, end)):
+        if ((offset and text[offset - 1] != "\n")
+                or text[offset + len(marker):].split("\n", 1)[0] not in ("", "\r")):
+            raise ValueError("managed markers must occupy standalone lines")
     return i, j + len(end)
 
 
@@ -55,6 +64,19 @@ def managed_spans(text: str) -> dict[str, tuple[str, tuple[int, int]] | None]:
         for right, (c, d) in active[i + 1:]:
             if max(a, c) < min(b, d):
                 raise ValueError(f"overlapping managed regions: {left}, {right}")
+    fence = None
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        if fence and any(offset == start or offset <= end - 1 < offset + len(line)
+                         for _, (start, end) in active):
+            raise ValueError("managed marker inside fenced code")
+        if match := FENCE.match(line.rstrip("\r\n")):
+            marker, rest = match.groups()
+            if fence is None and (marker[0] == "~" or "`" not in rest):
+                fence = marker
+            elif fence and marker.startswith(fence) and not rest.strip():
+                fence = None
+        offset += len(line)
     return found
 
 
@@ -78,13 +100,15 @@ def updated_text(original: str, body: str, *, migrate_route: bool = False) -> st
         text = text[:a] + text[b:]
 
     guidance = managed_spans(text)["user-guidance"]
-    replacement = SHARED_START + "\n" + body.rstrip() + "\n" + SHARED_END
+    newline = "\r\n" if text.partition("\n")[0].endswith("\r") else "\n"
+    replacement = newline.join((SHARED_START, body.rstrip("\n").replace("\n", newline), SHARED_END))
     if guidance:
         a, b = guidance[1]
         text = text[:a] + replacement + text[b:]
     else:
-        separator = "\n\n" if text.strip() else ""
-        text = text.rstrip("\n") + separator + replacement + "\n"
+        separator = "" if not text or text.endswith(newline * 2) else (
+            newline if text.endswith("\n") else newline * 2)
+        text += separator + replacement + newline
 
     if migrate_route:
         text = migrate_route_markers(text)
@@ -92,26 +116,85 @@ def updated_text(original: str, body: str, *, migrate_route: bool = False) -> st
     return text
 
 
-def safe_target(home: Path, target: Path) -> None:
-    if not target.is_relative_to(home):
-        raise ValueError("target escapes user home")
-    cursor = target
-    while cursor != home:
-        if cursor.is_symlink():
-            raise ValueError("symlink target or parent is not supported")
-        cursor = cursor.parent
-    if target.exists() and not target.is_file():
-        raise ValueError("target is not a regular file")
+def safe_directory(directory: Path) -> bool:
+    for part in (*reversed(directory.parents), directory):
+        try:
+            info = part.lstat()
+        except FileNotFoundError:
+            return False
+        if not stat.S_ISDIR(info.st_mode):
+            raise ValueError(f"host path contains a symlink or non-directory: {part}")
+    if info.st_uid != os.getuid() or info.st_mode & 0o022:
+        raise ValueError(f"host directory must be user-owned and not group/world writable: {directory}")
+    return True
+
+
+def safe_target(target: Path) -> os.stat_result | None:
+    if not safe_directory(target.parent):
+        raise ValueError(f"host directory disappeared: {target.parent}")
+    try:
+        info = target.lstat()
+    except FileNotFoundError:
+        return None
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+            or info.st_nlink != 1 or info.st_mode & 0o022):
+        raise ValueError(f"expected a user-owned regular file without links or group/world write access: {target}")
+    return info
+
+
+def read_target(target: Path) -> bytes | None:
+    info = safe_target(target)
+    if info is None:
+        return None
+    fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        if file_identity(os.fstat(stream.fileno())) != file_identity(info):
+            raise ValueError(f"target changed before it could be read: {target}")
+        return stream.read()
+
+
+def file_identity(info: os.stat_result | None):
+    if info is None:
+        return None
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_nlink,
+            info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def guidance_target(home: Path, agent: str) -> Path | None:
+    variable, default = HOST_CONFIG[agent]
+    override = os.environ.get(variable)
+    directory = Path(override) if override else home / default
+    if not directory.is_absolute() or ".." in directory.parts:
+        raise ValueError(f"{variable} must be an absolute path without parent traversal")
+    if not safe_directory(directory):
+        if override:
+            raise ValueError(f"{variable} does not name an existing directory: {directory}")
+        return None
+    if agent == "claude-code":
+        return directory / "CLAUDE.md"
+    override_file = directory / "AGENTS.override.md"
+    contents = read_target(override_file)
+    return override_file if contents and contents.decode("utf-8").strip() else directory / "AGENTS.md"
+
+
+def backup_original(target: Path, original: bytes) -> None:
+    backup = tempfile.NamedTemporaryFile(dir=target.parent, prefix=target.name + ".bak-", delete=False)
+    try:
+        with backup:
+            backup.write(original)
+            backup.flush()
+            os.fsync(backup.fileno())
+    except OSError:
+        Path(backup.name).unlink()
+        raise
+    print("backup:", backup.name)
 
 
 def atomic_write(target: Path, content: bytes, original: bytes | None) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if (target.read_bytes() if target.exists() else None) != original:
-        raise ValueError("target changed since preflight")
-    if original is not None:
-        backup = target.with_name(target.name + ".bak-" + str(time.time_ns()))
-        shutil.copy2(target, backup)
-        print("backup:", backup)
+    info = safe_target(target)
+    identity = file_identity(info)
+    if read_target(target) != original:
+        raise ValueError(f"target changed since preflight: {target}")
     tmp = None
     try:
         with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".user-guidance-", delete=False) as stream:
@@ -119,12 +202,52 @@ def atomic_write(target: Path, content: bytes, original: bytes | None) -> None:
             stream.write(content)
             stream.flush()
             os.fsync(stream.fileno())
-        if original is not None:
-            tmp.chmod(target.stat().st_mode & 0o777)
-        tmp.replace(target)
+        if read_target(target) != original or file_identity(safe_target(target)) != identity:
+            raise ValueError(f"target changed since preflight: {target}")
+        if info is None:
+            os.link(tmp, target)
+        else:
+            backup_original(target, original)
+            tmp.chmod(info.st_mode & 0o777)
+            if read_target(target) != original or file_identity(safe_target(target)) != identity:
+                raise ValueError(f"target changed before replacement: {target}")
+            tmp.replace(target)
     finally:
         if tmp is not None and tmp.exists():
             tmp.unlink()
+
+
+def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool):
+    original = read_target(target)
+    # Keep an existing UTF-8 BOM outside the managed block.
+    current = (original or b"").decode("utf-8")
+    prefix = "\ufeff" if current.startswith("\ufeff") else ""
+    current = current.removeprefix(prefix)
+    spans = managed_spans(current)
+    if spans["route-mode"] and spans["route-mode"][0] == "old" and not migrate_route:
+        print("route-mode marker migration available (requires --migrate-route-mode):", target)
+    changes = []
+    if agent == "claude-code":
+        payload = target.with_name("TK.md")
+        previous = read_target(payload)
+        if previous is not None:
+            previous_text = previous.decode("utf-8")
+            managed = managed_spans(previous_text)["user-guidance"]
+            if managed != ("current", (0, len(previous_text.rstrip("\r\n")))):
+                raise ValueError(f"cannot establish ownership of {payload}")
+        guidance = spans["user-guidance"]
+        unmanaged = current
+        if guidance:
+            a, b = guidance[1]
+            unmanaged = current[:a] + current[b:]
+        relative = r"(?:\./)?TK\.md"
+        absolute = re.escape(str(payload).replace(" ", "\\ "))
+        if re.search(rf"(?<!\S)@(?:{relative}|{absolute})(?=[\s.,;:!?)]|$)", unmanaged):
+            raise ValueError(f"existing unmanaged TK.md import in {target}")
+        changes.append((payload, previous, updated_text("", body).encode("utf-8")))
+        body = "@TK.md"
+    updated = prefix + updated_text(current, body, migrate_route=migrate_route)
+    return changes + [(target, original, updated.encode("utf-8"))]
 
 
 def main() -> int:
@@ -141,46 +264,24 @@ def main() -> int:
     home = Path.home().absolute()
     source = Path(__file__).resolve().parent.parent / "references" / "TK.md"
     body = source.read_text(encoding="utf-8")
-    options = {
-        "claude-code": home / ".claude" / "CLAUDE.md",
-        "codex": home / ".codex" / "AGENTS.md",
-        "hermes-agent": home / ".hermes" / "SOUL.md",
-    }
-    selected = list(options) if args.agent == "all" else [args.agent]
+    selected = [*HOST_CONFIG, "hermes-agent"] if args.agent == "all" else [args.agent]
     pending: list[tuple[Path, bytes | None, bytes]] = []
     # Preflight all selected files before modifying any of them.
     for agent in selected:
-        target = options[agent]
-        safe_target(home, target)
-        if agent in ("claude-code", "codex") and not target.parent.is_dir():
-            print(f"skipped ({agent} not configured):", target)
+        if agent == "hermes-agent":
+            print(HERMES_UNVERIFIED)
             continue
-        if agent == "hermes-agent" and not target.is_file():
-            print("skipped (SOUL.md not configured):", target)
+        target = guidance_target(home, agent)
+        if target is None:
+            print(f"skipped ({agent} not configured):", home / HOST_CONFIG[agent][1])
             continue
-        original = target.read_bytes() if target.exists() else None
-        current = original.decode("utf-8") if original is not None else ""
-        found = managed_spans(current)
-        guidance = found["user-guidance"]
-        if guidance and guidance[0] == "old":
-            print("user-guidance marker migration proposed:", target)
-        if found["fluent-korean"]:
-            print("legacy fluent-korean block removal proposed:", target)
-        route = found["route-mode"]
-        if route and route[0] == "old":
-            if args.migrate_route_mode:
-                print(("migrating" if args.apply else "would migrate") + " route-mode markers:", target)
-            else:
-                print("route-mode marker migration available (requires --migrate-route-mode):", target)
-        changed = updated_text(current, body, migrate_route=args.migrate_route_mode).encode("utf-8")
+        pending.extend(plan_guidance(target, agent, body, migrate_route=args.migrate_route_mode))
+
+    # Publish Claude's import payload before the referencing file. A retry can reuse the marked payload.
+    for target, original, changed in pending:
         if changed == original:
             print("unchanged:", target)
-        else:
-            pending.append((target, original, changed))
-
-    for target, original, changed in pending:
-        if args.apply:
-            safe_target(home, target)
+        elif args.apply:
             atomic_write(target, changed, original)
             print("created:" if original is None else "updated:", target)
         else:

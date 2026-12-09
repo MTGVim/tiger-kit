@@ -242,25 +242,39 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
     return candidates, unresolved
 
 
-def guidance(agent):
-    p = ROOT/"scripts/install_user_guidance.py"
-    try:
-        run([sys.executable,p,"--apply","--agent",agent])
-    except subprocess.CalledProcessError:
-        return "skip: guidance helper refused target; see diagnostic"
+def guidance(agent, *, apply=True):
+    mode = "--apply" if apply else "--check"
+    result = subprocess.run(
+        [sys.executable, ROOT / "scripts/install_user_guidance.py", mode, "--agent", agent],
+        cwd=HOME, capture_output=True, text=True,
+    )
+    detail = result.stdout.strip()
+    if result.returncode:
+        raise ValueError("\n".join(filter(None, (detail, result.stderr.strip())))
+                         or f"guidance installer exited {result.returncode}")
+    if detail.startswith("unverified ("):
+        return "warning: " + detail
+    if detail.startswith("skipped ("):
+        return "skip: " + detail
+    return detail
 
 def route_helper():
     return ROOT.parent/"tk-route/scripts/route_mode.py"
 
 
-def route():
+def route(agents):
+    from install_user_guidance import guidance_target, managed_spans, read_target
+
     helper = route_helper()
     if not helper.is_file():
         return "skip: tk-route is not installed"
     safe(helper)
     run([sys.executable,helper,"effective"], True)
-    for host, path in (("claude-code",HOME/".claude/CLAUDE.md"),("codex",HOME/".codex/AGENTS.md"),("hermes-agent",HOME/".hermes/SOUL.md")):
-        if path.is_file() and "TIGERKIT_ROUTE_MODE_BEGIN" in safe(path).read_text():
+    for host in agents:
+        path = guidance_target(HOME, host)
+        original = read_target(path) if path else None
+        rule = original and managed_spans(original.decode("utf-8-sig"))["route-mode"]
+        if rule and rule[0] == "current":
             run([sys.executable,helper,"rule","on","--file",path,"--host",host])
     return "effective map checked and existing managed rules reapplied"
 
@@ -798,7 +812,11 @@ def main():
         selected = {item for ids in selections.values() for item in ids}
         print("선택된 호스트와 TigerKit 스킬:", json.dumps(selections, ensure_ascii=False))
         print("TigerKit 및 전역 스킬:", "강제 재설치 후 갱신" if args.force else "원격 변경 확인 후 갱신")
-        print("사용자 공통 지침과 기존 route-mode 규칙을 확인하고 갱신합니다")
+        for agent in HOSTS:
+            try:
+                print(f"user-guidance:{agent}", guidance(agent, apply=False))
+            except (OSError, ValueError) as exc:
+                print(f"user-guidance:{agent} failed", exc)
         print("Codex 프로필: " + ("기존 설정을 확인하고 누락된 티어를 설치합니다" if "codex" in selections else "Codex 선택 없음"))
         print("필요 gh 확장:", ", ".join(name for skill, name in
               (("tk-pr-media", "gh attach"), ("tk-pr-open", "gh stack")) if skill in selected) or "없음")
@@ -877,9 +895,10 @@ def main():
     stage("gh-attach", lambda: sync_gh_extensions(selections, "attach"))
     stage("gh-stack", lambda: sync_gh_extensions(selections, "stack"))
     stage("cua-driver", update_cua_driver)
-    for agent in HOSTS:
-        stage("user-guidance:"+agent, lambda agent=agent: guidance(agent))
-    stage("route-mode", route)
+    guidance_status = {agent: stage("user-guidance:" + agent, lambda agent=agent: guidance(agent))
+                       for agent in HOSTS}
+    stage("route-mode", lambda: route([agent for agent in ("claude-code", "codex")
+                                       if guidance_status[agent] == "success"]))
     stage("route-mode:codex-profiles", lambda: codex_profiles("codex" in selections))
     for agent, ids in selections.items():
         stage("dependencies:"+agent, lambda agent=agent,ids=ids: run([sys.executable, "-B", HOSTS[agent]/"tk-doctor/scripts/skill_dependencies.py","check","--python-syntax","--installed-root",HOSTS[agent],"--skill",*ids]))

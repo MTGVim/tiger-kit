@@ -58,7 +58,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 사용자 공통 한국어 지침 설치
 
-`tk-doctor`에는 Claude Code의 `~/.claude/CLAUDE.md`, Codex의 `~/.codex/AGENTS.md`, Hermes의 기존 `~/.hermes/SOUL.md`에 적용할 한국어 대화 지침이 포함되어 있습니다. 개인 저장소 없이도 설치할 수 있습니다.
+`tk-doctor sync`는 `TK.md`에서 Claude Code와 Codex의 사용자 공통 지침을 갱신합니다. 호스트별 경로와 Hermes의 적용 범위는 [사용자 공통 지침](skills/tk-doctor/references/sync.md#user-guidance)에서 확인할 수 있습니다.
 
 ```text
 using tk-doctor, sync
