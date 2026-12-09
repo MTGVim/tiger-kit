@@ -21,6 +21,7 @@ HANDOFF_REVISION = "TIGERKIT_SYNC_HANDOFF_REVISION"
 HANDOFF_COLLECTION = "TIGERKIT_SYNC_HANDOFF_COLLECTION"
 HOSTS = {"claude-code": HOME/".claude/skills", "codex": HOME/".agents/skills",
          "hermes-agent": HOME/".hermes/skills"}
+SKILLS_AGENT_LABELS = {"claude-code": "Claude Code", "codex": "Codex", "hermes-agent": "Hermes Agent"}
 PRODUCTION_SOURCES = {"jimliu/baoyu-skills", "barty-bart/motion-graphics",
                       "kaomei/stickman-video-director"}
 
@@ -452,27 +453,81 @@ def skill_candidates(output, lock):
     return {"pending-add":additions,"pending-remove":removals,"unresolved":unresolved}
 
 
-def installed_global_skills(agent=None):
+def global_skill_names(name):
+    return {name, re.sub(r"[^a-z0-9._]+", "-", name.lower()).strip(".-")[:255]}
+
+
+def global_skill_directory(path):
+    if path.parent not in HOSTS.values():
+        raise ValueError("기본 전역 스킬 경로 밖의 설치본")
+    shared = shared_skill_root(path.parent, path.name)
+    directory = shared / path.name if shared else path
+    if not safe(directory / "SKILL.md").is_file():
+        raise ValueError("전역 설치 파일 미확인")
+    return directory
+
+
+def installed_global_skills(entries, agent=None):
+    from skill_dependencies import git_tree_hash
+
     rows = json.loads(run(["skills", "list", "-g", "--json"], True))
     if not isinstance(rows, list):
         raise ValueError("전역 설치 목록 형식 오류")
-    installed = {}
+    installed, listed, unresolved = {}, set(), []
     for row in rows:
         if not isinstance(row, dict) or row.get("scope") != "global" or not isinstance(row.get("name"), str):
             raise ValueError("전역 설치 항목 형식 오류")
-        if row.get("status") != "tracked":
-            continue
         name = row["name"]
+        if name not in entries or row.get("status") == "missing":
+            continue
+        listed.add(name)
         path = row.get("path")
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]*", name) or not isinstance(path, str) or not Path(path).is_absolute():
-            raise ValueError("전역 설치 이름 또는 경로 형식 오류")
         agents = row.get("agents")
         if not isinstance(agents, list) or not all(isinstance(agent, str) and agent for agent in agents):
-            raise ValueError("전역 설치 에이전트 형식 오류")
-        agents = [host for host in agents if agent is None or host == agent]
-        if agents and (Path(path) / "SKILL.md").is_file():
-            installed.setdefault(name, set()).update(agents)
-    return installed
+            unresolved.append({"name": name, "reason": "전역 설치 에이전트 형식 오류"})
+            continue
+        hosts = {host for host, label in SKILLS_AGENT_LABELS.items() if host in agents or label in agents}
+        if agent is not None and hosts and agent not in hosts:
+            continue
+        if agent is not None:
+            hosts.intersection_update({agent})
+        entry = entries[name]
+        try:
+            if (("status" in row and row["status"] != "tracked")
+                    or not isinstance(entry, dict) or not isinstance(entry.get("source"), str)
+                    or not entry["source"]
+                    or any(key in row and row[key] != entry.get(key) for key in ("source", "sourceType"))):
+                raise ValueError("전역 설치 출처 미확인")
+            if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]*", name)
+                    or not isinstance(path, str) or not Path(path).is_absolute()
+                    or Path(path).name not in global_skill_names(name)):
+                raise ValueError("전역 설치 파일 또는 출처 미확인")
+            path = Path(path)
+            directory = global_skill_directory(path)
+            expected = entry.get("skillFolderHash")
+            canonical_hash = None
+            if entry.get("sourceType") == "github" and isinstance(expected, str) and re.fullmatch(r"[0-9a-f]{40}", expected):
+                canonical_hash = git_tree_hash(directory, ignore_python_cache=True)
+                if canonical_hash != expected:
+                    raise ValueError("전역 설치본과 lock의 GitHub 트리 해시가 달라요")
+        except (OSError, ValueError, RuntimeError) as exc:
+            unresolved.append({"name": name, "reason": str(exc)})
+            continue
+        if not hosts:
+            unresolved.append({"name": name, "reason": "전역 설치 에이전트 미확인"})
+        for host in sorted(hosts):
+            try:
+                candidate = global_skill_directory(HOSTS[host] / path.name)
+                if candidate != directory:
+                    if canonical_hash is None:
+                        canonical_hash = git_tree_hash(directory, ignore_python_cache=True)
+                    if git_tree_hash(candidate, ignore_python_cache=True) != canonical_hash:
+                        raise ValueError("호스트 복사본의 내용이 목록에 표시된 설치본과 달라요")
+            except (OSError, ValueError, RuntimeError) as exc:
+                unresolved.append({"name": name, "reason": f"{host}: {exc}"})
+            else:
+                installed.setdefault(name, set()).add(host)
+    return installed, listed, unresolved
 
 
 def check_skill_updates(installed, entries):
@@ -500,10 +555,15 @@ def check_skill_updates(installed, entries):
     return pending
 
 
-def missing_tracked_skills(entries, installed, selections):
+def missing_tracked_skills(entries, listed, selections):
     production_hosts = [host for host, ids in selections.items() if "tk-artifacts" in ids]
     candidates, unresolved = [], []
-    for name in sorted(entries.keys() - installed.keys()):
+    for name in sorted(entries.keys() - listed):
+        if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]*", name)
+                or any(os.path.lexists(root / folder) for root in HOSTS.values()
+                       for folder in global_skill_names(name))):
+            unresolved.append({"name": name, "reason": "전역 설치 목록과 설치 경로를 대조하지 못했어요"})
+            continue
         row = entries[name]
         source = row.get("source") if isinstance(row, dict) else None
         if (isinstance(source, str) and row.get("sourceType") == "github"
@@ -1201,14 +1261,18 @@ def main():
     def update_stage():
         nonlocal missing_skills, unresolved_skills
         entries = read_global_lock(global_lock_path())["skills"]
-        installed = installed_global_skills(args.agent)
+        installed, listed, lookup_unresolved = installed_global_skills(entries, args.agent)
+        unresolved_skills = lookup_unresolved
         if args.agent is None:
-            missing_skills, unresolved_skills = missing_tracked_skills(entries, installed, selections)
-        pending.update(check_skill_updates({name: agents for name, agents in installed.items() if name in entries}, entries))
+            missing_skills, missing_unresolved = missing_tracked_skills(entries, listed, selections)
+            unresolved_skills.extend(missing_unresolved)
+        pending.update(check_skill_updates(installed, entries))
         if args.agent:
             pending["pending-remove"] = [row for row in pending["pending-remove"] if row["name"] in installed]
         pending["pending-update"] = [row for row in pending["pending-update"]
                                      if row["source"] != REPO or row["ref"] or row["name"] not in graph]
+        if unresolved_skills:
+            return f"warning: 전역 설치 확인이 필요한 스킬 {len({row['name'] for row in unresolved_skills})}개"
         return json.dumps(pending, ensure_ascii=False) if installed else "skip: 갱신할 전역 설치본이 없습니다"
     if tigerkit_status == "failed":
         stage("skills-update", lambda: "skip: TigerKit 설치 검증 실패로 스킬 갱신 후보를 계산하지 않았어요")

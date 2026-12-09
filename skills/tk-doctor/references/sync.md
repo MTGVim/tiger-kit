@@ -16,6 +16,18 @@ TigerKit은 검증된 임시 checkout에서 일반 파일을 직접 복사합니
 
 이후 공통 지침과 위임 규칙·프로필을 갱신합니다. 외부 스킬의 갱신 후보는 PATH에 Skills CLI가 이미 있을 때 확인합니다. TigerKit 설치 검증이 실패하면 새 공통 지침 배포를 보류합니다. 단계별 상태는 `~/.config/tiger-kit/sync-history.jsonl`에 기록합니다. 직접 설치 계획은 [planner CLI](planner-cli.md)를 따릅니다.
 
+## 채팅 결과
+
+첫 줄에 동기화 결과를 씁니다. 예행 실행은 `동기화 계획`, 적용이 끝났으면 `동기화 완료`, 일부만 반영했으면 `동기화 일부 완료`, 적용 전에 중단했으면 `동기화 실패`로 시작합니다. 사용자 행동이 필요하면 같은 줄에 대상과 다음 행동을 적습니다. 선택 도구를 새로 설치할지 묻는 경우에도 TigerKit 적용 결과를 첫 줄에 밝힙니다.
+
+아래 예시처럼 `[갱신]`, `[최신]`, `[경고]`, `[실패]`로 항목별 한 줄을 씁니다. 해당하는 줄만 표시하고, 결과나 다음 행동에 영향을 주는 경고와 미확인을 남깁니다. 단계 로그와 JSON은 세부 근거가 필요할 때 사용합니다. 설치 후보를 제시할 때는 아래 승인 절차를 따릅니다.
+
+```text
+동기화 완료
+[최신] TigerKit  스킬 35개가 최신 리비전과 일치해요.
+[갱신] Claude Code  공통 지침을 갱신했어요.
+```
+
 `tk-pr-media` 또는 `tk-pr-open`이 동기화 대상이면 각각 `gh attach` 또는 `gh stack`의 출처를 확인하고 누락 시 `pending-install`에 표시합니다. `gh attach`의 검토된 태그가 고정 커밋을 가리키는지 확인합니다. GitHub CLI의 목록으로 기존 확장의 고정 여부를 확인할 수 없으며, 출처가 다르거나 조회에 실패하면 `unresolved`로 보고합니다. 설치가 필요하면 [gh attach 기준](../../tk-pr-media/references/gh-attach.md) 또는 [gh stack 기준](../../tk-pr-open/references/split-to-stack.md#도구-출처)을 따른 뒤 정확한 대상의 승인을 확인합니다.
 
 `tk-verify`가 대상이면 Cua Driver의 CLI 버전과 데몬 상태를 확인합니다. 실행 파일이 없으면 기본 또는 명시적으로 선택한 제공자일 때 설치 후보에 올립니다. 네이티브 앱 검증에 필요한 데스크톱 세션과 권한은 [Cua Driver 제공자 확인](../../tk-verify/references/verification/references/provider-knowledge.md#cua-driver)을 따릅니다.
@@ -97,6 +109,8 @@ Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검�
 ## 전역 스킬 갱신과 신규·삭제 후보
 
 `skills check -g <설치 확인된 이름…>`는 설치본을 변경하지 않고 갱신 가능 여부를 조회합니다. 설치기가 자동으로 배치할 에이전트를 고르는 대신, Doctor는 `pending-update`에 표시된 각 스킬의 기존 에이전트와 lock의 출처·리비전·설치 방식을 확인하고 해당 범위만 지정해 갱신합니다. 별칭은 기존 이름과 출처 패키지의 스킬 이름을 각각 보존합니다. 외부 스킬은 [기존 정적 검토와 승인 절차](external-production.md)를 적용합니다. 설치 범위를 확인할 수 없으면 미해결로 보고합니다. 스크립트만 실행하면 갱신 후보를 출력하고, Doctor가 정확한 범위에서 갱신과 검증을 이어갑니다.
+
+Skills CLI가 목록에 `status`를 제공하는 경우 `tracked`를 기존 추적 상태로 사용합니다. 이 필드가 없는 CLI는 전역 lock과 실제 설치 경로를 대조합니다. GitHub lock에 트리 해시가 있으면 설치본과 대조하고, 목록에 여러 호스트가 묶여 있으면 각 호스트의 공유 링크나 동일한 복사본을 확인합니다. 설치 파일·출처·호스트를 확인할 수 없거나 목록과 파일이 일치하지 않으면 `unresolved`에 남깁니다. 설치 기록만 남았고 기본 설치 경로에도 파일이 없을 때 누락 후보로 분류합니다.
 
 설치기 출력의 신규 스킬 안내 및 deleted upstream 경고를 수집하고, 같은 출처의 전역 lock 항목과 `npx skills add <저장소> --list --json`의 전체 목록을 대조합니다. 전역 lock은 기본적으로 `~/.agents/.skill-lock.json`이고, `XDG_STATE_HOME`을 설정하면 그 아래 `skills/.skill-lock.json`을 사용합니다. 설치기가 `--list --json` 조합을 지원하지 않으면 `--list`에서 전체 항목 수와 이름을 대조합니다. 출처·ref·목록 형식이 모호하거나 조회에 실패하면 `unresolved`로 남깁니다. 후보는 실행 기록과 마지막 JSON의 `pending-add`, `pending-remove`에 남깁니다.
 
