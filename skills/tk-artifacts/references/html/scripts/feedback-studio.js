@@ -397,6 +397,7 @@
         theme.after(download);
         download.dataset.tkUi = 'button';
         download.dataset.tkVariant = 'icon';
+        if (floatingReport) download.dataset.tkFloating = '';
         if (exportStatus) (floatingReport ? report : controls).append(exportStatus);
       } else {
         download.remove();

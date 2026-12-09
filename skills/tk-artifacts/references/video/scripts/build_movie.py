@@ -279,8 +279,9 @@ def compare_narration(ffmpeg, reference, movie, stage, env):
     """Compare decoded audio on the approved timeline, including the silent tail."""
     rate = 8000
     for label, source in (("reference", reference), ("encoded", movie)):
-        subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-n", "-i", str(source),
-                        "-map", "0:a:0", "-ac", "1", "-ar", str(rate), "-f", "s16le",
+        subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-n", "-copyts", "-start_at_zero",
+                        "-i", str(source), "-map", "0:a:0", "-ac", "1",
+                        "-af", f"aresample={rate}:async=1:first_pts=0", "-f", "s16le",
                         str(stage / (label + ".pcm"))], env=env, capture_output=True, check=True)
     mismatches = []
     compared = 0

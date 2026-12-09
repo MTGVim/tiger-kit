@@ -85,15 +85,37 @@ def validate_cli_usage(package, name, metadata, body, requires):
     if not isinstance(hint, str) or not hint.strip() or not synopsis or synopsis[1] != f'/{name} {hint}':
         raise DependencyError(f'{name}: argument-hint differs from ## 사용법 synopsis')
 
-    flag_pattern = r'(?<![\w-])--[a-z][a-z0-9-]*(?![\w-])'
+    word = r'[a-z][a-z0-9-]*'
+    flag_pattern = rf'(?<![\w-])--{word}(?![\w-])'
+    flags = set(re.findall(flag_pattern, hint))
     documented = re.findall(r'^- `([^`]+)`', usage, re.M)
-    if set(re.findall(flag_pattern, hint)) != set(re.findall(flag_pattern, ' '.join(documented))):
+    if flags != set(re.findall(flag_pattern, ' '.join(documented))):
         raise DependencyError(f'{name}: documented flags differ from argument-hint')
 
+    syntax = re.sub(r'<[^>]+>', '', hint)
+    syntax = re.sub(rf'--{word}(?: +{word}(?:\|{word})*)?', '', syntax)
+    commands = set(re.findall(word, syntax))
+    descriptions = re.findall(r'^- (.+)$', usage, re.M)
+    literals = re.findall(r'`([^`]+)`', ' '.join(descriptions))
+    documented_commands = set(re.findall(rf'(?<![\w-]){word}(?![\w-])', ' '.join(literals)))
+    if commands - documented_commands:
+        missing = ', '.join(sorted(commands - documented_commands))
+        raise DependencyError(f'{name}: usage is missing command descriptions: {missing}')
+
     examples = re.findall(r'^```text\n(.*?)^```$', usage[synopsis.end():], re.M | re.S)
-    if sum(line == f'/{name}' or line.startswith(f'/{name} ')
-           for block in examples for line in block.splitlines()) < 2:
+    invocations = [line[len(name) + 1:].strip() for block in examples for line in block.splitlines()
+                   if line == f'/{name}' or line.startswith(f'/{name} ')]
+    if len(invocations) < 2:
         raise DependencyError(f'{name}: ## 사용법 needs at least two invocation examples')
+    for example in invocations:
+        if example.partition(' ')[0] in {'--help', '-h', 'help'}:
+            continue
+        unquoted = re.sub(r'"[^"]*"|\x27[^\x27]*\x27', '', example)
+        for argument in unquoted.split():
+            if argument == '--':
+                break
+            if argument.startswith('--') and argument.partition('=')[0] not in flags:
+                raise DependencyError(f'{name}: unknown flag in usage example: {argument}')
 
     reference = 'references/cli-arguments.md'
     if name != 'tk-doctor':

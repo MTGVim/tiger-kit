@@ -186,6 +186,7 @@ def figure(data):
         raise ValueError("metrics must be a list of built-in IDs or an ID-to-label object")
     rank_counts = Counter(ranks.values())
     assignments, legend, sorts = metric_values(set(identifiers), data.get("groups", []), metrics, baseline)
+    grouped_metrics = {metric for _, metric in assignments}
     measures = {metric: {} for metric in metrics}
     measured_bands = {}
     for row in rows:
@@ -195,8 +196,8 @@ def figure(data):
                 raise ValueError("measured values must be finite nonnegative numbers for a known metric")
             measures[metric][row["id"]] = Decimal(number)
     for metric, numbers in measures.items():
-        measured_bands[metric] = rank_bands(numbers.values())
-        if len(numbers) > 1:
+        measured_bands[metric] = {} if metric in grouped_metrics else rank_bands(numbers.values())
+        if measured_bands[metric]:
             label = SORT_LABELS.get(metric, f"{metrics[metric]} 오름차순")
             sorts = [(key, title, order) for key, title, order in sorts if key != metric]
             sorts.append((metric, label, sorted(numbers, key=numbers.get)))
@@ -256,7 +257,7 @@ def figure(data):
                 band = measured_bands[metric].get(number)
                 datum = f'<dd>{colored("span", shown, band)}</dd>'
             cells.append(f'<div><dt>{title}</dt>{datum}</div>')
-            if not grouped:
+            if metric not in grouped_metrics:
                 numbers = measures[metric]
                 control_value = numbers.get(baseline)
                 if control_value and identifier in numbers:
