@@ -15,7 +15,7 @@ parser.add_argument('evidence',type=Path)
 ev=parser.parse_args().evidence.resolve()
 skills=root/'skills'
 art=skills/'tk-artifacts'
-writer=skills/'tk-doctor/references/writing'
+writer=skills/'tk-artifacts/references/html'
 runs=Path(tempfile.mkdtemp(prefix='examples-', dir=ev))
 sysrun=lambda script,*args: subprocess.run([sys.executable,str(script),*map(str,args)],check=True,capture_output=True,text=True)
 examples={}

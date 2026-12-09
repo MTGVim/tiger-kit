@@ -12,7 +12,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-사람이 읽는 설명·질문·보고를 작성하기 전에 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 읽고 적용합니다. 최종 답변도 같은 기준으로 검사합니다. 이미 읽은 참조를 반복하지 않으며, 이 참조에서 실행 권한을 얻지 않습니다.
+사람이 읽는 설명·질문·보고를 작성하기 전에 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 읽고 적용합니다. 최종 답변도 같은 기준으로 검사합니다. 이미 읽은 참조를 반복하지 않으며, 이 참조에서 실행 권한을 얻지 않습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 # 지금 무슨 상황이고 무엇을 해야 하는가

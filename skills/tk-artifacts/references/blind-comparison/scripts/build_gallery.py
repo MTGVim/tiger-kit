@@ -25,7 +25,7 @@ class SharedOwnerError(ValueError):
 PACKAGE = Path(__file__).absolute().parents[1]
 COLLECTION = PACKAGE.parents[2]
 DOCTOR = COLLECTION / 'tk-doctor'
-WRITING = DOCTOR / 'references/writing'
+WRITING = COLLECTION / 'tk-artifacts/references/html'
 MIME = {"audio": {".wav": "audio/wav", ".mp3": "audio/mpeg"},
         "image": {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"},
         "video": {".mp4": "video/mp4", ".webm": "video/webm"}}

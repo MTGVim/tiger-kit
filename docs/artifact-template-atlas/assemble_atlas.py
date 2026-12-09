@@ -30,7 +30,7 @@ def stable_fixture_video():
 
 examples['video']=stable_fixture_video()
 A='skills/tk-artifacts/'
-W='skills/tk-doctor/references/writing/'
+W='skills/tk-artifacts/references/html/'
 ctl=runpy.run_path(str(root/W/'scripts/html_controls.py'))
 shared_components=ctl['component_assets']()
 report=[W+'scripts/build_page.py',W+'assets/page.css']

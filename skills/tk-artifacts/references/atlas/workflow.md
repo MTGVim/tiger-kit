@@ -1,7 +1,7 @@
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../../../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../../../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../../../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../../../tk-writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 # 움직이는 지식 도감
@@ -12,9 +12,9 @@
 
 1. 출처와 버전을 확인하고 독립적으로 이해할 수 있는 항목을 선정합니다. 비교 항목은 같은 기준과 예시 조건을 사용합니다.
 2. 개념 도감형, 쌍 비교형, 패턴 카탈로그형 중 소재에 맞는 표현을 설계합니다. 전체 항목의 제목과 핵심 정의를 처음부터 제공하고 화면 크기에 맞춰 재배치합니다.
-3. [표현 및 동작 계약](references/design.md)에 따라 HTML/CSS/SVG/JavaScript로 항목별 반복 모션, 강조와 자막, 테마를 구현합니다. [HTML 출력](../../../tk-doctor/references/writing/references/html-output.md)의 오프라인·접근성·공통 테마 계약을 적용합니다. 별도 프레임워크, CDN, 외부 폰트, 설치나 빌드 없이 열리는 파일 하나를 기본으로 제공합니다.
+3. [표현 및 동작 계약](references/design.md)에 따라 HTML/CSS/SVG/JavaScript로 항목별 반복 모션, 강조와 자막, 테마를 구현합니다. [HTML 출력](../html/references/html-output.md)의 오프라인·접근성·공통 테마 계약을 적용합니다. 별도 프레임워크, CDN, 외부 폰트, 설치나 빌드 없이 열리는 파일 하나를 기본으로 제공합니다.
 4. [검증 기준](references/verification.md)에 따라 최종 전달 바이트를 PC와 모바일에서 실제로 열어 화면과 동작을 검사하고 오류를 수정합니다.
-5. [채팅 전달](../../../tk-doctor/references/writing/references/delivery.md)에 따라 파일과 실제 검증 결과, 미검증 범위를 전달합니다.
+5. [채팅 전달](../../../tk-writing/references/delivery.md)에 따라 파일과 실제 검증 결과, 미검증 범위를 전달합니다.
 
 ## 산출물과 권한
 

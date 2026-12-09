@@ -2,7 +2,8 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
+    "tk-doctor",
     "tk-handoff",
-    "tk-doctor"
+    "tk-writing"
   ]
 }

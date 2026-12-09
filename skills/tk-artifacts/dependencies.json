@@ -5,10 +5,11 @@
     "tk-explain",
     "tk-handoff",
     "tk-image-gen",
-    "tk-pr-media",
     "tk-music",
+    "tk-pr-media",
     "tk-tts",
     "tk-verify",
-    "tk-wizard"
+    "tk-wizard",
+    "tk-writing"
   ]
 }

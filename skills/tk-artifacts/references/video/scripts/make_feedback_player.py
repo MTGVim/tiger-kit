@@ -66,25 +66,25 @@ def parse_srt(text):
 def load_controls(root):
     root = Path(root).resolve()
     collection = Path(__file__).resolve().parents[4]
-    doctor = collection / 'tk-doctor'
-    identity = collection / 'tk-artifacts/scripts/check_skill_identity.py'
+    artifacts = collection / 'tk-artifacts'
+    identity = artifacts / 'scripts/check_skill_identity.py'
     controls = root / 'scripts/html_controls.py'
     editor_path = root / 'scripts/feedback-editor.js'
     playback = root / 'assets/media-playback.js'
     resources = (controls, editor_path, playback, root / 'assets/html-theme.css', root / 'assets/html-theme.js')
-    expected = doctor / 'references/writing'
+    expected = artifacts / 'references/html'
     if root != expected.resolve():
         raise ValueError(f'root mismatch: {root}; expected {expected}')
-    for path in (expected, *resources, identity, doctor / 'SKILL.md'):
+    for path in (expected, *resources, identity, artifacts / 'SKILL.md'):
         resolved = path.resolve()
         if not resolved.is_relative_to(collection):
             raise ValueError(f'symlinked path escapes package: {path} -> {resolved}')
         if not (resolved.is_dir() if path == expected else resolved.is_file()):
-            raise ValueError(f'missing file or directory: {path}; use tk-doctor')
+            raise ValueError(f'missing file or directory: {path}; use tk-artifacts')
     try:
-        runpy.run_path(str(identity))['check_identity'](doctor / 'SKILL.md', 'tk-doctor')
+        runpy.run_path(str(identity))['check_identity'](artifacts / 'SKILL.md', 'tk-artifacts')
     except (KeyError, OSError, ValueError, RuntimeError, SyntaxError, TypeError, ImportError) as error:
-        raise ValueError(f'shared writing owner validation failed: {error}') from None
+        raise ValueError(f'shared HTML owner validation failed: {error}') from None
     spec = importlib.util.spec_from_file_location('tigerkit_html_controls', controls)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -143,7 +143,7 @@ def main(argv=None):
     ap.add_argument("--poster", help="existing preview image beside or below the player; relative to video directory; no playback offset")
     ap.add_argument("--output", help="default: <video stem>.player.html beside the video")
     ap.add_argument("--title", help="default: video file stem")
-    ap.add_argument("--writing-root", help="installed tk-doctor/references/writing path")
+    ap.add_argument("--writing-root", help="installed tk-artifacts/references/html path")
     ap.add_argument("--theme", choices=['system', 'light', 'dark'], help="resolved generation default")
     ap.add_argument("--replace", action="store_true", help="replace an owned existing player delivery file")
     ap.add_argument("--selftest", action="store_true")
@@ -215,7 +215,7 @@ def selftest():
         {"start_ms": 0, "end_ms": 2500, "text": "첫 줄 둘째 줄"},
         {"start_ms": 3000, "end_ms": 62010, "text": "</script> 포함"},
     ], cues
-    shared, controls = load_controls(Path(__file__).resolve().parents[4] / "tk-doctor/references/writing")
+    shared, controls = load_controls(Path(__file__).resolve().parents[4] / "tk-artifacts/references/html")
     def render_example(name):
         download = shared.video_download(quote(name, safe="/"), name.rsplit("/", 1)[-1],
                                          "MP4 내려받기", 'id="downloadVideo" class="download"')
@@ -253,7 +253,7 @@ def selftest():
         alias.symlink_to(collection / 'tk-artifacts', target_is_directory=True)
         linked_script = alias / Path(__file__).resolve().relative_to(collection / 'tk-artifacts')
         linked_loader = runpy.run_path(str(linked_script))['load_controls']
-        linked_loader(collection / 'tk-doctor/references/writing')
+        linked_loader(collection / 'tk-artifacts/references/html')
     print("selftest ok")
     return 0
 

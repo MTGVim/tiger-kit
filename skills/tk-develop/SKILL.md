@@ -12,7 +12,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
@@ -27,7 +27,7 @@ metadata:
 `tk-doctor`를 사용합니다. 참조는 지식으로 사용하고 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
 - 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
-- 사용자에게 완료를 보고하거나, 산출물 경로를 인계하거나, 여러 속성을 대화에서 비교하기 전에 [대화 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
+- 사용자에게 완료를 보고하거나, 산출물 경로를 인계하거나, 여러 속성을 대화에서 비교하기 전에 [대화 전달](../tk-writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
 
 <a id="ui-evidence"></a>
 ## UI 근거
@@ -74,12 +74,12 @@ merge, 발행·릴리즈, 파괴적 정리, 비밀이나 무관한 Git 변경은
 
 새 웹 UI의 시각 방향을 결정해야 하고 적용 가능한 디자인 가이드나 구현 선례가 없을 때만 [신규 웹 UI 디자인](../tk-doctor/references/engineering/references/frontend-design.md)을 읽고 설계·구현 인계에 필요한 기준을 포함합니다. 기존 UI 패턴 탐색과 승인 경계는 유지합니다.
 
-신규 UI나 기존 컴포넌트·인터랙션 변경을 준비할 때, 대상 기능의 실제 디자인 가이드와 같은 목적·계층·맥락의 구현 선례를 먼저 조사합니다. 명확한 패턴이 있으면 재사용합니다. 단순 스타일 수정, 분명한 UI 버그, 승인된 명세 복원, 내부 리팩터링과 비시각 로직에는 설계를 강제하지 않습니다. 사용자가 구조적 대안을 요청했거나 중요한 제품 결정이 열려 있으면 공통 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)과 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)을 현재 준비 흐름에서 적용합니다. 배치·크기·가림이 결정을 바꾸거나 구현의 배치 편차를 확인할 때는 [UI 배치 비교](../tk-doctor/references/engineering/references/ui-layout-comparison.md)를 사용합니다. 실제 조작·상태·로직 비교가 선택을 바꾸면 [시제품 계약](../tk-doctor/references/engineering/references/prototyping.md)을 읽습니다. 기존 요구·승인·근거를 넘겨 같은 상위 작업으로 돌아오며 질문을 중복하지 않습니다.
+신규 UI나 기존 컴포넌트·인터랙션 변경을 준비할 때, 대상 기능의 실제 디자인 가이드와 같은 목적·계층·맥락의 구현 선례를 먼저 조사합니다. 명확한 패턴이 있으면 재사용합니다. 단순 스타일 수정, 분명한 UI 버그, 승인된 명세 복원, 내부 리팩터링과 비시각 로직에는 설계를 강제하지 않습니다. 사용자가 구조적 대안을 요청했거나 중요한 제품 결정이 열려 있으면 공통 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)과 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)을 현재 준비 흐름에서 적용합니다. 배치·크기·가림이 결정을 바꾸거나 구현의 배치 편차를 확인할 때는 [UI 배치 비교](../tk-artifacts/references/ui-layout-comparison.md)를 사용합니다. 실제 조작·상태·로직 비교가 선택을 바꾸면 [시제품 계약](../tk-artifacts/references/prototyping.md)을 읽습니다. 기존 요구·승인·근거를 넘겨 같은 상위 작업으로 돌아오며 질문을 중복하지 않습니다.
 
 <a id="visual-questions"></a>
 ## 시각 질문
 
-설계 선택이 미해결이면 같은 준비 흐름에서 결정을 좁히고, 요청된 설계 문서나 승인된 시제품을 필요한 범위에서 준비합니다. 개발은 그 저장소의 실제 checkout에서 `SPEC.md`, 적용되는 기존 `DESIGN.md`/디자인 시스템, 선택 ID와 시제품 근거를 엽니다. 관련 결정의 상태·출처·인수 조건과 현재 접근성을 확인하고, 다른 기술 스택에서도 그 속성을 그대로 유지합니다. 레이아웃·탐색을 바꾸는 질문에는 [시각 질문](../tk-doctor/references/questioning/references/visual-questions.md)을 사용합니다. 설계·시제품 승인은 제품 구현 승인이 아닙니다. 이미 구현이 승인된 작업이면 그 권한을 유지하며 이행 단계에서 다시 묻지 않습니다.
+설계 선택이 미해결이면 같은 준비 흐름에서 결정을 좁히고, 요청된 설계 문서나 승인된 시제품을 필요한 범위에서 준비합니다. 개발은 그 저장소의 실제 checkout에서 `SPEC.md`, 적용되는 기존 `DESIGN.md`/디자인 시스템, 선택 ID와 시제품 근거를 엽니다. 관련 결정의 상태·출처·인수 조건과 현재 접근성을 확인하고, 다른 기술 스택에서도 그 속성을 그대로 유지합니다. 레이아웃·탐색을 바꾸는 질문에는 [시각 질문](../tk-questioning/references/visual-questions.md)을 사용합니다. 설계·시제품 승인은 제품 구현 승인이 아닙니다. 이미 구현이 승인된 작업이면 그 권한을 유지하며 이행 단계에서 다시 묻지 않습니다.
 
 저장소 동작이나 도메인 의미를 해석하기 전에, 저장소 소유의 관련 [도메인 맥락](../tk-doctor/references/repository/references/domain-context.md)이 있으면 읽습니다.
 
@@ -199,7 +199,7 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 - 코드를 바꾸는 준비이면: [행동 우선 테스트](../tk-doctor/references/engineering/references/testing.md)
 - 런타임 UI에 영향이 있으면: [런타임 UI 계획](references/runtime-verification.md)
 - 사실을 단정하는 코드 주석·JSDoc을 추가하거나 바꾸면: [커밋되는 주장의 근거](references/artifact-claims.md)
-- 완료 보고를 전달할 때: [대화 전달](../tk-doctor/references/writing/references/delivery.md)
+- 완료 보고를 전달할 때: [대화 전달](../tk-writing/references/delivery.md)
 
 채팅으로 질문할 때는 최소한 아래 골격을 유지합니다.
 

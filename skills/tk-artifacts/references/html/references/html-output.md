@@ -85,7 +85,7 @@ QA 시트의 문서 부분은 테스트/체크리스트 인터페이스의 동�
 정확한 코드, 식별자와 필요한 인용은 맥락이 있는 명시적 근거로 보존합니다.
 독자용 산문, 제목, 레이블이나 자막을 확정하기 전에 주장과 근거의 연결을 보존하면서 구체적인 주체, 행동, 조건과 결과를 연결합니다.
 호출한 스킬의 글쓰기 절차를 사용합니다. 산문을 작성하거나 수정할 때 그 스킬의 `clear-writing.md`를 읽고 활성 맥락에서 재사용합니다.
-문서 밀도, 강조, 보조 제목과 조합한 도해의 경계에는 [독자용 서식](reader-formatting.md)을 읽습니다.
+문서 밀도, 강조, 보조 제목과 조합한 도해의 경계에는 [독자용 서식](../../../../tk-writing/references/reader-formatting.md)을 읽습니다.
 담당자의 필수 경고, 테스트/체크리스트나 검증 요약 구조가 일반 설명 기본값과 다르면 그 구조를 보존합니다.
 각 섹션의 도입에서 답변 공식을 반복하지 않고 주제와 목적을 확립합니다.
 주제, 결정, 근거나 한계를 명시하는 내용 중심 제목을 사용합니다.
@@ -135,7 +135,7 @@ JavaScript 없이는 100%의 읽을 수 있는 내용을 유지하고 선택기�
 기존 prototype UI 예외를 적용합니다. QA 시트에서는 체크리스트 UI를 보존하며 문서 부분에만 이 문서 셸을 적용합니다.
 
 `tk-artifacts`의 모든 최종 산출물에서는 같은 설정 객체에 `"artifacts":{"durableRoot":"~/..."}` 또는 명시적 null 선택이 포함될 수 있습니다.
-저장 전에 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)의 최초 사용 선택과 해석을 적용합니다.
+저장 전에 [산출물 경로](../../artifact-paths.md)의 최초 사용 선택과 해석을 적용합니다.
 유효하지 않은 설정은 경고를 보고하고 대체값을 사용하며 덮어쓰지 않습니다.
 테마 결정에서도 같은 설정 실패를 보고하면 하나의 경고로 합칩니다.
 다른 HTML 소비자는 이 목적지를 채택하지 않습니다. 비대화형 대체 동작으로 누락된 선택을 기록하지 않습니다.
@@ -170,8 +170,8 @@ TigerKit 독립형 HTML 산출물을 쓰기 전에 `${XDG_CONFIG_HOME:-~/.config
 ## 다운로드와 파일 공유
 
 `.ht-document-actions`에서 테마 왼쪽에 다운로드를 둡니다. 설명 페이지와 보고서의 studio 전달본은 [우하단 제어](feedback-studio.md)에 로컬 다운로드를 표시합니다. 최종 편집 후 실행합니다.
-`python3 <tk-doctor>/references/writing/scripts/package_html.py --root <artifact-directory> --name document.html document.html`.
-`<tk-doctor>/references/writing`은 호출자가 아니라 현재 설치된 모음의 해당 소유 스킬로 해석합니다.
+`python3 <tk-artifacts>/references/html/scripts/package_html.py --root <artifact-directory> --name document.html document.html`.
+`<tk-artifacts>/references/html`은 호출자가 아니라 현재 설치된 모음의 해당 소유 스킬로 해석합니다.
 연결된 페이지에는 `--name course.zip index.html lessons/one.html`을 사용하고 모든 로컬 의존성을 허용 목록에 넣습니다.
 상대 경로를 보존하고 무관한 파일과 비밀은 제외합니다.
 편집 후 원본을 내장합니다. 한 파일은 HTML로, 여러 파일은 압축 해제 후에도 내보내기 제어가 작동하는 ZIP으로 다운로드합니다.
@@ -200,7 +200,7 @@ studio 등 후처리까지 마친 최종 전달본을 같은 허용 목록으로
 공통 셸에 내장한 테마 CSS와 script는 변경 없이 유지합니다.
 구성 요소에 필요할 때만 별도의 내용별 `<style>` 블록과 검토한 오프라인 script를 추가합니다.
 인라인 자체 완결형 CSS를 유지하고 `@import`, `url(...)`, 원격 글꼴이나 `image-set(...)`을 사용하지 않습니다.
-구 `tk-research` 보고서 전용 검사기는 삭제했습니다. 한 페이지 보고서형 HTML은 현재 `tk-doctor/references/writing/scripts/check_page.py`를 실행해 최종 바이트를 검사합니다. 다른 일반 HTML에는 아래 정적 기준을 적용하고, 선택한 렌더러 계약에 따라 추가 검증을 수행합니다.
+구 `tk-research` 보고서 전용 검사기는 삭제했습니다. 한 페이지 보고서형 HTML은 현재 `tk-artifacts/references/html/scripts/check_page.py`를 실행해 최종 바이트를 검사합니다. 다른 일반 HTML에는 아래 정적 기준을 적용하고, 선택한 렌더러 계약에 따라 추가 검증을 수행합니다.
 
 <a id="visual-block-rhythm"></a>
 ## 시각 블록 간격

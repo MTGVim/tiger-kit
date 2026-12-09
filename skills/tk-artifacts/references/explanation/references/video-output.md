@@ -1,7 +1,7 @@
 <a id="video-explanation"></a>
 # 영상 설명
 
-인계하기 전에 [미디어 선택](../../../../tk-doctor/references/writing/references/media-preferences.md)을 읽고 누락된 내레이션과
+인계하기 전에 [미디어 선택](../../media-preferences.md)을 읽고 누락된 내레이션과
 표현 방식을 확정하거나, 제작 전에 필요한 선택 절차를 tk-artifacts 영상 모듈에 위임합니다. 기본값 저장 승인은
 정확한 필드·값을 확정한 뒤 별도의 마지막 질문으로 두며, 미확정 선택에 의존하면 다음 라운드로 미룹니다.
 확정한 값, 그 출처와 저장 제안의 처리 결과를 전달하고,

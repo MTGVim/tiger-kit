@@ -3,7 +3,9 @@
   "requires": [
     "tk-artifacts",
     "tk-doctor",
+    "tk-questioning",
     "tk-research",
-    "tk-verify"
+    "tk-verify",
+    "tk-writing"
   ]
 }

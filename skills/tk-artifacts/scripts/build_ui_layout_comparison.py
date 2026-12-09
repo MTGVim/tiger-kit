@@ -9,8 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-ENGINEERING = Path(__file__).resolve().parents[1]
-WRITING = ENGINEERING.parent / "writing"
+PACKAGE = Path(__file__).resolve().parents[1]
+WRITING = PACKAGE / "references/html"
 
 
 def text(value):
@@ -64,7 +64,7 @@ def build(manifest, output, owner):
         (root / "page.md").write_text(
             f"# {title}\nUI 배치 비교\n\n## 비교 화면\n\n[[figure:ui-layout-comparison]]\n", encoding="utf-8"
         )
-        assets = ENGINEERING / "assets"
+        assets = PACKAGE / "references/ui-layout-comparison/assets"
         css = (WRITING / "assets/page.css").read_text() + (assets / "ui-layout-comparison.css").read_text()
         encoded = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
         js = (WRITING / "assets/page.js").read_text() + "\nconst comparison = " + encoded + ";\n"

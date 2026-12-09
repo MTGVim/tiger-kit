@@ -7,8 +7,8 @@ ZIP에는 셸로 조립한 전달본 한 벌과 필요한 공개 자원을 넣�
 현재 설치된 글쓰기 공통 참조가 후처리 스크립트·편집기·테마 자원을 소유합니다. 원본 HTML과 렌더러의 receipt는 유지합니다.
 
 ```sh
-python3 <tk-doctor>/references/writing/scripts/add_feedback_studio.py --input <evidence/stem.html> --output <delivery/stem.html> --owner-skill <actual-owner> --source-path <editable-source>
-python3 <tk-doctor>/references/writing/scripts/add_feedback_studio.py --input <evidence/stem.html> --output <delivery/stem.html> --video <image-block-id>=<movie.mp4>
+python3 <tk-artifacts>/references/html/scripts/add_feedback_studio.py --input <evidence/stem.html> --output <delivery/stem.html> --owner-skill <actual-owner> --source-path <editable-source>
+python3 <tk-artifacts>/references/html/scripts/add_feedback_studio.py --input <evidence/stem.html> --output <delivery/stem.html> --video <image-block-id>=<movie.mp4>
 ```
 
 `--owner-skill`에는 현재 확인한 생성 담당 스킬을, 원고 경로를 알 때는 `--source-path`에 실제 일반 파일을 넘깁니다. 소유자와 원고는 실제 근거로 확인합니다. 복사 결과는 기존 제목·파일·건수·위치 ID·인용·피드백 순서를 유지하며 머리말에 담당 스킬 로드와 원고 수정 → 재생성·검사 → 새 studio 절차를 추가합니다. archify이면 patch explainer를 명시합니다. 원고가 없으면 먼저 찾도록 안내하고 생성 HTML을 직접 편집하지 않습니다. 확인된 원고 경로만 기록합니다. 복사한 경로·안내는 새 세션의 접근·변경·발행 권한을 추가하지 않습니다.

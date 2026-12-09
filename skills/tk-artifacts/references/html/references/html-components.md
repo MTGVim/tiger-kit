@@ -7,8 +7,8 @@
 ## 코드 발췌
 
 [코드 도우미](../scripts/highlight_code.py)로 정적 코드 마크업을 생성합니다.
-`python3 <tk-doctor>/references/writing/scripts/highlight_code.py source.kt --language kotlin --line-start 1`.
-`<tk-doctor>/references/writing`은 현재 설치된 모음의 해당 소유 스킬로 해석합니다. 변경하지 않은 공통 CSS/script와 함께 `.ht-code`를 사용합니다.
+`python3 <tk-artifacts>/references/html/scripts/highlight_code.py source.kt --language kotlin --line-start 1`.
+`<tk-artifacts>/references/html`은 현재 설치된 모음의 해당 소유 스킬로 해석합니다. 변경하지 않은 공통 CSS/script와 함께 `.ht-code`를 사용합니다.
 알려진 Kotlin, JavaScript/TypeScript, Python과 JSON 토큰에 색을 입히고 `diff` 추가/삭제를 표시합니다.
 알 수 없는 언어는 일반 텍스트로 둡니다. 이 어휘 보조 기능은 구문을 검증하지 않습니다. 줄 번호는 CSS 메타데이터입니다.
 생성 및 상호작용 전후에 파싱한 코드 `textContent`를 정확한 원본과 비교합니다.

@@ -37,7 +37,11 @@ Primary upstream은 `mattpocock/skills`의 `a496f5513d4a4cf889bc48e189e579f4b0bd
 - `tk-questioning`: 질문·승인 라운드와 시각적 질문 기준입니다.
 - `tk-artifacts`: 파일 산출물·비밀 입력·인증 보존 기준입니다.
 - `tk-ui-evidence`: UI 문구와 진입 경로의 근거 기준입니다.
-- `tk-writing`: 글쓰기·설명·HTML 문서 표현 기준과 공통 theme CSS·JS, document shell·예제, assembly/highlight/package/Chrome capture/SVG 도우미입니다.
+- `tk-writing`: 산문 작성·검수 기준, 결과 전달, 규칙 파일과 `prose_lint.py`를 소유합니다.
+- `tk-artifacts`: 독립 산출물의 HTML 구성·렌더·전달·피드백·검사 기준과 공통 theme/CSS/JS, shell, builder·package·capture 도우미를 소유합니다. 소비자는 `dependencies.json`으로 이 소유자와 필요한 `tk-writing` 기준을 설치합니다.
+- `tk-image-gen`: 이미지 생성 도구와 로컬 이미지 폴백 기준을 소유합니다.
+
+이번 자원 분류에서는 실제 소비자가 있는 prose lint와 검수 계약을 `tk-writing`에 보존하고, HTML 셸·렌더·전달·피드백 도구와 UI 비교·시제품 자료를 제작 책임자인 `tk-artifacts`에 옮겼습니다. 설명 기법은 `tk-explain`, 이미지 폴백은 `tk-image-gen`, 시각 질문 보조는 `tk-questioning`이 소유합니다. Doctor의 중복 writing 진입 개요만 owner별 직접 참조로 합쳤고, 제작 검사·접근성·오프라인·공유·피드백 및 기존 소비자 기능은 유지합니다. 백엔드가 직접 소유할 생성 기능은 해당 백엔드 경로에 위임하고, TigerKit은 승인·폴백과 결과 검증을 유지합니다. 이 판단은 실제 소비 경로를 기준으로 하며 별도 자원 카탈로그를 만들지 않습니다.
 - `tk-engineering`: 테스트·진단·리뷰·SDD 기준입니다.
 - `tk-repository-guidance`: 저장소 맥락·도메인·외부 계약 조사 기준입니다.
 - `tk-pr-guidance`: PR 전달·시각 자료·rebase 준비 기준입니다.

@@ -72,7 +72,7 @@ html:has([data-tk-gallery]) body{background:var(--tk-oc-canvas)}
 .tk-oc-summary td.tk-oc-result-rank[data-ranked] span{display:inline-block;padding:.12em .45em;border-radius:6px;background:var(--tk-oc-quiet);color:var(--tk-accent);font-size:.78rem;font-weight:720}
 @media(max-width:410px){.tk-oc-summary table{font-size:.8rem}.tk-oc-summary :is(th,td){padding-inline:.35rem}.tk-oc-summary th[scope="row"] svg{width:10px;height:10px}}
 </style>"""
-WRITING = Path(__file__).resolve().parents[2] / "tk-doctor/references/writing"
+WRITING = Path(__file__).resolve().parents[1] / "references/html"
 
 
 def media_path(value):

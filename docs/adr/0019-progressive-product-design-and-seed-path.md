@@ -61,4 +61,4 @@ TigerKit은 조합 가능한 Agent Skills입니다. 공통 설계 참조는 `tk-
 
 ## 후속 결정 — UI 배치 비교 통합
 
-위의 독립 `tk-design` 진입점 결정을 대체합니다. 제품 설계와 독립 시제품은 `tk-brainstorm`에 통합합니다. `tk-develop`은 구현 작업에서 열린 결정과 근거를 이어받습니다. 화면 크기·배치·가림을 판단할 때는 두 흐름이 [UI 배치 비교](../../skills/tk-doctor/references/engineering/references/ui-layout-comparison.md)를 재사용합니다. 실제 시제품의 실행과 검증은 [기존 계약](../../skills/tk-doctor/references/engineering/references/prototyping.md)을 유지합니다. 문서·산출물 경로와 기존 승인 경계는 그대로 적용합니다.
+위의 독립 `tk-design` 진입점 결정을 대체합니다. 제품 설계와 독립 시제품은 `tk-brainstorm`에 통합합니다. `tk-develop`은 구현 작업에서 열린 결정과 근거를 이어받습니다. 화면 크기·배치·가림을 판단할 때는 두 흐름이 [UI 배치 비교](../../skills/tk-artifacts/references/ui-layout-comparison.md)를 재사용합니다. 실제 시제품의 실행과 검증은 [기존 계약](../../skills/tk-artifacts/references/prototyping.md)을 유지합니다. 문서·산출물 경로와 기존 승인 경계는 그대로 적용합니다.

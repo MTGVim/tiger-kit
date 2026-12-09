@@ -57,7 +57,7 @@ upstream 템플릿, 외부 의존성, 강제적인 그림 우선 표현과
   (그림 선택), `references/motion.md`(Live figure), `eval/`의 방법론,
   프롬프트와 판정기를 다시 확인했습니다. 매개변수에 따른 결과를 유지하고, 선택 예시를
   기존 정적·단계별 진행 경계에 맞게 조정합니다. 공유 계산, 작은 컨트롤,
-  가정과 정적 대체 경로는 이미 `../../tk-doctor/references/writing/references/html-output.md`와 기존
+  가정과 정적 대체 경로는 이미 `../../html/references/html-output.md`와 기존
   평가가 담당합니다. 이를 중복 작성하지 않습니다. 도구 모음, 렌더러, 템플릿과 그림 우선
   기본값은 제외합니다. 동적 그림에 특화된 upstream 동작 평가나 효과 결과는
   찾지 못했습니다. upstream 런타임 효과는 재현하지 않았습니다. 기존 MIT 고지를 적용합니다.
@@ -75,7 +75,7 @@ upstream 템플릿, 외부 의존성, 강제적인 그림 우선 표현과
 `docs/plans/2026-05-11-001-feat-output-html-mode-plan.md`(단일 파일과 패키지 로컬
 복사의 근거)를 검토했습니다. 의미 단위의 절, 고정·간결한 기본 탐색, 해시와 details를 조정합니다.
 원본 템플릿·스타일, CDN 글꼴, 기본 추적 commit과 오케스트레이션은 제외합니다. 런타임
-효과는 재현하지 않았습니다. 현재 정본 계약은 `tk-doctor/references/writing/references/html-output.md`입니다.
+효과는 재현하지 않았습니다. 현재 정본 계약은 `tk-artifacts/references/html/references/html-output.md`입니다.
 소비자는 해당 설치된 담당 스킬을 읽으며, MIT 고지는 이 패키지의 `LICENSE.txt`에 유지합니다.
 
 <a id="html-quality-extension-2026-10-07"></a>
@@ -248,7 +248,7 @@ NamuWiki 동작도 주장하지 않습니다. 상호작용 근거는 로컬 브�
 `d6059331abbddb49bca380ff46dca8ce33158b04`에서 검증한 대로 사용합니다. 런타임을 vendoring하지 않습니다. 결론 우선
 배치, 내장 다이어그램, 영역 안에 들어가는 이미지와 finalize 관문을 유지합니다. 근거·검토 범위와
 장면 PNG 변환을 조정하고, 자동 업데이트와 별도의 한국어 문장 다듬기 단계는 제외합니다.
-호환성과 알려진 한계는 [렌더러 계약](../../../../tk-doctor/references/writing/references/renderer-contract.md)을 확인합니다.
+호환성과 알려진 한계는 [렌더러 계약](../../html/references/renderer-contract.md)을 확인합니다.
 유지한 [변경 출처 기록](../../../../tk-explain/references/change-provenance.md)과 [교육 출처 기록](../../../../tk-explain/references/teaching-provenance.md)은
 이전 설계 출처를 기록합니다. 이는 출처 기록이며 현재 런타임 지침이 아닙니다.
 

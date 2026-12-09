@@ -10,7 +10,7 @@
 - **motion-graphics · 기존 영상 편집**. 영상과 대본 또는 전사본을 확보할 수 있을 때 motion-broll, 영상과 분리할 피사체가 있을 때 object-separation, 영상과 소리 연출이 필요할 때 sound-effects. 편집 요청에서는 관련 편집 도구를 제시합니다.
 - **Stickman Code Engine · 새 영상**. 확인한 공개판의 후보는 B1 미니멀 선화, B2 컬러 손그림, B3 레트로 TV, B4 생존 스릴러, B5 아바타 설명, B6 밈 애니메이션, B7 픽셀 연극, B8 그리스 신화, B9 화이트보드입니다. [공식 스타일 목록](https://github.com/kaomei/stickman-video-director#-b--code-engine-overview)의 공개 상태와 설치본의 해당 제작 경로를 확인합니다. 지역·언어·비율에 맞는 자막 프로필, 음성과 필요한 에셋을 확인합니다.
 
-내레이션이 미정이면 TTS, 제공된 오디오, 내레이션 없음 중 해당하는 선택을 확인합니다. 제공된 영상·대본에 내레이션이 확정돼 있으면 그대로 사용합니다. 자막은 백엔드에서 지원하는 [미디어 선호](../../../tk-doctor/references/writing/references/media-preferences.md)의 `captions` 값(`none`, `band`, `overlay`, `overlay-rounded`)을 적용합니다. 필요하면 추천 `overlay-rounded`와 지원 조건을 알립니다. 이미 정한 자막 또는 저장된 유효 호환 설정을 재사용합니다.
+내레이션이 미정이면 TTS, 제공된 오디오, 내레이션 없음 중 해당하는 선택을 확인합니다. 제공된 영상·대본에 내레이션이 확정돼 있으면 그대로 사용합니다. 자막은 백엔드에서 지원하는 [미디어 선호](../media-preferences.md)의 `captions` 값(`none`, `band`, `overlay`, `overlay-rounded`)을 적용합니다. 필요하면 추천 `overlay-rounded`와 지원 조건을 알립니다. 이미 정한 자막 또는 저장된 유효 호환 설정을 재사용합니다.
 
 ## 콘티 확인과 제작 시간
 

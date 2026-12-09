@@ -21,7 +21,7 @@ def build(source, engaging=False):
         raise ValueError("source must contain a closing body tag")
     if 'tk-motion-player' in source:
         raise ValueError("source already contains a motion player")
-    theme = (HERE.parents[3] / "tk-doctor/references/writing/assets/html-theme.css").read_text(encoding="utf-8")
+    theme = (HERE.parents[2] / "references/html/assets/html-theme.css").read_text(encoding="utf-8")
     # Reuse only the shared token declarations inside the player shadow tree;
     # full document CSS would otherwise interfere with authored scene layout.
     tokens = theme.split("* { box-sizing:", 1)[0].replace(":root", ":host")
@@ -44,7 +44,7 @@ input{accent-color:var(--accent);min-width:0}input[type=range]{min-width:80px}
     template = (HERE / "studio.html").read_text(encoding="utf-8")
     page = template.replace("__TK_THEME_CSS__", theme).replace("__TK_SHARE_B64__", b64(clean.encode("utf-8"))).replace("__TK_ZIP_B64__", b64(archive.getvalue()))
 
-    controls = runpy.run_path(str(HERE.parents[3] / "tk-doctor/references/writing/scripts/html_controls.py"))
+    controls = runpy.run_path(str(HERE.parents[2] / "references/html/scripts/html_controls.py"))
     return controls["assemble_delivery_shell"](page, owner="tk-artifacts")
 
 def main():

@@ -1,6 +1,6 @@
 # 로컬 HTML 제작
 
-개념·상황·변경을 설명하는 페이지는 [설명 자료](explanation/workflow.md) 분기를 먼저 읽고 `explanations` 경로와 정확성 확인을 따릅니다. 한 페이지 문서·설명 페이지는 [HTML 조립](../../tk-doctor/references/writing/references/html-assembly.md)의 보고서 프로필로 Markdown 원고를 조립합니다. 상호작용 그림은 `[[figure:이름]]` 조각으로 넣습니다. 빌더로 표현할 수 없는 고유 기법만 직접 작성하며 그 사유를 `evidence.md`에 남깁니다.
+개념·상황·변경을 설명하는 페이지는 [설명 자료](explanation/workflow.md) 분기를 먼저 읽고 `explanations` 경로와 정확성 확인을 따릅니다. 한 페이지 문서·설명 페이지는 [HTML 조립](html/references/html-assembly.md)의 보고서 프로필로 Markdown 원고를 조립합니다. 상호작용 그림은 `[[figure:이름]]` 조각으로 넣습니다. 빌더로 표현할 수 없는 고유 기법만 직접 작성하며 그 사유를 `evidence.md`에 남깁니다.
 
 문서·조사 페이지·DAG·화이트보드는 로컬 단일 HTML로 만듭니다. 슬라이드·시트는 지원하지 않으며 요청하면 그 사실과 HTML 대안을 알립니다.
 
@@ -10,4 +10,4 @@ HTML에 필요한 CSS·스크립트를 내장하고 외부 서비스 없이 열 
 
 최종 목적지는 공통 경로 결정 도우미로 정합니다. 문서·조사 페이지·DAG는 `--kind documents`, 화이트보드는 `--kind whiteboards`를 사용하며 기본값은 `<state-root>/artifacts/<type>/<slug>/`입니다. 설명 전용 자료는 explanations를 사용합니다.
 
-본문 HTML을 만든 뒤 공용 전달 셸로 조립합니다. 테마, 페이지 피드백과 공용 영상 재생은 셸에서 제공합니다. [공용 HTML 전달 규칙](../../tk-doctor/references/writing/references/feedback-studio.md)을 따릅니다.
+본문 HTML을 만든 뒤 공용 전달 셸로 조립합니다. 테마, 페이지 피드백과 공용 영상 재생은 셸에서 제공합니다. [공용 HTML 전달 규칙](html/references/feedback-studio.md)을 따릅니다.

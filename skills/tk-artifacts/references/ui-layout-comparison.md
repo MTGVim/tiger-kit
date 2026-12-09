@@ -1,6 +1,6 @@
 # UI 배치 비교
 
-배치·크기·여백·가림 또는 화면에서 보이는 깊이·각도가 설계 선택이나 구현 판정을 바꿀 때 읽습니다. `tk-brainstorm`은 대안 선택에, `tk-develop`은 미결 배치 판단과 승인된 설계의 구현 대조에 사용합니다. 호출한 작업이 기존 요구·결정·승인과 결과를 소유합니다. 조작·모션·타이밍은 [시제품](prototyping.md)과 [실제 화면 검증](../../../../tk-verify/SKILL.md)에서 다룹니다.
+배치·크기·여백·가림 또는 화면에서 보이는 깊이·각도가 설계 선택이나 구현 판정을 바꿀 때 읽습니다. `tk-brainstorm`은 대안 선택에, `tk-develop`은 미결 배치 판단과 승인된 설계의 구현 대조에 사용합니다. 호출한 작업이 기존 요구·결정·승인과 결과를 소유합니다. 조작·모션·타이밍은 [시제품](prototyping.md)과 [실제 화면 검증](../../tk-verify/SKILL.md)에서 다룹니다.
 
 <a id="comparison-frames"></a>
 ## 원본에서 비교 프레임까지
@@ -55,10 +55,10 @@
 [생성기](../scripts/build_ui_layout_comparison.py)는 사용자에게 보여 줄 공용 HTML 셸과 피드백 도구를 사용합니다. 생성기의 영역 입력은 사각형을 지원합니다. 면 다각형은 원본과 함께 별도 오버레이나 정적 비교 캡처로 제시합니다.
 
 ```sh
-python3 "$doctor_root/references/engineering/scripts/build_ui_layout_comparison.py" manifest.json comparison.html --owner-skill tk-brainstorm
+python3 "$artifacts_root/scripts/build_ui_layout_comparison.py" manifest.json comparison.html --owner-skill tk-brainstorm
 ```
 
-`doctor_root`에는 확인한 tk-doctor 설치 경로를 지정합니다. 구현 중 비교하면 `--owner-skill tk-develop`을 사용합니다. 출력은 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md) 확인을 마친 새 파일로 지정합니다. 입력의 `scenes` 배열에는 `label`과 `frames`가 필요합니다. 화면별 `frames` 항목은 `label`, 원본 이미지의 픽셀 크기 또는 그레이박스 설계 프레임의 `width`·`height`, `regions`를 사용합니다. 원본이 있으면 manifest 폴더 이하의 PNG·JPEG·WebP 상대 경로를 `image`로 넣습니다. 각 영역은 비교하는 화면에서 공통으로 쓸 이름과 원본 좌표의 `[x,y,width,height]`를 사용합니다. 환산하거나 근사한 영역 이름은 프레임의 `estimated`에 넣습니다. 없는 대응 영역은 생략하고 이유를 비교 결과에 씁니다.
+`artifacts_root`에는 확인한 `tk-artifacts` 설치 경로를 지정합니다. 구현 중 비교하면 `--owner-skill tk-develop`을 사용합니다. 출력은 [산출물 경로](artifact-paths.md) 확인을 마친 새 파일로 지정합니다. 입력의 `scenes` 배열에는 `label`과 `frames`가 필요합니다. 화면별 `frames` 항목은 `label`, 원본 이미지의 픽셀 크기 또는 그레이박스 설계 프레임의 `width`·`height`, `regions`를 사용합니다. 원본이 있으면 manifest 폴더 이하의 PNG·JPEG·WebP 상대 경로를 `image`로 넣습니다. 각 영역은 비교하는 화면에서 공통으로 쓸 이름과 원본 좌표의 `[x,y,width,height]`를 사용합니다. 환산하거나 근사한 영역 이름은 프레임의 `estimated`에 넣습니다. 없는 대응 영역은 생략하고 이유를 비교 결과에 씁니다.
 
 ```json
 {

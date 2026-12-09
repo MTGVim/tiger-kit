@@ -1,6 +1,6 @@
 # 프로젝트 문서 관리
 
-저장소에 남길 안내서, 문서 탐색 구조 또는 재현 가능한 문제 해결 기록을 작성·정리·갱신할 때 읽습니다. 문서의 목적과 분류는 [Diátaxis 공통 기준](../../tk-doctor/references/writing/references/diataxis.md)을 따릅니다.
+저장소에 남길 안내서, 문서 탐색 구조 또는 재현 가능한 문제 해결 기록을 작성·정리·갱신할 때 읽습니다. 문서의 목적과 분류는 [Diátaxis 공통 기준](../../tk-writing/references/diataxis.md)을 따릅니다.
 
 ## 근거와 정본
 

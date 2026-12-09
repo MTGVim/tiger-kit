@@ -1,6 +1,6 @@
 # TigerKit HTML 디자인 시스템
 
-TigerKit이 전달하는 독립 HTML은 [공용 컴포넌트 CSS](skills/tk-doctor/references/writing/assets/artifact-components.css)를 사용합니다. 공용 전달 셸이 CSS를 파일에 포함하므로 HTML은 오프라인에서도 열립니다. 구조와 동작은 HTML과 JavaScript로 작성하고, 템플릿은 내용에 필요한 배치를 선택합니다.
+TigerKit이 전달하는 독립 HTML은 [공용 컴포넌트 CSS](skills/tk-artifacts/references/html/assets/artifact-components.css)를 사용합니다. 공용 전달 셸이 CSS를 파일에 포함하므로 HTML은 오프라인에서도 열립니다. 구조와 동작은 HTML과 JavaScript로 작성하고, 템플릿은 내용에 필요한 배치를 선택합니다.
 
 ## 색과 서체
 
@@ -37,8 +37,8 @@ TigerKit이 전달하는 독립 HTML은 [공용 컴포넌트 CSS](skills/tk-doct
 
 조작 영역은 기본 44px 이상이며 키보드 포커스를 표시합니다. 공용 아이콘은 `aria-hidden="true"`로 두고, 아이콘만 보이는 버튼에는 접근성 이름을 지정합니다. 애니메이션은 동작이나 상태를 드러내는 데 쓰고, 동작 줄이기를 설정한 독자에게는 정적 상태를 제공합니다.
 
-선택된 행이나 카드에 태그를 넣을 때는 [HTML 출력의 표면과 탐색 기준](skills/tk-doctor/references/writing/references/html-output.md#frozen-delivery-theme)을 적용합니다. 도감은 선택된 행과 분류 태그에 다른 배경을 사용합니다. 도감의 미리보기는 본문과 함께 이동합니다. 데스크톱에서 왼쪽 탐색은 상단바 아래에 고정하고 목록만 스크롤합니다. 탐색 배경은 페이지와 같은 공용 바탕을 쓰고, 본문과의 경계는 구분선으로 표시합니다. 모바일에서는 상단바의 템플릿 목록 버튼으로 같은 탐색을 엽니다. 검색과 분류로 항목이 줄어들어도 목록의 각 행은 콘텐츠 높이에 맞춥니다. 원본 파일 링크는 해당 템플릿 제목 아래에 배치합니다.
+선택된 행이나 카드에 태그를 넣을 때는 [HTML 출력의 표면과 탐색 기준](skills/tk-artifacts/references/html/references/html-output.md#frozen-delivery-theme)을 적용합니다. 도감은 선택된 행과 분류 태그에 다른 배경을 사용합니다. 도감의 미리보기는 본문과 함께 이동합니다. 데스크톱에서 왼쪽 탐색은 상단바 아래에 고정하고 목록만 스크롤합니다. 탐색 배경은 페이지와 같은 공용 바탕을 쓰고, 본문과의 경계는 구분선으로 표시합니다. 모바일에서는 상단바의 템플릿 목록 버튼으로 같은 탐색을 엽니다. 검색과 분류로 항목이 줄어들어도 목록의 각 행은 콘텐츠 높이에 맞춥니다. 원본 파일 링크는 해당 템플릿 제목 아래에 배치합니다.
 
 ## 적용과 갱신
 
-[템플릿 도감](docs/artifact-template-atlas.html)에서 컴포넌트가 실제 자료에 적용된 모습을 확인합니다. 새 화면에서는 공용 부품을 먼저 조합합니다. 여러 화면에서 반복하는 스타일은 공용 CSS에 두고, 자료에만 필요한 배치는 그 원고에서 관리합니다. 수정은 원고와 빌더에 반영한 뒤 [피드백 스튜디오 절차](skills/tk-doctor/references/writing/references/feedback-studio.md)에 따라 전달본을 다시 만듭니다.
+[템플릿 도감](docs/artifact-template-atlas.html)에서 컴포넌트가 실제 자료에 적용된 모습을 확인합니다. 새 화면에서는 공용 부품을 먼저 조합합니다. 여러 화면에서 반복하는 스타일은 공용 CSS에 두고, 자료에만 필요한 배치는 그 원고에서 관리합니다. 수정은 원고와 빌더에 반영한 뒤 [피드백 스튜디오 절차](skills/tk-artifacts/references/html/references/feedback-studio.md)에 따라 전달본을 다시 만듭니다.

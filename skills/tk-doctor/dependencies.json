@@ -1,4 +1,7 @@
 {
   "version": 1,
-  "requires": []
+  "requires": [
+    "tk-artifacts",
+    "tk-writing"
+  ]
 }

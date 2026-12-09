@@ -3,7 +3,8 @@
     "tk-adhd": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-artifacts": {
@@ -16,13 +17,15 @@
         "tk-pr-media",
         "tk-tts",
         "tk-verify",
-        "tk-wizard"
+        "tk-wizard",
+        "tk-writing"
       ]
     },
     "tk-ask-repo": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-audit": {
@@ -30,21 +33,25 @@
         "tk-artifacts",
         "tk-doctor",
         "tk-handoff",
-        "tk-research"
+        "tk-research",
+        "tk-writing"
       ]
     },
     "tk-brainstorm": {
       "requires": [
         "tk-artifacts",
         "tk-doctor",
+        "tk-questioning",
         "tk-research",
-        "tk-verify"
+        "tk-verify",
+        "tk-writing"
       ]
     },
     "tk-compound": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-delegation": {
@@ -57,48 +64,59 @@
         "tk-artifacts",
         "tk-doctor",
         "tk-handoff",
+        "tk-questioning",
         "tk-research",
-        "tk-verify"
+        "tk-verify",
+        "tk-writing"
       ]
     },
     "tk-docs": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-doctor": {
-      "requires": []
+      "requires": [
+        "tk-artifacts",
+        "tk-writing"
+      ]
     },
     "tk-explain": {
       "requires": [
         "tk-artifacts",
         "tk-doctor",
-        "tk-handoff"
+        "tk-handoff",
+        "tk-writing"
       ]
     },
     "tk-handoff": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-image-gen": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-inquiry": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-merge-conflict": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-music": {
@@ -112,42 +130,49 @@
     "tk-pr-media": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-pr-open": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-pr-rebase": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-pr-respond": {
       "requires": [
         "tk-artifacts",
         "tk-doctor",
-        "tk-handoff"
+        "tk-handoff",
+        "tk-writing"
       ]
     },
     "tk-pr-sweep": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-qa-sheet": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-questioning": {
       "requires": [
+        "tk-artifacts",
         "tk-doctor"
       ]
     },
@@ -155,32 +180,38 @@
       "requires": [
         "tk-artifacts",
         "tk-doctor",
-        "tk-handoff"
+        "tk-explain",
+        "tk-handoff",
+        "tk-writing"
       ]
     },
     "tk-retro": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-review": {
       "requires": [
         "tk-artifacts",
         "tk-doctor",
-        "tk-handoff"
+        "tk-handoff",
+        "tk-writing"
       ]
     },
     "tk-rewrite": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-route": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-scaffold": {
@@ -190,7 +221,8 @@
         "tk-docs",
         "tk-doctor",
         "tk-verify",
-        "tk-wizard"
+        "tk-wizard",
+        "tk-writing"
       ]
     },
     "tk-skill-vet": {
@@ -208,19 +240,19 @@
       "requires": [
         "tk-artifacts",
         "tk-doctor",
-        "tk-wizard"
+        "tk-wizard",
+        "tk-writing"
       ]
     },
     "tk-wizard": {
       "requires": [
         "tk-artifacts",
-        "tk-doctor"
+        "tk-doctor",
+        "tk-writing"
       ]
     },
     "tk-writing": {
-      "requires": [
-        "tk-doctor"
-      ]
+      "requires": []
     }
   },
   "version": 1

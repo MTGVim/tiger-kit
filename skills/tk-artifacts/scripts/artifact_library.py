@@ -24,8 +24,8 @@ from urllib.parse import quote, unquote, urlsplit
 
 ROOT = Path.home() / ".tigerkit" / "artifacts"
 TEMPLATE = Path(__file__).with_name("library.html")
-DOCTOR = Path(__file__).resolve().parents[2] / "tk-doctor"
-HTML_CONTROLS = DOCTOR / "references/writing/scripts/html_controls.py"
+ARTIFACTS = Path(__file__).resolve().parents[1]
+HTML_CONTROLS = ARTIFACTS / "references/html/scripts/html_controls.py"
 HTML_TYPES = {".html", ".htm"}
 KINDS = {"explanations","documents","slides","motions","videos","audio","images","comics","atlases","whiteboards","data","comparisons","lab"}
 MANIFEST = "artifact.json"
@@ -50,19 +50,19 @@ def regular(p):
     return p
 
 def validate_writing_owner():
-    identity = regular(safe(Path(__file__).resolve().with_name("check_skill_identity.py")))
-    owner = DOCTOR / "SKILL.md"
+    identity = regular(safe(ARTIFACTS / "scripts/check_skill_identity.py"))
+    owner = ARTIFACTS / "SKILL.md"
     if importlib.util.find_spec("yaml") is not None:
-        runpy.run_path(str(identity))["check_identity"](owner, "tk-doctor")
+        runpy.run_path(str(identity))["check_identity"](owner, "tk-artifacts")
         return
     uv = shutil.which("uv")
     if not uv:
-        raise ValueError("tk-doctor owner verification requires an existing PyYAML environment; use tk-doctor")
+        raise ValueError("tk-artifacts HTML owner verification requires an existing PyYAML environment; use tk-artifacts")
     check = (
         "import runpy, sys\n"
         "from pathlib import Path\n"
         "try:\n"
-        "    runpy.run_path(sys.argv[1])['check_identity'](Path(sys.argv[2]), 'tk-doctor')\n"
+        "    runpy.run_path(sys.argv[1])['check_identity'](Path(sys.argv[2]), 'tk-artifacts')\n"
         "except ValueError as error:\n"
         "    raise SystemExit(str(error)) from None\n"
     )
@@ -72,7 +72,7 @@ def validate_writing_owner():
         capture_output=True, text=True, timeout=15,
     )
     if result.returncode:
-        raise ValueError(f"tk-doctor owner verification failed: {result.stderr.strip()}")
+        raise ValueError(f"tk-artifacts owner verification failed: {result.stderr.strip()}")
 
 def delivery_components():
     validate_writing_owner()

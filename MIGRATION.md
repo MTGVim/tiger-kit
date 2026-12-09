@@ -431,7 +431,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## UI 배치 비교 통합
 
-설계 결정과 독립 UI·로직 시제품은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)을 선택합니다. 구현을 진행 중이면 [tk-develop](skills/tk-develop/SKILL.md)이 같은 작업에서 결정을 이어받습니다. 두 작업에서 쓰는 [UI 배치 비교](skills/tk-doctor/references/engineering/references/ui-layout-comparison.md)는 tk-doctor와 함께 설치됩니다.
+설계 결정과 독립 UI·로직 시제품은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)을 선택합니다. 구현을 진행 중이면 [tk-develop](skills/tk-develop/SKILL.md)이 같은 작업에서 결정을 이어받습니다. 두 작업에서 쓰는 [UI 배치 비교](skills/tk-artifacts/references/ui-layout-comparison.md)는 tk-artifacts와 함께 설치됩니다.
 
 새 설치에는 `tk-design`을 포함하지 않습니다. 기존 설치는 먼저 `tk-brainstorm`·`tk-develop`의 최신 closure와 설치본을 대조한 뒤, 기존 보관 절차에서 `--skill tk-design --replacement tk-brainstorm tk-develop --preview`로 보관 후보를 확인합니다. 정확한 사본 지문과 별도 승인으로 확인된 사본만 옮깁니다. 기존 설계·시제품 경로는 유지합니다.
 

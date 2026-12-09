@@ -13,7 +13,7 @@ metadata:
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
 
@@ -28,7 +28,7 @@ metadata:
 우회하지 말고 `tk-doctor`를 사용합니다. 참조는 지식으로 사용하고 업무 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
 - 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
-- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 채팅을 전달하기 전에 [채팅 전달](../tk-doctor/references/writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
+- 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 채팅을 전달하기 전에 [채팅 전달](../tk-writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
 
 `/tk-brainstorm`, `$tk-brainstorm`, 호스트의 스킬 선택 또는 프로젝트 아이디어·목표·방향을 구체화하고 일반 계획의 가정·대안을 검토하는 요청으로 시작합니다. 제품 기능·규칙·UI·반응형 설계 결정과 독립 UI·로직 시제품도 이 작업에서 다룹니다. 후속 설계를 크게 바꾸는 미결 결정부터 다루고, 자료나 화면을 비교해 좁힐 수 있는 부분은 먼저 확인합니다. 실제 제품 과업에서 막히는 지점을 관찰하고 대안까지 비교하는 읽기 전용 요청은 `tk-audit`에 연결합니다. 이미 확인한 관찰을 바탕으로 사용자가 후속 선택을 논의할 때는 그 근거를 재사용합니다. 일상 대화와 간단한 질문은 현재 대화에서 답합니다. 구현이 주목적이면 `tk-develop`이 기존 준비 흐름에서 모호한 요구를 직접 구체화하고 승인 범위를 확인합니다. 같은 요청의 결정과 근거를 이어받아 사용하며 인터뷰를 중복하지 않습니다.
 
@@ -72,7 +72,7 @@ metadata:
    현재 질문 도구의 개수·선택지 제한을 넘으면 묶음을 나눕니다. 질문이나 도구 호출 직전에
    [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 읽었는지 확인하고, 그 도구 우선순위와
    대체 형식을 모든 라운드에 적용합니다. 현재 질문 중 레이아웃, 계층, 밀도나 탐색 대안을 비교하는 질문이 하나라도 있으면
-   같은 라운드에 [시각 질문 보조 자료](../tk-doctor/references/questioning/references/visual-questions.md)를 첨부합니다.
+   같은 라운드에 [시각 질문 보조 자료](../tk-questioning/references/visual-questions.md)를 첨부합니다.
 4. 답이 미해결 선행 조건에 의존하는 질문은 미룹니다. 조사할 사실이 미해결이면
    그 사실에 의존하는 분기만 막히며, 나머지 현재 질문은 막히지 않습니다.
 5. 사용자가 답하면 트리를 갱신하고 모순이나 새롭게 드러난 가정을 찾아
@@ -91,13 +91,13 @@ metadata:
 <a id="visual-questions"></a>
 ## 시각 및 제품 설계
 
-신규 UI나 구조·상호작용 대안은 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다. 배치·크기·가림 또는 화면에서 보이는 깊이·각도가 결정을 바꾸면 [UI 배치 비교](../tk-doctor/references/engineering/references/ui-layout-comparison.md)를, 실제 조작·상태 전이·로직 실행이 선택을 바꾸면 [시제품 계약](../tk-doctor/references/engineering/references/prototyping.md)을 적용합니다. 공간 대안을 질문할 때는 [시각 질문](../tk-doctor/references/questioning/references/visual-questions.md) 계약을 유지합니다.
+신규 UI나 구조·상호작용 대안은 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다. 배치·크기·가림 또는 화면에서 보이는 깊이·각도가 결정을 바꾸면 [UI 배치 비교](../tk-artifacts/references/ui-layout-comparison.md)를, 실제 조작·상태 전이·로직 실행이 선택을 바꾸면 [시제품 계약](../tk-artifacts/references/prototyping.md)을 적용합니다. 공간 대안을 질문할 때는 [시각 질문](../tk-questioning/references/visual-questions.md) 계약을 유지합니다.
 
-레퍼런스를 바탕으로 UI 개선안을 제안하는 그레이박스에는 첫 비교부터 실제 원본, 현재 제품(As-Is), 적용 후보(To-Be)를 함께 제시합니다. 레퍼런스에 맞추기로 한 위치·크기·간격은 [레퍼런스 규격 적용과 후보 검사](../tk-doctor/references/engineering/references/ui-layout-comparison.md#reference-geometry-check)에 따라 To-Be의 입력으로 사용하고, 실제 표시값을 대조한 뒤 전달합니다.
+레퍼런스를 바탕으로 UI 개선안을 제안하는 그레이박스에는 첫 비교부터 실제 원본, 현재 제품(As-Is), 적용 후보(To-Be)를 함께 제시합니다. 레퍼런스에 맞추기로 한 위치·크기·간격은 [레퍼런스 규격 적용과 후보 검사](../tk-artifacts/references/ui-layout-comparison.md#reference-geometry-check)에 따라 To-Be의 입력으로 사용하고, 실제 표시값을 대조한 뒤 전달합니다.
 
-사용자가 각도·두께·간격 같은 값을 직접 골라야 하는 시각 비교는 [사용자가 직접 조정하는 비교](../tk-doctor/references/engineering/references/ui-layout-comparison.md#interactive-comparison)를 적용합니다.
+사용자가 각도·두께·간격 같은 값을 직접 골라야 하는 시각 비교는 [사용자가 직접 조정하는 비교](../tk-artifacts/references/ui-layout-comparison.md#interactive-comparison)를 적용합니다.
 
-그레이박스 비교에서 To-Be 배치에 합의하면 [합의된 배치의 디자인 요건](../tk-doctor/references/engineering/references/ui-layout-comparison.md#agreed-layout-requirements)을 기본 결과에 포함해 이후 구현 검증에서 사용할 수 있게 합니다.
+그레이박스 비교에서 To-Be 배치에 합의하면 [합의된 배치의 디자인 요건](../tk-artifacts/references/ui-layout-comparison.md#agreed-layout-requirements)을 기본 결과에 포함해 이후 구현 검증에서 사용할 수 있게 합니다.
 
 제품 설계에는 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)에서 관련 속성과 관찰 가능한 인수 기준만 선택합니다. 설계 문서를 명시적으로 요청받거나 승인받으면 worktree 상태 경로 `<state-root>/designs/<slug>/SPEC.md`에 근거·결정·상태·인수 기준을 기록합니다. 기존 시각 명세를 사용하고 새 시각 언어가 필요할 때만 같은 경로의 `DESIGN.md`를 씁니다. 독립 시제품은 `<state-root>/prototypes/<slug>/`에 두며 설계 합의와 제품 구현 권한은 각각 확인합니다.
 

@@ -2,10 +2,11 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
+    "tk-develop",
     "tk-docs",
     "tk-doctor",
-    "tk-develop",
     "tk-verify",
-    "tk-wizard"
+    "tk-wizard",
+    "tk-writing"
   ]
 }
