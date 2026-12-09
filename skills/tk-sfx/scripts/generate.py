@@ -30,6 +30,8 @@ def runtime_python():
     installed = list(root.glob("lib/python*/site-packages/earshot-*.dist-info"))
     if not python.is_file() or not (root / "pyvenv.cfg").is_file() or len(installed) != 1:
         raise ValueError(f"Expected one Earshot installation in {root}")
+    if not os.access(python, os.X_OK):
+        raise ValueError(f"Earshot virtual environment Python is not executable: {python}")
     provenance = json.loads((installed[0] / "direct_url.json").read_text(encoding="utf-8"))
     archive = provenance["archive_info"]
     fragment = urlsplit(provenance["url"]).fragment

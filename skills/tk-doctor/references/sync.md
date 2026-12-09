@@ -101,12 +101,17 @@ Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검�
 - **Open Artifacts CLI**는 npm 전역 범위로 `npm install -g @openartifactsai/cli`를 실행합니다. CLI 버전을 확인한 뒤 `open-artifacts daemon ensure`와 `open-artifacts daemon status`로 준비 상태를 확인합니다.
 - **제작 백엔드 스킬**은 [제작 도구 기준](external-production.md)에 따라 설치할 이름·출처·리비전과 에이전트·범위를 확인합니다. 전체 저장소 대신 승인된 스킬만 설치하고 설치 후 해당 호스트에서 로딩과 실행 준비 상태를 확인합니다.
 - **Supertonic 3 F2**는 `tk-tts`가 대상일 때 기존 모델 캐시의 고정 파일을 읽기 전용으로 확인합니다. 누락 시 설치 후보의 리비전·경로·모델 용량을 보여주고, [TTS 설치 절차](../../tk-artifacts/references/tts/references/installation.md)에 따라 의존성과 디스크 범위를 준비한 뒤 F2 모델을 내려받고 검증합니다.
-- **ACE-Step**은 `tk-music`이 대상인 Mac에서 기존 Lab을 확인합니다. 누락되면 [ACE-Step Lab 준비](#ace-step-lab)에서 복원 또는 새 빌드 범위를 확정합니다. 기존 파일 검증이 실패하면 미해결로 보고하고 같은 절차에서 보존과 복구 방법을 확인합니다. 선택한 영상 백엔드가 로컬 모델을 요구하면 해당 백엔드의 공식 절차로 모델과 설치 범위를 특정합니다.
-- **Earshot**은 `tk-sfx`가 대상일 때 `TIGERKIT_EARSHOT_VENV`에 지정한 가상환경의 소스 설치 기록을 실행 없이 확인합니다. 미지정이면 고정 revision과 SHA-256을 설치 후보에 표시합니다. 경로 또는 출처 확인에 실패하면 미해결로 보고합니다. 설치를 제안할 때 [Earshot 승인과 설치](#earshot-install)에서 가상환경 경로와 환경 변수 등록 방식도 함께 확정합니다.
+- **ACE-Step**은 `tk-music`이 대상인 Mac에서 기존 Lab을 확인합니다. 누락되면 [ACE-Step 다운로드와 설치](#ace-step-lab)를 기본으로 제안합니다. 사용자가 보관한 검증 사본을 복원하려는 경우 같은 절차에서 복원 범위를 확인합니다. 기존 파일 검증이 실패하면 미해결로 보고하고 같은 절차에서 보존과 복구 방법을 확인합니다. 선택한 영상 백엔드가 로컬 모델을 요구하면 해당 백엔드의 공식 절차로 모델과 설치 범위를 특정합니다.
+- **Earshot**은 `tk-sfx`가 대상일 때 `TIGERKIT_EARSHOT_VENV`에 지정한 가상환경의 소스 설치 기록을 실행 없이 확인합니다. 미지정이면 고정 revision과 SHA-256을 설치 후보에 표시합니다. 기존 경로나 출처 확인에 실패하면 원인을 밝히고 같은 절차에서 복구안을 제안합니다. 설치를 제안할 때 [Earshot 승인과 설치](#earshot-install)에서 가상환경 경로와 환경 변수 등록 방식도 함께 확정합니다.
 
 로컬 도구·모델 후보의 `hosts`에서 `agents`는 공유 컬렉션 `~/.agents/skills`를 뜻합니다. Claude Code가 이 컬렉션의 스킬을 링크로 사용하는 경우에도 표시되며 Codex 설정 유무와는 별개입니다. 호스트 설정을 제안할 때는 현재 호출 호스트와 실제 설정 경로를 확인합니다.
 
-[공통 질문 정본](../../tk-questioning/references/questions.md)을 읽고, 실제 설치 가능한 누락 항목을 한 라운드에 묻습니다. 각 항목의 (a)는 **아니오 · 이번 실행에서 건너뜀**으로 두고, 설치는 사용자가 선택한 항목에만 적용합니다. 질문에는 설치 출처·대상·범위를 적고 모델은 확인된 다운로드 용량 또는 용량 미확인을 표시합니다. 선택하지 않은 항목과 질문에 답할 수 없는 자동 실행에서는 누락만 보고합니다. `--dry-run`은 읽기 전용으로 확인한 후보를 출력하고 승인 질문이나 설치를 진행하지 않습니다. 모델 확인에 실패했거나 호환성을 확인할 수 없으면 `unresolved`로 보고합니다.
+[공통 질문 정본](../../tk-questioning/references/questions.md)을 읽고, 실제 설치 가능한 누락 항목을 한 라운드에 묻습니다. 각 항목의 (a)는 **아니오 · 이번 실행에서 건너뜀**으로 두고, 설치는 사용자가 선택한 항목에만 적용합니다. 질문에는 설치 출처·대상·범위를 적고 모델은 확인된 다운로드 용량 또는 용량 미확인을 표시합니다. 선택하지 않은 항목과 질문에 답할 수 없는 자동 실행에서는 누락만 보고합니다. `--dry-run`은 읽기 전용으로 확인한 후보를 출력하고 승인 질문이나 설치를 진행하지 않습니다. 미지원 환경과 조회 실패는 `unresolved`로 보고합니다. `unresolved`에 `recovery`가 있으면 원인과 해당 절차를 연결합니다. 현재 파일과 설정을 확인하고 복구 범위를 같은 라운드에 제안합니다. 복구에도 별도 설치 승인이 필요합니다.
+
+<a id="supertonic-repair"></a>
+### Supertonic 3 F2 복구
+
+모델 캐시 검사에서 불일치하면 기존 snapshot을 보존합니다. 정확한 백업 경로와 새 기본 snapshot 경로를 보여 주고 승인을 받습니다. 기존 snapshot을 보관한 뒤 [TTS 설치 절차](../../tk-artifacts/references/tts/references/installation.md)에 따라 같은 revision의 F2 모델을 다시 내려받아 검증합니다. 이전에 F1도 사용했다면 같은 revision에 F1을 함께 복원하고 두 스타일을 검증합니다. 실패하면 기존 snapshot을 원래 경로에 복구합니다. 캐시 검사는 가상환경을 검사하지 않으므로, 복구 전에 가상환경도 따로 확인하고 런타임 문제는 승인된 범위에서 재구성합니다.
 
 <a id="earshot-install"></a>
 ### Earshot 승인과 설치
@@ -115,21 +120,24 @@ Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검�
 
 Claude Code에서 새 세션에도 사용하도록 설정할 때는 현재 사용자 `settings.json`의 `env.TIGERKIT_EARSHOT_VENV`에 같은 절대 경로를 등록하도록 추천합니다. `CLAUDE_CONFIG_DIR`가 있으면 실제 설정 경로를 확인합니다. 해당 키의 충돌과 설정 파일의 유효성·쓰기 범위를 먼저 확인합니다. 그 밖의 호스트에서는 등록이 확인된 실행 환경을 제안하거나, Earshot을 호출하는 명령에만 변수를 전달하는 방식을 제안합니다. [Claude Code 사용자 설정](https://code.claude.com/docs/en/settings#settings-files-and-who-they-affect)
 
+기존 `TIGERKIT_EARSHOT_VENV`가 유효하지 않으면 먼저 실제 등록 위치와 가상환경의 설치 기록을 대조합니다. 검증된 가상환경이 남아 있으면 등록 경로 수정만 제안합니다. 가상환경이 없거나 출처가 다르면 기존 파일을 보존하고 비어 있는 경로에 고정 아카이브를 내려받아 재설치하는 조합을 제안합니다.
+
 추천 조합을 확정할 수 있으면 설치 여부, 가상환경 경로, 변수 등록과 별도 마지막 조건부 승인 질문을 같은 라운드에 둡니다. 승인 미리보기에는 고정 출처, 절대 경로, 변경할 설정 키, 설치·대표 WAV 검증·등록 순서와 영향 범위를 적습니다. 사용자가 추천 조합을 모두 선택하고 마지막 질문에 명시적으로 승인하면 같은 범위로 설치와 등록을 마칩니다. 응답이 빠졌거나 선택 또는 전제가 바뀌면 달라진 범위와 필요한 결정·승인만 다시 확인합니다.
 
-승인된 경로에 런타임을 준비하고 현재 명령에 변수를 전달해 출처 검사와 대표 WAV 합성을 실행합니다. 성공한 뒤 승인된 키만 등록하고 다른 설정을 보존합니다. 이후 세션에 적용했는지는 새 세션에서 확인합니다.
+설치 승인을 받으면 고정된 소스 아카이브를 내려받아 SHA-256을 검사하고 전용 가상환경에 설치합니다. 등록 수정만 승인받으면 확인된 기존 가상환경을 사용합니다. 현재 명령에 변수를 전달해 출처 검사와 대표 WAV 합성을 실행합니다. 성공한 뒤 승인된 키만 등록하고 다른 설정을 보존합니다. 이후 세션에 적용했는지는 새 세션에서 확인합니다.
 
 <a id="ace-step-lab"></a>
-### ACE-Step Lab 준비
+### ACE-Step 다운로드와 설치
 
 `tk-doctor`가 승인된 설치와 검증을 맡습니다. Lab에는 Metal용 `ace-lm`과 `ace-synth`, 2B Turbo Q4_K_M GGUF와 플래너·텍스트 인코더·VAE용 GGUF, 모델 링크, 오프라인 sandbox 프로필이 들어갑니다. [배포 파일 목록](../../tk-music/scripts/ace-step-files.json)이 파일별 상대 경로와 SHA-256, ACE-Step·GGML·모델 revision을 고정합니다.
 
-경로가 이미 사용 중이거나 검사에 실패하면 원인을 확인합니다. 복원 또는 재설치 전에, 교체할 파일과 기본 조회를 가로막는 기존 Lab 및 로컬 해시 기록을 확인합니다. 정확한 백업 경로를 승인받아 해당 항목을 먼저 보관하고, 작업이 실패하면 승인된 백업에서 원래 경로를 복구합니다.
+경로가 이미 사용 중이거나 검사에 실패하면 원인을 확인합니다. 복원 또는 재설치 전에, 교체할 ACE-Step 파일·하위 경로와 로컬 해시 기록을 확인합니다. 공유 `lab`에 함께 있는 자료는 제자리에 둡니다. 정확한 백업 경로를 승인받아 해당 항목을 먼저 보관하고, 작업이 실패하면 승인된 백업에서 원래 경로를 복구합니다.
 
-- 기존 복원본은 이 파일 목록과 일치하는 바이너리와 모델, 해당 바이너리에 필요한 GGML 라이브러리를 보관한 신뢰할 수 있는 사본입니다. 출처가 확인된 사본을 승인 후 기본 경로 `~/.tigerkit/artifacts/lab`의 해당 위치에 복원합니다. 모델 링크와 절대 경로를 반영한 프로필을 확인합니다. `--lab-root <복원 경로>`를 지정해 `--check-runtime`과 대표 합성을 실행하고, 기본 경로로도 런타임을 다시 확인합니다. 복원 시 배포 파일 목록의 해시를 사용합니다.
-- 복원본이 없으면 아래의 새 빌드로 진행합니다. 승인 전에 macOS Metal, Apple 개발 도구, CMake, Python 3.12, `sandbox-exec`, `ffmpeg`·`ffprobe`와 여유 공간을 확인합니다. 빌드할 소스와 revision, 내려받을 GGUF 약 3.28 GB, 새 작업 경로와 최종 Lab 경로를 보여 줍니다.
+최초 설치는 공개 GGUF 다운로드와 Metal 실행 파일 빌드를 기본으로 제안합니다. 승인 전에 macOS Metal, Apple 개발 도구, CMake, Python 3.12, `sandbox-exec`, `ffmpeg`·`ffprobe`와 여유 공간을 확인합니다. 빌드할 소스와 revision, 재사용할 GGUF와 다운로드 용량(전체 약 3.28 GB), 새 작업 경로와 최종 Lab 경로를 보여 줍니다.
 
-1. 새 작업 경로에서 [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp/tree/973517be024ff8b6bbd50e0adc9e308ab2ed71b3)를 복제하고 파일 목록의 `runtime_revision`을 checkout합니다. `git submodule update --init ggml`로 GGML을 가져옵니다. 두 checkout의 HEAD가 각각 `runtime_revision`, `ggml_revision`과 일치하는지 확인한 뒤 깨끗한 소스에서 빌드합니다.
+1. [고정 GGUF 리비전](https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/tree/666ac70204440867d8c01ba4b119cc79c95b370a)의 공개 파일은 로그인 없이 받을 수 있습니다. 이미 받은 `.gguf`는 파일 목록과 SHA-256이 같으면 재사용하고, 나머지 파일을 내려받습니다. 다운로드 URL은 `https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/<model_revision>/<파일명>`입니다. SHA-256이 파일 목록과 하나라도 다르면 중단합니다.
+
+2. 새 작업 경로에서 [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp/tree/973517be024ff8b6bbd50e0adc9e308ab2ed71b3)를 복제하고 파일 목록의 `runtime_revision`을 checkout합니다. `git submodule update --init ggml`로 GGML을 가져옵니다. 두 checkout의 HEAD가 각각 `runtime_revision`, `ggml_revision`과 일치하는지 확인한 뒤 깨끗한 소스에서 빌드합니다.
 
    ```bash
    cmake -S "<source>" -B "<build>" -DCMAKE_BUILD_TYPE=Release \
@@ -137,9 +145,10 @@ Claude Code에서 새 세션에도 사용하도록 설정할 때는 현재 사�
    cmake --build "<build>" --target ace-lm ace-synth
    ```
 
-2. [고정 GGUF 리비전](https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/tree/666ac70204440867d8c01ba4b119cc79c95b370a)에서 목록의 `.gguf` 네 파일을 내려받습니다. 다운로드 URL은 `https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/<model_revision>/<파일명>`입니다. SHA-256이 파일 목록과 하나라도 다르면 중단합니다.
-3. 최종 경로는 `~/.tigerkit/artifacts/lab/ace-step`입니다. 같은 파일시스템의 새 비공개 작업 디렉터리에 소유자만 쓸 수 있는 `ace-step` 디렉터리를 만들고, 빌드한 실행 파일 두 개와 검증한 GGUF를 목록의 상대 경로에 배치합니다. `tk-music/scripts/generate.py`의 `MODEL_LINKS`대로 Lab 내부 상대 링크를 만들고, `RUNTIME_RELATIVE["sandbox"]`에 `sandbox_profile(작업 Lab의 실제 절대 경로)`를 저장합니다. 작업 Lab 밖의 소유자만 쓸 수 있는 디렉터리에, 이 Mac에서 빌드한 실행 파일 두 개의 상대 경로를 키로 하고 SHA-256을 값으로 하는 JSON 기록을 만듭니다. 기록 파일도 소유자만 쓸 수 있어야 합니다. 배포 파일 목록의 GGUF 해시는 그대로 사용합니다. 기존 파일이 검사에 실패하면 원인을 확인한 뒤 복원 또는 승인된 새 빌드로 복구합니다.
+3. 최종 경로는 `~/.tigerkit/artifacts/lab/ace-step`입니다. 같은 파일시스템의 새 비공개 작업 디렉터리에 소유자만 쓸 수 있는 `ace-step` 디렉터리를 만들고, 빌드한 실행 파일 두 개와 검증한 GGUF를 목록의 상대 경로에 배치합니다. `tk-music/scripts/generate.py`의 `MODEL_LINKS`대로 Lab 내부 상대 링크를 만들고, `RUNTIME_RELATIVE["sandbox"]`에 `sandbox_profile(작업 Lab의 실제 절대 경로)`를 저장합니다. 작업 Lab 밖의 소유자만 쓸 수 있는 디렉터리에, 이 Mac에서 빌드한 실행 파일 두 개의 상대 경로를 키로 하고 SHA-256을 값으로 하는 JSON 기록을 만듭니다. 기록 파일도 소유자만 쓸 수 있어야 합니다. 배포 파일 목록의 GGUF 해시는 그대로 사용합니다. 기존 파일이 검사에 실패하면 원인을 확인하고 사용자 승인 범위에서 복구합니다.
 4. `python3 -B <tk-music>/scripts/generate.py --check-runtime --lab-root <작업 Lab> --local-build-record <작업 기록>`에서 `verified`를 확인합니다. 같은 Lab과 기록을 지정해 짧은 무보컬과 보컬 입력으로 WAV를 생성하고 전체 디코딩과 길이를 확인합니다. 최종 Lab과 기록 경로가 비어 있는지 재확인합니다. 프로필을 최종 절대 경로에 맞추고 Lab을 옮긴 뒤 승인된 해시 기록을 `~/.config/tiger-kit/ace-step-build-sha256.json`에 배치합니다. 두 디렉터리 모두 심볼릭 링크와 타인의 쓰기 권한을 확인합니다. 기록 배치 후 별도 경로 플래그 없이 런타임 검사를 반복하고 사용자에게 준비된 위치를 알립니다.
+
+사용자가 Lab 복원을 선택하면 이 파일 목록과 일치하는 바이너리와 모델, 해당 바이너리에 필요한 GGML 라이브러리를 보관한 신뢰할 수 있는 사본을 확인합니다. 승인 후 사본을 기본 경로 `~/.tigerkit/artifacts/lab`의 해당 위치에 복원합니다. 모델 링크와 절대 경로를 반영한 프로필을 확인합니다. `--lab-root <복원 경로>`를 지정해 `--check-runtime`과 대표 합성을 실행하고, 기본 경로로도 런타임을 다시 확인합니다. 복원 시 배포 파일 목록의 해시를 사용합니다.
 
 [고정 Superpowers 저작 기준](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/writing-skills/SKILL.md)의 실패 사례 우선 검증은 유지합니다(`keep`). 설치 승인과 실제 준비 검증은 TigerKit의 공통 질문 정본과 읽기 전용 검사에 적용합니다(`adapt`). 설치는 기존 Doctor 흐름에서 이어갑니다(별도 실행 도구 `omit`).
 

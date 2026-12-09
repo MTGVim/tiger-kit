@@ -229,6 +229,10 @@ def runtime_paths(lab_root, local_build_record=None):
         if not inside(path, root) or not path.is_file() or sha256(path) != expected:
             raise ValueError(f"ACE-Step runtime or model verification failed: {relative}")
 
+    for name in ("planner", "synth"):
+        if not os.access(paths[name], os.X_OK):
+            raise ValueError(f"ACE-Step runtime is not executable: {RUNTIME_RELATIVE[name]}")
+
     planner_models = paths["planner_models"].resolve(strict=True)
     synth_models = paths["synth_models"].resolve(strict=True)
     if not planner_models.is_dir() or not synth_models.is_dir():
@@ -333,16 +337,21 @@ def main():
             root = root.expanduser().absolute()
             if sys.platform != "darwin":
                 raise ValueError("the verified ACE-Step runtime requires macOS Metal")
+            inventory = {"status": "verified", "revision": manifest["runtime_revision"],
+                         "model_revision": manifest["model_revision"], "lab_root": str(root)}
             try:
                 runtime_paths(root, args.local_build_record)
-            except FileNotFoundError:
-                status = "missing"
-            else:
-                status = "verified"
-            print(json.dumps({"status": status, "revision": manifest["runtime_revision"],
-                              "model_revision": manifest["model_revision"],
-                              "lab_root": str(root)}, ensure_ascii=False))
-            return 0
+            except (OSError, ValueError, RuntimeError) as exc:
+                has_install = (args.local_build_record is not None or root == LOCAL_LAB
+                               or any(os.path.lexists(root / path) for path in
+                                      (*manifest["files"], *RUNTIME_RELATIVE.values())))
+                if isinstance(exc, FileNotFoundError) and not has_install:
+                    inventory["status"] = "missing"
+                else:
+                    inventory.update(status="invalid", detail=str(exc))
+                    print(f"tk-music: {exc}", file=sys.stderr)
+            print(json.dumps(inventory, ensure_ascii=False))
+            return int(inventory["status"] == "invalid")
         print(json.dumps(generate(args.input, args.output, root, local_build_record=args.local_build_record),
                          ensure_ascii=False))
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:

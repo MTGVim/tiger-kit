@@ -139,15 +139,19 @@ def main():
         cache = Path(os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache'))) / 'tigerkit/tts/supertonic3'
         root = args.model_dir or cache / 'snapshots' / data['revision']
         if args.cache_status:
-            missing = [name for name in selected['files'] if not (root / name).exists()]
-            if not missing:
-                common.verify(root, selected, optional)
-            elif root.resolve() != root.absolute():
-                raise ValueError('unsafe model directory')
-            print(json.dumps({'status': 'missing' if missing else 'verified',
-                              'revision': data['revision'], 'model_bytes': data['model_bytes'],
-                              'model_dir': str(root), 'speaker': args.voice}))
-            return 0
+            inventory = {'status': 'verified', 'revision': data['revision'], 'model_bytes': data['model_bytes'],
+                         'model_dir': str(root), 'speaker': args.voice}
+            try:
+                if root.resolve() != root.absolute():
+                    raise ValueError('unsafe model directory')
+                if root.exists():
+                    common.verify(root, selected, optional, allow_missing=True)
+                if any(not (root / name).is_file() for name in selected['files']):
+                    inventory['status'] = 'missing'
+            except (OSError, ValueError, RuntimeError) as exc:
+                inventory.update(status='invalid', detail=str(exc))
+            print(json.dumps(inventory))
+            return int(inventory['status'] == 'invalid')
         owned = common.runtime_cache(root)
         if args.verify or args.text_file or args.output:
             verify_runtime(data)

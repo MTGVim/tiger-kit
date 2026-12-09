@@ -243,9 +243,12 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
             result = subprocess.run([sys.executable, "-B", str(helper), "--check-runtime"], cwd=HOME,
                                     capture_output=True, text=True, timeout=10)
             runtime = json.loads(result.stdout)
-            if result.returncode or runtime["status"] not in ("verified", "missing"):
-                raise ValueError(runtime.get("detail", "Earshot 설치 기록 확인 실패"))
-            if runtime["status"] == "missing":
+            if result.returncode == 1 and runtime["status"] == "failed":
+                unresolved.append({"name": "earshot", "hosts": hosts, "reason": runtime["detail"],
+                                   "recovery": "#earshot-install"})
+            elif result.returncode or runtime["status"] not in ("verified", "missing"):
+                raise ValueError("Earshot 설치 기록 확인 실패")
+            elif runtime["status"] == "missing":
                 candidates.append({"name": "earshot", "hosts": hosts, "reason": "tk-sfx 로컬 CPU 합성",
                                    **{key: runtime[key] for key in ("source", "revision", "archive_sha256",
                                                                    "runtime_env")}})
@@ -261,18 +264,26 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
         if not hosts:
             continue
         if skill == "tk-music" and sys.platform != "darwin":
-            unresolved.append({"name": name, "hosts": hosts, "reason": "검증된 ACE-Step 실행 경로는 macOS Metal을 사용함"})
+            unresolved.append({"name": name, "hosts": hosts, "reason": "이 호스트에서 지원되는 ACE-Step 실행 경로가 없음. macOS Metal이 필요함"})
             continue
         try:
             if staged_skills is None or not any(host in roots and owner in selections[host] for host in hosts):
                 raise ValueError("모델 확인 스크립트를 소유한 스킬을 확인할 수 없습니다")
             helper = safe(staged_skills / owner / script)
             result = subprocess.run([sys.executable, "-B", str(helper), *flags], cwd=HOME, text=True,
-                                    capture_output=True, check=True, timeout=90)
+                                    capture_output=True, timeout=90)
             model = json.loads(result.stdout)
-            if not isinstance(model, dict) or model.get("status") not in ("verified", "missing"):
+            if not isinstance(model, dict):
                 raise ValueError("모델 확인 결과를 해석할 수 없습니다")
-        except (OSError, ValueError, subprocess.SubprocessError):
+            if result.returncode == 1 and model.get("status") == "invalid" and isinstance(model.get("detail"), str):
+                anchor = "#ace-step-lab" if name == "ace-step" else "#supertonic-repair"
+                path_key = "lab_root" if name == "ace-step" else "model_dir"
+                unresolved.append({"name": name, "hosts": hosts, "reason": model["detail"],
+                                   "recovery": anchor, path_key: model[path_key]})
+                continue
+            if result.returncode or model.get("status") not in ("verified", "missing"):
+                raise ValueError("모델 확인 결과를 해석할 수 없습니다")
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
             unresolved.append({"name": name, "hosts": hosts,
                                "reason": "소유 스킬의 읽기 전용 모델 확인 실패"})
             continue

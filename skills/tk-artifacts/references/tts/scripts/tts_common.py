@@ -37,7 +37,7 @@ def safe_directory(root: Path) -> Path:
     return root
 
 
-def verify(root: Path, data: dict, optional_files: tuple[str, ...] = ()) -> dict:
+def verify(root: Path, data: dict, optional_files: tuple[str, ...] = (), *, allow_missing=False) -> dict:
     root = safe_directory(root)
     actual = set()
     for path in root.rglob("*"):
@@ -47,11 +47,13 @@ def verify(root: Path, data: dict, optional_files: tuple[str, ...] = ()) -> dict
             actual.add(path.relative_to(root).as_posix())
     expected = set(data["files"])
     optional = set(optional_files)
-    if not expected <= actual or not (actual - expected) <= optional:
+    if (not allow_missing and not expected <= actual) or not (actual - expected) <= optional:
         raise ValueError("snapshot contains missing or unpinned files; preserve it and select a clean snapshot")
     for name, expected in data["files"].items():
+        if allow_missing and name not in actual and not (root / name).exists():
+            continue
         path = root / name
-        if path.resolve() != path or digest(path) != expected:
+        if path.resolve() != path or not path.is_file() or digest(path) != expected:
             raise ValueError("mismatched pinned model file: " + name)
     return data
 
