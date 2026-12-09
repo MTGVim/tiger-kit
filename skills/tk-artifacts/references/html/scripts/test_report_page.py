@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_page
 import check_page
+import check_concept_order
 import deliver_page
 from html_controls import assemble_delivery_shell, component_assets
 
@@ -78,16 +79,16 @@ class ReportPageTests(unittest.TestCase):
 
     def test_folded_appendix_has_one_toc_entry_and_one_details(self):
         page = build_page.build(self.manuscript, self.args)
-        self.assertIn('<section id="s2" class="is-quiet is-folded"', page)
-        self.assertIn('<details class="rp-fold"><summary><h2 id="s2-h">참고 부록</h2></summary>', page)
+        self.assertIn('<section id="section-참고-부록" class="is-quiet is-folded"', page)
+        self.assertIn('<details class="rp-fold"><summary><h2 id="section-참고-부록-h">참고 부록</h2></summary>', page)
         self.assertEqual(page.count('<details class="rp-fold">'), 1)
-        self.assertEqual(page.count('<li><a href="#s2">참고 부록</a></li>'), 1)
+        self.assertEqual(page.count('<li><a href="#section-참고-부록">참고 부록</a></li>'), 1)
         self.assertNotIn('~~</h2>', page)
         self.assertEqual(check_page.static_check(page), [])
 
     def test_old_quiet_section_does_not_fold(self):
         page = build_page.build("# 제목\n\n## 부록 ~\n내용", self.args)
-        self.assertIn('<section id="s1" aria-labelledby="s1-h" class=is-quiet>', page)
+        self.assertIn('<section id="section-부록" aria-labelledby="section-부록-h" class=is-quiet>', page)
         self.assertNotIn('<details class="rp-fold">', page)
 
     def test_details_use_the_same_markdown_without_adding_toc_items(self):
@@ -201,6 +202,44 @@ class ReportPageTests(unittest.TestCase):
                     page.close()
             finally:
                 browser.close()
+
+    def test_section_identity_survives_reordering_and_lists_keep_start(self):
+        sections = ['## 조사 결과 {#results}\n3. 첫 항목\n   7. 세부 항목', '## 조사 근거\n근거입니다.']
+        for ordered in (sections, sections[::-1]):
+            page = build_page.build("# 보고서\n\n" + "\n\n".join(ordered), self.args)
+            self.assertIn('<section id="results"', page)
+            self.assertIn('<section id="section-조사-근거"', page)
+            self.assertIn('<span id="s1" aria-hidden="true"></span>', page)
+            self.assertIn('<ol start="3"><li>첫 항목<ol start="7">', page)
+        with self.assertRaisesRegex(ValueError, '중복 절 ID'):
+            build_page.build("# 보고서\n\n## A {#same}\n내용\n\n## B {#same}\n내용", self.args)
+
+    def test_feedback_free_share_and_hosted_fragment(self):
+        self.args.no_download = False
+        source = build_page.build(self.manuscript, self.args)
+        share = deliver_page.share_markup(source, False)
+        self.assertIn('data-tk-delivery-shell="share"', share)
+        self.assertIn('data-ht-download', share)
+        self.assertNotIn('<!-- feedback-studio -->', share)
+        fragment = deliver_page.share_markup(source, True)
+        self.assertTrue(fragment.startswith('<title>'))
+        self.assertNotRegex(fragment, r'<(?:html|head|body)\b')
+        self.assertNotIn('data-ht-download', fragment)
+        self.assertNotIn('data-ht-export', fragment)
+        with self.assertRaisesRegex(ValueError, 'local path'):
+            deliver_page.share_markup(source.replace('요청 문서', 'file:///Users/private/report.md'), False)
+
+    def test_concept_order_checks_figures_and_visible_definitions(self):
+        spec = [{'name': '유형 A', 'use': '유형 A', 'definition': '유형 A는 '}]
+        with tempfile.TemporaryDirectory() as directory:
+            figures = Path(directory)
+            (figures / "sample.html").write_text('<svg><text>유형 A</text></svg>', encoding='utf-8')
+            summary = "# 보고서\n\n## 요약\n유형 A(첫 분류)를 검토했습니다.\n\n"
+            figure = "## 결과\n[[figure:sample]]\n\n"
+            meaning = "## 용어\n유형 A는 첫 분류입니다.\n\n"
+            self.assertEqual(check_concept_order.check(summary + meaning + figure, figures, spec), [])
+            self.assertEqual(len(check_concept_order.check(summary + figure + meaning, figures, spec)), 1)
+            self.assertEqual(len(check_concept_order.check(summary + meaning.replace('용어','용어 ~~') + figure, figures, spec)), 1)
 
     def test_no_download_delivery_skips_packaging(self):
         with tempfile.TemporaryDirectory() as directory:

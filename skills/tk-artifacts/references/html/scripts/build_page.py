@@ -29,6 +29,7 @@
 import argparse, html, math, os, re, sys, tempfile
 from base64 import b64encode
 from pathlib import Path
+import unicodedata
 from html_controls import component_assets, theme_assets
 
 HERE = Path(__file__).resolve().parent
@@ -284,7 +285,9 @@ def render_list(block):
             output.append(f'</li></{stack.pop()[1]}>')
         if not stack or stack[-1][0] < indent:
             stack.append((indent, tag))
-            output.append(f'<{tag}>')
+            start = int(match[2].split('.')[0]) if tag == 'ol' else 1
+            attribute = f' start="{start}"' if start != 1 else ''
+            output.append(f'<{tag}{attribute}>')
         else:
             output.append('</li>')
         output.append(f'<li>{inline(match[3])}')
@@ -359,15 +362,33 @@ def fields(txt):
     return [(m.group(1), m.group(2)) for m in ms] if ls and all(ms) else None
 
 
-def section(i, title, body):
+def section(i, title, body, ids):
+    fixed = re.search(r'\s+\{#([^{}]*)\}$', title)
+    if fixed:
+        title = title[:fixed.start()]
     folded = title.endswith(' ~~')
     quiet = folded or title.endswith(' ~')
     title = title[:-3] if folded else title[:-2] if quiet else title
-    sid = f's{i}'
-    if folded:
-        o = [f'<section id="{sid}" class="is-quiet is-folded" aria-labelledby="{sid}-h"><details class="rp-fold"><summary><h2 id="{sid}-h">{esc(title)}</h2></summary>']
+    legacy = f's{i}'
+    if fixed:
+        sid = fixed[1]
+        if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]*', sid) or sid == 'top' or re.fullmatch(r's\d+(?:-h)?', sid):
+            raise ValueError(f'잘못되었거나 예약된 절 ID: {sid}')
     else:
-        o = [f'<section id="{sid}" aria-labelledby="{sid}-h"{" class=is-quiet" if quiet else ""}><h2 id="{sid}-h">{esc(title)}</h2>']
+        slug = re.sub(r'[^\w]+', '-', unicodedata.normalize('NFKC', title).casefold()).strip('-')
+        sid = 'section-' + (slug or 'untitled')
+        base, number = sid, 2
+        while sid in ids or f'{sid}-h' in ids:
+            sid = f'{base}-{number}'
+            number += 1
+    if sid in ids or f'{sid}-h' in ids:
+        raise ValueError(f'중복 절 ID: {sid}')
+    ids.update((sid, f'{sid}-h'))
+    alias = f'<span id="{legacy}" aria-hidden="true"></span>'
+    if folded:
+        o = [f'<section id="{sid}" class="is-quiet is-folded" aria-labelledby="{sid}-h">{alias}<details class="rp-fold"><summary><h2 id="{sid}-h">{esc(title)}</h2></summary>']
+    else:
+        o = [f'<section id="{sid}" aria-labelledby="{sid}-h"{" class=is-quiet" if quiet else ""}>{alias}<h2 id="{sid}-h">{esc(title)}</h2>']
     o.append(render(body))
     if folded:
         o.append('</details>')
@@ -394,7 +415,8 @@ def build(md, a):
     if intro and (len(intro) != 1 or intro[0][0] != 'p' or '\n' in intro[0][1]):
         raise ValueError('제목 다음에는 부제 한 줄만 둘 수 있습니다. 결론 콜아웃(> 문단)과 본문은 첫 ## 절 안에 작성하세요.')
     meta = intro[0][1].strip() if intro else ''
-    secs = [section(i, label, body) for i, (label, body) in enumerate(sections, 1)]
+    ids = set()
+    secs = [section(i, label, body, ids) for i, (label, body) in enumerate(sections, 1)]
     toc = ''.join(f'<li><a href="#{s}">{esc(t)}</a></li>' for s, t, _ in secs)
     css = Path(a.css).read_text(encoding='utf-8')
     font_assets = HERE.parents[1] / 'video/assets'

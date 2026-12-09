@@ -68,6 +68,8 @@ metadata:
 
 ## 형식과 실행 참조
 
+분석 보고서는 [문서 구성과 개념 의존성](../tk-writing/references/reader-formatting.md#document-dependency)을 읽고 순서를 정합니다. 선택 UI가 필요한 HTML 결정 요청에는 [결정 요청 상자](references/html/references/html-components.md#decision-picker)를 적용합니다. 비율을 그래프나 캡션에 적을 때는 [명확한 글쓰기의 분자·분모 기준](../tk-writing/references/clear-writing.md#3-독자가-아는-말로-씁니다)을 적용합니다.
+
 시각·모션·설명 자료의 기획·제작·검증에는 시각 판단 역량이 필요합니다. 현재 담당자가 그 역량과 실제 화면을 확인할 수단을 갖췄으면 승인 범위에서 직접 진행할 수 있습니다. 위임이 필요하면 [위임 기준](../tk-delegation/references/delegation.md)에 따라 해당 역할에 최상위 티어를 기본으로 요청합니다. 승인된 독립 리뷰는 제작과 분리된 검토자가 수행합니다.
 
 - 직전 설명을 독립 문서로 남기는 요청은 지정 형식을 유지하고 [설명 자료](references/explanation/workflow.md)를 먼저 읽습니다. 일반 독립 문서·조사 페이지·DAG·화이트보드는 [로컬 HTML](references/local-html.md)을 읽습니다. 개념·상황·변경을 설명하는 페이지라면 [설명 자료](references/explanation/workflow.md) 분기를 먼저 읽고 `explanations` 경로와 정확성 확인을 따릅니다.

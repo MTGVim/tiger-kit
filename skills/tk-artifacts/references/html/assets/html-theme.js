@@ -1,3 +1,4 @@
+// tk-export:start
 (() => {
   const start = () => {
     const download = document.querySelector('[data-ht-download]');
@@ -94,6 +95,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});
   else start();
 })();
+// tk-export:end
 
 // image-reader:start
 (() => {

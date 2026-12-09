@@ -169,6 +169,44 @@ def skill_sentences(text, suffix):
                 start = delimiter.end()
 
 
+COUNT_WORDS = dict(zip(('한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'), range(1, 11)))
+COUNT_CUE = re.compile(r'(?<![\w.,])(' + '|'.join(COUNT_WORDS) + r'|[0-9]+)\s*(?:가지|개|건)(?=$|[\s.,:!?)]|(?:이|가|은|는|을|를|의|으로|로|입니다|이며)(?:\W|$))')
+LIST_ROW = re.compile(r'^([ \t]*)(?:[-+*]|\d+[.)])\s+')
+
+
+def list_count_warnings(text, segments):
+    lines = text.splitlines()
+    for segment in segments:
+        if segment.scope != 'body' or LIST_ROW.match(lines[segment.line - 1]) or lines[segment.line - 1].lstrip().startswith('|'):
+            continue
+        cues = list(COUNT_CUE.finditer(segment.text))
+        if len(cues) != 1:
+            continue
+        index = segment.line
+        while index < len(lines) and not lines[index].strip():
+            index += 1
+        first = LIST_ROW.match(lines[index]) if index < len(lines) else None
+        if not first:
+            continue
+        indent = len(first[1].expandtabs(4))
+        actual = 0
+        for line in lines[index:]:
+            if match := LIST_ROW.match(line):
+                level = len(match[1].expandtabs(4))
+                if level < indent:
+                    break
+                if level == indent:
+                    actual += 1
+            elif line.strip() and len(line.expandtabs(4)) - len(line.expandtabs(4).lstrip()) <= indent:
+                break
+        token = cues[0][1]
+        expected = COUNT_WORDS[token] if token in COUNT_WORDS else int(token)
+        if expected != actual:
+            yield {'rule': 'list-count-mismatch', 'severity': 'warning',
+                   'line': segment.line, 'scope': 'body', 'text': segment.text,
+                   'message': f'도입의 {expected}개와 이어지는 목록의 {actual}개가 다릅니다.'}
+
+
 def check(text, suffix, rules, profile, allowed_headings=(), allowed_boundaries=()):
     findings = []
     if profile == 'skill':
@@ -180,7 +218,10 @@ def check(text, suffix, rules, profile, allowed_headings=(), allowed_boundaries=
                 findings.append({'rule': 'negative-only-instruction', 'severity': 'warning',
                                  'line': sentence.line, 'scope': sentence.scope,
                                  'text': sentence.text, 'message': '대신 할 행동이나 실행 조건을 명시합니다. 순수 경계는 예외로 기록합니다.'})
-    for segment in extract(text, suffix):
+    segments = extract(text, suffix)
+    if suffix in {'.md', '.txt'}:
+        findings.extend(list_count_warnings(text, segments))
+    for segment in segments:
         if segment.scope == 'heading' and segment.text in allowed_headings:
             continue
         heading = re.sub(r'\s+#+$', '', segment.text).strip('*_ ')

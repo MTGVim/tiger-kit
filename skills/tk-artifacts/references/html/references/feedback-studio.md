@@ -120,3 +120,10 @@ upstream 테스트 실행, 배치의 런타임 효과와 접근성 개선 효과
 ## 공용 컴포넌트 주입
 
 전달 셸은 [공용 컴포넌트 CSS](../assets/artifact-components.css)를 원고 CSS 앞에 넣고, 원본의 공용 스타일을 현재 버전으로 교체합니다. 원고에 적용할 마크업과 테마 설정은 [HTML 출력](html-output.md)을 따릅니다.
+
+<a id="share-without-feedback"></a>
+## 피드백 없는 외부 공유본
+
+피드백 없는 독립 공유 파일은 원본에서 `deliver_page.py source.html share.html --no-feedback`으로 만듭니다. 테마, 목차, 새로고침과 일반 다운로드는 유지합니다. 피드백 셸, 원고 경로와 제작 스킬 정보는 넣지 않으며, 이 모드에서 `--owner-skill`이나 `--source-path`를 함께 주면 오류로 종료합니다.
+
+호스트가 HTML 본문을 받고 자체 다운로드를 제공하면 `--no-feedback --hosted-fragment`를 사용합니다. `<title>`부터 내보내며 문서 래퍼와 다운로드 버튼·내보내기 스크립트·템플릿을 제외합니다. 두 모드 모두 로컬 절대 경로나 피드백 마커가 남은 결과를 거부합니다. 공유 출처에 포함된 내용과 자산은 발행 전에 승인 범위와 대조합니다.

@@ -12,3 +12,10 @@
 - [Jira Cloud REST API v3](https://developer.atlassian.com/cloud/jira/platform/rest/v3/intro/)
 - [Atlassian Document Format](https://developer.atlassian.com/cloud/jira/platform/apis/document/structure/)
 - [Atlassian Document Format과 Wiki Markup 소개](https://developer.atlassian.com/platform/framework/adf-builder/technical/about-adf/)
+
+<a id="linked-report-draft"></a>
+## 상세 보고서 링크가 있는 댓글
+
+수신자가 상세 보고서를 열 수 있으면 첫 줄에 무엇을 했는지 한 문장으로 알리고 다음 줄에 링크를 둡니다. 링크 아래 핵심 결과를 불릿 3~5개로 정리합니다. 불릿 하나는 한두 문장으로 쓰고, 판단을 바꾸는 이유나 수치만 덧붙입니다. 요청은 마지막 한 줄에 둡니다. 예를 들어 “문서에 결정이 필요한 2건(분류 조건, 적용 시점)을 담아 두었습니다. 확인 부탁드립니다.”와 같이 씁니다.
+
+제목이나 굵은 구획을 사용하지 않습니다. 세부 수치, 근거와 추천 이유는 보고서에서 읽을 수 있게 합니다. 붙여 넣기 전 링크를 뺀 본문이 10줄 안팎인지, 요청 문장에 각 확인 항목 이름이 있는지 확인합니다. 링크가 없거나 수신자가 열 수 없으면 답변에 필요한 맥락을 본문에 씁니다.

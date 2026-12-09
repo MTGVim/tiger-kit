@@ -70,7 +70,7 @@ def video_download(url, filename, label, attributes=""):
             f'{DOWNLOAD_ICON}</a>')
 
 
-def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra="", version_source=None):
+def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra="", version_source=None, feedback=True):
     """Compose the common controls with a full content document before delivery."""
     parser = DeliveryShell(page)
     if parser.count or parser.studio:
@@ -78,19 +78,24 @@ def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra=
     end = parser.body_end
     if end is None:
         raise ValueError("delivery content requires a closing body tag")
-    version = hashlib.sha256((version_source if version_source is not None else page).encode("utf-8")).hexdigest()[:12]
-    context = json.dumps({"owner": owner, "source": source}, ensure_ascii=False).replace("<", "\\u003c")
-    studio = (WRITING / "scripts/feedback-studio.js").read_text(encoding="utf-8")
-    studio = studio.replace("__FS_PAGE_VERSION__", version).replace("__FS_CONTEXT__", context)
-    editor = (WRITING / "scripts/feedback-editor.js").read_text(encoding="utf-8")
-    controls = (WRITING / "assets/html-delivery-shell.html").read_text(encoding="utf-8")
     shared_theme = "" if "<!-- tk-writing:shared-theme -->" in page else theme_assets()
     base = '<style>:where(body){color:CanvasText}</style>\n'
     playback = (WRITING / "assets/media-playback.js").read_text(encoding="utf-8")
-    shared_scripts = (editor, playback, studio)
+    if feedback:
+        version = hashlib.sha256((version_source if version_source is not None else page).encode("utf-8")).hexdigest()[:12]
+        context = json.dumps({"owner": owner, "source": source}, ensure_ascii=False).replace("<", "\\u003c")
+        studio = (WRITING / "scripts/feedback-studio.js").read_text(encoding="utf-8")
+        studio = studio.replace("__FS_PAGE_VERSION__", version).replace("__FS_CONTEXT__", context)
+        editor = (WRITING / "scripts/feedback-editor.js").read_text(encoding="utf-8")
+        controls = (WRITING / "assets/html-delivery-shell.html").read_text(encoding="utf-8")
+        shared_scripts = (editor, playback, studio)
+    else:
+        controls = '<div data-tk-delivery-shell="share"></div>'
+        share = (WRITING / "assets/share-tools.js").read_text(encoding="utf-8")
+        shared_scripts = (playback, share)
     if any("</script" in script.lower() for script in shared_scripts):
         raise ValueError("invalid shared delivery script")
-    shell = STUDIO_MARK + base + shared_theme + controls + extra
+    shell = (STUDIO_MARK if feedback else "") + base + shared_theme + controls + extra
     shell += "\n<script>\n" + "\n</script>\n<script>\n".join(shared_scripts) + "\n</script>\n"
     start = parser.head_start or parser.body_start
     if start is None:

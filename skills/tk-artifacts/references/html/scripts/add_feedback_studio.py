@@ -141,7 +141,7 @@ def image_assets(page):
     return ''.join(parts)
 
 
-def inject(page, videos=(), *, owner=None, source=None, theme=None):
+def inject(page, videos=(), *, owner=None, source=None, theme=None, feedback=True):
     """videos: [(target_id, relative_video_path)]. target_id is an archify @image block id, or any element id
     whose first <img> becomes the video's poster and fallback."""
     original = page
@@ -169,7 +169,7 @@ def inject(page, videos=(), *, owner=None, source=None, theme=None):
     for pos, markup in sorted(inserts, reverse=True):
         page = page[:pos] + markup + page[pos:]
     return assemble_delivery_shell(page, owner=owner, source=source, theme=theme,
-                                   extra=image_assets(page), version_source=original)
+                                   extra=image_assets(page), version_source=original, feedback=feedback)
 
 
 def write_new(path, text):

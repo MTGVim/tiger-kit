@@ -18,6 +18,25 @@ python3 <tk-artifacts>/references/html/scripts/build_page.py <scratch>/manuscrip
 
 원본을 확인한 뒤 [공용 전달 절차](feedback-studio.md)를 적용합니다.
 
+<a id="report-section-ids"></a>
+## 절 링크와 목록 번호
+
+`## 유형별 결과 {#results}`처럼 고정 ID를 주면 제목이 바뀌거나 절을 옮겨도 같은 위치를 가리킵니다. 접는 절은 `## 참고 ~~ {#references}` 형태를 씁니다. 고정 ID는 영문자로 시작하고 영문·숫자·하이픈·밑줄을 사용합니다. ID가 없으면 제목을 바탕으로 ID를 만들고, 제목이 중복되면 접미사를 붙입니다. 중복 제목의 절을 재배치하거나 제목을 바꿀 계획이 있으면 고정 ID를 적습니다. 기존 `#s1` 같은 순서 앵커는 현재 순서의 호환 링크입니다. 새 링크와 피드백 위치에는 고정 ID나 제목 기반 ID를 사용합니다.
+
+원고의 번호 목록을 `3. 항목`으로 시작하면 HTML도 3번부터 표시합니다. 중첩 목록도 같은 규칙을 적용합니다.
+
+<a id="concept-order-check"></a>
+## 개념 순서 검사
+
+[문서 구성과 개념 의존성](../../../../tk-writing/references/reader-formatting.md#document-dependency)을 정리한 다음, 확인할 개념마다 이름·사용 패턴·정의 패턴을 원고와 같은 작업 영역의 JSON 배열로 적습니다.
+
+```json
+[{"name":"유형 A","use":"유형 A","definition":"유형 A는 "}]
+```
+
+`python3 -B check_concept_order.py manuscript.md concepts.json --figures figures`를 실행합니다. 명시한 정규식으로 원고와 삽입 그림의 글·대체 텍스트를 읽는 순서에 따라 대조합니다. 제목과 접힌 영역은 펼친 정의로 세지 않습니다. ‘요약’ 절의 괄호 풀이와 화면에서 실제로 보이는 문구는 직접 확인합니다. 검사기는 표현의 뜻을 추론하거나 이미지 픽셀에서 글을 읽지 않습니다.
+
+
 ## 변형 갤러리 빌더
 
 기존 [변형 갤러리 빌더](../scripts/build_variant_gallery.py)는 기준 항목을 정확히 하나 요구하고, ID 중복과 로컬 파일 누락 또는 허용 범위 이탈을 거부합니다. 링크와 썸네일은 출력 경로를 기준으로 만듭니다. 상위 공유 산출물 폴더를 사용하면 `--root`로 허용 범위를 명시합니다. 브라우저에 저장한 유지·제외 기록은 로컬 편의 기능입니다.

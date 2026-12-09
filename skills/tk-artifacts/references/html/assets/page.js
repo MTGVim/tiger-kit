@@ -3,9 +3,9 @@
   function toc() {
     var links = [].slice.call(document.querySelectorAll('.toc a'));
     if (!('IntersectionObserver' in window) || !links.length) return;
-    var secs = links.map(function (a) { return document.getElementById(a.hash.slice(1)); });
+    var secs = links.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
     function set(id) {
-      links.forEach(function (a) { if (a.hash === '#' + id) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+      links.forEach(function (a) { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
     }
     secs = secs.filter(Boolean);
     if (!secs.length) return;
@@ -28,6 +28,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();
 
+// tk-export:start
 (() => {
   const start = () => {
     const download = document.querySelector('[data-ht-download]');
@@ -124,3 +125,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});
   else start();
 })();
+// tk-export:end
