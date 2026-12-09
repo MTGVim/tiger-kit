@@ -260,7 +260,7 @@ def generated_python_cache(package, directory):
         return False
     for entry in directory.iterdir():
         safe_path(package, entry)
-        name = re.fullmatch(r'([^.]+)\.[A-Za-z0-9_-]+(?:\.opt-[0-9]+)?\.pyc', entry.name)
+        name = re.fullmatch(r'([^.]+)\.cpython-[0-9]+(?:\.opt-[0-9]+)?\.pyc', entry.name)
         if not entry.is_file() or name is None or not (directory.parent / (name[1] + '.py')).is_file():
             return False
         safe_path(package, directory.parent / (name[1] + '.py'))
