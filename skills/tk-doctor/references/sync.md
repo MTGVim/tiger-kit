@@ -10,7 +10,13 @@
 
 `tk-pr-media` 또는 `tk-pr-open`이 동기화 대상이면 각각 `gh attach` 또는 `gh stack`을 확인하고 누락된 확장을 설치합니다. 출처는 각 스킬의 `references/gh-attach.md`와 `references/split-to-stack.md`를 따릅니다. `gh attach`는 검토된 릴리스 태그가 지정된 커밋으로 해석될 때만 고정 설치합니다. 기존 `gh attach`는 갱신 대상에서 제외합니다. 출처와 태그를 대조하고, 다른 설치는 오류로 보고합니다. 기존 설치의 고정 여부는 GitHub CLI 목록에 표시되지 않습니다.
 
-PATH에 `cua-driver`가 있으면 sync를 호출할 때 공식 `cua-driver update --apply`를 한 번 실행하고 버전을 확인합니다. 기존 정기 예약 상태와 관계없이 갱신하며, 예약 및 에이전트 연결 설정을 유지합니다. 공식 설치기가 갱신 중 기존 데몬을 종료할 수 있습니다. sync는 전후 상태를 조회하고, 갱신 전후에 계속 정지 상태였던 경우를 제외하고, 갱신 후 데몬이 정지했거나 상태를 확인할 수 없으면 경고합니다. 갱신에 실패해도 확인한 버전과 데몬 상태를 표시합니다. `tk-verify`가 동기화 대상이고 실행 파일이 없으면 기본 또는 명시적으로 선택한 Cua Driver를 설치 후보에 올립니다. 다른 제공자만 선택한 설정은 유지합니다.
+macOS와 Linux에서 PATH에 `cua-driver`가 있으면 sync는 공식 `cua-driver update --apply`를 한 번 실행합니다. 설치기에 `CUA_DRIVER_NO_CONNECT=1`, `CUA_DRIVER_NO_TEST=1`, `CUA_DRIVER_RS_NO_MODIFY_PATH=1`을 전달해 에이전트 등록, 권한 부여 안내, 설치 후 자체 테스트와 셸 PATH 수정을 건너뜁니다. macOS에서 새 앱의 서명 요구사항이 기존 앱과 호환되지 않으면 공식 설치기가 기존 Accessibility와 Screen Recording 설정을 초기화할 수 있습니다. Windows 공식 갱신은 로그인 시 자동 시작 작업을 등록하거나 관리자 권한을 요청할 수 있으므로 별도 승인 경로로 안내합니다. [Cua Driver 0.73.6 설치기](https://github.com/trycua/cua/tree/f1bb398202c1bdb8faba26f7e0b504fe14e6610b/libs/cua-driver/scripts)
+
+공식 설치기는 이전 데몬을 종료할 수 있고, 종료에 실패하면 기존 바이너리를 실행하는 데몬이 남을 수 있습니다. sync는 갱신 전후 버전과 데몬 상태를 확인하고 갱신 후 PATH에서 CLI를 다시 찾습니다. 데몬이 시작 중이거나 응답이 없거나 갱신 뒤 새로 정지한 경우에는 1초 뒤 상태를 한 번 더 조회합니다. 갱신 실패 시에도 확인한 설치 버전과 데몬 상태를 표시합니다. CLI 버전과 데몬 상태는 기록하고, 실제 앱과 검증 권한은 [Cua Driver 제공자 확인](../../tk-verify/references/verification/references/provider-knowledge.md#cua-driver)에서 확인합니다.
+
+데몬이 정지하거나 이전 바이너리를 계속 사용해 복구가 필요하면, 승인된 데스크톱 세션에서 원래의 시작 방식과 실행 옵션을 사용합니다. 직접 실행에 쓰던 `cua-driver serve` 명령이 있다면 기존 인자와 환경을 유지합니다. 이미 관리자가 설정한 서비스가 있다면 같은 서비스의 기존 시작 경로를 사용합니다. macOS 0.73.6의 `cua-driver autostart` CLI는 Windows에서만 동작합니다. macOS 재로그인이나 재부팅 후 자동 실행에는 미리 구성된 LaunchAgent 같은 별도 시작 설정이 필요합니다. [Cua Driver 운영 안내](https://cua.ai/docs/cua-driver/guides/operate)
+
+`tk-verify`가 동기화 대상이고 실행 파일이 없으면 기본 또는 명시적으로 선택한 Cua Driver를 설치 후보에 올립니다. 다른 제공자만 선택한 설정은 유지합니다.
 
 `tk-artifacts`가 동기화 대상이면 PATH의 Open Artifacts CLI를 확인합니다. CLI가 누락되면 공식 npm 패키지 `@openartifactsai/cli`를 설치 후보에 올립니다. 현재 전역 npm이 관리하는 사본은 갱신하고, 다른 배포본은 현재 설치를 유지합니다. 이후 PATH에서 찾은 실행 파일의 버전을 확인합니다. 동기화의 `check --python-syntax`는 선택된 TigerKit 스킬과 의존성의 Python 구문을 소스를 실행하거나 바이트코드를 생성하지 않고 검사합니다.
 

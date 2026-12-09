@@ -151,7 +151,11 @@ Trace와 다릅니다. CPU 표본·레이아웃·페인트·User Timing이 실�
 
 ## Cua Driver
 
-바이너리, daemon, doctor 경고와 실제 driver 권한을 각각 확인합니다. 버전 문자열만으로는 데스크톱 접근을 입증하지 못합니다. macOS에서는 Accessibility와 Screen Recording을 확인합니다. Windows에는 대화형 사용자 세션이 필요하며 Linux 경로는 accessibility/display 지원에 따라 달라집니다. 백그라운드는 best effort입니다. 최신 semantic token을 우선합니다. 창 범위 좌표에도 현재 캡처/배율과 관찰된 안전한 전달이 필요합니다. 다른 Space의 SwiftUI/canvas와 Wayland raw-key 한계가 시나리오를 막을 수 있습니다. Foreground 전달을 자동으로 켜지 않습니다. 불확실한 응답 후에는 입력을 확인 없이 반복하지 말고 독립 postcondition을 검증합니다.
+웹 검증은 Playwright가 시작한 헤드리스 브라우저만으로 실행할 수 있습니다. 실제 데스크톱 창을 백그라운드에서 확인할 때는 앱이 실행되는 그래픽 세션에 접근할 제공자가 필요합니다. Cua Driver의 `connect`는 에이전트에 MCP와 지원되는 스킬을 등록합니다. 설치 중 등록을 거절했어도 셸에서 `cua-driver call`을 사용할 수 있습니다. 셸 호출에는 대상 그래픽 세션에서 실행 중인 로컬 데몬과 필요한 앱 접근 권한이 있어야 합니다. [Cua Driver 빠른 시작](https://cua.ai/docs/cua-driver/quickstart) · [그래픽 세션과 원격 연결](https://cua.ai/docs/cua-driver/guides/vms-and-remote)
+
+시작 또는 재시작 후 같은 세션에서 `cua-driver --version`으로 CLI 버전을 확인하고 `cua-driver status`로 데몬 응답을 확인합니다. macOS에서는 `cua-driver permissions status --json`이 반환한 실제 데몬의 Accessibility와 Screen Recording 상태를 확인합니다. 앱 목록 조회가 승인된 환경에서 설치 버전의 동작을 확인한 뒤 `cua-driver call list_apps '{}'`로 대상 앱을 찾습니다. 앱 목록은 대상 식별과 셸 호출의 데몬 호환성을 확인하는 근거입니다. 권한 동의 화면이 나타나면 별도 권한 확인 단계로 넘깁니다. 검증하려는 창의 접근성, 캡처와 백그라운드 전달은 실제 대상에서 확인합니다. [Cua Driver 운영 안내](https://cua.ai/docs/cua-driver/guides/operate)
+
+Windows에는 대화형 사용자 세션이 필요하며 Linux 경로는 접근성과 디스플레이 지원에 따라 달라집니다. 백그라운드 전달은 앱과 세션의 지원 범위에 따릅니다. 최신 semantic token을 우선합니다. 창 범위 좌표에도 현재 캡처/배율과 관찰된 안전한 전달이 필요합니다. 다른 Space의 SwiftUI/canvas와 Wayland raw-key 한계가 시나리오를 막을 수 있습니다. Foreground 전달에는 별도 승인을 받습니다. 응답이 불확실하면 독립 postcondition을 확인한 뒤 입력 재시도 여부를 결정합니다.
 
 <a id="semantic-identity-and-snapshot-reads"></a>
 ### 시맨틱 식별과 스냅샷 읽기

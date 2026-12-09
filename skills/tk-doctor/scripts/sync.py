@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 
 HOME = Path.home()
@@ -135,24 +136,50 @@ def cua_daemon_status(driver):
     try:
         result = subprocess.run([driver, "status"], cwd=HOME, stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, subprocess.TimeoutExpired, UnicodeError):
         return None
-    lines = result.stdout.splitlines()
+    lines = result.stdout.strip().splitlines()
+    if not lines:
+        return None
+    first = lines[0]
+    if result.returncode == 0 and first == "Cua Driver daemon is running":
+        if any(line.strip().startswith("tool calls: waiting for permissions") for line in lines[1:]):
+            return "permissions-pending"
+        return "running"
+    if result.returncode != 1:
+        return None
     return {
-        "Cua Driver daemon is running": "running",
         "Cua Driver daemon is not running": "stopped",
-    }.get(lines[0].strip()) if lines else None
+        "Cua Driver daemon is starting": "starting",
+        "Cua Driver daemon endpoint exists but is not reachable": "unreachable",
+        "Cua Driver daemon endpoint exists but is not answering": "unreachable",
+    }.get(first)
+
+
+def cua_cli_version(driver):
+    try:
+        version = subprocess.run([driver, "--version"], cwd=HOME, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 text=True, timeout=10, check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return None
+    return version if re.fullmatch(r"cua-driver [0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?", version) else None
 
 
 def update_cua_driver():
     driver = shutil.which("cua-driver")
     if not driver:
         return "skip: cua-driver가 PATH에 없습니다. 설치 후보는 pending-install을 확인하세요."
+    if sys.platform == "win32":
+        return "warning: Windows 공식 갱신은 자동 시작 작업을 등록하거나 관리자 권한을 요청할 수 있습니다. 별도 승인으로 갱신하세요."
+    old_target = os.path.realpath(driver)
+    old_version = cua_cli_version(driver)
     before = cua_daemon_status(driver)
     failure = None
     try:
         subprocess.run([driver, "update", "--apply"], cwd=HOME, stdin=subprocess.DEVNULL,
-                       env={**os.environ, "CUA_DRIVER_NO_CONNECT": "1"},
+                       env={**os.environ, "CUA_DRIVER_NO_CONNECT": "1", "CUA_DRIVER_NO_TEST": "1",
+                            "CUA_DRIVER_RS_NO_MODIFY_PATH": "1"},
                        timeout=600, check=True)
     except subprocess.CalledProcessError as exc:
         failure = f"갱신 종료 코드 {exc.returncode}"
@@ -160,22 +187,41 @@ def update_cua_driver():
         failure = "갱신 시간 초과"
     except OSError:
         failure = "갱신 명령 실행 실패"
-    try:
-        version = subprocess.run([driver, "--version"], cwd=HOME, stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                 text=True, timeout=10, check=True).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        version = ""
-    after = cua_daemon_status(driver)
-    state = {"running": "데몬 실행 중", "stopped": "데몬 정지"}.get(after, "데몬 상태 확인 불가")
-    detail = f"{version or '버전 확인 불가'}, {state}"
+    current = shutil.which("cua-driver")
+    if not current:
+        reason = f"{failure}. " if failure else ""
+        raise RuntimeError(f"{reason}갱신 후 cua-driver가 PATH에 없습니다. 데몬 상태와 앱 검증 준비를 확인할 수 없습니다.")
+    path_changed = current != driver or os.path.realpath(current) != old_target
+    version = cua_cli_version(current)
+    after = cua_daemon_status(current)
+    if after in ("starting", "unreachable") or (after == "stopped" and before != "stopped"):
+        time.sleep(1)
+        after = cua_daemon_status(current)
+
+    state = {
+        "running": "데몬 실행 중",
+        "permissions-pending": "데몬 실행 중, 권한 대기",
+        "stopped": "데몬 정지",
+        "starting": "데몬 시작 중",
+        "unreachable": "데몬 응답 없음",
+    }.get(after, "데몬 상태 확인 불가")
+    detail = f"설치된 CLI {version or '버전 확인 불가'}, {state}, 앱 검증 준비 미확인"
+    if path_changed:
+        detail += ". CLI 경로 변경"
+    warning = True
+    if after == "permissions-pending":
+        detail += ". 기존 데스크톱 세션에서 Cua Driver 권한 상태를 확인하세요."
+    elif after != "running" and (after != "stopped" or before != "stopped"):
+        detail += ". 앱 검증이 필요하면 데몬의 기존 시작 방식과 옵션을 확인하고 복구한 뒤 cua-driver status를 실행하세요."
+    elif after == "running" and before in ("running", "permissions-pending") and (path_changed or old_version != version):
+        detail += ". 기존 데몬이 이전 바이너리를 실행 중인지 확인하고, 필요하면 기존 시작 방식과 옵션으로 재시작하세요."
+    else:
+        warning = False
     if failure:
         raise RuntimeError(f"{failure}. 현재 상태: {detail}")
     if not version:
-        raise RuntimeError(f"갱신 후 버전을 확인할 수 없습니다. {state}")
-    if after is None or (after == "stopped" and before != "stopped"):
-        return f"warning: {detail}"
-    return detail
+        raise RuntimeError(f"갱신 후 CLI 버전을 확인할 수 없습니다. {detail}")
+    return f"warning: {detail}" if warning else detail
 
 
 def pending_dependencies(selections, roots, *, staged_skills=None):
