@@ -541,8 +541,12 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False):
     agents = codex / "agents"
     if os.environ.get("CODEX_HOME") and Path(os.environ["CODEX_HOME"]).expanduser() != codex:
         return ["skip: Codex CODEX_HOME override is outside the global sync target"], False
-    guide = safe_path(codex / "AGENTS.md")
-    managed = guide.exists() and rule_span(guide.read_text(encoding="utf-8")) is not None
+    override = safe_path(codex / "AGENTS.override.md")
+    text = override.read_text(encoding="utf-8") if override.exists() else ""
+    if not text.strip():
+        guide = safe_path(codex / "AGENTS.md")
+        text = guide.read_text(encoding="utf-8") if guide.exists() else ""
+    managed = rule_span(text) is not None
     if not managed and not create_missing:
         return ["skip: Codex managed route rule absent"], False
     try:

@@ -255,12 +255,26 @@ def release_records(data):
             *data.get('additional', [])]
 
 
-def fingerprint(package):
+def generated_python_cache(package, directory):
+    if directory.name != '__pycache__' or not directory.is_dir():
+        return False
+    for entry in directory.iterdir():
+        safe_path(package, entry)
+        name = re.fullmatch(r'([^.]+)\.[A-Za-z0-9_-]+(?:\.opt-[0-9]+)?\.pyc', entry.name)
+        if not entry.is_file() or name is None or not (directory.parent / (name[1] + '.py')).is_file():
+            return False
+        safe_path(package, directory.parent / (name[1] + '.py'))
+    return True
+
+
+def fingerprint(package, *, ignore_python_cache=False):
     """Match the complete copy, preserving paths, bytes and added local entries."""
     safe_path(package, package)
     records = []
     for entry in package.rglob('*'):
         safe_path(package, entry)
+        if ignore_python_cache and generated_python_cache(package, entry if entry.is_dir() else entry.parent):
+            continue
         relative = entry.relative_to(package).as_posix()
         if entry.is_file():
             records.append((relative, hashlib.sha256(entry.read_bytes()).hexdigest()))
@@ -271,7 +285,7 @@ def fingerprint(package):
     return hashlib.sha256(json.dumps(sorted(records)).encode()).hexdigest()
 
 
-def git_tree_hash(package):
+def git_tree_hash(package, *, ignore_python_cache=False):
     """Compare an installed copy with the GitHub tree SHA in a Skills lock."""
     def digest(kind, content):
         return hashlib.sha1(kind + b' ' + str(len(content)).encode() + b'\0' + content).digest()
@@ -280,6 +294,8 @@ def git_tree_hash(package):
         records = []
         for entry in directory.iterdir():
             safe_path(package, entry)
+            if ignore_python_cache and generated_python_cache(package, entry):
+                continue
             name = os.fsencode(entry.name)
             if entry.is_dir():
                 records.append((name + b'/', b'40000 ' + name + b'\0' + tree(entry)))

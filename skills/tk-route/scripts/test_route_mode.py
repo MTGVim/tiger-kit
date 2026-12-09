@@ -299,6 +299,22 @@ for line in sys.stdin:
         top.symlink_to(other)
         self.assertNotEqual(self.run_cli("codex-profiles", "--apply", ok=False).returncode, 0)
 
+    def test_codex_profiles_use_active_override(self):
+        target, original = self.setup_codex_profile()
+        guide = target.parent.parent / "AGENTS.md"
+        override = guide.with_name("AGENTS.override.md")
+        override.write_text("user override", encoding="utf-8")
+        self.assertIn("managed route rule absent", self.run_cli("codex-profiles", "--apply").stdout)
+        self.assertEqual(target.read_bytes(), original)
+
+        override.write_bytes(guide.read_bytes())
+        guide.write_text("inactive user guidance", encoding="utf-8")
+        self.assertIn("would update", self.run_cli("codex-profiles").stdout)
+
+        guide.write_bytes(override.read_bytes())
+        override.write_text(" \n", encoding="utf-8")
+        self.assertIn("would update", self.run_cli("codex-profiles").stdout)
+
     def assert_protected_profile(self, target, original):
         before = target.stat()
         for args in ((), ("--apply",)):

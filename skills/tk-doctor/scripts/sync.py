@@ -552,7 +552,7 @@ def tigerkit_plan(graph, entries, staged_skills, force):
             return None
         if not safe(path).is_dir():
             raise ValueError(f"{path}: expected a TigerKit package directory")
-        return fingerprint(path)
+        return fingerprint(path, ignore_python_cache=True)
 
     def matches_release(name, digest):
         return digest is not None and any(digest == release["fingerprints"].get(name) for release in releases)
@@ -605,7 +605,7 @@ def tigerkit_plan(graph, entries, staged_skills, force):
                 continue
             if before != after:
                 if before is not None and not (matches_release(name, before) or (
-                        entry and entry.get("skillFolderHash") == git_tree_hash(root / name))):
+                        entry and entry.get("skillFolderHash") == git_tree_hash(root / name, ignore_python_cache=True))):
                     raise ValueError(f"{agent}/{name}: installed copy differs from trusted versions; preserve it")
             if before != after or force:
                 changes[agent][name] = (before, after)
@@ -643,7 +643,7 @@ def replace_tigerkit_copy(source, target, before, after):
         if fingerprint(prepared) != after:
             raise ValueError(f"{source}: staged package changed")
         safe_path(target.parent, target)
-        if (fingerprint(target) if target.exists() else None) != before:
+        if (fingerprint(target, ignore_python_cache=True) if target.exists() else None) != before:
             raise ValueError(f"{target}: installed package changed after preflight")
         if before is not None:
             target.rename(backup)
