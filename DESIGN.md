@@ -12,8 +12,19 @@ TigerKit이 전달하는 독립 HTML은 [공용 컴포넌트 CSS](skills/tk-arti
 
 공용 상단바와 표면, 버튼, 입력, 선택 상태의 마크업은 [공용 컴포넌트 규격](skills/tk-artifacts/references/html/references/html-output.md#frozen-delivery-theme)을 따릅니다. 제목과 문서 탐색은 [상단바와 목차](skills/tk-artifacts/references/html/references/html-output.md#document-navigation)를 적용합니다. 테마, 새로고침, 다운로드 및 피드백의 공용 UI는 [전달 셸](skills/tk-artifacts/references/html/references/feedback-studio.md)에서 제공합니다.
 
-블라인드 일대일 비교의 단계 이동은 상단바 바로 아래에 둡니다. 도감에서는 선택된 행과 분류 태그를 다른 배경으로 표시하고 미리보기를 본문과 함께 이동시킵니다. 데스크톱의 항목 탐색은 상단바 아래에 고정하고 목록만 스크롤합니다. 탐색은 공용 페이지 바탕과 구분선을 사용합니다. 모바일에서는 상단바의 템플릿 목록 버튼으로 같은 탐색을 엽니다. 검색과 분류 결과의 행은 콘텐츠 높이에 맞추고 원본 파일 링크는 해당 템플릿 제목 아래에 둡니다.
+블라인드 일대일 비교의 단계 이동은 상단바 바로 아래에 둡니다. 도감에서는 선택된 행과 분류 태그를 다른 배경으로 표시하고 미리보기를 본문과 함께 이동시킵니다. 데스크톱의 항목 탐색은 상단바 아래에 고정하고 목록만 스크롤합니다. 탐색은 공용 페이지 바탕과 구분선을 사용합니다. 모바일에서는 상단바의 항목 목록 버튼으로 같은 탐색을 엽니다. 검색과 분류 결과의 행은 콘텐츠 높이에 맞추고 원본 파일 링크는 해당 항목 제목 아래에 둡니다.
 
 ## 적용과 갱신
 
-[템플릿 도감](docs/artifact-template-atlas.html)에서 컴포넌트가 실제 자료에 적용된 모습을 확인합니다. 여러 화면에서 반복하는 스타일은 공용 CSS에 두고, 자료에만 필요한 배치는 그 원고에서 관리합니다. 원고를 수정한 뒤 [공용 전달 절차](skills/tk-artifacts/references/html/references/feedback-studio.md)에 따라 전달본을 다시 만듭니다.
+[Design System Playground](docs/design-system-playground.html)에서 공용 컴포넌트와 목차, 테마, 다운로드, 피드백을 확인합니다. 변경할 때는 [원고](docs/design-system-playground/manuscript.md)와 해당 HTML 조각을 수정하고, 공용 스타일의 변경은 CSS 정본에 반영합니다.
+
+저장소 루트에서 다음 명령을 실행합니다. `scratch`에는 현재 실행에 할당한 빈 작업 디렉터리의 절대 경로를 지정합니다.
+
+```sh
+html_tools=skills/tk-artifacts/references/html/scripts
+playground=docs/design-system-playground
+python3 -B "$html_tools/build_page.py" "$playground/manuscript.md" "$scratch/playground-source.html" --figures "$playground" &&
+python3 -B "$html_tools/deliver_page.py" "$scratch/playground-source.html" "$scratch/design-system-playground.html" --owner-skill tk-docs
+```
+
+생성본을 브라우저에서 확인한 뒤 `docs/design-system-playground.html`을 갱신합니다. 피드백을 전달할 때는 공용 피드백 버튼으로 위치와 의견을 기록하고 목록에서 복사합니다.

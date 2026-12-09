@@ -21,29 +21,3 @@
 파일 쓰기 전 [산출물 경로](../artifact-paths.md)를 읽고 명시한 목적지를 우선합니다. 공통 경로 결정 도우미의 `--kind atlases`를 적용합니다. 기본은 <state-root>/artifacts/atlases/<slug>/<slug>.html이며 기존 파일은 보존하고 필요한 경우 고유 접미사를 사용합니다. 임시 작업과 근거는 각각 <state-root>/tmp/tk-artifacts/atlases/<run-id>/와 <state-root>/evidence/tk-artifacts/atlases/<run-id>/에 둡니다. 설치된 의존 소유자가 없으면 해당 단계는 중단하고 tk-doctor를 안내합니다. HTML 후처리 및 피드백은 공통 출력 계약을 따르고 실제 전달본의 동작도 검증합니다.
 
 MP4/GIF 또는 내레이션은 명시 요청에 한해 조합합니다. MP4/GIF는 [영상 모듈](../video/workflow.md)을 사용하며, 선택한 내레이션에 쓸 새 음성 파일이 필요하면 합성 전에 [tk-tts](../../../tk-tts/SKILL.md)를 호출합니다. 선택된 모듈의 도구와 승인 경계를 확인합니다. HTML 제작은 음성 합성, 외부 전송, 설치 또는 발행 권한을 부여하지 않습니다.
-
-## TigerKit 템플릿 열람
-
-TigerKit 작업본에서 `$tk-artifacts template`으로 도감을 열고, `$tk-artifacts template gallery`처럼 ID를 붙여 해당 예시로 이동합니다. 도감 항목에 표시된 ID를 사용합니다.
-
-이 작업본의 `skills/tk-artifacts/scripts/template_atlas.py`를 `--repo <TigerKit 작업본 경로>`와 선택한 ID로 실행합니다. 결과의 `url`을 로컬 문서와 프래그먼트를 지원하는 뷰어에 넘깁니다. 뷰어가 프래그먼트를 지원하지 않으면 실제 도감 파일 링크와 `title`·`id`를 함께 전달합니다. 도감이나 ID를 찾을 수 없으면 같은 작업본에서 확인한 경로와 오류를 안내하고 기존 도감만 안내할 수 있는 경우 그 링크를 제공합니다. 열람은 기존 HTML을 재사용합니다.
-
-## TigerKit 템플릿 피드백
-
-TigerKit 저장소의 `docs/artifact-template-atlas.html`에서 예시를 고르고 항목별 피드백 버튼으로 의견을 기록합니다.
-복사된 의견은 도감 항목에 표시한 저장소 경로와 대조합니다. 기존 빌더나 참조를 수정할 때는 승인된 범위에서
-원본을 변경하고 같은 예시로 다시 확인합니다.
-
-
-## 저장소 템플릿 도감 갱신
-
-공용 배치와 컴포넌트는 저장소의 [DESIGN.md](../../../../DESIGN.md)를 따릅니다.
-
-`docs/artifact-template-atlas.html`의 원고와 조립기는 `docs/artifact-template-atlas/`에 있습니다. 견본은 해당 폴더의 원고에서 수정하고, 실행 예시는 각 템플릿의 정본을 먼저 수정합니다. 다음 명령에서 `<evidence>`는 같은 실행에 사용하는 근거 디렉터리입니다.
-
-```sh
-python3 docs/artifact-template-atlas/build_examples.py <evidence>
-python3 docs/artifact-template-atlas/assemble_atlas.py <evidence>
-```
-
-`<evidence>/artifact-template-atlas.html`에서 항목 ID와 피드백 이동, 테마 및 변경한 예시의 동작을 확인하고 저장소 도감을 갱신합니다.
