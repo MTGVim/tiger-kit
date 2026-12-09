@@ -190,7 +190,7 @@ def capture(args: argparse.Namespace, target: Path, repository: Path, cli: Path,
                               {"status":"open", "headed":False, "attached":False,
                                "persistent":False, "compatible":True}.items()):
         raise ValueError("existing isolated headless CLI session not established; helper never opens one")
-    target.mkdir(mode=0o700)  # Exclusive: never reuse/overwrite another run.
+    target.mkdir()  # Exclusive: never reuse/overwrite another run.
     write(target / "capture.session.json", json.dumps(matches[0], indent=2).encode())
     code = CODE.replace("__SCENARIO__", scenario).replace("__MAX_FRAMES__", str(args.max_frames))
     code = code.replace("__MAX_BYTES__", str(args.max_base64_bytes)).replace("__TIMEOUT_MS__", str(args.timeout_ms))

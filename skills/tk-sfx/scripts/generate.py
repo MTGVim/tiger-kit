@@ -171,11 +171,11 @@ def main():
             if (args.loop and not args.want) or (args.set and
                     (args.n != 1 or args.duration is not None or args.no_loop)):
                 raise ValueError("--loop needs --want, and take, duration and loop options apply to single sounds")
-            args.output.mkdir(mode=0o700)
+            args.output.mkdir()
             try:
                 with tempfile.TemporaryDirectory(dir=args.output.parent) as work:
                     staging = Path(work) / "output"
-                    staging.mkdir(mode=0o700)
+                    staging.mkdir()
                     result = generate(args, python, staging)
                     if result["status"] == "verified":
                         staging.replace(args.output)

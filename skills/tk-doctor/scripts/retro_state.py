@@ -8,7 +8,7 @@ import re
 import shutil
 import time
 
-from worktree_state import (StateError, project_directory, local_state_root, local_ignore, private_dir,
+from worktree_state import (StateError, project_directory, local_state_root, local_ignore, checked_directory,
                             tree_files, maintenance, exclusive, WRITER_LOCK,
                             identity, initialize_local_workspace)
 
@@ -22,7 +22,7 @@ def cleanup(base):
         if group.name.startswith("."):
             continue
         try:
-            if not private_dir(group):
+            if not checked_directory(group):
                 continue
         except (StateError, OSError):
             continue
@@ -30,7 +30,7 @@ def cleanup(base):
             if not RUN.fullmatch(run.name):
                 continue
             try:
-                if not private_dir(run):
+                if not checked_directory(run):
                     continue
                 created = datetime.strptime(run.name[:17], "%Y-%m-%d-%H%M%S").timestamp()
                 if time.time() - max(created, run.stat().st_mtime) < 2*86400:
@@ -55,10 +55,10 @@ def prepare_run(root, session):
         name = f"{stamp}-{session}" + (f"-{suffix}" if suffix else "")
         run = root / name
         try:
-            run.mkdir(mode=0o700)
+            run.mkdir()
         except FileExistsError:
             continue
-        private_dir(run)
+        checked_directory(run, private=False)
         return run
     raise StateError("No free retro run directory")
 
@@ -68,7 +68,7 @@ def main():
     p.add_argument("command", choices=("prepare","cleanup"))
     p.add_argument("--cwd", type=Path, default=Path.cwd())
     p.add_argument("--session", help="first eight characters of the session identifier")
-    p.add_argument("--upstream", action="store_true", help="create a private upstream directory")
+    p.add_argument("--upstream", action="store_true", help="create a run-specific upstream directory")
     args=p.parse_args()
     if args.session is not None and (args.command != "prepare" or not re.fullmatch(r"[A-Za-z0-9_-]{1,8}", args.session)):
         p.error("--session requires prepare and a 1–8 character session identifier")
@@ -78,7 +78,7 @@ def main():
         if args.command == "cleanup":
             base = Path.home().resolve(strict=True) / ".tigerkit" / "retro"
             removed = []
-            if private_dir(base.parent, shared_parent=True) and private_dir(base):
+            if checked_directory(base.parent, shared_parent=True) and checked_directory(base):
                 with maintenance(base):
                     removed = cleanup(base)
             result = {"root": None, "removed": removed}
@@ -91,12 +91,12 @@ def main():
                 else:
                     local_ignore(state, create=True)
                 root = state / "retro"
-                private_dir(root, create=True)
+                checked_directory(root, create=True, private=False)
                 result = {"root": str(root), "removed": []}
                 if args.session:
                     run = prepare_run(root, args.session)
                     if args.upstream:
-                        private_dir(run / "upstream", create=True)
+                        checked_directory(run / "upstream", create=True, private=False)
                     result["run"] = str(run)
         print(json.dumps(result, ensure_ascii=False))
     except (StateError,OSError,ValueError) as exc:

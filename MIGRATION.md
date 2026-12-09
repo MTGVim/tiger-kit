@@ -6,7 +6,7 @@
 
 `tk-doctor cleanup`은 worktree와 연결 상태를 확인하고, 삭제가 확인된 worktree의 홈 기록을 보여줍니다. 고른 기록은 승인 후 홈의 worktree 휴지통으로 옮기며 `tk-doctor cleanup restore <key>`로 복원할 수 있습니다. 같은 절대 경로에 worktree를 다시 만들 계획이라면 홈 기록을 보존한 채 기존 작업과 현재 상태를 대조합니다. 기존 ignore 규칙과 독립 Artifact Library 및 Lab은 이 과정에서 유지됩니다.
 
-[공통 worktree 상태 경로](skills/tk-doctor/references/repository/references/worktree-state.md)에 설치본 명령, 승인 범위와 중단 후 확인 절차를 정리했습니다. 아래 이전 버전의 설치 기록에 적힌 worktree 내부 경로는 당시 상태를 설명합니다.
+[공통 worktree 상태 경로](skills/tk-doctor/references/repository/references/worktree-state.md)에 설치본 명령, 승인 범위와 중단 후 확인 절차를 정리했습니다. 일반 상태와 쓰기 잠금의 권한은 [ADR 0027](docs/adr/0027-shared-worktree-state-permissions.md)을 따릅니다. 아래 이전 버전의 설치 기록에 적힌 worktree 내부 경로는 당시 상태를 설명합니다.
 
 ## #584 설치 전환과 보관
 

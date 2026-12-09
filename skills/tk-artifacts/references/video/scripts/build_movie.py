@@ -347,7 +347,7 @@ def band_caption_boxes(captions, band_filter, width, height, ffmpeg, stage, env)
 def cached_scene_base(frames, end, rate, ffmpeg, ffprobe, stage, root, width, height):
     """Cache lossless, captionless still scenes; quantize boundaries once on the output clock."""
     cache = root / ".movie-cache"
-    cache.mkdir(mode=0o700, exist_ok=True)
+    cache.mkdir(exist_ok=True)
     if cache.resolve() != cache or not cache.is_dir():
         raise ValueError("scene cache must be a run-owned nonsymlink directory")
     binary = Path(ffmpeg).resolve().stat()

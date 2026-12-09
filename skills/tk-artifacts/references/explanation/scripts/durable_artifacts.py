@@ -99,16 +99,16 @@ def outside(root,top,common,worktrees):
         raise ValueError('durable root must be outside every worktree and common Git directory')
 
 
-def make_private_directory(path):
+def make_directory(path, *, private=False):
     path=safe_path(str(path))
     missing=[]; current=path
     while not current.exists():missing.append(current);current=current.parent
     if not current.is_dir():raise ValueError('directory parent is not a directory')
     for item in reversed(missing):
-        try:item.mkdir(mode=0o700)
+        try:item.mkdir(mode=0o700 if private else 0o777)
         except FileExistsError:pass
         if item.is_symlink() or not item.is_dir():raise ValueError('unsafe directory during creation')
-        if item in missing and stat.S_IMODE(item.stat().st_mode) & 0o077:
+        if private and stat.S_IMODE(item.stat().st_mode) & 0o077:
             raise ValueError('new directory permissions are not private')
     safe_path(str(path))
 
@@ -123,7 +123,7 @@ def choose(value=None,disable=False,repo='.'):
     else:
         selected=value; root=safe_path(value);top,common,_,worktrees=repository(repo);outside(root,top,common,worktrees)
     options['durableRoot']=selected
-    make_private_directory(path.parent)
+    make_directory(path.parent, private=True)
     payload=(json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
     mode = stat.S_IMODE(path.stat().st_mode) if original is not None else 0o600
     fd,tmp=tempfile.mkstemp(prefix='.settings-',dir=path.parent)
@@ -180,13 +180,13 @@ def work_state(directory, resolver, *, is_git, create=False, scopes=()):
 def bundle_path(base, slug, create):
     base = safe_path(str(base))
     if create:
-        make_private_directory(base)
+        make_directory(base)
     candidate = base / slug
     number = 2
     while True:
         if create:
             try:
-                candidate.mkdir(mode=0o700)
+                candidate.mkdir()
                 break
             except FileExistsError:
                 pass
@@ -223,7 +223,7 @@ def resolve(repo,kind,slug,explicit=None,create=False,resolver=None):
     base = state / 'teach' if kind == 'study' else state / 'artifacts' / kind
     if create:
         lock = state / '.worktree-write.lock'
-        lock.mkdir(mode=0o700)
+        lock.mkdir()
         try:
             if work_state(top, resolver, is_git=is_git, scopes=scopes) != state:
                 raise ValueError('work directory state changed before artifact creation')

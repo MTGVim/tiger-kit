@@ -12,10 +12,10 @@ python3 /absolute/installed-skills/tk-doctor/scripts/worktree_state.py create --
 ```
 
 - `resolve`는 읽기 전용입니다. 반환한 경로가 아직 없으면 저장된 상태가 없는 것으로 다룹니다. 경로 확인에 실패하면 원인을 보고합니다.
-- `create`는 승인된 파일 쓰기가 실제로 필요한 경우에만 사용합니다. `--scope`에는 `SEED.md`, `handoffs`, `evidence`처럼 쓸 경로의 첫 구성 요소를 지정합니다. `create`는 상태 루트, Git 제외 설정과 식별 메타데이터를 준비하고 이미 존재하는 scope 항목을 검사합니다. scope 항목은 해당 작업이 준비합니다. 권한 마스크 `077`과 파일 종류·nonsymlink 소유권 점검을 적용합니다. 사용자에게는 생성과 확인을 마친 실제 파일의 절대 경로를 전달합니다.
-- 쓰기·삭제 전에 상태 루트의 `.worktree-write.lock` 디렉터리를 모드 `0700`으로 배타 생성하고, 획득 후 같은 `--scope`로 `resolve`를 실행해 worktree 식별과 상태 경로를 재확인합니다. 현재 실행의 변경과 결과 확인을 마친 뒤 획득할 때의 동일한 빈 lock만 `rmdir`로 해제합니다. 충돌이나 중단 후 남은 lock이 있으면 `Blocked`로 보고합니다. 관리 작업의 OS 잠금은 실행 종료 시 해제됩니다. 중단 후 남은 디렉터리 잠금은 해당 worktree의 writer를 먼저 멈추고 잠금 소유자가 없음을 확인한 뒤 정확한 잠금 경로를 복구합니다. Seed writer는 공통 lock 안에서 [Seed 전용 lock](../../../../tk-develop/references/seed-files.md)도 획득합니다.
+- `create`는 승인된 파일 쓰기가 실제로 필요한 경우에만 사용합니다. `--scope`에는 `SEED.md`, `handoffs`, `evidence`처럼 쓸 경로의 첫 구성 요소를 지정합니다. `create`는 상태 루트, Git 제외 설정과 식별 메타데이터를 준비하고 이미 존재하는 scope 항목을 검사합니다. scope 항목은 해당 작업이 준비합니다. 일반 상태 경로는 작업 디렉터리의 권한 정책을 따릅니다. 파일 종류, 소유권과 심볼릭 링크 여부를 확인합니다. 사용자에게는 생성과 확인을 마친 실제 파일의 절대 경로를 전달합니다.
+- 쓰기·삭제 전에 상태 루트의 `.worktree-write.lock` 디렉터리를 배타 생성하고, 획득 후 같은 `--scope`로 `resolve`를 실행해 worktree 식별과 상태 경로를 재확인합니다. 현재 실행의 변경과 결과 확인을 마친 뒤 획득할 때의 동일한 빈 lock만 `rmdir`로 해제합니다. 충돌이나 중단 후 남은 lock이 있으면 `Blocked`로 보고합니다. 관리 작업의 OS 잠금은 실행 종료 시 해제됩니다. 중단 후 남은 디렉터리 잠금은 해당 worktree의 writer를 먼저 멈추고 잠금 소유자가 없음을 확인한 뒤 정확한 잠금 경로를 복구합니다. Seed writer는 공통 lock 안에서 [Seed 전용 lock](../../../../tk-develop/references/seed-files.md)도 획득합니다.
 - 작업별 비밀 기록은 디렉터리 `0700`, 파일 `0600`을 유지합니다. 현재 저장소, worktree, 실행, 환경, origin, 계정 범위와 소비 후 삭제는 인증 계약을 따릅니다.
-- 승인된 실행에 비밀 입력 디렉터리가 필요하면 설치된 도우미에 `secret-dir --repo <절대-worktree> --run-id <실행-ID>`를 전달합니다. 도우미는 공통 writer lock을 잡고 `secret-input/<실행-ID>/`을 준비하거나 확인합니다. 이름의 정확한 철자, 현재 사용자 소유, 심볼릭 링크 여부, POSIX 모드 `0700`과 `input.json`의 Git 제외를 검사하고 디렉터리 절대 경로만 출력합니다. 입력 파일 생성과 검증은 호출한 업무가 같은 lock 계약에 따라 수행합니다.
+- 승인된 실행에 비밀 입력 디렉터리가 필요하면 설치된 도우미에 `secret-dir --repo <절대-worktree> --run-id <실행-ID>`를 전달합니다. 도우미는 공통 writer lock을 잡고 `secret-input/<실행-ID>/`을 준비하거나 확인합니다. 다른 사용자가 상태 루트에 쓸 수 있으면 비밀 입력을 준비하지 않습니다. 비밀 경로의 이름, 현재 사용자 소유, 심볼릭 링크 여부, POSIX 모드 `0700`과 `input.json`의 Git 제외를 검사하고 디렉터리 절대 경로만 출력합니다. 입력 파일 생성과 검증은 호출한 업무가 같은 lock 계약에 따라 수행합니다.
 - `direct/no-Seed`와 진단 전용 분기는 Seed 파일이나 Seed 전용 lock에 접근하지 않습니다. 임시 파일이나 실행 근거가 필요한 경우에만 각각 `--scope tmp` 또는 `--scope evidence`로 준비합니다. 읽기 전용 동작은 어떤 상태 디렉터리도 만들지 않습니다.
 
 ## Worktree 식별과 기록 보존

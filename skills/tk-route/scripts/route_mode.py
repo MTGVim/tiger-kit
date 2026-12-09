@@ -60,6 +60,7 @@ def set_local_policy(policy, path=None):
     if policy not in ("inherit", *TIERS):
         raise ValueError("잘못된 로컬 위임 정책")
     p = safe_path(path or local_config_path())
+    p.parent.mkdir(parents=True, exist_ok=True)
     return atomic_write(p, (json.dumps({"version": 1, "policy": policy}, indent=2) + "\n").encode())
 
 

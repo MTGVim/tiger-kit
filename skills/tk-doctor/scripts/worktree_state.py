@@ -98,16 +98,16 @@ def safe_entry(path, entry, directory, private=True):
         raise StateError(f"Unsafe {'directory' if directory else 'file'}: {path}")
 
 
-def private_dir(path, create=False, *, shared_parent=False):
+def checked_directory(path, create=False, *, shared_parent=False, private=True):
     entry = info(path)
     if entry is None and create:
         try:
-            path.mkdir(mode=0o700)
+            path.mkdir(mode=0o700 if private else 0o777)
         except FileExistsError:
             pass
         entry = path.lstat()
     if entry is not None:
-        safe_entry(path, entry, directory=True, private=not shared_parent)
+        safe_entry(path, entry, directory=True, private=private and not shared_parent)
         if shared_parent and os.name != "nt" and entry.st_mode & 0o022:
             raise StateError(f"Shared parent is writable by other users: {path}")
     return entry is not None
@@ -117,8 +117,8 @@ def store(name, create=False):
     home = Path.home().resolve(strict=True)
     base = home / ".tigerkit"
     path = base / name
-    if private_dir(base, create, shared_parent=True):
-        private_dir(path, create)
+    if checked_directory(base, create, shared_parent=True):
+        checked_directory(path, create)
     return path
 
 
@@ -152,11 +152,11 @@ def identity(repo):
     }
 
 
-def read_json(path):
+def read_json(path, *, private=True):
     entry = info(path)
     if entry is None:
         raise StateError(f"Missing metadata: {path}")
-    safe_entry(path, entry, directory=False)
+    safe_entry(path, entry, directory=False, private=private)
     with path.open(encoding="utf-8") as handle:
         return json.load(handle)
 
@@ -177,7 +177,7 @@ def write_json(path, document):
 
 
 def checked_metadata(root, *, local=False):
-    meta = read_json(root / "workspace.json")
+    meta = read_json(root / "workspace.json", private=not local)
     if (not isinstance(meta, dict) or meta.get("version") != 1
             or any(not isinstance(meta.get(name), str) or not Path(meta[name]).is_absolute()
                    for name in ("worktree", "common_dir", "git_dir"))
@@ -206,8 +206,8 @@ def verify_common(meta):
 
 
 def check_root(current, root):
-    if not private_dir(root):
-        if private_dir(store("worktree-trash")) and info(store("worktree-trash") / root.name):
+    if not checked_directory(root):
+        if checked_directory(store("worktree-trash")) and info(store("worktree-trash") / root.name):
             raise StateError(f"Workspace is in worktree-trash; restore {root.name} first")
         return None
     meta = checked_metadata(root)
@@ -220,7 +220,7 @@ def check_root(current, root):
 @contextmanager
 def exclusive(path):
     try:
-        path.mkdir(mode=0o700)
+        path.mkdir()
     except FileExistsError:
         raise StateError(f"Writer or interrupted operation holds {path}") from None
     created = path.lstat()
@@ -360,7 +360,7 @@ def protected_path(base, relative):
     current = base
     for component in relative.parts[:-1]:
         current /= component
-        if not private_dir(current):
+        if not checked_directory(current):
             break
     return base / relative
 
@@ -531,7 +531,7 @@ def no_overwrite_copy(item, root, worktree):
     directory = root
     for component in relative.parts[:-1]:
         directory /= component
-        private_dir(directory, create=True)
+        checked_directory(directory, create=True)
     safe_entry(source, source.lstat(), directory=False, private=False)
     if info(target) is not None:
         raise StateError(f"Destination appeared during migration: {target}")
@@ -624,7 +624,7 @@ def local_state_root(directory, *, is_git, create=False):
         raise StateError(f"Work directory state conflicts with the home TigerKit store: {root}")
     if is_git and git_text(directory, "ls-files", "-z", "--", ":(icase).tigerkit/"):
         raise StateError(f"Tracked files in the TigerKit state directory: {root}")
-    private_dir(root, create)
+    checked_directory(root, create, private=False)
     return root
 
 
@@ -644,8 +644,6 @@ def local_ignore(root, *, create=False):
         entry = ignore.lstat()
     if entry is not None:
         safe_entry(ignore, entry, directory=False, private=False)
-        if os.name != "nt" and entry.st_mode & 0o022:
-            raise StateError(f"Ignore file is writable by other users: {ignore}")
         lines = ignore.read_bytes().replace(b"\r\n", b"\n").split(b"\n")
         rules = [line.rstrip(b" ") for line in lines
                  if line.rstrip(b" ") and not line.startswith(b"#")]
@@ -696,9 +694,14 @@ def prepare_secret_directory(args, current):
     directory = scope / args.run_id
     with exclusive(root / WRITER_LOCK):
         local_state_root(current["worktree"], is_git=True)
+        if os.name != "nt" and root.lstat().st_mode & 0o022:
+            raise StateError(f"Secret input parent is writable by other users: {root}")
         initialize_local_workspace(root, current)
+        ignore = root / ".gitignore"
+        if os.name != "nt" and ignore.lstat().st_mode & 0o022:
+            raise StateError(f"Secret input Git exclusion is writable by other users: {ignore}")
         for path in (scope, directory):
-            private_dir(path, create=True)
+            checked_directory(path, create=True)
             if path.name not in os.listdir(path.parent):
                 raise StateError(f"Secret input directory spelling conflicts with an existing entry: {path}")
             if os.name != "nt" and stat.S_IMODE(path.lstat().st_mode) != 0o700:
@@ -840,7 +843,7 @@ def path_snapshot(root, files):
 def inventory_record(root, own_lock=False):
     row = {"key": root.name, "path": str(root), "status": "Unknown"}
     try:
-        if KEY.fullmatch(root.name) is None or not private_dir(root):
+        if KEY.fullmatch(root.name) is None or not checked_directory(root):
             raise StateError(f"Invalid workspace path: {root}")
         meta = checked_metadata(root)
         row.update({key: meta[key] for key in ("worktree", "common_dir", "last_access")})
@@ -859,12 +862,12 @@ def inventory_record(root, own_lock=False):
 def inventory():
     root = store("worktrees")
     rows = []
-    if private_dir(root):
+    if checked_directory(root):
         rows = [inventory_record(path)[0] for path in sorted(root.iterdir())
                 if not path.name.startswith(".")]
     trash = store("worktree-trash")
     trashed = [inventory_record(path)[0] for path in sorted(trash.iterdir())
-               if not path.name.startswith(".")] if private_dir(trash) else []
+               if not path.name.startswith(".")] if checked_directory(trash) else []
     print(json.dumps({"worktrees": rows, "trash": trashed}, ensure_ascii=True, indent=2))
 
 
@@ -875,7 +878,7 @@ def relocation_plan(action, keys, source, target, own_locks=False):
         if KEY.fullmatch(key) is None:
             raise StateError(f"Invalid workspace key: {key}")
         path = source / key
-        if not private_dir(path):
+        if not checked_directory(path):
             raise StateError(f"Workspace does not exist: {path}")
         row, files = inventory_record(path, own_lock=own_locks)
         allowed = {"Detached"} if action == "cleanup" else {"Detached", "Active", "Reconnected"}
@@ -909,7 +912,7 @@ def run_relocation(args):
         try:
             for key in keys:
                 lock = source / key / WRITER_LOCK
-                lock.mkdir(mode=0o700)
+                lock.mkdir()
                 held.append(source / key)
             fresh = relocation_plan(action, keys, source, target, own_locks=True)
             approved(fresh, args.approve)
@@ -956,7 +959,7 @@ def run_session(args):
     root = local_state_root(cwd, is_git=False, create=create)
     meta = root / "session.json"
     def verify():
-        if info(meta) is not None and read_json(meta).get("cwd") != str(cwd):
+        if info(meta) is not None and read_json(meta, private=False).get("cwd") != str(cwd):
             raise StateError("Session identity mismatch")
     if create:
         with exclusive(root / WRITER_LOCK):
@@ -976,7 +979,7 @@ def session_cleanup_plan(keys, own_locks=False):
         if KEY.fullmatch(key) is None:
             raise StateError("Invalid session key")
         root = base / key
-        if not private_dir(root):
+        if not checked_directory(root):
             raise StateError(f"Missing session: {root}")
         meta = read_json(root / "session.json")
         if worktree_key("session", meta["cwd"]) != key:
@@ -999,7 +1002,7 @@ def session_cleanup_plan(keys, own_locks=False):
 def session_inventory():
     base = store("sessions")
     rows = []
-    if private_dir(base):
+    if checked_directory(base):
         for root in sorted(base.iterdir()):
             if not KEY.fullmatch(root.name):
                 continue
@@ -1023,7 +1026,7 @@ def run_session_cleanup(args):
         held, moved = [], []
         try:
             for key in keys:
-                (base / key / WRITER_LOCK).mkdir(mode=0o700)
+                (base / key / WRITER_LOCK).mkdir()
                 held.append(key)
             fresh = session_cleanup_plan(keys, own_locks=True)
             approved(fresh, args.approve)

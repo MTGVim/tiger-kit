@@ -145,7 +145,7 @@ def build_sheet(root: Path, *, single: bool) -> dict:
     with directory_handle(root) as root_fd:
         try:
             for name, data in outputs:
-                fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=root_fd)
+                fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666, dir_fd=root_fd)
                 created.append(name)
                 with os.fdopen(fd, "wb") as stream:
                     stream.write(data)
