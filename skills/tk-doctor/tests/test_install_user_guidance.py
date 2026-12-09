@@ -55,6 +55,24 @@ class UserGuidanceInstallTests(unittest.TestCase):
             guidance.assert_called_once_with("codex")
             self.assertNotIn("user-guidance:claude-code", (state / "sync-history.jsonl").read_text())
 
+    def test_scoped_plan_preserves_proof_for_independent_old_copy(self) -> None:
+        from skill_dependencies import git_tree_hash
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            codex = root / "codex"
+            claude = root / "claude"
+            staged = root / "source"
+            name = "tk-writing"
+            for path, contents in ((codex, "old"), (claude, "old"), (staged, "new")):
+                (path / name).mkdir(parents=True)
+                (path / name / "SKILL.md").write_text(contents)
+            entry = {"sourceType": "github", "source": sync.REPO,
+                     "skillFolderHash": git_tree_hash(codex / name)}
+            with patch.object(sync, "HOSTS", {"codex": codex, "claude-code": claude}):
+                with self.assertRaisesRegex(ValueError, "independent copy relies on the current global lock"):
+                    sync.tigerkit_plan({name: []}, {name: entry}, staged, False, {"codex": codex})
+
     def test_all_skips_unconfigured_codex_and_claude(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp).resolve()

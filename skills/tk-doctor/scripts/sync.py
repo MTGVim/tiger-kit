@@ -531,8 +531,10 @@ def tigerkit_plan(graph, entries, staged_skills, force, hosts=None):
     def matches_release(name, digest):
         return digest is not None and any(digest == release["fingerprints"].get(name) for release in releases)
 
+    hosts = HOSTS if hosts is None else hosts
+    outside = {agent: root for agent, root in HOSTS.items() if agent not in hosts}
     selections, changes, tracking = {}, {}, {}
-    for agent, root in (HOSTS if hosts is None else hosts).items():
+    for agent, root in hosts.items():
         if not root.is_dir() or root.is_symlink():
             continue
         safe_path(root, safe(root))
@@ -581,6 +583,15 @@ def tigerkit_plan(graph, entries, staged_skills, force, hosts=None):
                 if before is not None and not (matches_release(name, before) or (
                         entry and entry.get("skillFolderHash") == git_tree_hash(root / name, ignore_python_cache=True))):
                     raise ValueError(f"{agent}/{name}: installed copy differs from trusted versions; preserve it")
+            if outside and entry and entry.get("skillFolderHash"):
+                for other_host, other_root in outside.items():
+                    other = other_root / name
+                    if other.is_symlink() or not other.is_dir():
+                        continue
+                    other_digest = observed(other_root, name)
+                    if (other_digest != after and not matches_release(name, other_digest)
+                            and git_tree_hash(other, ignore_python_cache=True) == entry["skillFolderHash"]):
+                        raise ValueError(f"{other_host}/{name}: an independent copy relies on the current global lock; sync together")
             if before != after or force:
                 changes[agent][name] = (before, after)
     return selections, changes, tracking
@@ -1113,6 +1124,8 @@ def main():
         if args.agent is None:
             missing_skills, unresolved_skills = missing_tracked_skills(entries, installed, selections)
         pending.update(check_skill_updates({name: agents for name, agents in installed.items() if name in entries}, entries))
+        if args.agent:
+            pending["pending-remove"] = [row for row in pending["pending-remove"] if row["name"] in installed]
         pending["pending-update"] = [row for row in pending["pending-update"]
                                      if row["source"] != REPO or row["ref"] or row["name"] not in graph]
         return json.dumps(pending, ensure_ascii=False) if installed else "skip: 갱신할 전역 설치본이 없습니다"
