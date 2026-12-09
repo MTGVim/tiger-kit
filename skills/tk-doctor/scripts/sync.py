@@ -408,7 +408,7 @@ def skill_candidates(output, lock):
     return {"pending-add":additions,"pending-remove":removals,"unresolved":unresolved}
 
 
-def installed_global_skills():
+def installed_global_skills(agent=None):
     rows = json.loads(run(["skills", "list", "-g", "--json"], True))
     if not isinstance(rows, list):
         raise ValueError("전역 설치 목록 형식 오류")
@@ -425,7 +425,8 @@ def installed_global_skills():
         agents = row.get("agents")
         if not isinstance(agents, list) or not all(isinstance(agent, str) and agent for agent in agents):
             raise ValueError("전역 설치 에이전트 형식 오류")
-        if (Path(path) / "SKILL.md").is_file():
+        agents = [host for host in agents if agent is None or host == agent]
+        if agents and (Path(path) / "SKILL.md").is_file():
             installed.setdefault(name, set()).update(agents)
     return installed
 
@@ -511,7 +512,7 @@ def safe_tigerkit_entry(name, entry):
             and entry.get("sourceUrl") in (None, SOURCE_URL, SOURCE_URL.removesuffix(".git")))
 
 
-def tigerkit_plan(graph, entries, staged_skills, force):
+def tigerkit_plan(graph, entries, staged_skills, force, hosts=None):
     from skill_dependencies import closure, fingerprint, git_tree_hash, previous_release, release_records, safe_path
 
     # Only this retired entry point unambiguously selects the new route capability.
@@ -531,7 +532,7 @@ def tigerkit_plan(graph, entries, staged_skills, force):
         return digest is not None and any(digest == release["fingerprints"].get(name) for release in releases)
 
     selections, changes, tracking = {}, {}, {}
-    for agent, root in HOSTS.items():
+    for agent, root in (HOSTS if hosts is None else hosts).items():
         if not root.is_dir() or root.is_symlink():
             continue
         safe_path(root, safe(root))
@@ -1027,7 +1028,7 @@ def main():
     ap.add_argument("--installed-root", type=Path)
     args = ap.parse_args()
     graph = read_catalog(ROOT / "references/install-catalog.json")
-    if args.agent or args.skill or args.installed_root:
+    if args.skill or args.installed_root:
         if not (args.agent and args.skill and args.installed_root and args.dry_run) or args.full or args.force:
             ap.error("--agent, --skill and --installed-root require a targeted --dry-run")
         if set(args.skill) - graph.keys():
@@ -1041,10 +1042,14 @@ def main():
                                                        staged_skills=staged_skills)
         print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
         return 0
+    if args.agent and args.full:
+        ap.error("--full requires all-host sync; use --agent without --full")
+    hosts = {args.agent: HOSTS[args.agent]} if args.agent else HOSTS
+
     def plan():
         lock_path = global_lock_path()
         entries = read_global_lock(lock_path)["skills"]
-        selections, changes, tracking = tigerkit_plan(graph, entries, staged_skills, args.force)
+        selections, changes, tracking = tigerkit_plan(graph, entries, staged_skills, args.force, hosts)
         if selections:
             _, source_graph, _, provenance = trusted_source(staged_skills.parent)
             if source_graph != graph or provenance["source_head"] != revision:
@@ -1060,7 +1065,7 @@ def main():
         selected = {item for ids in selections.values() for item in ids}
         print("선택된 호스트와 TigerKit 스킬:", json.dumps(selections, ensure_ascii=False))
         print("TigerKit revision과 복사 대상:", revision, json.dumps({a: sorted(v) for a, v in changes.items()}))
-        for agent in HOSTS:
+        for agent in hosts:
             try:
                 print(f"user-guidance:{agent}", guidance(agent, apply=False))
             except (OSError, ValueError) as exc:
@@ -1071,7 +1076,7 @@ def main():
         if "tk-verify" in selected:
             print("Cua Driver:", check_cua_driver())
         print("sync.d:", "실행 대상 확인 필요" if args.full else "선택하지 않음")
-        candidates, unresolved = pending_dependencies(selections, HOSTS, staged_skills=staged_skills)
+        candidates, unresolved = pending_dependencies(selections, hosts, staged_skills=staged_skills)
         print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
         return 0
     safe(STATE).mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -1104,8 +1109,9 @@ def main():
     def update_stage():
         nonlocal missing_skills, unresolved_skills
         entries = read_global_lock(global_lock_path())["skills"]
-        installed = installed_global_skills()
-        missing_skills, unresolved_skills = missing_tracked_skills(entries, installed, selections)
+        installed = installed_global_skills(args.agent)
+        if args.agent is None:
+            missing_skills, unresolved_skills = missing_tracked_skills(entries, installed, selections)
         pending.update(check_skill_updates({name: agents for name, agents in installed.items() if name in entries}, entries))
         pending["pending-update"] = [row for row in pending["pending-update"]
                                      if row["source"] != REPO or row["ref"] or row["name"] not in graph]
@@ -1117,12 +1123,12 @@ def main():
     guidance_status = {agent: stage("user-guidance:" + agent,
                                     lambda agent=agent: guidance(agent) if tigerkit_status != "failed"
                                     else "skip: TigerKit package verification failed")
-                       for agent in HOSTS}
+                       for agent in hosts}
     route_hosts = [agent for agent, ids in selections.items() if "tk-route" in ids]
     stage("route-mode", lambda: route([agent for agent in route_hosts if guidance_status[agent] == "success"])
           if route_hosts else "skip: no verified tk-route selection")
     stage("route-mode:codex-profiles",
-          lambda: codex_profiles("codex" in route_hosts and guidance_status["codex"] == "success"))
+          lambda: codex_profiles("codex" in route_hosts and guidance_status.get("codex") == "success"))
     artifact_hosts = [agent for agent, ids in selections.items() if "tk-artifacts" in ids]
     cli = cli_version = None
 
@@ -1149,7 +1155,7 @@ def main():
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
             stage("user:"+path.name, lambda path=path: run([safe(path)]) if not path.is_symlink() and path.is_file() and os.access(path,os.X_OK) and path.stat().st_uid==os.getuid() else "skip: not an owned executable regular file")
-    candidates, unresolved = pending_dependencies(selections, HOSTS, staged_skills=staged_skills)
+    candidates, unresolved = pending_dependencies(selections, hosts, staged_skills=staged_skills)
     pending["pending-install"] = candidates + missing_skills
     pending["unresolved"].extend(unresolved + unresolved_skills)
     print(json.dumps({**{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped","warning")}, **pending}, ensure_ascii=False))

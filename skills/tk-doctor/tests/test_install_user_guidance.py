@@ -35,6 +35,26 @@ def run_installer(home: Path, *args: str, check=True, **overrides) -> subprocess
 
 
 class UserGuidanceInstallTests(unittest.TestCase):
+    def test_scoped_sync_only_applies_guidance_to_requested_host(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp).resolve()
+            with (
+                patch.object(sync, "STATE", state),
+                patch.object(sync, "bootstrap_sync", return_value="a" * 40),
+                patch.object(sync, "global_lock_path", return_value=state / ".skill-lock.json"),
+                patch.object(sync, "read_global_lock", return_value={"skills": {}}),
+                patch.object(sync, "tigerkit_plan", return_value=({}, {}, {})) as plan,
+                patch.object(sync, "guidance", return_value="updated") as guidance,
+                patch.object(sync, "pending_dependencies", return_value=([], [])) as dependencies,
+                patch.object(sync.shutil, "which", return_value=None),
+                patch.object(sys, "argv", ["sync.py", "--agent", "codex"]),
+            ):
+                self.assertEqual(sync.main(), 0)
+            self.assertEqual(plan.call_args.args[-1], {"codex": sync.HOSTS["codex"]})
+            self.assertEqual(dependencies.call_args.args[1], {"codex": sync.HOSTS["codex"]})
+            guidance.assert_called_once_with("codex")
+            self.assertNotIn("user-guidance:claude-code", (state / "sync-history.jsonl").read_text())
+
     def test_all_skips_unconfigured_codex_and_claude(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp).resolve()

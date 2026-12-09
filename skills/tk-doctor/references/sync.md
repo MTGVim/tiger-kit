@@ -1,8 +1,10 @@
 # 전체 동기화
 
-`tk-doctor sync [--dry-run] [--full] [--force]`는 기존 TigerKit 설치를 갱신하고 선택한 스킬의 필수 TigerKit 의존성을 채웁니다. 외부 도구·백엔드·모델은 상태를 확인하고 필요한 조치를 제안합니다. 설치, 갱신, 데몬 시작은 대상별로 승인받아 수행합니다. `--full`은 사용자 소유 sync.d 실행도 승인합니다. 특정 스킬이나 도구가 필요하면 [대상 지정 sync](../SKILL.md#procedure)에서 범위를 정합니다.
+`tk-doctor sync [--agent <호스트>] [--dry-run] [--full] [--force]`는 기존 TigerKit 설치를 갱신하고 선택한 스킬의 필수 TigerKit 의존성을 채웁니다. 외부 도구·백엔드·모델은 상태를 확인하고 필요한 조치를 제안합니다. 설치, 갱신, 데몬 시작은 대상별로 승인받아 수행합니다. `--full`은 사용자 소유 sync.d 실행도 승인합니다. 특정 스킬이나 도구가 필요하면 [대상 지정 sync](../SKILL.md#procedure)에서 범위를 정합니다.
 
-패키지 루트에서 `python3 scripts/sync.py [--dry-run] [--full] [--force]`를 실행하고 명시한 플래그를 그대로 전달합니다. 스크립트는 신뢰된 `MTGVim/tiger-kit`의 기본 브랜치를 임시 디렉터리에 얕게 복제하고 checkout의 commit SHA를 확인합니다. 그 checkout의 `sync.py`에 원래 CLI 인자를 그대로 전달하며, 새 프로세스는 checkout SHA가 신뢰된 원격 기본 브랜치와 일치하고 작업 트리가 그대로인지 확인해 재진입을 막습니다. TigerKit 파일, 의존성 카탈로그, 사용자 지침과 설치 성공 기록은 확인한 한 revision을 사용합니다.
+패키지 루트에서 `python3 scripts/sync.py [--agent <host>] [--dry-run] [--full] [--force]`를 실행하고 명시한 플래그를 그대로 전달합니다. 스크립트는 신뢰된 `MTGVim/tiger-kit`의 기본 브랜치를 임시 디렉터리에 얕게 복제하고 checkout의 commit SHA를 확인합니다. 그 checkout의 `sync.py`에 원래 CLI 인자를 그대로 전달하며, 새 프로세스는 checkout SHA가 신뢰된 원격 기본 브랜치와 일치하고 작업 트리가 그대로인지 확인해 재진입을 막습니다. TigerKit 파일, 의존성 카탈로그, 사용자 지침과 설치 성공 기록은 확인한 한 revision을 사용합니다.
+
+`--agent codex`처럼 호스트를 지정하면 해당 전역 컬렉션과 관리 지침만 갱신합니다. 다른 호스트가 공유 패키지를 참조하는 링크는 그대로 두며, 대상 컬렉션 자체의 심볼릭 링크는 기존처럼 거부합니다. `--full`은 전체 호스트 동기화에서 사용합니다.
 
 `--dry-run`도 최신 source를 임시로 가져와 현재 설치에서 대상을 계산합니다. 이 분기는 후보를 출력하고 staging을 삭제한 뒤 끝나며, TigerKit 설치·갱신과 관리 지침 변경은 일반 sync에서 수행합니다. staging, revision 확인 또는 staged 진입점 시작에 실패하면 실패 단계와 원인을 출력하고 종료합니다. 이 단계에서는 설치 작업이 시작되지 않아 기존 설치본이 그대로 유지됩니다. staged 프로세스가 시작된 뒤 sync가 실패하면 먼저 완료한 변경이 유지될 수 있습니다. 실패한 단계와 상태를 확인하고 원인을 해결한 뒤 같은 명령을 다시 실행합니다. 새 프로세스가 시작된 뒤의 각 동기화 단계는 성공·실패 상태를 기존 sync 기록과 출력에 남깁니다.
 

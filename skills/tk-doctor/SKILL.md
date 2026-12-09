@@ -2,7 +2,7 @@
 name: tk-doctor
 description: "[user/auto] 에이전트 환경의 스킬 설치·갱신, 기존 스킬·규칙·메모리·런타임 진단, 외부 스킬·플러그인의 설치·갱신과 worktree 상태 이전·정리를 요청할 때 사용합니다. 위임 모델 설정은 tk-route를 사용합니다. 독립 정적 검토는 tk-skill-vet을 사용합니다. 일반 제품 개발이나 코드 오류 진단은 해당 업무 흐름에서 처리합니다."
 disable-model-invocation: false
-argument-hint: "[sync [<스킬·도구>] [--dry-run] [--full] [--force] | migrate [--cleanup] | cleanup [restore <키> | sessions | retro] | audit [<범위>] [--apply] | vet <대상> [--revision <리비전>]]"
+argument-hint: "[sync [<스킬·도구>] [--agent <호스트>] [--dry-run] [--full] [--force] | migrate [--cleanup] | cleanup [restore <키> | sessions | retro] | audit [<범위>] [--apply] | vet <대상> [--revision <리비전>]]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -15,7 +15,7 @@ metadata:
 ## 사용법
 
 ```text
-/tk-doctor [sync [<스킬·도구>] [--dry-run] [--full] [--force] | migrate [--cleanup] | cleanup [restore <키> | sessions | retro] | audit [<범위>] [--apply] | vet <대상> [--revision <리비전>]]
+/tk-doctor [sync [<스킬·도구>] [--agent <호스트>] [--dry-run] [--full] [--force] | migrate [--cleanup] | cleanup [restore <키> | sessions | retro] | audit [<범위>] [--apply] | vet <대상> [--revision <리비전>]]
 ```
 
 - `sync` · TigerKit 전체 또는 지정한 스킬·도구의 동기화를 진행합니다.
@@ -23,6 +23,7 @@ metadata:
 - `cleanup` · 기존 기록을 조사합니다. `restore`는 복원 후보를, `sessions`와 `retro`는 해당 기록의 정리 후보를 확인합니다.
 - `audit` · 에이전트 환경을 감사합니다.
 - `vet` · 외부 스킬·플러그인을 정적으로 검토합니다.
+- `--agent <호스트>` · 대상 없는 sync를 Codex(`codex`), Claude Code(`claude-code`), Hermes(`hermes-agent`) 중 한 호스트로 제한합니다.
 - `--dry-run` · 동기화 계획을 표시합니다.
 - `--full` · 전체 동기화 범위에 사용자 소유 sync.d 실행을 포함합니다.
 - `--force` · 전체 동기화에서 현재와 동일한 관리 스킬도 갱신 후보에 포함합니다.
@@ -31,7 +32,7 @@ metadata:
 - `--revision <리비전>` · 외부 정적 검토 대상을 지정한 리비전으로 고정합니다.
 
 ```text
-/tk-doctor sync --dry-run
+/tk-doctor sync --agent codex --dry-run
 /tk-doctor vet owner/skills --revision v1.2.0
 ```
 
