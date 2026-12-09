@@ -4,7 +4,7 @@
 
 ## 정본과 하위 호환
 
-새 작업 Ready Seed의 정본은 [현재 worktree의 상태 루트](../../repository/references/worktree-state.md) 아래 `SEED.md`입니다. 승인된 Seed 흐름에서 기존 checkout의 `.tigerkit/SEED.md`와 `.tigerkit/seed.md`는 읽기 전용 호환 후보입니다. 이전은 `tk-doctor migrate`의 별도 계획과 승인으로 처리합니다. 과거 기록, 문서 링크와 무관한 사용자 파일을 일괄 변경하지 않습니다.
+새 작업 Ready Seed의 정본은 [현재 worktree의 상태 루트](../../tk-doctor/references/repository/references/worktree-state.md) 아래 `SEED.md`입니다. 승인된 Seed 흐름에서 기존 checkout의 `.tigerkit/SEED.md`와 `.tigerkit/seed.md`는 읽기 전용 호환 후보입니다. 이전은 `tk-doctor migrate`의 별도 계획과 승인으로 처리합니다. 과거 기록, 문서 링크와 무관한 사용자 파일을 일괄 변경하지 않습니다.
 
 이 계약은 런타임 파일 이름만 바꿉니다. 구현 스킬의 package-local `references/seed.md`는 Ready Seed 작성·갱신 계약을 소유하는 문서이며 기존 소문자 이름을 유지합니다.
 
@@ -36,6 +36,6 @@ lock을 획득한 뒤 현재 checkout, PR/head, task, scope, Seed 소유권, 해
 
 ## 담당자 포인터
 
-- Seed를 준비·갱신하는 구현 흐름은 [`tk-develop` Ready Seed 계약](../../../../tk-develop/references/seed.md)을 따릅니다.
+- Seed를 준비·갱신하는 구현 흐름은 [`tk-develop` Ready Seed 계약](seed.md)을 따릅니다.
 - SDD는 이 기준과 SDD의 현재 작업 식별 계약을 함께 적용합니다.
 - 인수인계·PR 후속 작업은 자신의 범위에서 Seed를 읽을 때 이 identity·충돌 기준을 유지합니다.

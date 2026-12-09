@@ -33,11 +33,11 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 ## 아이디어 탐색 및 UI 패턴 이전
 
-기존 `tk-grill` 선택은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)으로 바꿉니다. 기존 `tk-ui-pattern` 사용 중 아이디어와 UX 대안 논의도 tk-brainstorm, 제품 과업의 사용성 감사에는 [tk-audit](skills/tk-audit/SKILL.md), 승인된 구현 준비에는 현재 [tk-develop](skills/tk-develop/SKILL.md)을 선택합니다. 당시 독립 시제품을 맡았던 `tk-prototype`은 #587에서 `tk-design`으로 이름을 바꾸고 제작·receipt 계약을 옮겼습니다. 이 2026-11 migration history는 유지 대상 `tk-brainstorm`을 퇴역시키는 신규 #587 mapping이 아닙니다. [UI 패턴](skills/tk-doctor/references/engineering/references/ui-pattern.md)과 사용성 자료는 tk-doctor와 함께 설치합니다. 교체할 선택과 의존성을 기존 호스트·범위에서 확인합니다. 현재 폐기 목록으로 식별할 수 없는 구 설치본은 보존합니다.
+기존 `tk-grill` 선택은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)으로 바꿉니다. 기존 `tk-ui-pattern` 사용 중 아이디어와 UX 대안 논의도 tk-brainstorm, 제품 과업의 사용성 감사에는 [tk-audit](skills/tk-audit/SKILL.md), 승인된 구현 준비에는 현재 [tk-develop](skills/tk-develop/SKILL.md)을 선택합니다. 당시 독립 시제품을 맡았던 `tk-prototype`은 #587에서 `tk-design`으로 이름을 바꾸고 제작·receipt 계약을 옮겼습니다. 이 2026-11 migration history는 유지 대상 `tk-brainstorm`을 퇴역시키는 신규 #587 mapping이 아닙니다. [UI 패턴](skills/tk-brainstorm/references/ui-pattern.md)은 tk-brainstorm, 사용성 자료는 tk-audit와 함께 설치합니다. 교체할 선택과 의존성을 기존 호스트·범위에서 확인합니다. 현재 폐기 목록으로 식별할 수 없는 구 설치본은 보존합니다.
 
 ## 목표 장부 진입점 제거
 
-`tk-ralplan`은 활성 설치 선택에서 빠졌습니다. 장기 목표의 방향·대안·성과 마일스톤은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)과 [공통 전략 기준](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)을 사용합니다. `/goal` 실행은 이를 지원하는 호스트 자체의 기능입니다.
+`tk-ralplan`은 활성 설치 선택에서 빠졌습니다. 장기 목표의 방향·대안·성과 마일스톤은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)과 [공통 전략 기준](skills/tk-brainstorm/references/project-planning/strategy-planning.md)을 사용합니다. `/goal` 실행은 이를 지원하는 호스트 자체의 기능입니다.
 
 기존 `.tigerkit/ralph/` 장부, 과거 `.tigerkit/goal/` 기록 및 사용자 계획 문서는 원래 위치에 보존합니다. 설치와 갱신 과정에서 장부를 새로 생성하거나 검사·이전·실행·삭제하는 절차는 없습니다. 현재 폐기 목록이 자동 보관을 지원하지 않는 구 설치본은 보존합니다.
 
@@ -91,7 +91,7 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 독립 `tk-debug`는 당시 `tk-prep`의 읽기 전용 진단 분기로 통합했습니다. 현재 같은 진단 계약은 [tk-develop 진단 참조](skills/tk-develop/references/debug.md)에 있습니다. 오류 원인 조사만 요청하면 코드·설정·Git을 수정하지 않고 보고하며, 수정 요청에는 담당 SWE 스킬의 승인·검증 절차를 적용합니다.
 
-독립 `tk-roadmap`은 제거했습니다. 당시 `tk-ralplan`으로 옮긴 전략·우선순위·마일스톤 기준과 출처·고지는 현재 [공통 전략 참조](skills/tk-doctor/references/engineering/references/project-planning/strategy-planning.md)에서 제공합니다. 기존 `.tigerkit/roadmap.md` 또는 사용자 문서는 자동 삭제·이관하지 않습니다. [ADR 0011](docs/adr/0011-consolidate-debug-and-roadmap.md)을 참고합니다.
+독립 `tk-roadmap`은 제거했습니다. 당시 `tk-ralplan`으로 옮긴 전략·우선순위·마일스톤 기준과 출처·고지는 현재 [공통 전략 참조](skills/tk-brainstorm/references/project-planning/strategy-planning.md)에서 제공합니다. 기존 `.tigerkit/roadmap.md` 또는 사용자 문서는 자동 삭제·이관하지 않습니다. [ADR 0011](docs/adr/0011-consolidate-debug-and-roadmap.md)을 참고합니다.
 
 당시에는 대체 스킬과 의존성이 로드된 뒤 같은 범위의 구 설치를 정리했습니다. 아래는 당시의 전역 예시입니다. 현재 보관은 위 기존 설치 이전 절차를 따릅니다.
 
@@ -421,7 +421,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 `check --root`는 선택한 전체 closure의 설치 사본과 지정한 trusted source의 모든 package file bytes를 대조합니다. Replacement를 포함한 `retire --preview`와 apply도 실행 helper와 동일한 tracked Git checkout root를 요구합니다. Git `HEAD`·running entrypoint·helper/catalog/retirement policy hash·checkout identity, replacement closure와 전체 package 지문이 모두 확인된 경우에만 구 사본을 eligible로 표시하며, `.git` 없는 추출 복사본과 다른 checkout은 지원하지 않습니다. 미리보기에서 source path·closure·fingerprints·설치 경로·구 사본별 `matched_revisions`·외부 소비자·보존 및 이동 후보를 확인합니다. 일부 파일만 있는 패키지, 수정 사본, 타사 링크, 사용자 파일, symlink, 다른 source의 active dependency와 불명확한 소유권은 기존 복사본을 eligible로 만들지 않으며 보존합니다. `tk-brainstorm`은 새 catalog의 활성 스킬이므로 preview 선택·archive 대상에 넣지 않습니다. `tk-prototype` pristine 사본은 `tk-brainstorm`, `tk-prep` pristine 사본은 `tk-develop`으로 각각 대응합니다. 기존 `.tigerkit/prototypes/<slug>/`의 artifact와 receipt는 원래 경로·소유권·승인을 유지하며 `.tigerkit/designs/<slug>/`로 옮기지 않습니다. Source path·closure·fingerprint·scope 중 하나라도 바뀌면 preview approval을 다시 받습니다. 이동은 승인된 미리보기의 정확한 지문을 별도 사용자 승인으로 확인한 후에만 수행합니다. #587의 역사적 기준 `035c1654d780832676847e127e53c5accf8611ba`는 당시 카탈로그 전체의 지문과 `tk-prototype`·`tk-prep`의 보관 기준을 제공합니다. `7df2958aa297b7713db8cac9bdd2de65b942a880`은 이후 바뀐 활성 `tk-doctor`·`tk-route-mode`의 업그레이드 지문을 추가합니다. `67ee8d3ac7d13b0b859342e7f401c4425353fca9`와 `a2a389d5773d143d2ae2c78d8148abe09377be44`에는 각각 질문 지침 변경 및 위임 설정 통합으로 바뀐 활성 `tk-doctor`의 지문이 추가됩니다. 이 후속 revision에서도 #587의 두 퇴역 사본은 035와 바이트가 같아 `matched_revisions`에 035가 표시됩니다. `tk-brainstorm`의 035 지문은 동일 ID로 유지·업데이트할 기존 active package를 식별하며 퇴역 대상으로 만들지 않습니다. 이전 `tk-grill → tk-brainstorm` 안내는 그 당시 유효한 별도 migration 기록입니다.
 
-새 Ready Seed의 정본은 `.tigerkit/SEED.md`입니다. 기존 `.tigerkit/seed.md`는 승인된 Seed 작업에서만 읽습니다. 모든 협조 가능한 같은-checkout Seed writer는 `.tigerkit/.seed-write.lock`의 같은 배타 잠금을 공유하고 최종 identity/hash/task/owner/approval 재확인부터 publish와 legacy cleanup까지 보유합니다. 잠금과 재확인을 보장할 수 없으면 덮어쓰지 않고 `Blocked`로 끝냅니다. 파일 ID와 소유권을 확인하고, 두 경로가 서로 다른 실제 파일이면 둘 다 보존해 차단합니다. 두 경로가 같은 파일 identity(`samefile`)로 확인되면 하나의 사본으로 취급합니다. 기존 Seed를 대문자 경로로 옮기는 일은 승인된 원자적 갱신에만 포함됩니다. 이 변경은 package-local `skills/tk-develop/references/seed.md` 문서명에는 적용하지 않습니다. `direct/no-Seed`와 진단 전용 흐름은 두 Seed 경로와 writer lock 모두에 접근하지 않습니다. 소비자별 상세 조건은 공통 [Seed 경로 계약](skills/tk-doctor/references/engineering/references/seed-files.md)과 각 소유 스킬의 현재 문서를 따릅니다.
+새 Ready Seed의 정본은 `.tigerkit/SEED.md`입니다. 기존 `.tigerkit/seed.md`는 승인된 Seed 작업에서만 읽습니다. 모든 협조 가능한 같은-checkout Seed writer는 `.tigerkit/.seed-write.lock`의 같은 배타 잠금을 공유하고 최종 identity/hash/task/owner/approval 재확인부터 publish와 legacy cleanup까지 보유합니다. 잠금과 재확인을 보장할 수 없으면 덮어쓰지 않고 `Blocked`로 끝냅니다. 파일 ID와 소유권을 확인하고, 두 경로가 서로 다른 실제 파일이면 둘 다 보존해 차단합니다. 두 경로가 같은 파일 identity(`samefile`)로 확인되면 하나의 사본으로 취급합니다. 기존 Seed를 대문자 경로로 옮기는 일은 승인된 원자적 갱신에만 포함됩니다. 이 변경은 package-local `skills/tk-develop/references/seed.md` 문서명에는 적용하지 않습니다. `direct/no-Seed`와 진단 전용 흐름은 두 Seed 경로와 writer lock 모두에 접근하지 않습니다. 소비자별 상세 조건은 공통 [Seed 경로 계약](skills/tk-develop/references/seed-files.md)과 각 소유 스킬의 현재 문서를 따릅니다.
 
 설계 산출물은 승인된 경우 `.tigerkit/designs/<slug>/SPEC.md`에 둡니다. 기존 프로젝트 디자인 시스템을 적용하고, 시각 언어를 새로 정의할 때만 `DESIGN.md`를 추가합니다. 두 파일은 Git 제외 작업 근거이며 자동 제품 구현·문서화 권한을 주지 않습니다. 장기 보존은 `tk-docs`의 명시적 승인과 기존 추적 문서 경로를 사용합니다.
 

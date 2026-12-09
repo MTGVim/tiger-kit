@@ -2,7 +2,7 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
-    "tk-doctor",
+    "tk-delegation",
     "tk-handoff",
     "tk-questioning",
     "tk-writing"

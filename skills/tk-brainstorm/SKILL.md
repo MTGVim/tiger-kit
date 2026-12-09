@@ -50,7 +50,7 @@ metadata:
 
 - 주제가 막연하면 목적과 사용자를 파악하고 시작할 만한 아이디어와 참고 사례를 제안합니다. 시간·역량·비용·기존 제약처럼 선택을 바꾸는 조건을 실제 근거와 함께 살핍니다.
 - 방향이나 계획이 있으면 관련 자료를 먼저 읽고 중요한 가정과 빠진 대안을 드러냅니다. 실질적으로 다른 접근을 같은 목표에서 비교하고 선택마다 얻는 점과 내주는 점을 설명합니다. 가능한 레퍼런스는 근거와 함께 제시하고 자료를 확인할 수 없으면 그 한계를 표시합니다.
-- 장기 목표의 우선순위와 마일스톤을 논의할 때 [전략 수립 기준](../tk-doctor/references/engineering/references/project-planning/strategy-planning.md)을 읽습니다.
+- 장기 목표의 우선순위와 마일스톤을 논의할 때 [전략 수립 기준](references/project-planning/strategy-planning.md)을 읽습니다.
 - 확인된 선호와 이미 맡긴 판단을 재사용해 후보를 좁힙니다. 결정이 결과를 바꿀 때만 아래 질문 계약을 적용합니다. 중요한 결정이 합의되고 열린 위험을 표시했으면 부차적인 질문을 끝냅니다.
 
 <a id="decision-tree-and-frontier"></a>
@@ -91,7 +91,7 @@ metadata:
 <a id="visual-questions"></a>
 ## 시각 및 제품 설계
 
-신규 UI나 구조·상호작용 대안은 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다. 배치·크기·가림 또는 화면에서 보이는 깊이·각도가 결정을 바꾸면 [UI 배치 비교](../tk-artifacts/references/ui-layout-comparison.md)를, 실제 조작·상태 전이·로직 실행이 선택을 바꾸면 [시제품 계약](../tk-artifacts/references/prototyping.md)을 적용합니다. 공간 대안을 질문할 때는 [시각 질문](../tk-questioning/references/visual-questions.md) 계약을 유지합니다.
+신규 UI나 구조·상호작용 대안은 [UI 패턴 기준](references/ui-pattern.md)을 읽습니다. 배치·크기·가림 또는 화면에서 보이는 깊이·각도가 결정을 바꾸면 [UI 배치 비교](../tk-artifacts/references/ui-layout-comparison.md)를, 실제 조작·상태 전이·로직 실행이 선택을 바꾸면 [시제품 계약](../tk-artifacts/references/prototyping.md)을 적용합니다. 공간 대안을 질문할 때는 [시각 질문](../tk-questioning/references/visual-questions.md) 계약을 유지합니다.
 
 레퍼런스를 바탕으로 UI 개선안을 제안하는 그레이박스에는 첫 비교부터 실제 원본, 현재 제품(As-Is), 적용 후보(To-Be)를 함께 제시합니다. 레퍼런스에 맞추기로 한 위치·크기·간격은 [레퍼런스 규격 적용과 후보 검사](../tk-artifacts/references/ui-layout-comparison.md#reference-geometry-check)에 따라 To-Be의 입력으로 사용하고, 실제 표시값을 대조한 뒤 전달합니다.
 
@@ -99,7 +99,7 @@ metadata:
 
 그레이박스 비교에서 To-Be 배치에 합의하면 [합의된 배치의 디자인 요건](../tk-artifacts/references/ui-layout-comparison.md#agreed-layout-requirements)을 기본 결과에 포함해 이후 구현 검증에서 사용할 수 있게 합니다.
 
-제품 설계에는 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)에서 관련 속성과 관찰 가능한 인수 기준만 선택합니다. 설계 문서를 명시적으로 요청받거나 승인받으면 worktree 상태 경로 `<state-root>/designs/<slug>/SPEC.md`에 근거·결정·상태·인수 기준을 기록합니다. 기존 시각 명세를 사용하고 새 시각 언어가 필요할 때만 같은 경로의 `DESIGN.md`를 씁니다. 독립 시제품은 `<state-root>/prototypes/<slug>/`에 두며 설계 합의와 제품 구현 권한은 각각 확인합니다.
+제품 설계에는 [설계 속성 정본](references/design-attributes.md)에서 관련 속성과 관찰 가능한 인수 기준만 선택합니다. 설계 문서를 명시적으로 요청받거나 승인받으면 worktree 상태 경로 `<state-root>/designs/<slug>/SPEC.md`에 근거·결정·상태·인수 기준을 기록합니다. 기존 시각 명세를 사용하고 새 시각 언어가 필요할 때만 같은 경로의 `DESIGN.md`를 씁니다. 독립 시제품은 `<state-root>/prototypes/<slug>/`에 두며 설계 합의와 제품 구현 권한은 각각 확인합니다.
 
 <a id="question-contract"></a>
 ## 질문 계약

@@ -55,12 +55,12 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 
 역할을 구분합니다.
 
-- `<state-root>/SEED.md`: 무엇을, 왜, 어떤 조건에서 해야 하는지 정의하는 작업 계약입니다. 기존 소문자 파일은 [공통 Seed 경로 계약](../tk-doctor/references/engineering/references/seed-files.md)에 따라 확인합니다.
+- `<state-root>/SEED.md`: 무엇을, 왜, 어떤 조건에서 해야 하는지 정의하는 작업 계약입니다. 기존 소문자 파일은 [공통 Seed 경로 계약](../tk-develop/references/seed-files.md)에 따라 확인합니다.
 - `<state-root>/handoffs/<YYYYMMDD-HHmmss>-<topic>.md`: 현재 worktree에서 작성한 **독립적인 진행 스냅샷**입니다. 각 인수인계는 사용 중이지 않은 고유 경로에 저장합니다.
 - 기존 `.tigerkit/handoff.md`: 과거 단일 파일 형식입니다. 신규 작성 대상이 아니며 `resume`의 레거시 후보로만 유지합니다.
 - 명시적인 장기 작업 인계에만 전략 문서를 연결합니다. [장기 전략](references/strategy.md)을 읽되 새 스냅샷과 연결된 독립 파일을 사용합니다. 명시적인 장기 작업 인계에만 전략 문서를 추가합니다.
 
-현재 작업의 Seed가 있으면 [공통 Seed 경로 계약](../tk-doctor/references/engineering/references/seed-files.md)으로 정본·legacy identity를 확인한 뒤 계약을 복사하지 말고 참조합니다. 정당한 direct/no-Seed 작업은 Seed를 만들 필요가 없습니다. 다른 세션에서 이해할 수 있도록 최소 목표, 범위·제외 사항, AC와 확인된 승인 경계를 Handoff 자체에 기록합니다.
+현재 작업의 Seed가 있으면 [공통 Seed 경로 계약](../tk-develop/references/seed-files.md)으로 정본·legacy identity를 확인한 뒤 계약을 복사하지 말고 참조합니다. 정당한 direct/no-Seed 작업은 Seed를 만들 필요가 없습니다. 다른 세션에서 이해할 수 있도록 최소 목표, 범위·제외 사항, AC와 확인된 승인 경계를 Handoff 자체에 기록합니다.
 
 <a id="new-handoff"></a>
 ## 새 인수인계

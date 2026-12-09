@@ -1,4 +1,4 @@
-<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-doctor/references/engineering/references/testing.md -->
+<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-develop/references/testing.md -->
 
 <a id="behavior-first-testing"></a>
 # 동작 우선 테스트

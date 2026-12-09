@@ -46,7 +46,7 @@ metadata:
 
 ## 형식과 실행 참조
 
-사람의 지각으로 판정하는 시각·모션·설명 자료의 기획·제작·검증은 [위임 기준](../tk-doctor/references/engineering/references/delegation.md)에 따라 최상위 티어에 맡깁니다.
+사람의 지각으로 판정하는 시각·모션·설명 자료의 기획·제작·검증은 [위임 기준](../tk-delegation/references/delegation.md)에 따라 최상위 티어에 맡깁니다.
 
 - 직전 설명을 독립 문서로 남기는 요청은 지정 형식을 유지하고 [설명 자료](references/explanation/workflow.md)를 먼저 읽습니다. 일반 독립 문서·조사 페이지·DAG·화이트보드는 [로컬 HTML](references/local-html.md)을 읽습니다. 개념·상황·변경을 설명하는 페이지라면 [설명 자료](references/explanation/workflow.md) 분기를 먼저 읽고 `explanations` 경로와 정확성 확인을 따릅니다.
 - 이미지 기반 PNG 슬라이드(Baoyu Slide Deck 또는 Ian Handdrawn PPT)는 [제작 백엔드 선택](references/backend-selection.md)에서 선택한 백엔드의 산출물과 이미지 생성 조건을 확인합니다.

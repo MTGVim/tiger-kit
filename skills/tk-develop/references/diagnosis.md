@@ -1,4 +1,4 @@
-<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-doctor/references/engineering/references/diagnosis.md -->
+<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-develop/references/diagnosis.md -->
 
 <a id="difficult-bug-diagnosis"></a>
 # 어려운 버그 진단

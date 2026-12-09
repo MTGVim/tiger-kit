@@ -1,4 +1,4 @@
-<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-doctor/references/engineering/references/test-doubles.md -->
+<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-develop/references/test-doubles.md -->
 
 <a id="test-double-safeguards"></a>
 # 테스트 대역 안전장치

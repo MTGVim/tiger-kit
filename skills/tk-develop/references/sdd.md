@@ -1,4 +1,4 @@
-<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-doctor/references/engineering/references/sdd.md -->
+<!-- tigerkit:`shared-execution-protocol`; `canonical`=skills/tk-develop/references/sdd.md -->
 
 <a id="high-fidelity-private-sdd-procedure"></a>
 # 높은 충실도의 비공개 SDD 절차
@@ -54,11 +54,11 @@ Execution shape: SDD
 
 컨트롤러만 `Unit` 디스패치, 리뷰 디스패치, 수정 루프 라우팅, `Ruling:`과 복구 상태를 담당합니다. 컨트롤러 간 위임은 허용되지만 구현자, 리뷰어와 재리뷰어는 리프입니다. 도우미나 리뷰 에이전트는 재디스패치하지 않습니다. 구현자는 한 명씩 순차 실행합니다.
 
-호스트 기본 다중 에이전트 실행을 사용할 수 없으면 [메인 직접 구현의 예외](delegation.md#메인-직접-구현의-예외)를 적용합니다. 같은 Unit·범위·검증 의무를 유지하되 자체 재독을 독립 리뷰로 부르지 않습니다. 독립 평가를 확보하지 못한 관문은 `Unverifiable`, SDD는 미완료로 보고합니다.
+호스트 기본 다중 에이전트 실행을 사용할 수 없으면 [메인 직접 구현의 예외](../../tk-delegation/references/delegation.md#메인-직접-구현의-예외)를 적용합니다. 같은 Unit·범위·검증 의무를 유지하되 자체 재독을 독립 리뷰로 부르지 않습니다. 독립 평가를 확보하지 못한 관문은 `Unverifiable`, SDD는 미완료로 보고합니다.
 
-모든 자식 디스패치 전 또는 접근·환경이 바뀐 재개 행동 전에 구현자, 리뷰어, 검증자, 진단 리프와 위임된 컨트롤러에 [위임 권한](review-protocol.md#delegation-permissions)을 적용합니다. 검증한 경계를 브리프에 포함합니다.
+모든 자식 디스패치 전 또는 접근·환경이 바뀐 재개 행동 전에 구현자, 리뷰어, 검증자, 진단 리프와 위임된 컨트롤러에 [위임 권한](../../tk-review/references/review-protocol.md#delegation-permissions)을 적용합니다. 검증한 경계를 브리프에 포함합니다.
 
-컨트롤러는 자식 디스패치·재개·교체·재시도 전에 [위임과 독립 평가](delegation.md)를 읽고 역할별 능력 요청, 독립 평가, 종료 조건과 관측 가능한 누적 실행량을 브리프에 결합합니다. 수정 회차·실패 이력은 같은 작업에서 이어받고, 종료가 불명확한 구현자는 아래 복구 계약으로 대조합니다.
+컨트롤러는 자식 디스패치·재개·교체·재시도 전에 [위임과 독립 평가](../../tk-delegation/references/delegation.md)를 읽고 역할별 능력 요청, 독립 평가, 종료 조건과 관측 가능한 누적 실행량을 브리프에 결합합니다. 수정 회차·실패 이력은 같은 작업에서 이어받고, 종료가 불명확한 구현자는 아래 복구 계약으로 대조합니다.
 
 <a id="user-interaction-ownership"></a>
 ### 사용자 상호작용 담당
@@ -85,7 +85,7 @@ Seed, 현재 맥락과 로컬 commit이 일반적인 복구 소스입니다. 일
 <a id="evidence-backed-preflight"></a>
 ## 근거 기반 사전 점검
 
-다중 PR Seed에서는 [다중 PR 전달 안전성](../../pr/references/multi-pr-delivery.md)을 읽고 Global constraints 그룹 매핑과 중간 상태 검사를 다시 확인하며 Unit 디스패치와 발행 인계에 이를 보존합니다. 단일 PR 실행에서는 이 분기를 건너뜁니다.
+다중 PR Seed에서는 [다중 PR 전달 안전성](../../tk-pr-open/references/multi-pr-delivery.md)을 읽고 Global constraints 그룹 매핑과 중간 상태 검사를 다시 확인하며 Unit 디스패치와 발행 인계에 이를 보존합니다. 단일 PR 실행에서는 이 분기를 건너뜁니다.
 
 `Unit` 1 전에 Seed를 한 번 읽고 다음을 확인합니다.
 
@@ -147,8 +147,8 @@ Seed, 현재 맥락과 로컬 commit이 일반적인 복구 소스입니다. 일
 1. **Spec/AC**: 누락, 과잉, 오해와 정확한 인수 기준 준수 여부를 판정합니다.
 2. **Quality/Standards**: 정확성, 유지보수성, 구조, 테스트·TDD 보호, 변이 공백, 범위, 나열한 파일과 변경의 일치 및 구현자 자체 리뷰에서 요구한 동일한 불필요한 복잡성·테스트 전용 운영 API 위험을 판정합니다.
 
-모든 `Unit`과 전체 변경 리뷰에 [독립 리뷰 프로토콜](review-protocol.md)과 [발견 사항 품질](finding-quality.md)을 적용합니다.
-리뷰 범위가 각 참조의 조건을 충족할 때만 [TypeScript](typescript.md), [React](react.md)와 [보안](security.md)을 읽습니다. 조건부 관점은 리뷰어나 추가 검토를 더하지 않습니다.
+모든 `Unit`과 전체 변경 리뷰에 [독립 리뷰 프로토콜](../../tk-review/references/review-protocol.md)과 [발견 사항 품질](../../tk-review/references/finding-quality.md)을 적용합니다.
+리뷰 범위가 각 참조의 조건을 충족할 때만 [TypeScript](../../tk-review/references/typescript.md), [React](../../tk-review/references/react.md)와 [보안](../../tk-review/references/security.md)을 읽습니다. 조건부 관점은 리뷰어나 추가 검토를 더하지 않습니다.
 
 SDD Unit은 이 새로운 탐색 리뷰 역할 하나로 두 판정 축과 두 검토 경로를 모두 수행합니다. 후보를 취합하고 수정이나 보고 전에 `Critical | Important`로 보고할 수 있는 모든 후보를 별도의 새 검증자에게 보냅니다.
 
@@ -157,17 +157,17 @@ SDD Unit은 이 새로운 탐색 리뷰 역할 하나로 두 판정 축과 두 �
 <a id="remediation-loop"></a>
 ## 수정 루프
 
-`Critical`/`Important` 발견 사항이나 확인된 실제 공백은 [Evaluator–Optimizer 반복](delegation.md#evaluator-optimizer)의 공통 정책을 따릅니다. 최초 구현 이후 재수정 기본 한도는 2회이며 표준 횟수나 실측 최적값이 아닙니다.
+`Critical`/`Important` 발견 사항이나 확인된 실제 공백은 [Evaluator–Optimizer 반복](../../tk-delegation/references/delegation.md#evaluator-optimizer)의 공통 정책을 따릅니다. 최초 구현 이후 재수정 기본 한도는 2회이며 표준 횟수나 실측 최적값이 아닙니다.
 
 - 가능한 경우 같은 구현자를 재개합니다. 실패만을 이유로 메인 세션이 직접 구현하지 않습니다.
 - 무진행·퇴행에는 진단·작업 재분해·능력 승격을 검토합니다. 승격·교체도 같은 수정 회차와 실패 이력을 이어받습니다.
 - 수정 후에는 새 독립 읽기 전용 리뷰 맥락에 열린 항목과 정확한 수정 범위를 제공합니다. 최초 리뷰의 반복이나 구현자의 자기판정을 재검수로 세지 않습니다.
-- 리뷰한 대상이 변경되지 않은 상태의 근거만의 응답은 [리뷰 프로토콜](review-protocol.md#evidence-only-response-to-a-reported-finding)을 따릅니다. 수락한 반대 근거는 해당 발견 사항만 `DISPROVED`로 닫으며 수정 회차를 만들어 내지 않습니다.
+- 리뷰한 대상이 변경되지 않은 상태의 근거만의 응답은 [리뷰 프로토콜](../../tk-review/references/review-protocol.md#evidence-only-response-to-a-reported-finding)을 따릅니다. 수락한 반대 근거는 해당 발견 사항만 `DISPROVED`로 닫으며 수정 회차를 만들어 내지 않습니다.
 - 모든 코드 변경 회차에서 `FIX_BASE = git rev-parse HEAD`를 기록하고, 열린 발견 사항을 제공하고, 수정 코드의 보호 테스트를 다시 실행하고, 반환·보고서를 갱신하며, 정확한 `FIX_BASE..HEAD` 근거를 [산출물 전달](sdd-transport.md)에 따라 제공합니다.
 - 범위가 정해진 재리뷰에서는 원래 열린 발견 사항, 수정 diff와 수정이 직접 영향을 줄 수 있는 변경되지 않은 호출자·피호출자 또는 생성자·소비자 계약만 읽고 각 원래 발견 사항을 `ADDRESSED | NOT ADDRESSED`로 분류합니다. 영향받는 경계에 리뷰 프로토콜의 변경 위험 검토 경로를 재사용합니다. 현재 발견 사항과 직접 영향받는 경계를 집중 검토합니다.
 - 근거가 diff 안에 있든 직접 영향받는 변경되지 않은 경계에 있든, 수정에 인과적으로 귀속되는 새로운 `Critical`/`Important` 발견 사항만 열린 목록에 추가합니다.
 
-재수정 한도에 도달하면 동일한 수정 인계를 중단하고 [반복의 종료](delegation.md#반복의-종료)에 따라 원인과 다음 접근을 판단합니다. 중요한 `Seed` 충돌은 재승인으로 돌아갑니다. 확인된 AC 실패나 보안 결함을 `Ruling:`만으로 통과시키지 않습니다. 반증한 오탐과 승인 범위 밖 제안은 근거와 함께 닫거나 유예하고, 해결하지 못한 항목은 미완료 상태로 남깁니다.
+재수정 한도에 도달하면 동일한 수정 인계를 중단하고 [반복의 종료](../../tk-delegation/references/delegation.md#반복의-종료)에 따라 원인과 다음 접근을 판단합니다. 중요한 `Seed` 충돌은 재승인으로 돌아갑니다. 확인된 AC 실패나 보안 결함을 `Ruling:`만으로 통과시키지 않습니다. 반증한 오탐과 승인 범위 밖 제안은 근거와 함께 닫거나 유예하고, 해결하지 못한 항목은 미완료 상태로 남깁니다.
 
 ### 반복되는 예외 처리의 설계 재검토 (`complexity reset`)
 
@@ -192,7 +192,7 @@ SDD Unit은 이 새로운 탐색 리뷰 역할 하나로 두 판정 축과 두 �
 <a id="completion"></a>
 ## 완료
 
-각 `Unit`은 작업 리뷰에 문제가 없고 commit이 기록된 경우에만 완료됩니다. 모든 `Unit` 후에는 Unit 반환과 정확한 최종 diff로 전체 변경 구현 회고를 구성한 뒤 [독립 리뷰 프로토콜](review-protocol.md)에 따라 맥락이 격리된 탐색 리뷰 역할 두 개로 전체 변경 리뷰를 정확히 한 번 수행합니다. 각 역할이 사전 정보 없는 검토를 기록할 때까지 회고를 제공하지 않습니다. 두 역할 모두 독립적인 `Spec/AC`와 `Quality/Standards` 판정을 기록하고 다음을 검사합니다.
+각 `Unit`은 작업 리뷰에 문제가 없고 commit이 기록된 경우에만 완료됩니다. 모든 `Unit` 후에는 Unit 반환과 정확한 최종 diff로 전체 변경 구현 회고를 구성한 뒤 [독립 리뷰 프로토콜](../../tk-review/references/review-protocol.md)에 따라 맥락이 격리된 탐색 리뷰 역할 두 개로 전체 변경 리뷰를 정확히 한 번 수행합니다. 각 역할이 사전 정보 없는 검토를 기록할 때까지 회고를 제공하지 않습니다. 두 역할 모두 독립적인 `Spec/AC`와 `Quality/Standards` 판정을 기록하고 다음을 검사합니다.
 
 - `Unit` 간 통합과 전체 AC·명세 범위를 검사합니다.
 - 변경 동작 보호와 변이 공백을 검사합니다.

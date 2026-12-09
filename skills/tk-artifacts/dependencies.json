@@ -1,6 +1,9 @@
 {
   "version": 1,
   "requires": [
+    "tk-brainstorm",
+    "tk-delegation",
+    "tk-develop",
     "tk-doctor",
     "tk-explain",
     "tk-handoff",

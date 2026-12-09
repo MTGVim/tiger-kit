@@ -2,7 +2,9 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
-    "tk-doctor",
+    "tk-develop",
+    "tk-pr-open",
+    "tk-pr-rebase",
     "tk-questioning",
     "tk-verify",
     "tk-writing"

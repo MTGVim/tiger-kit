@@ -2,9 +2,13 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
-    "tk-doctor",
+    "tk-ask-repo",
+    "tk-develop",
     "tk-handoff",
+    "tk-pr-open",
+    "tk-pr-rebase",
     "tk-questioning",
+    "tk-review",
     "tk-verify",
     "tk-writing"
   ]

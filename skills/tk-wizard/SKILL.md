@@ -86,7 +86,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 알 수 없는 UI, 버튼, URL이나 명령을 만들지 않습니다. 근거를 이용할 수 없는 지점만 `Unverifiable`로 설명합니다.
 
 여정이 버전에 민감한 외부 API, OAuth/SSO 제공자나 제공자 대시보드에 의존하고 저장소 근거로 이를 확립할 수 없으면
-[외부 계약 근거](../tk-doctor/references/repository/references/external-contracts.md)를 읽습니다. 설치된/로컬 계약 근거가 일반적인 최신 문서보다 우선합니다.
+[외부 계약 근거](../tk-ask-repo/references/external-contracts.md)를 읽습니다. 설치된/로컬 계약 근거가 일반적인 최신 문서보다 우선합니다.
 
 제공자 대시보드 탐색을 포함하여 사용자에게 하는 모든 지시에 UI 근거 기준을 적용합니다.
 

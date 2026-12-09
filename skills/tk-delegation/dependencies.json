@@ -1,6 +1,7 @@
 {
   "version": 1,
   "requires": [
-    "tk-doctor"
+    "tk-develop",
+    "tk-review"
   ]
 }

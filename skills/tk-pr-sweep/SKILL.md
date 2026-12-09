@@ -102,7 +102,7 @@ $XDG_CONFIG_HOME/tigerkit/pr-triage.json
 - 모든 활성 사람 `CHANGES_REQUESTED` 검토자와 현재 head의 `tigerkit:pr-rereview` 근거에 명시된 요청 가능한 모든 검토자에 대해 현재 재검토 요청 또는 요약 이후 리뷰를 조사합니다.
 - 처리 가능한 답글이나 코드 변경을 성공적으로 발행한 뒤 현재 head 요약 마커가 정확히 하나인지 조사합니다. 답글이나 코드 변경을 발행하지 않았다면 생략합니다.
 
-정확한 병합 가능 상태와 base/head SHA에는 [PR base 및 rebase 준비 상태](../tk-doctor/references/pr/references/rebase-readiness.md)를 적용합니다. 이 참조를 공통 평가 기준으로 유지합니다. 다중 PR 인벤토리와 순서는 계속 Sweep이 소유합니다.
+정확한 병합 가능 상태와 base/head SHA에는 [PR base 및 rebase 준비 상태](../tk-pr-rebase/references/rebase-readiness.md)를 적용합니다. 이 참조를 공통 평가 기준으로 유지합니다. 다중 PR 인벤토리와 순서는 계속 Sweep이 소유합니다.
 
 캐시된 사용자 제공 목록이나 이전 `<state-root>/pr-sweep.md`를 현재 사실로 취급하지 않습니다.
 
@@ -130,7 +130,7 @@ $XDG_CONFIG_HOME/tigerkit/pr-triage.json
 - 다른 작업과 독립적인지 설명합니다.
 - PR 담당자가 direct 실행과 공통 SDD 프로토콜 중 무엇을 사용할 가능성이 높은지 설명합니다.
 
-호스트 setup을 쓸 수 없어 [공통 폴백](../tk-doctor/references/pr/references/workspace-setup.md#workspace-setup-fallback)의 결정이 필요한 행은 막힌 이유와 제안하는 준비, 위치, 영향을 `위험·결정` 열에 적습니다. 부모 경로로 의존성을 공유하는 위치를 제안할 때도 일괄 승인에서 해당 선택을 함께 확정합니다.
+호스트 setup을 쓸 수 없어 [공통 폴백](../tk-develop/references/workspace-setup.md#workspace-setup-fallback)의 결정이 필요한 행은 막힌 이유와 제안하는 준비, 위치, 영향을 `위험·결정` 열에 적습니다. 부모 경로로 의존성을 공유하는 위치를 제안할 때도 일괄 승인에서 해당 선택을 함께 확정합니다.
 
 동작을 바꾸는 코드 수정이 필요한 행은 승인 표를 만들기 전에 해당 동작의 상대편 BE
 계약과 관련 호출·응답 경계를 확인합니다. 확인된 계약 충돌이나 수정 방향의 실행 불가능성은
@@ -190,7 +190,7 @@ Git 변경이 필요한 자식 경로 전에 [승인된 실행](references/execu
 부모가 승인한 정확한 PR/head와 해결 방향이 그대로이면 자식은 같은 결정을 다시 묻지 않아야 합니다.
 새 피드백, head 변경이나 범위 변경 같은 실질적 변경이 있을 때만 해당 PR을 사용자에게 돌려보냅니다.
 
-일괄 설명이나 발행 요약에서 PR 간 관계를 시각적으로 보면 실질적으로 더 이해하기 쉬운 경우 [GitHub 네이티브 PR 시각 자료](../tk-doctor/references/pr/references/github-visuals.md)를 읽습니다. Mermaid는 장식이 아니라 검증된 의존성/순서/상태 관계에 사용합니다. 숫자로 된 상태 비교는 GFM 표에 둡니다.
+일괄 설명이나 발행 요약에서 PR 간 관계를 시각적으로 보면 실질적으로 더 이해하기 쉬운 경우 [GitHub 네이티브 PR 시각 자료](../tk-pr-open/references/github-visuals.md)를 읽습니다. Mermaid는 장식이 아니라 검증된 의존성/순서/상태 관계에 사용합니다. 숫자로 된 상태 비교는 GFM 표에 둡니다.
 
 <a id="publication"></a>
 ## 발행

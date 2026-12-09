@@ -41,13 +41,16 @@ Primary upstream은 `mattpocock/skills`의 `a496f5513d4a4cf889bc48e189e579f4b0bd
 - `tk-image-gen`: 이미지 생성 도구와 로컬 이미지 폴백 기준을 소유합니다.
 
 이번 자원 분류에서는 실제 소비자가 있는 prose lint와 검수 계약을 `tk-writing`에 보존하고, HTML 셸·렌더·전달·피드백 도구와 UI 비교·시제품 자료를 제작 책임자인 `tk-artifacts`에 옮겼습니다. 설명 기법은 `tk-explain`, 이미지 폴백은 `tk-image-gen`, 시각 질문 보조는 `tk-questioning`이 소유합니다. Doctor의 중복 writing 진입 개요만 owner별 직접 참조로 합쳤고, 제작 검사·접근성·오프라인·공유·피드백 및 기존 소비자 기능은 유지합니다. 백엔드가 직접 소유할 생성 기능은 해당 백엔드 경로에 위임하고, TigerKit은 승인·폴백과 결과 검증을 유지합니다. 이 판단은 실제 소비 경로를 기준으로 하며 별도 자원 카탈로그를 만들지 않습니다.
-- `tk-engineering`: 테스트·진단·리뷰·SDD 기준입니다.
-- `tk-repository-guidance`: 저장소 맥락·도메인·외부 계약 조사 기준입니다.
-- `tk-pr-guidance`: PR 전달·시각 자료·rebase 준비 기준입니다.
+- `tk-develop`은 SDD·Ready Seed·테스트·진단·구현 작업공간 기준을 소유합니다. 리뷰 계획·프로토콜·운영과 기술별 리뷰 기준은 `tk-review`가 소유합니다.
+- `tk-ask-repo`는 도메인·저장소 맥락과 외부 계약의 근거 기준을 소유합니다. `tk-doctor`는 설치된 worktree 상태 해석기와 잠금·이전 계약을 함께 유지합니다.
+- `tk-pr-open`은 다중 PR 전달·GFM 렌더링·PR 시각 자료, `tk-pr-rebase`는 rebase 준비 기준을 소유합니다.
+- `tk-delegation`은 위임과 독립 평가 및 위임 권한을 소유합니다. `tk-brainstorm`은 전략·설계 속성·UI 패턴, `tk-audit`는 과업 기반 사용성 검토를 소유합니다. 시제품 선택 인계는 `tk-artifacts`의 시제품 계약과 함께 배포합니다.
 - `tk-skill-vet`은 외부 스킬의 정적 검토 기준과 출처를 소유합니다.
 - `tk-verify`는 제공자 선택·수명 주기·UI 및 발행 근거 기준과 레지스트리, 선호 설정 및 macOS background 실행 도우미를 소유합니다.
 
 질문 형식과 검사기 동작, 정적 검토의 설치 승인 경계, 검증 제공자와 근거 계약은 유지합니다(Keep). 자원 경로와 설치 선언은 실제 소유 스킬에 맞춥니다(Adapt). Doctor의 명시적 vet 분기는 `tk-skill-vet` 정본을 읽고, sync는 검증된 같은 revision의 `tk-verify` 도우미를 사용합니다. [Superpowers의 고정 revision](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/subagent-driven-development/SKILL.md)에서 작업별 검증의 분리를 확인했습니다. 이번 경로 이동에는 별도 작업 원장과 실행기를 도입하지 않습니다(Omit).
+
+SDD의 독립 검토와 관찰 가능한 동작에 대한 테스트, Seed·PR의 승인과 복구 경계는 보존합니다(Keep). 역할에 따라 참조 위치와 설치 의존성만 조정합니다(Adapt). Doctor의 세 공통 개요와 활성 소비자가 없는 이전 위임 예산 경로를 제거하고 각 작업 조건에서 정본을 직접 읽습니다(Omit).
 
 참조 호출은 호출자의 현재 작업만 지원합니다. 다른 업무 스킬의 실행을 시작하거나 구현·비밀 접근·Git·
 설치·원격 발행 권한을 부여하지 않습니다. 기존 업무 소유자와 승인 조건·중단 조건은 유지합니다.

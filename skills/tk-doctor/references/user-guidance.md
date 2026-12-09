@@ -49,7 +49,7 @@
 
 ## 위임과 모델 선택
 
-- 위임 전에 현재 설치된 `tk-doctor/references/engineering/references/delegation.md`의 능력 티어 계약을 적용합니다. 모델·effort 대응표의 조회·추천·변경은 `tk-route`를 따릅니다. 일반 위임에서 설정을 변경하지 않으며 사용자 override와 기존 승인 범위를 보존합니다.
+- 위임 전에 현재 설치된 `tk-delegation/references/delegation.md`의 능력 티어 계약을 적용합니다. 모델·effort 대응표의 조회·추천·변경은 `tk-route`를 따릅니다. 일반 위임에서 설정을 변경하지 않으며 사용자 override와 기존 승인 범위를 보존합니다.
 
 - 실제 위임에서는 `tk-route`의 worktree 정책을 먼저 적용한 뒤 호스트가 지원하는 위임 대상 이름을 사용합니다. 이름을 고르면 `tier-light`, `tier-standard`, `tier-top` 정의의 모델과 effort를 사용합니다. Hermes의 `model_map`은 `option`에 `light`, `standard`, `top` 중 하나를 전달합니다. 호출에서 지원하지 않는 필드는 생략하고 실효값을 확인할 수 없으면 `unverified`로 표시합니다.
 - 새 Orca 워커를 시작할 때는 사용자 대응표에서 선택한 티어의 모델과 effort를 읽고, 시작 명령에서 지원되는 `--model`과 `--effort`로 명시합니다. 기존 워커나 터미널을 재사용할 때는 이어지는 실행의 설정을 확인하고, 다른 설정이 필요하면 새로 시작합니다.

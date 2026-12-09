@@ -1,6 +1,6 @@
 # 모션 제작
 
-백엔드 선택이 필요하면 [제작 백엔드 선택](../backend-selection.md)의 목적별 기준을 적용합니다. 새 모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) 또는 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)의 Code Engine을 사용합니다. 이미 승인된 체크포인트, 글꼴과 YouTube 패키징 절차는 이 워크플로에서 그대로 적용합니다. [외부 제작 도구](../../../tk-doctor/references/external-production.md)에서 설치와 실행 조건을 확인합니다. [위임 기준](../../../tk-doctor/references/engineering/references/delegation.md)에 따라 기획·제작과 승인된 독립 리뷰는 최상위 티어, 기본 medium으로 위임합니다.
+백엔드 선택이 필요하면 [제작 백엔드 선택](../backend-selection.md)의 목적별 기준을 적용합니다. 새 모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) 또는 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)의 Code Engine을 사용합니다. 이미 승인된 체크포인트, 글꼴과 YouTube 패키징 절차는 이 워크플로에서 그대로 적용합니다. [외부 제작 도구](../../../tk-doctor/references/external-production.md)에서 설치와 실행 조건을 확인합니다. [위임 기준](../../../tk-delegation/references/delegation.md)에 따라 기획·제작과 승인된 독립 리뷰는 최상위 티어, 기본 medium으로 위임합니다.
 
 ## 형식과 내레이션
 

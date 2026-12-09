@@ -2,7 +2,9 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
-    "tk-doctor",
+    "tk-ask-repo",
+    "tk-delegation",
+    "tk-develop",
     "tk-explain",
     "tk-handoff",
     "tk-questioning",

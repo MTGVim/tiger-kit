@@ -72,16 +72,16 @@ merge, 발행·릴리즈, 파괴적 정리, 비밀이나 무관한 Git 변경은
 
 신규 화면·UI 추가 시 기존 디자인 가이드와 유사 화면의 룩앤필을 확인하고 시각적으로 구별되는 시안(기본 3개, 실질적 대안이 적으면 그 수만큼)을 승인 단계에서 보여 주어 선택받습니다. 이미 확정하거나 위임한 디자인은 재질문하지 않습니다.
 
-새 웹 UI의 시각 방향을 결정해야 하고 적용 가능한 디자인 가이드나 구현 선례가 없을 때만 [신규 웹 UI 디자인](../tk-doctor/references/engineering/references/frontend-design.md)을 읽고 설계·구현 인계에 필요한 기준을 포함합니다. 기존 UI 패턴 탐색과 승인 경계는 유지합니다.
+새 웹 UI의 시각 방향을 결정해야 하고 적용 가능한 디자인 가이드나 구현 선례가 없을 때만 [신규 웹 UI 디자인](references/frontend-design.md)을 읽고 설계·구현 인계에 필요한 기준을 포함합니다. 기존 UI 패턴 탐색과 승인 경계는 유지합니다.
 
-신규 UI나 기존 컴포넌트·인터랙션 변경을 준비할 때, 대상 기능의 실제 디자인 가이드와 같은 목적·계층·맥락의 구현 선례를 먼저 조사합니다. 명확한 패턴이 있으면 재사용합니다. 단순 스타일 수정, 분명한 UI 버그, 승인된 명세 복원, 내부 리팩터링과 비시각 로직에는 설계를 강제하지 않습니다. 사용자가 구조적 대안을 요청했거나 중요한 제품 결정이 열려 있으면 공통 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)과 [설계 속성 정본](../tk-doctor/references/engineering/references/design-attributes.md)을 현재 준비 흐름에서 적용합니다. 배치·크기·가림이 결정을 바꾸거나 구현의 배치 편차를 확인할 때는 [UI 배치 비교](../tk-artifacts/references/ui-layout-comparison.md)를 사용합니다. 실제 조작·상태·로직 비교가 선택을 바꾸면 [시제품 계약](../tk-artifacts/references/prototyping.md)을 읽습니다. 기존 요구·승인·근거를 넘겨 같은 상위 작업으로 돌아오며 질문을 중복하지 않습니다.
+신규 UI나 기존 컴포넌트·인터랙션 변경을 준비할 때, 대상 기능의 실제 디자인 가이드와 같은 목적·계층·맥락의 구현 선례를 먼저 조사합니다. 명확한 패턴이 있으면 재사용합니다. 단순 스타일 수정, 분명한 UI 버그, 승인된 명세 복원, 내부 리팩터링과 비시각 로직에는 설계를 강제하지 않습니다. 사용자가 구조적 대안을 요청했거나 중요한 제품 결정이 열려 있으면 공통 [UI 패턴 기준](../tk-brainstorm/references/ui-pattern.md)과 [설계 속성 정본](../tk-brainstorm/references/design-attributes.md)을 현재 준비 흐름에서 적용합니다. 배치·크기·가림이 결정을 바꾸거나 구현의 배치 편차를 확인할 때는 [UI 배치 비교](../tk-artifacts/references/ui-layout-comparison.md)를 사용합니다. 실제 조작·상태·로직 비교가 선택을 바꾸면 [시제품 계약](../tk-artifacts/references/prototyping.md)을 읽습니다. 기존 요구·승인·근거를 넘겨 같은 상위 작업으로 돌아오며 질문을 중복하지 않습니다.
 
 <a id="visual-questions"></a>
 ## 시각 질문
 
 설계 선택이 미해결이면 같은 준비 흐름에서 결정을 좁히고, 요청된 설계 문서나 승인된 시제품을 필요한 범위에서 준비합니다. 개발은 그 저장소의 실제 checkout에서 `SPEC.md`, 적용되는 기존 `DESIGN.md`/디자인 시스템, 선택 ID와 시제품 근거를 엽니다. 관련 결정의 상태·출처·인수 조건과 현재 접근성을 확인하고, 다른 기술 스택에서도 그 속성을 그대로 유지합니다. 레이아웃·탐색을 바꾸는 질문에는 [시각 질문](../tk-questioning/references/visual-questions.md)을 사용합니다. 설계·시제품 승인은 제품 구현 승인이 아닙니다. 이미 구현이 승인된 작업이면 그 권한을 유지하며 이행 단계에서 다시 묻지 않습니다.
 
-저장소 동작이나 도메인 의미를 해석하기 전에, 저장소 소유의 관련 [도메인 맥락](../tk-doctor/references/repository/references/domain-context.md)이 있으면 읽습니다.
+저장소 동작이나 도메인 의미를 해석하기 전에, 저장소 소유의 관련 [도메인 맥락](../tk-ask-repo/references/domain-context.md)이 있으면 읽습니다.
 
 <a id="evidence-and-questions"></a>
 ## 근거와 질문
@@ -150,20 +150,20 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 조사 → 개선 → 재평가를 수행한 다음, 공백·위험·완화책을 설명하고 실제로 필요한 경우 예외 승인을 받습니다.
 리팩터링에 따른 사용자 경험 저하를 수용 위험으로 제안하기 전에 같은 컴포넌트와 인접 코드의 로딩·비활성·오류 표시 선례를 조사하고 적용 가능한 완화 선택지를 함께 제시합니다.
 
-코드를 바꾸는 모든 경로에서는 승인 전에 실제 테스트를 조사하고 [행동 우선 테스트](../tk-doctor/references/engineering/references/testing.md)를 읽습니다. 관찰 가능한
+코드를 바꾸는 모든 경로에서는 승인 전에 실제 테스트를 조사하고 [행동 우선 테스트](references/testing.md)를 읽습니다. 관찰 가능한
 동작, 회귀·RED 또는 동작 보존 리팩터링을 위한 편집 전 GREEN, 집중 실행 명령, 필수
 테스트 모음, 변경 위험, `N/A`와 엔지니어링 예외의 구별을 확정합니다.
 사소하거나 문장만 바꾸는 작업에 형식적인 테스트를 추가하지 않습니다. 런타임 검증은 자동 보호를 대체하지 않습니다.
-실행형 Agent Skill/plugin의 실행 구현이나 공개 계약을 바꾸면 [공개 입력과 실행 계약](../tk-doctor/references/engineering/references/testing.md#executable-skill-contract)의 조건부 기준을 계획에 반영합니다. 문서·script 중 한쪽만 바꾸더라도 기존 공개 계약의 보존 여부를 확인합니다.
+실행형 Agent Skill/plugin의 실행 구현이나 공개 계약을 바꾸면 [공개 입력과 실행 계약](references/testing.md#executable-skill-contract)의 조건부 기준을 계획에 반영합니다. 문서·script 중 한쪽만 바꾸더라도 기존 공개 계약의 보존 여부를 확인합니다.
 저장소의 기존 OpenAPI 명세가 변경되면 비교 입력 확보 여부와 관계없이
-[OpenAPI 호환성](../tk-doctor/references/engineering/references/openapi-compatibility.md)을 읽고 조건부 검증을 계획합니다.
-직접 실행이나 SDD의 모든 코드 리뷰에는 [독립 리뷰 프로토콜](../tk-doctor/references/engineering/references/review-protocol.md)과
-[발견 사항 품질](../tk-doctor/references/engineering/references/finding-quality.md)을 읽습니다.
-[TypeScript](../tk-doctor/references/engineering/references/typescript.md), [React](../tk-doctor/references/engineering/references/react.md), [보안](../tk-doctor/references/engineering/references/security.md)은
+[OpenAPI 호환성](../tk-review/references/openapi-compatibility.md)을 읽고 조건부 검증을 계획합니다.
+직접 실행이나 SDD의 모든 코드 리뷰에는 [독립 리뷰 프로토콜](../tk-review/references/review-protocol.md)과
+[발견 사항 품질](../tk-review/references/finding-quality.md)을 읽습니다.
+[TypeScript](../tk-review/references/typescript.md), [React](../tk-review/references/react.md), [보안](../tk-review/references/security.md)은
 리뷰 범위가 각 참조에 명시된 조건을 충족할 때만 읽습니다. 조건부 관점은 프로토콜의 리뷰어 구성을 바꾸지 않습니다.
 원인이 명확하고 정확한 RED 지점이 있으면 바로 진행합니다. 어려운 버그·간헐적 버그·성능 버그,
 그리고 첫 시도에서 보고된 증상이 나타나지 않은 경우에는 재현 불가로 결론 내리거나 보고하기 전에
-[진단](../tk-doctor/references/engineering/references/diagnosis.md)을 읽습니다. 수정 가설을 세우기 전에 실패를 드러낼 수 있는 반복 절차를 확립합니다.
+[진단](references/diagnosis.md)을 읽습니다. 수정 가설을 세우기 전에 실패를 드러낼 수 있는 반복 절차를 확립합니다.
 불가능하면 추측성 수정 없이 그 이유를 기록합니다.
 
 <a id="runtime-verification"></a>
@@ -180,7 +180,7 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 <a id="review-plan"></a>
 ## 리뷰 계획
 
-최종 로컬 승인 전에 [의미 기반 리뷰 계획](../tk-doctor/references/engineering/references/review-planning.md)을 읽습니다.
+최종 로컬 승인 전에 [의미 기반 리뷰 계획](../tk-review/references/review-planning.md)을 읽습니다.
 코드를 바꾸는 모든 Ready Seed나 현재의 direct/no-Seed 작업에 그 의무를 보존합니다.
 
 <a id="adaptive-execution-shape"></a>
@@ -195,8 +195,8 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 분기의 필수 참조를 읽었는지 대조하고 누락한 참조만 먼저 읽습니다.
 
 - 항상: [질문 라운드](../tk-questioning/references/questions.md)
-- 로컬 구현이 포함될 수 있으면: [로컬 실행](references/local-execution.md), [의미 기반 리뷰 계획](../tk-doctor/references/engineering/references/review-planning.md)
-- 코드를 바꾸는 준비이면: [행동 우선 테스트](../tk-doctor/references/engineering/references/testing.md)
+- 로컬 구현이 포함될 수 있으면: [로컬 실행](references/local-execution.md), [의미 기반 리뷰 계획](../tk-review/references/review-planning.md)
+- 코드를 바꾸는 준비이면: [행동 우선 테스트](references/testing.md)
 - 런타임 UI에 영향이 있으면: [런타임 UI 계획](references/runtime-verification.md)
 - 사실을 단정하는 코드 주석·JSDoc을 추가하거나 바꾸면: [커밋되는 주장의 근거](references/artifact-claims.md)
 - 완료 보고를 전달할 때: [대화 전달](../tk-writing/references/delivery.md)

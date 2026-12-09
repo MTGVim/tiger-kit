@@ -1,7 +1,7 @@
 <a id="repository-workspace-setup"></a>
 # 저장소 workspace 설정
 
-Orca가 설치되어 있고 승인된 Sweep 행에 workspace가 필요할 때만 읽습니다. [호스트 workspace와 setup 경계](../../tk-doctor/references/pr/references/workspace-setup.md)를 먼저 적용합니다. 설치된 CLI/runtime에서 지원하는 읽기 전용 저장소/설정 조회 기능을 찾아 저장소 origin/경로와 실행 호스트를 대조하고, 실제 적용되는 setup/archive 스크립트와 실행/출처 정책을 조사합니다. 참조된 스크립트 본문 조사는 동작 파악을 위한 것이며 직접 실행을 허용하지 않습니다. 이 경로를 가능하게 하려는 목적으로 Orca를 설치하거나 열거나, 설정을 바꾸거나, 이름이 비슷한 파일에서 hook을 추론하지 않습니다.
+Orca가 설치되어 있고 승인된 Sweep 행에 workspace가 필요할 때만 읽습니다. [호스트 workspace와 setup 경계](../../tk-develop/references/workspace-setup.md)를 먼저 적용합니다. 설치된 CLI/runtime에서 지원하는 읽기 전용 저장소/설정 조회 기능을 찾아 저장소 origin/경로와 실행 호스트를 대조하고, 실제 적용되는 setup/archive 스크립트와 실행/출처 정책을 조사합니다. 참조된 스크립트 본문 조사는 동작 파악을 위한 것이며 직접 실행을 허용하지 않습니다. 이 경로를 가능하게 하려는 목적으로 Orca를 설치하거나 열거나, 설정을 바꾸거나, 이름이 비슷한 파일에서 hook을 추론하지 않습니다.
 자원 사용을 평가할 때 자동 시작/탭 명령도 포함합니다.
 
 <a id="effective-configuration"></a>

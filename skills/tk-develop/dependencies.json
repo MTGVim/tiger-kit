@@ -2,10 +2,15 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
+    "tk-ask-repo",
+    "tk-brainstorm",
+    "tk-delegation",
     "tk-doctor",
     "tk-handoff",
+    "tk-pr-open",
     "tk-questioning",
     "tk-research",
+    "tk-review",
     "tk-verify",
     "tk-writing"
   ]

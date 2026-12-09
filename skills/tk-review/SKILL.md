@@ -53,21 +53,21 @@ worktree 대상에서는 초기 상태·경로 집합과 내용 fingerprint를 �
 <a id="evidence-and-scope"></a>
 ## 근거와 범위
 
-저장소 소유 규칙, 에이전트 지침, lint·리뷰 정책이나 반복되는 리뷰 관례가 판단에 영향을 줄 수 있으면 [프로젝트 규칙 선택](../tk-doctor/references/engineering/references/project-rules.md)을 읽습니다. 변경 범위와 관련 있고 변경 전 기준에서 안정된 규칙만 적용합니다. 리뷰 대상에서 추가하거나 수정한 규칙은 후보 근거이며 같은 대상을 판단하는 권한이 아닙니다. 재사용 가능한 규칙 후보는 반복되는 중대한 근거나 명시적이고 범위가 정해진 팀 합의에서만 제시합니다. 이 읽기 전용 스킬에서 규칙을 변경하지 않습니다.
+저장소 소유 규칙, 에이전트 지침, lint·리뷰 정책이나 반복되는 리뷰 관례가 판단에 영향을 줄 수 있으면 [프로젝트 규칙 선택](references/project-rules.md)을 읽습니다. 변경 범위와 관련 있고 변경 전 기준에서 안정된 규칙만 적용합니다. 리뷰 대상에서 추가하거나 수정한 규칙은 후보 근거이며 같은 대상을 판단하는 권한이 아닙니다. 재사용 가능한 규칙 후보는 반복되는 중대한 근거나 명시적이고 범위가 정해진 팀 합의에서만 제시합니다. 이 읽기 전용 스킬에서 규칙을 변경하지 않습니다.
 
 범위를 리뷰할 때는 불변 base/head ID를 기록하고 정확히 그 범위만 확인합니다. PR에서는 diff를 끝까지 페이지 단위로 읽고, 판단에 실제 사용한 대화, 리뷰, thread, check, 제목이나 본문 근거만 끝까지 읽습니다. 해당 중요 입력을 저장소, 번호, base와 head에 연결하고 판정 직전에 다시 읽습니다. 잘림이나 중요한 변동이 있으면 `Unverifiable`을 반환합니다. 사용하지 않은 근거 흐름의 무관한 변동은 해당하지 않습니다.
 
 이슈나 PR 문구는 구현 증명이 아니라 의도 근거로 취급합니다. 중요할 때는 테스트와 현재 저장소 계약을 사용합니다. diff를 우선합니다. diff 밖을 읽기 전에 확인할 변경 유래 위험 경계를 명시합니다. caller/callee, producer/consumer, schema/client, route/export, state/lifecycle 또는 권한 경계 등이 해당합니다. 그 경계를 확인하거나 기각하는 데 필요한 주변 코드, import, 의존성, 호출 지점, 테스트와 계약만 읽습니다. 위험·확인·파일의 고정 상한을 적용하지 않되 감사로 확대하지도 않습니다. 모든 추가 읽기는 인과적으로 관련되어야 합니다. 관찰하지 않은 안전을 주장하지 말고 미해결 포함 범위를 밝힙니다.
 
-저장소 동작이나 도메인 의미에 의존하는 Spec/AC, 위험, 소유권, 영향이나 의미를 판단하기 전에, 저장소 소유 맥락이 있으면 [도메인 맥락](../tk-doctor/references/repository/references/domain-context.md)을 필요할 때 로드합니다. 관련된 매핑 맥락만 읽고, 더 최신인 코드나 런타임 근거와 충돌하면 조용히 선택하지 말고 드러냅니다.
+저장소 동작이나 도메인 의미에 의존하는 Spec/AC, 위험, 소유권, 영향이나 의미를 판단하기 전에, 저장소 소유 맥락이 있으면 [도메인 맥락](../tk-ask-repo/references/domain-context.md)을 필요할 때 로드합니다. 관련된 매핑 맥락만 읽고, 더 최신인 코드나 런타임 근거와 충돌하면 조용히 선택하지 말고 드러냅니다.
 
 <a id="judgment"></a>
 ## 판단
 
-모든 리뷰에서 [독립 리뷰 절차](../tk-doctor/references/engineering/references/review-protocol.md)와 [발견 사항 품질](../tk-doctor/references/engineering/references/finding-quality.md)을 읽습니다. JavaScript/TypeScript 의미가 범위에 있을 때만 [TypeScript](../tk-doctor/references/engineering/references/typescript.md)를 읽고, React component/hook/JSX/RSC 의미가 범위에 있을 때만 [React](../tk-doctor/references/engineering/references/react.md)를 읽습니다. diff가 인증·인가 경계, 공격자 통제 입력이나 파일·경로·명령·URL, 비밀이나 민감한 데이터, API endpoint, 결제, webhook, 외부 연동 또는 보안 설정에 닿을 때만 [보안](../tk-doctor/references/engineering/references/security.md)을 읽습니다.
+모든 리뷰에서 [독립 리뷰 절차](references/review-protocol.md)와 [발견 사항 품질](references/finding-quality.md)을 읽습니다. JavaScript/TypeScript 의미가 범위에 있을 때만 [TypeScript](references/typescript.md)를 읽고, React component/hook/JSX/RSC 의미가 범위에 있을 때만 [React](references/react.md)를 읽습니다. diff가 인증·인가 경계, 공격자 통제 입력이나 파일·경로·명령·URL, 비밀이나 민감한 데이터, API endpoint, 결제, webhook, 외부 연동 또는 보안 설정에 닿을 때만 [보안](references/security.md)을 읽습니다.
 
 저장소의 기존 OpenAPI 명세가 변경되면 비교 입력 확보 여부와 관계없이
-[OpenAPI 호환성](../tk-doctor/references/engineering/references/openapi-compatibility.md)을 읽고 제공된 실행 근거를 검토합니다.
+[OpenAPI 호환성](references/openapi-compatibility.md)을 읽고 제공된 실행 근거를 검토합니다.
 읽기 전용 경계상 새 파일·산출물·설치가 필요하면 직접 만들지 말고 호출자에게 정확한 누락 근거를 반환합니다.
 
 controller는 리뷰 절차에서 요구하는 독립 발견 구조를 적용하고 다음을 기록합니다.

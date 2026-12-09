@@ -27,7 +27,7 @@
 
 대안을 만들 때는 콘텐츠·데이터·상태를 같게 유지하고 결정에 영향을 주는 속성만 바꿉니다. 실질적인 대안이 2–3개 있으면 같은 기준으로 비교하고, 세 번째 선택지가 새 판단을 돕지 않으면 추가하지 않습니다. 넓은 화면에서는 읽기 쉬운 경우 2–3개를 나란히 보이고, 좁은 화면에서는 세로로 쌓습니다. 전환형 비교는 변형 ID와 비밀이 아닌 시나리오 ID를 보존해 새로고침·직접 열기에서도 같은 상태를 복원합니다. 입력·인증·개인정보를 URL에 넣지 않습니다.
 
-기존 UI 선택을 비교할 때는 [UI 패턴 비교 기준](../../tk-doctor/references/engineering/references/ui-pattern.md#ui-pattern-comparison)을 적용합니다. 미결 결정에 관계된 차원만 바꾸고, 색상·대비·상태 식별 질문에서는 나머지 레이아웃과 동작을 유지합니다. 흐름·아키텍처·탐색은 그것이 결정 질문일 때만 바꿉니다. 새 웹 UI의 시각 방향이 미결이고 적용할 디자인 가이드나 선례가 없을 때만 [신규 웹 UI 디자인 기준](../../tk-doctor/references/engineering/references/frontend-design.md)을 읽습니다.
+기존 UI 선택을 비교할 때는 [UI 패턴 비교 기준](../../tk-brainstorm/references/ui-pattern.md#ui-pattern-comparison)을 적용합니다. 미결 결정에 관계된 차원만 바꾸고, 색상·대비·상태 식별 질문에서는 나머지 레이아웃과 동작을 유지합니다. 흐름·아키텍처·탐색은 그것이 결정 질문일 때만 바꿉니다. 새 웹 UI의 시각 방향이 미결이고 적용할 디자인 가이드나 선례가 없을 때만 [신규 웹 UI 디자인 기준](../../tk-develop/references/frontend-design.md)을 읽습니다.
 
 URL이나 파일 fragment의 variant·scenario ID는 알 수 없는 값이면 기본값을 명시하고, 화면 전환 뒤에도 같은 상태 스냅샷을 재사용합니다. 상태 구조가 달라 스냅샷을 공유할 수 없으면 공통 초기 상태와 같은 행동 순서로 재생합니다. 비교 전환 UI는 평가할 제품 UI와 구분하고 키보드 포커스와 선택 상태를 확인하며, 입력·편집 영역의 키를 가로채지 않습니다.
 
@@ -61,7 +61,7 @@ Screenshot: <absolute path | N/A>; actual inspection: yes | no | N/A
 
 상위 승인 Seed 또는 PR 검토 계획에 `PR evidence: required`가 있고 비교가 `Pass`이며 screenshot이 해당 기준을 직접 입증할 때만 발행 측이 소비하는 manifest를 냅니다. `evidence_required: true`, `evidence_kind: visual-change`, `verification_status: Pass`, 검증 기준·비교·한계와 role, 실행 소유 절대 경로, origin이 없는 정확한 `display_route`, state/region, viewport를 포함합니다. 검증자가 반환한 metadata를 재사용하고 원시 URL이나 생성자 식별자를 만들지 않습니다. 이 manifest는 시제품 비교 근거이지 제품 runtime 인수 판정이 아닙니다. `Fail | Blocked | Unverifiable`이면 `verification_status: Pass`인 manifest를 내보내지 않습니다.
 
-선택이 후속 구현에 영향을 주면 [선택 prototype 인계](../../tk-doctor/references/engineering/references/selection-handoff.md)를 읽습니다. 결정 ID, 변형 ID, 원래 절대 경로, 출처, 정확한 command/receipt와 검증 상태를 같은 작업에 연결합니다. 추천이나 시제품 결과를 사용자의 선택·승인으로 기록하지 않습니다.
+선택이 후속 구현에 영향을 주면 [선택 prototype 인계](selection-handoff.md)를 읽습니다. 결정 ID, 변형 ID, 원래 절대 경로, 출처, 정확한 command/receipt와 검증 상태를 같은 작업에 연결합니다. 추천이나 시제품 결과를 사용자의 선택·승인으로 기록하지 않습니다.
 
 ## 실패와 정리
 
@@ -74,6 +74,6 @@ Screenshot: <absolute path | N/A>; actual inspection: yes | no | N/A
 | 정리가 실패함 | 실행 소유 프로세스와 경로를 다시 식별합니다. | `Fail | Unverifiable`; 기존 route·프로세스를 보존하고 잔여물을 보고합니다. |
 | 요청이 제품 반영·승격·commit으로 확장됨 | 시제품 범위를 멈추고 `tk-develop`에 별도 구현 요청으로 분리합니다. | `Blocked`; 자동 승격하지 않습니다. |
 
-서버·브라우저·route/harness, temporary copy와 임시 lock은 이번 실행의 소유 자원만 종료·정리합니다. 기존 산출물, 다른 실행, 사용자 profile과 무관한 worktree를 지우거나 종료하지 않습니다. 최종 출력은 `## Confirmed`, `## Production implication`, `## Tested`, `## Variants or harness`, `## Still fake` 중 해당하는 절을 사용하고 정확히 하나의 `Pass | Fail | Blocked | Unverifiable` 상태를 표시합니다. 이 상태는 시제품 실행 결과이며 SPEC lifecycle이나 결정 행 상태를 대신하지 않습니다. 제품 결정·근거·인계 상태의 분리는 공통 [설계 속성 정본](../../tk-doctor/references/engineering/references/design-attributes.md#decision-state-separation)을 따릅니다. 실제 제품 통합과 사용자 피드백을 시제품 자체의 근거로 주장하지 않습니다.
+서버·브라우저·route/harness, temporary copy와 임시 lock은 이번 실행의 소유 자원만 종료·정리합니다. 기존 산출물, 다른 실행, 사용자 profile과 무관한 worktree를 지우거나 종료하지 않습니다. 최종 출력은 `## Confirmed`, `## Production implication`, `## Tested`, `## Variants or harness`, `## Still fake` 중 해당하는 절을 사용하고 정확히 하나의 `Pass | Fail | Blocked | Unverifiable` 상태를 표시합니다. 이 상태는 시제품 실행 결과이며 SPEC lifecycle이나 결정 행 상태를 대신하지 않습니다. 제품 결정·근거·인계 상태의 분리는 공통 [설계 속성 정본](../../tk-brainstorm/references/design-attributes.md#decision-state-separation)을 따릅니다. 실제 제품 통합과 사용자 피드백을 시제품 자체의 근거로 주장하지 않습니다.
 
 나란히 비교가 본문 열에 들어가지 않으면 공용 HTML 셸의 `[[figure-wide:id]]` 표식을 사용합니다. 66rem·1440px에서 목차 레일과 그림의 경계 교차가 0인지 측정하고 비교 근거에 남깁니다.

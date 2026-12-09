@@ -47,7 +47,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 
 ## 제품 사용성 감사
 
-제품 사용성 불만, 대표 과업의 마찰이나 개선 기회를 읽기 전용으로 조사하려면 [과업 기반 사용성 검토](../tk-doctor/references/engineering/references/usability/workflow.md)를 읽습니다. 실제 과업 관찰과 대안 비교를 함께 요청하면 이 읽기 전용 감사에서 근거와 대안까지 반환합니다. 이후 사용자가 합의하거나 선택을 논의하려면 확인한 관찰을 `tk-brainstorm`에 전달합니다. 관찰할 과업을 정해 실제 관찰과 가설을 구분하고, UX 대안 비교가 필요할 때만 [UI 패턴 기준](../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다. 기본은 대화로 근거와 제안을 돌려줍니다. 코드베이스 감사도 함께 요청받았으면 그 요청 범위에만 아래 절차를 적용합니다. 승인된 별도 실행이 필요하면 시제품과 제품 설계는 `tk-brainstorm`, 제품 수정은 `tk-develop`에 인계합니다. 단순 스타일·문구 수정 요청은 기존 구현 흐름을 따릅니다.
+제품 사용성 불만, 대표 과업의 마찰이나 개선 기회를 읽기 전용으로 조사하려면 [과업 기반 사용성 검토](references/usability/workflow.md)를 읽습니다. 실제 과업 관찰과 대안 비교를 함께 요청하면 이 읽기 전용 감사에서 근거와 대안까지 반환합니다. 이후 사용자가 합의하거나 선택을 논의하려면 확인한 관찰을 `tk-brainstorm`에 전달합니다. 관찰할 과업을 정해 실제 관찰과 가설을 구분하고, UX 대안 비교가 필요할 때만 [UI 패턴 기준](../tk-brainstorm/references/ui-pattern.md)을 읽습니다. 기본은 대화로 근거와 제안을 돌려줍니다. 코드베이스 감사도 함께 요청받았으면 그 요청 범위에만 아래 절차를 적용합니다. 승인된 별도 실행이 필요하면 시제품과 제품 설계는 `tk-brainstorm`, 제품 수정은 `tk-develop`에 인계합니다. 단순 스타일·문구 수정 요청은 기존 구현 흐름을 따릅니다.
 
 <a id="invocation"></a>
 ## 호출
@@ -66,9 +66,9 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 ## 워크플로
 
 1. 저장소 지침, 루트 설정, 검증 명령, 구조와 관련 Git 이력을 읽습니다.
-   동작, 요구사항, 소유권, 영향이나 도메인 의미를 판단하기 전에 저장소 소유 맥락이 있으면 [도메인 맥락](../tk-doctor/references/repository/references/domain-context.md)을 필요에 따라 읽습니다. 관련 대응 맥락만 읽고 최신 코드나 런타임 근거와 충돌하면 말없이 한쪽을 선택하지 말고 충돌을 드러냅니다.
+   동작, 요구사항, 소유권, 영향이나 도메인 의미를 판단하기 전에 저장소 소유 맥락이 있으면 [도메인 맥락](../tk-ask-repo/references/domain-context.md)을 필요에 따라 읽습니다. 관련 대응 맥락만 읽고 최신 코드나 런타임 근거와 충돌하면 말없이 한쪽을 선택하지 말고 충돌을 드러냅니다.
 2. [audit-playbook.md](references/audit-playbook.md)를 사용해 선택한 범주를 점검합니다.
-   `next`에서 tracker가 중요하고 그 정책/출처를 모르면 [저장소 설정](../tk-doctor/references/repository/references/repository-context.md)을 읽고, 전체 중복 검증 범위를 주장하기 전에 최소 면담으로 사용자가 결정할 범위를 확정합니다. 일반 기술 감사에는 설정이 필요하지 않습니다.
+   `next`에서 tracker가 중요하고 그 정책/출처를 모르면 [저장소 설정](../tk-ask-repo/references/repository-context.md)을 읽고, 전체 중복 검증 범위를 주장하기 전에 최소 면담으로 사용자가 결정할 범위를 확정합니다. 일반 기술 감사에는 설정이 필요하지 않습니다.
    명시적인 `policy` 범위이거나 구체적으로 복잡한 비즈니스 정책 분기가 실제 감사 후보일 때만 [policy-refactoring.md](references/policy-refactoring.md)를 읽습니다. 일반 아키텍처 감사에서는 읽지 않습니다.
    빈 catch나 무시한 예외, 오류를 근거 없는 빈 값/기본값 성공으로 바꾸는 처리, 손실된 오류 맥락, 부분 변경을 성공으로 보고하는 처리, 필수 전파/rollback 누락도 점검합니다. 관찰 가능한 계약, telemetry나 호출자 처리가 명시적이고 안전하게 만드는 의도적 fallback은 문제로 표시하지 않습니다.
 3. 인용한 근거를 다시 열어 중복, 의도된 동작과 잘못된 귀속을 제거합니다.

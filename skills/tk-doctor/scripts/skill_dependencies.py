@@ -139,8 +139,7 @@ def read_package(base, name):
         if entry.is_symlink():
             raise DependencyError(f'symlink boundary is not supported: {entry}')
     required = {
-        'tk-doctor': ('references/engineering/overview.md', 'references/pr/overview.md',
-                      'references/repository/overview.md'),
+        'tk-doctor': ('references/repository/references/worktree-state.md', 'scripts/worktree_state.py'),
         'tk-questioning': ('references/overview.md', 'references/questions.md', 'references/visual-questions.md',
                            'scripts/check_chat_questions.py'),
         'tk-skill-vet': ('references/workflow.md', 'references/sources.md'),

@@ -18,12 +18,12 @@
 
 모든 코드 변경 경로에서 Seed가 필요하지 않더라도 코드 변경 참조의 의미 중심 Review Plan을 현재 승인된 대화에 유지합니다. 검토자/model/worker routing을 사용자 계획의 일부로 노출하지 않습니다.
 
-코드 변경 계획에서는 실제 저장소 테스트 범위를 조사하고 [동작 우선 테스트](../../tk-doctor/references/engineering/references/testing.md)를 사용하여 RED 가능 여부 또는 동작 보존 리팩터링의 편집 전 GREEN, 집중 명령, 필수 suite, 현실적인 mutation과 `N/A` 또는 엔지니어링 예외를 확정합니다.
+코드 변경 계획에서는 실제 저장소 테스트 범위를 조사하고 [동작 우선 테스트](../../tk-develop/references/testing.md)를 사용하여 RED 가능 여부 또는 동작 보존 리팩터링의 편집 전 GREEN, 집중 명령, 필수 suite, 현실적인 mutation과 `N/A` 또는 엔지니어링 예외를 확정합니다.
 내부 분류 양식을 노출하지 말고 답글만 수행, direct+TDD, SDD+TDD 중 실질적인 경로를 설명합니다.
 코드 변경 경로를 선택하면 승인 요청 전에 [코드 변경 실행](code-change.md)을 읽습니다. 계획에는 그 workspace와 Seed 절을 사용하고 승인 후에만 변경합니다.
 
 원인이 명백하고 정확한 회귀 테스트 지점이 있는 피드백/CI 실패는 기존 테스트 경로로 바로 보냅니다.
-원인 불명, 간헐적/flaky, 성능 또는 재현하기 어려운 까다로운 CI/회귀 사례에서만 [공통 진단](../../tk-doctor/references/engineering/references/diagnosis.md)을 필요할 때 읽고, 수정 가설 전에 실패를 드러낼 수 있는 피드백 반복을 확립합니다.
+원인 불명, 간헐적/flaky, 성능 또는 재현하기 어려운 까다로운 CI/회귀 사례에서만 [공통 진단](../../tk-develop/references/diagnosis.md)을 필요할 때 읽고, 수정 가설 전에 실패를 드러낼 수 있는 피드백 반복을 확립합니다.
 그러한 반복을 확립할 수 없다는 근거 없이 첫 추측을 변경으로 확정하지 않습니다.
 
 TigerKit은 `reply-only | direct | SDD`만 결정합니다. 호스트/사용자의 모델 선택은 지속 산출물 밖에 둡니다.

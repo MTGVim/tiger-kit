@@ -20,4 +20,4 @@
 | 서버·저장·배포 | 요구와 기존 서비스에 맞춰 평가, 서버가 불필요하면 로컬 구성 |
 | 접근 | localhost부터 확인, 비공개 공유에 Tailscale Serve 검토, Funnel은 공개 승인 때만 |
 
-UI는 기존 컴포넌트 → 목적에 맞는 Cult UI 후보 → shadcn 공식 레지스트리 → 직접 구현 순으로 검토합니다. Cult UI는 필요한 컴포넌트와 토큰만 선택합니다. 장식 효과가 사용자 목적에 맞지 않으면 기본 컴포넌트를 사용합니다. 기존 UI의 선례로 해결되지 않는 구조를 논의하면 [UI 패턴 기준](../../tk-doctor/references/engineering/references/ui-pattern.md)을 읽습니다.
+UI는 기존 컴포넌트 → 목적에 맞는 Cult UI 후보 → shadcn 공식 레지스트리 → 직접 구현 순으로 검토합니다. Cult UI는 필요한 컴포넌트와 토큰만 선택합니다. 장식 효과가 사용자 목적에 맞지 않으면 기본 컴포넌트를 사용합니다. 기존 UI의 선례로 해결되지 않는 구조를 논의하면 [UI 패턴 기준](../../tk-brainstorm/references/ui-pattern.md)을 읽습니다.
