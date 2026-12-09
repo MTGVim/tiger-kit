@@ -45,7 +45,8 @@
 
 | 카테고리 | 백엔드 | 제작 범위 |
 | --- | --- | --- |
-| 설명 모션·영상 편집 | [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) | 요청에 맞는 설치 스킬과 공개 형식을 확인합니다. |
+| 설명 모션 | [Explainroo 0.6.2](motion/explainroo.md) | 장면·화면 연출을 우선 검토합니다. 한국어 내레이션에는 별도 지원 경로가 필요합니다. |
+| HTML·Canvas 설명 및 기존 영상 편집 | [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics) | 요청에 맞는 설치 스킬과 공개 형식을 확인합니다. |
 | 캐릭터 애니메이션 | [Stickman Video Director](https://github.com/kaomei/stickman-video-director) Code Engine | 공개 스타일과 실제 에셋·렌더러·이미지 모델 요구를 확인합니다. |
 | 편집 가능한 타임라인 모션 | [Open Artifacts · Motion](https://open-artifacts.ai/docs/types/motion/) | 현재 설치된 Motion 타입과 공식 제작 지침에서 타임라인 편집, 장면 입력, 필요한 렌더·출력 조건을 확인합니다. |
 
@@ -90,7 +91,7 @@ Baoyu 제작 스킬 중 diagram은 SVG 코드 기반이고 나머지 6개는 공
 
 사용자가 네이티브 후보를 선택하면 해당 타입의 공식 제작·저장 계약으로 작업하고 그 타입의 URL을 전달합니다. 선택이 위임됐거나 기존 경로가 지정됐으면 해당 제작 흐름을 따릅니다. 설치나 외부 공유는 별도 승인 범위를 따릅니다.
 
-모션 후보를 추천할 때는 [TigerKit 채택과 재검토 조건](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0025-motion-backend-selection.md)도 대조합니다.
+모션 후보를 추천할 때는 [TigerKit 채택과 재검토 조건](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0029-motion-backend-explainroo.md)도 대조합니다.
 
 ## 현재 설치본 확인과 설치 경계
 

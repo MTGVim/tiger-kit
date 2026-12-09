@@ -1,12 +1,6 @@
 # 영상과 모션에 쓰는 한글 글꼴
 
-한국어 자막에는 Noto Sans KR을 먼저 검토합니다. 제품 UI의 글자와 시각적으로 맞추려면 Pretendard를, 나눔고딕을 이미 쓰는 자료나 프로젝트에 맞추려면 나눔고딕을 검토합니다. 사용자가 지정한 글꼴이나 제작 백엔드의 필수 자막 프로필이 있으면 해당 조건을 우선합니다.
-
-| 글꼴 | 제작 용도 | 라이선스 |
-| --- | --- | --- |
-| Noto Sans KR | 설명 영상 자막과 본문에 두루 쓰는 기본 후보입니다. | [Google Fonts 배포본과 OFL 1.1](https://github.com/google/fonts/tree/main/ofl/notosanskr) |
-| Pretendard | 제품 화면, 화면 속 UI 레이블 및 썸네일의 글자에 어울리는 후보입니다. | [공식 배포처](https://github.com/orioncactus/pretendard) · [OFL 1.1](https://github.com/orioncactus/pretendard/blob/main/LICENSE) |
-| 나눔고딕 | 안내 영상 자막이나 기존 나눔글꼴 자료와 서체를 맞출 때 쓸 수 있습니다. | [네이버 배포처](https://hangeul.naver.com/font) · [나눔글꼴 라이선스](https://help.naver.com/service/30016/contents/18088?osType=PC) |
+TigerKit의 브라우저 네이티브 자막과 libass 자막은 Pretendard Regular 1.3.9를 기본으로 사용합니다. 브라우저용 WOFF2는 생성한 피드백 HTML에 포함하고, libass용 OTF는 조립 시 패키지 안에서 불러옵니다. 파일은 [공식 v1.3.9 릴리스](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9)의 [공식 npm 배포](https://www.npmjs.com/package/pretendard/v/1.3.9)에서 가져왔습니다. 두 파일의 [OFL 및 저작권 고지](../assets/pretendard-ofl.md)를 보존합니다. 사용자 지정 글꼴이나 제작 백엔드의 고정 프로필은 해당 경로에서 적용하고 실제 글리프를 확인합니다.
 
 ## 렌더링 전 확인
 

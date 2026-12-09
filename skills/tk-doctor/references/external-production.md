@@ -7,7 +7,11 @@ Baoyu 제작 백엔드는 [목적별 목록](../../tk-artifacts/references/backe
 
 `baoyu-image-gen`은 기존 호스트 도구로 필요한 이미지 생성 기능을 충족하지 못하고 해당 호출 도구가 적합할 때만 별도로 검토합니다. 기존 설치본의 다른 스킬을 이 정책만으로 자동 제거하지 않습니다.
 
-모션은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics)(MIT)를 사용합니다. 설치된 스킬 디렉터리에서 `explainer-high-energy`, `explainer-engaging`, `explainer-default`, `motion-broll`, `object-separation`, `sound-effects` 중 선택한 스킬의 존재를 읽기 전용으로 확인합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 `npx skills add Barty-Bart/motion-graphics --skill <선택한-ID>`로 선택한 스킬을 준비합니다. 렌더 선행 조건인 Playwright Chromium과 `ffmpeg`도 확인합니다.
+설명 모션은 [Explainroo 0.6.2](../../tk-artifacts/references/motion/explainroo.md)의 설치된 실행 경로, revision, 지원 언어 및 기록된 WAV 입력을 확인합니다. 필요한 버전이 없으면 아래 정적 검토와 승인 절차를 적용합니다. 한국어가 필요하면 승인된 호환 제작 경로를 확인합니다.
+
+MP4 자막이나 합성 음성 고지에 libass가 필요할 때, 설치된 tk-artifacts의 `references/video/scripts/build_movie.py --diagnose-ffmpeg`를 Python으로 실행합니다. `subtitles_filter: true`를 확인하고 출력된 실행 파일을 사용합니다. 이 도우미는 PATH의 FFmpeg에 필터가 없을 때 `brew --prefix ffmpeg-full`의 실행 파일에서 필터를 검증한 경우에만 그 경로를 반환합니다. 필요한 도구를 설치할 경우 아래 승인 절차를 따릅니다.
+
+HTML·Canvas 설명과 기존 영상 편집은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics)(MIT)를 사용합니다. 설치된 스킬 디렉터리에서 `explainer-high-energy`, `explainer-engaging`, `explainer-default`, `motion-broll`, `object-separation`, `sound-effects` 중 선택한 스킬의 존재를 읽기 전용으로 확인합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 `npx skills add Barty-Bart/motion-graphics --skill <선택한-ID>`로 선택한 스킬을 준비합니다. 렌더 선행 조건인 Playwright Chromium과 `ffmpeg`도 확인합니다.
 
 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)를 선택한 모션은 설치된 `directing-stickman-videos`와 해당 Code Engine 스타일의 공식 실행 경로를 읽기 전용으로 확인합니다. 공개 스타일은 공식 목록에서 확인하고, Node.js·FFmpeg/FFprobe·해당 스타일의 렌더러·글꼴·음성·에셋 선행 조건을 대조합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 공식 설치 명령 `npx skills add kaomei/stickman-video-director --skill directing-stickman-videos`를 안내합니다.
 

@@ -11,6 +11,7 @@ Exit codes: 0 written / selftest passed, 2 bad input (missing file, existing out
 The player CLI needs PyYAML to validate its installed writing-resource owner.
 """
 import argparse
+from base64 import b64encode
 import importlib.util
 from pathlib import Path
 import hashlib
@@ -39,8 +40,9 @@ def _ms(stamp):
     return ((h * 60 + mi) * 60 + s) * 1000 + ms
 
 
-def parse_srt(text):
+def parse_srt(text, preserve_lines=False):
     """Return [{start_ms, end_ms, text}] in file order. Multi-line cue text is joined with a space."""
+    separator = "\n" if preserve_lines else " "
     cues = []
     blocks = re.split(r"\r?\n\s*\r?\n", text.lstrip("\ufeff").strip())
     for block in blocks:
@@ -57,7 +59,7 @@ def parse_srt(text):
         start_ms, end_ms = _ms(start), _ms(end.split()[0])
         if end_ms < start_ms:
             raise ValueError(f"SRT cue ends before it starts: {lines[0]!r}")
-        cues.append({"start_ms": start_ms, "end_ms": end_ms, "text": " ".join(s.strip() for s in lines[1:])})
+        cues.append({"start_ms": start_ms, "end_ms": end_ms, "text": separator.join(s.strip() for s in lines[1:])})
     if not cues:
         raise ValueError("SRT has no cues")
     return cues
@@ -92,7 +94,7 @@ def load_controls(root):
     return module, '<script>' + editor + '\n' + playback.read_text(encoding='utf-8') + '</script>'
 
 
-def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None, download=''):
+def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None, download='', native_captions=False):
     with open(TEMPLATE, encoding="utf-8") as f:
         html = f.read()
     if html.count(TOKEN) != 1 or html.count('__SHARED_HTML_CONTROLS__') != 1:
@@ -105,11 +107,24 @@ def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None
         "poster_url": quote(poster_rel, safe="/") if poster_rel else None,
         "storage_key": video_rel + ":" + hashlib.sha256(key_src.encode("utf-8")).hexdigest()[:12],
         "cues": cues,
+        "native_captions": native_captions,
     }
     # "<" escaped so cue text such as "</script>" cannot close the data block
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    caption_style = ''
+    if native_captions:
+        assets = Path(__file__).resolve().parents[1] / 'assets'
+        font = b64encode((assets / 'pretendard-regular.woff2').read_bytes()).decode('ascii')
+        license_text = (assets / 'pretendard-ofl.md').read_text(encoding='utf-8')
+        caption_style = (
+            f'<!--\n{license_text}\n--><style>'
+            '@font-face{font-family:Pretendard;src:url(data:font/woff2;base64,'
+            f'{font}) format("woff2");font-weight:400}}'
+            'video::cue{font-family:Pretendard,sans-serif;color:white;background:rgba(0,0,0,.7)}'
+            '</style>'
+        )
     replacements = {'__SHARED_HTML_CONTROLS__': controls, TOKEN: payload,
-                    '__VIDEO_DOWNLOAD__': download}
+                    '__VIDEO_DOWNLOAD__': download, '__NATIVE_CAPTION_STYLE__': caption_style}
     if any(html.count(token) != 1 for token in replacements):
         raise ValueError('template must contain each replacement token exactly once')
     return re.sub('|'.join(map(re.escape, replacements)), lambda match: replacements[match.group()], html)
@@ -139,7 +154,9 @@ def safe_output(path):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--video")
+    ap.add_argument("--download-video", help="verified MP4 to download when playback uses a separate captionless copy")
     ap.add_argument("--captions")
+    ap.add_argument("--native-captions", action="store_true", help="Show a toggleable native track on a video without burnt-in captions")
     ap.add_argument("--poster", help="existing preview image beside or below the player; relative to video directory; no playback offset")
     ap.add_argument("--output", help="default: <video stem>.player.html beside the video")
     ap.add_argument("--title", help="default: video file stem")
@@ -152,9 +169,14 @@ def main(argv=None):
         return selftest()
     if not a.video or not a.writing_root:
         ap.error("--video and --writing-root are required")
+    if a.native_captions and not a.captions:
+        ap.error("--native-captions requires --captions")
     try:
         video = safe_input(a.video, "--video")
         captions = safe_input(a.captions, "--captions") if a.captions else None
+        download_video = safe_input(a.download_video, "--download-video") if a.download_video else video
+        if a.download_video and Path(download_video).suffix.lower() != ".mp4":
+            raise ValueError("--download-video must be an MP4")
         stem = os.path.splitext(os.path.basename(video))[0]
         out = safe_output(a.output or os.path.join(os.path.dirname(video), stem + ".player.html"))
     except (ValueError, OSError) as e:
@@ -163,8 +185,8 @@ def main(argv=None):
     if os.path.exists(out) and not a.replace:
         print(f"output exists; use --output to choose another name or --replace for an owned player: {out}", file=sys.stderr)
         return 2
-    if out in (video, captions):
-        print("player output cannot replace its video or captions", file=sys.stderr)
+    if out in (video, captions, download_video):
+        print("player output cannot replace its playback video, download video or captions", file=sys.stderr)
         return 2
     video_rel = os.path.relpath(video, os.path.dirname(out))
     if video_rel.split(os.sep)[0] == "..":
@@ -183,20 +205,24 @@ def main(argv=None):
         cues = []
         if captions:
             with open(captions, encoding="utf-8") as f:
-                cues = parse_srt(f.read())
+                cues = parse_srt(f.read(), preserve_lines=a.native_captions)
         digest = hashlib.sha256()
         with open(video, 'rb') as stream:
             for block in iter(lambda: stream.read(1024 * 1024), b''): digest.update(block)
         shared, controls = load_controls(a.writing_root)
         video_rel = video_rel.replace(os.sep, "/")
-        download = shared.video_download(quote(video_rel, safe="/"), video_rel.rsplit("/", 1)[-1],
+        download_rel = os.path.relpath(download_video, os.path.dirname(out)).replace(os.sep, "/")
+        if download_rel.split("/")[0] == "..":
+            raise ValueError("--download-video must stay beside or below the player")
+        download = shared.video_download(quote(download_rel, safe="/"), download_rel.rsplit("/", 1)[-1],
                                          "MP4 내려받기", 'id="downloadVideo" class="download"')
-        html = render(a.title or stem, video_rel, cues, digest.hexdigest()[:12], controls, poster_rel, download)
+        html = render(a.title or stem, video_rel, cues, digest.hexdigest()[:12], controls, poster_rel, download, a.native_captions)
         html = shared.assemble_delivery_shell(html, owner="tk-artifacts", theme=a.theme)
     except (ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
         return 2
-    if len(html.encode("utf-8")) > MAX_HTML_BYTES:
+    font_budget = 1100 * 1024 if a.native_captions else 0
+    if len(html.encode("utf-8")) > MAX_HTML_BYTES + font_budget:
         print("HTML is unexpectedly large; refusing to write", file=sys.stderr)
         return 2
     try:
@@ -204,7 +230,7 @@ def main(argv=None):
     except (ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
         return 2
-    print(json.dumps({"path": out, "video": video_rel, "cues": len(cues), "bytes": len(html.encode("utf-8"))}, ensure_ascii=False))
+    print(json.dumps({"path": out, "video": video_rel, "download_video": download_rel, "cues": len(cues), "bytes": len(html.encode("utf-8"))}, ensure_ascii=False))
     return 0
 
 
@@ -222,6 +248,10 @@ def selftest():
         return shared.assemble_delivery_shell(render("시험", name, cues, controls=controls, download=download))
     html = render_example("a.mp4")
     assert shared.has_delivery_shell(html)
+    native = render("시험", "clean.mp4", parse_srt(srt, preserve_lines=True), native_captions=True)
+    assert 'data:font/woff2;base64,' in native and 'SIL OPEN FONT LICENSE' in native
+    assert '"native_captions": true' in native and '첫 줄\\n둘째 줄' in native
+    assert 'data:font/woff2;base64,' not in html
     assert TOKEN not in html and "</script> 포함" not in html and "\\u003c/script> 포함" in html
     data = json.loads(re.search(r'<script id="fp-data" type="application/json">(.*?)</script>', html, re.S).group(1))
     assert data["cues"][1]["text"] == "</script> 포함" and data["video"] == "a.mp4"

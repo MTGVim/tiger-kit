@@ -107,6 +107,7 @@
     .side .head { flex-wrap: wrap; }
   }
 </style>
+__NATIVE_CAPTION_STYLE__
 </head>
 <body>
 <header data-tk-topbar>
@@ -123,6 +124,7 @@
       <div id="frameWrap" style="position:relative;display:grid;place-items:center"><video id="video" preload="none" playsinline aria-label="영상"></video><div id="regionLayer" hidden style="position:absolute;touch-action:none;cursor:crosshair"><div id="regionBox" hidden style="position:absolute;border:2px solid #ffb000;background:#ffb00022;pointer-events:none"></div></div></div>
       <fieldset id="regionInputs" hidden><legend>영역 좌표 (%)</legend><label>x <input id="regionX" type="number" min="0" max="100" value="10"></label> <label>y <input id="regionY" type="number" min="0" max="100" value="10"></label> <label>w <input id="regionW" type="number" min="1" max="100" value="30"></label> <label>h <input id="regionH" type="number" min="1" max="100" value="30"></label> <button id="regionApply" type="button">영역 선택</button></fieldset>
       <div class="nowline" data-tk-own-quote aria-live="off"><span class="t" id="nowTime">00:00</span><span class="cue" id="nowCue"></span>
+        <button id="captionToggle" type="button" aria-pressed="true" hidden>자막</button>
         <span class="speed" role="group" aria-label="재생 속도"><span class="lbl">배속</span>
           <button data-rate="0.75">0.75×</button><button data-rate="1">1×</button><button data-rate="1.25">1.25×</button><button data-rate="1.5">1.5×</button><button data-rate="2">2×</button><button id="shortcutToggle" type="button" aria-label="단축키 안내" aria-expanded="false" aria-controls="shortcutHelp">?</button></span></div>
       <div class="shortcut-help" id="shortcutHelp" hidden>단축키: K·스페이스 재생/정지, J·L 5초 이동, &lt; &gt; 배속, N 피드백 입력, Esc 입력 종료, ? 안내 열기/닫기</div>
@@ -191,6 +193,20 @@ __SHARED_HTML_CONTROLS__
   }} catch {}
   const $ = (id) => document.getElementById(id);
   const video = $('video');
+  if (DATA.native_captions && CUES.length && typeof VTTCue === 'function') {
+    const track = video.addTextTrack('captions', '자막');
+    for (const cue of CUES) {
+      const text = cue.text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      track.addCue(new VTTCue(cue.start_ms / 1000, cue.end_ms / 1000, text));
+    }
+    track.mode = 'showing';
+    const toggle = $('captionToggle');
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      track.mode = track.mode === 'showing' ? 'hidden' : 'showing';
+      toggle.setAttribute('aria-pressed', String(track.mode === 'showing'));
+    });
+  }
   const header = document.querySelector('body > header');
   function fitPlayer() {
     const top = header.getBoundingClientRect().height + parseFloat(getComputedStyle(document.querySelector('main')).paddingTop);

@@ -195,8 +195,13 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 <a id="narrated-output-bundle"></a>
 ## 설명 MP4 전달 묶음
 
-내레이션이 있는 직접 작성 설명은 hard 자막 MP4, 자막 없는 MP4, SRT를 기본으로 전달합니다. 내레이션이 없으면 hard MP4와 SRT를 전달하며, 명시적 soft/off 요청이 우선합니다. 같은 렌더·오디오·타임라인에서 별도 출력 이름과 manifest 사본으로 조립하고 각 receipt의 실제 경로와 측정 길이를 대조합니다. 자막 없는 사본은 `caption_box_color`와 `caption_box_alpha`를 제거하고 `caption_delivery: none`과 `caption_style: none`으로 만들되 `narration_requested`와 `tts_receipts` 및 화면 고지는 보존합니다. 기본 자막은 첫 대사가 시작할 때부터 표시합니다. 기본 재생과 기본 다운로드에는 hard 자막 MP4를 쓰고 피드백 플레이어에 해당 SRT를 함께 넘깁니다. 대사 자막에서 `[배경 음악]`처럼 배경음악만 알리는 큐를 기본으로 생략합니다. 사용자가 접근성 자막을 요청한 경우에는 요청을 따릅니다. 현재 피드백 플레이어는 SRT의 cue를 영상 아래와 목록에만 표시하며, 영상 위 자막 on/off 기능은 제공하지 않습니다. 영상에 실제로 입혀진 자막의 위치와 겹침은 hard 자막 MP4로 확인합니다. 플레이어의 자막 트랙·토글은 별도 설계와 브라우저 검증 전까지 보류합니다.
-macOS에서는 먼저 설치된 FFmpeg의 `subtitles` 필터를 확인합니다. Homebrew 기본 빌드에 없다면 libass를 포함한 `ffmpeg-full`의 실제 실행 파일을 `--ffmpeg`로 지정할 수 있습니다. 새 설치는 별도 권한을 따릅니다. 반환값 `subtitles: hard`, `media_status: ready`와 경고를 확인한 뒤 프레임에서 자막을 확인합니다. 현재 receipt에는 `caption_delivery` 대신 `subtitles`가 실제 결과 필드입니다.
+내레이션이 있는 직접 작성 설명은 같은 렌더와 음원에서 자막 없는 MP4, libass hard 자막 MP4와 SRT를 만듭니다. 자막 없는 사본은 `caption_box_color`와 `caption_box_alpha`를 제거하고 `caption_delivery: none`과 `caption_style: none`으로 조립합니다. `narration_requested`, 기준 WAV와 `tts_receipts`를 두 manifest에 보존합니다. 피드백 HTML은 자막 없는 MP4에 `--captions <hard.srt> --native-captions`를 전달해 브라우저의 자막 트랙을 첫 대사부터 표시합니다. 자막 버튼으로 끌 수 있습니다. `--download-video <hard.mp4>`로 다운로드 파일을 연결하고 해당 MP4에서 libass 자막의 위치와 겹침을 확인합니다. `--native-captions`를 생략하면 기존처럼 대본과 피드백에만 SRT를 사용합니다. 명시적 soft/off 선택과 접근성 자막 요청을 우선합니다.
+
+원본 픽셀에 이미 자막이 있으면 `caption_delivery: none`으로 기존 자막을 보존하고 `tts_receipts`의 필수 합성 고지만 추가합니다. 기존 SRT는 피드백에 넘길 수 있으며 이 경로에서는 `--native-captions`를 생략합니다. 첫·중간·끝에서 고지와 기존 자막의 위치를 확인합니다. 겹치면 원본과 고지의 위치를 조정할 수 있는 경로를 확인합니다.
+
+내장 음성이 있는 렌더는 승인된 재생 타이밍의 원본 WAV를 `narration_reference_path`로 지정합니다. 음악·효과음이 섞인 트랙은 조립 전 최종 믹스 WAV를 기준으로 사용합니다. 별도 WAV 입력과 합성된 장면 WAV는 `narration_requested: true`에서 조립기가 자동 대조합니다. 조립기는 실제 최종 MP4와 기준 WAV를 같은 모노 8kHz PCM으로 디코딩하고, 1초 단위로 비무음 구간의 파형 유사도와 레벨 및 끝부분 무음을 비교합니다. `audio_comparison`의 상태와 불일치 초를 확인합니다. 이 비교에서는 -45dBFS 근처보다 조용한 구간을 제외하며, 소리가 있는 구간의 진폭 비율은 0.5~2, 파형 유사도는 0.8 이상이어야 합니다. 기준 WAV와 타임라인이 다르면 먼저 승인된 타임라인으로 맞춥니다. 최종본 청취에서 원고의 첫·중간·마지막 발화와 자막 동기화를 별도로 확인합니다.
+
+`scripts/build_movie.py --diagnose-ffmpeg`로 설치된 FFmpeg와 `subtitles` 필터를 확인합니다. PATH의 FFmpeg에 필터가 없고 override를 지정하지 않았다면 `brew --prefix ffmpeg-full` 아래 실행 파일에서 필터를 확인한 뒤에만 해당 경로를 선택합니다. 출력에 `subtitles_filter: true`로 표시된 경로를 hard 자막과 합성 고지에 사용합니다. 새 설치에는 별도 권한이 필요합니다.
 
 <a id="tts-disclosure-gate"></a>
 ## TTS 고지 게이트

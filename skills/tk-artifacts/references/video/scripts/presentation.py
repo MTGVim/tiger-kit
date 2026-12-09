@@ -116,11 +116,11 @@ def document(width, height, events):
             "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
             "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
             "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-            "Style: Default,Noto Sans CJK KR,24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
+            "Style: Default,Pretendard,24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
             "-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n"
-            "Style: Square,Noto Sans CJK KR,24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
+            "Style: Square,Pretendard,24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
             "-1,0,0,0,100,100,0,0,4,8,0,7,0,0,0,1\n"
-            "Style: Disclosure,Noto Sans CJK KR,34,&H00E6E1DE,&H00E6E1DE,&H00373230,&H00373230,"
+            "Style: Disclosure,Pretendard,34,&H00E6E1DE,&H00E6E1DE,&H00373230,&H00373230,"
             "600,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n"
             "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
             + "\n".join(events) + "\n")
@@ -142,7 +142,7 @@ class TextMetrics:
         tags = f"{{\\an7\\pos(16,16)\\q2\\fs{size:.4f}\\bord{outline:g}\\3c&HFFFFFF&\\shad0}}"
         (self.stage/"measure.ass").write_text(document(width, height, [event(0, 1000, 0, tags+literal(text), style)]), encoding="utf-8")
         process = subprocess.run([self.ffmpeg, "-v", "info", "-nostdin", "-f", "lavfi", "-i",
-            f"color=c=black:s={width}x{height}:r=1:d=1", "-vf", "subtitles=filename=measure.ass",
+            f"color=c=black:s={width}x{height}:r=1:d=1", "-vf", "subtitles=filename=measure.ass:fontsdir=fonts",
             "-frames:v", "1", "-threads", "1", "-pix_fmt", "gray", "-f", "rawvideo", "-"],
             cwd=self.stage, env=self.env, capture_output=True, check=True, timeout=60)
         if b"failed to find any fallback" in process.stderr:
@@ -449,7 +449,7 @@ def prepare(data, captions, width, height, end, size, fps, ffmpeg, stage, env, w
     # Source coordinates are authoritative; draw before the fixed-canvas zoom.
     if call_events or highlight_drawings:
         (stage/"callouts.ass").write_text(document(width,height,call_events+highlight_drawings),encoding="utf-8")
-        filters.append("subtitles=filename=callouts.ass")
+        filters.append("subtitles=filename=callouts.ass:fontsdir=fonts")
     zoom = zoom_filter(plans,width,height,fps)
     if zoom: filters.append(zoom)
     boxes = []

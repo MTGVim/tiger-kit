@@ -6,6 +6,7 @@ No downloads, recorder, browser control or narration-engine imports occur here.
 from __future__ import annotations
 
 import argparse
+from array import array
 from fractions import Fraction
 import hashlib
 import html
@@ -18,6 +19,7 @@ import re
 import shutil
 from statistics import median
 import subprocess
+import sys
 import tempfile
 import wave
 import unicodedata
@@ -273,6 +275,36 @@ def audio_scenes(data: dict, frames: list, end: float, root: Path, ffprobe: str)
     return result
 
 
+def compare_narration(ffmpeg, reference, movie, stage, env):
+    """Compare decoded audio on the approved timeline, including the silent tail."""
+    rate = 8000
+    for label, source in (("reference", reference), ("encoded", movie)):
+        subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-n", "-i", str(source),
+                        "-map", "0:a:0", "-ac", "1", "-ar", str(rate), "-f", "s16le",
+                        str(stage / (label + ".pcm"))], env=env, capture_output=True, check=True)
+    mismatches = []
+    compared = 0
+    with (stage / "reference.pcm").open("rb") as original, (stage / "encoded.pcm").open("rb") as encoded:
+        for second in range(math.ceil(max(os.fstat(original.fileno()).st_size, os.fstat(encoded.fileno()).st_size) / (2 * rate))):
+            left = array("h", original.read(2 * rate).ljust(2 * rate, b"\0"))
+            right = array("h", encoded.read(2 * rate).ljust(2 * rate, b"\0"))
+            if sys.byteorder != "little":
+                left.byteswap()
+                right.byteswap()
+            left_power = sum(value * value for value in left)
+            right_power = sum(value * value for value in right)
+            if max(left_power, right_power) <= rate * 180 ** 2:
+                continue
+            compared += 1
+            cross = sum(a * b for a, b in zip(left, right))
+            if (not .25 * left_power <= right_power <= 4 * left_power
+                    or cross < .8 * math.sqrt(left_power * right_power)):
+                mismatches.append(second)
+    return {"status": "pass" if compared and not mismatches else "fail",
+            "reference": str(reference) if reference.parent != stage else "assembled scene WAV",
+            "compared_seconds": compared, "mismatch_seconds": mismatches}
+
+
 def scene_audio(scenes: list, root: Path, stage: Path, env: dict, ffmpeg: str) -> tuple[Path, float]:
     output = stage / "scene-audio.wav"
     speech_end = 0.0
@@ -416,10 +448,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         raise ValueError("caption_delivery conflicts with caption_style none")
     elif animation and delivery == "hard" and "caption_style" not in data:
         data = {**data, "caption_style": "overlay-rounded"}
-    ffmpeg, ffprobe, caption_support = media_tools(
-        ffmpeg, (delivery == "hard" and data.get("caption_style", "band") != "none") or bool(data.get("callouts")) or any(row.get("outline", True) for row in data.get("highlights", []) if isinstance(row,dict)))
     root = manifest.parent
-    frames, end, captions = timeline(data, root, ffprobe)
     mode = data.get("mode", "evidence")
     receipt_paths = data.get("tts_receipts", [])
     if not isinstance(receipt_paths, list) or any(not isinstance(p, str) for p in receipt_paths):
@@ -428,16 +457,18 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     if any(not isinstance(r, dict) for r in tts_receipts):
         raise ValueError("TTS receipt must be an object")
     notices = disclosure.required_notices(tts_receipts)
-    # Always render required notices using a dedicated fixed-output overlay.
-    # Manifest callouts, captions and declarations are not substitutes for this style.
-    # Validate any author-supplied disclosure intervals without treating them as
-    # evidence that the required fixed overlay was rendered.
+    caption_effects = (
+        (delivery == "hard" and data.get("caption_style", "band") != "none")
+        or bool(data.get("callouts"))
+        or any(row.get("outline", True) for row in data.get("highlights", []) if isinstance(row, dict))
+        or bool(notices)
+    )
+    ffmpeg, ffprobe, caption_support = media_tools(ffmpeg, caption_effects)
+    frames, end, captions = timeline(data, root, ffprobe)
     disclosure.check(data, [], end)
-    if notices:
-        ffmpeg, ffprobe, caption_support = media_tools(ffmpeg, True)
-        if not caption_support:
-            return {"media_status": "blocked", "prerequisite": "ffmpeg-subtitles-filter",
-                    "check_only": check_only, "output_created": False}
+    if notices and not caption_support:
+        return {"media_status": "blocked", "prerequisite": "ffmpeg-subtitles-filter",
+                "check_only": check_only, "output_created": False}
     disclosure_receipt = disclosure.check(
         {**data, "disclosure_scene": [
             {"start_ms": 0, "end_ms": end, "text": notice} for notice in notices]},
@@ -490,7 +521,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     caption_style, callouts, highlights = presentation.validate(data, source_width, source_height, end)
     band = caption_style == "band" and (mode == "evidence" or (animation and burn))
     layout = caption_layout(source_height, band, caption_size, lines=3 if animation and burn else 1)
-    band_filter = (f"subtitles=filename=captions.srt:force_style='FontName=Noto Sans CJK KR,"
+    band_filter = (f"subtitles=filename=captions.srt:fontsdir=fonts:force_style='FontName=Pretendard,"
                    f"FontSize={layout['font_size']:.6f},MarginV={layout['margin_v']:.6f},"
                    f"Alignment=2,Outline={0 if band else 1},Bold=1'")
     enhanced = (burn and caption_style not in {"band", "none"}) or bool(callouts) or bool(highlights)
@@ -537,6 +568,16 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
                 raise ValueError("animation audio must be available and fit the rendered video duration") from None
             warnings.append("audio omitted: invalid, unavailable or longer than movie; captions retained")
             audio = None
+    reference_path = data.get("narration_reference_path")
+    reference = regular(Path(reference_path), root) if reference_path is not None else None
+    if reference is not None:
+        if kind != ".mp4" or reference.suffix.lower() != ".wav":
+            raise ValueError("narration_reference_path must be a run-owned WAV for MP4")
+        reference_info = probe(reference, ffprobe)
+        if (reference_info["format"]["format_name"] != "wav"
+                or not any(stream["codec_type"] == "audio" for stream in reference_info["streams"])
+                or not 0 < float(reference_info["format"]["duration"]) <= end / 1000):
+            raise ValueError("narration reference must contain WAV audio that fits the rendered timeline")
     audio_duration = duration * 1000 if audio is not None else 0
     audio_role = data.get('audio_role')
     if audio_role not in (None, 'narration', 'mixed'):
@@ -556,6 +597,8 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     with tempfile.TemporaryDirectory(prefix="movie-", dir=output.parent) as directory:
         stage = Path(directory)
         env = dict(os.environ, TMPDIR=directory, XDG_CACHE_HOME=str(stage / "cache"))
+        if caption_support:
+            shutil.copytree(Path(__file__).resolve().parents[1] / "assets/pretendard", stage / "fonts")
         if scene_voices and kind == ".mp4" and not check_only:
             audio, audio_duration = scene_audio(scenes, root, stage, env, ffmpeg)
         elif scene_voices and kind == ".gif":
@@ -682,9 +725,9 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             if caption_style == "band":
                 filters += "," + band_filter
             else:
-                filters += ",subtitles=filename=overlay-captions.ass"
+                filters += ",subtitles=filename=overlay-captions.ass:fontsdir=fonts"
         if notices:
-            filters += ",subtitles=filename=disclosure.ass"
+            filters += ",subtitles=filename=disclosure.ass:fontsdir=fonts"
         if kind == ".mp4":
             cmd += ["-map", "0:v:0"]
             if audio is not None: cmd += ["-map", "1:a:0"]
@@ -736,6 +779,12 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             peak = re.search(r"max_volume:\s*(-?[\d.]+) dB", measured.stderr)
             if peak is None or float(peak.group(1)) <= -80:
                 errors.append("narration-silent")
+        audio_comparison = None
+        reference = reference or (audio if audio and audio.suffix.lower() == ".wav" and narration_requested else None)
+        if reference is not None and kind == ".mp4":
+            audio_comparison = compare_narration(ffmpeg, reference, movie, stage, env) if audio_streams else {"status": "fail"}
+            if audio_comparison["status"] == "fail":
+                errors.append("narration-reference-mismatch")
         samples = min(12, max(1, math.ceil(end / 1000)))
         subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-n", "-i", str(movie),
             "-vf", f"fps={samples * 1000 / end},scale=320:-1,tile=3x{math.ceil(samples / 3)}",
@@ -767,7 +816,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             "encoder": "libx264" if kind == ".mp4" else "gif", "crf": selected_crf,
             "width": int(stream["width"]), "height": int(stream["height"]), "pixel_format": stream["pix_fmt"],
             "encoded_duration_ms": float(info["format"]["duration"]) * 1000,
-            "audio": audio is not None, "warnings": warnings,
+            "audio": audio is not None, "audio_comparison": audio_comparison, "warnings": warnings,
             "source_video": source_video, "source_audio_preserved": native_audio and not compact_native_audio, "audio_compacted": compact_native_audio,
             "ffmpeg_path": ffmpeg, "ffprobe_path": ffprobe,
             "media_status": "failed" if errors else "blocked" if captions_blocked or presentation_blocked else "ready",
@@ -788,16 +837,26 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--audio", type=Path)
     parser.add_argument("--ffmpeg", help="Use this installed ffmpeg; overrides TIGERKIT_FFMPEG and discovery")
     parser.add_argument("--fps", type=float, help="Override output fps (positive; capture/stills at most 30); scene times stay unchanged")
     parser.add_argument("--crf", type=int, help="MP4 H.264 quality, 0-51 (default 18); lower values retain more detail and may increase size")
     parser.add_argument("--caption-size", type=float, help="Nominal hard-caption size in output pixels (default 5%% of final height)")
     parser.add_argument("--check-only", action="store_true", help="Validate media tools, timing, fonts and overlay geometry without movie encoding")
+    parser.add_argument("--diagnose-ffmpeg", action="store_true", help="Check the installed FFmpeg/FFprobe and subtitles filter without installing")
     args = parser.parse_args()
+    if args.diagnose_ffmpeg:
+        if any(value is not None for value in (args.manifest, args.output, args.audio, args.fps, args.crf, args.caption_size)) or args.check_only:
+            parser.error("--diagnose-ffmpeg accepts only the optional --ffmpeg override")
+    elif args.manifest is None or args.output is None:
+        parser.error("--manifest and --output are required for assembly")
     try:
+        if args.diagnose_ffmpeg:
+            ffmpeg, ffprobe, available = media_tools(args.ffmpeg, True)
+            print(json.dumps({"ffmpeg_path": ffmpeg, "ffprobe_path": ffprobe, "subtitles_filter": available}))
+            return 0 if available else 2
         result = build(args.manifest, args.output, args.audio, args.ffmpeg, args.fps, args.crf, args.caption_size, args.check_only)
         print(json.dumps(result, ensure_ascii=False))
         return 2 if result["media_status"] == "blocked" else 1 if result["media_status"] == "failed" else 0
