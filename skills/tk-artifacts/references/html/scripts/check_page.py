@@ -147,7 +147,7 @@ RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
     const y = r.top + r.height / 2;
     const hit = document.elementFromPoint(r.left+r.width/2,y);
     if (!hit || !(target === hit || target.contains(hit))) {
-      // Opaque sticky chrome intentionally covers scrolling content beneath it.
+      // Floating or sticky controls can cover scrolling content beneath them.
       // Scroll that control into an unobscured viewport before deciding.
       if (hit && hit.closest('.rp-tools,.rp-bar,.toc') && !target.closest('.rp-bar')) {
         warnings.push('control underneath sticky chrome: '+(el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0,80));
@@ -157,7 +157,7 @@ RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
   }
   // Check the rendered text, including the label background inherited from its toolbar.
   const reportTools = document.querySelector('.rp-tools');
-  const dockTheme = document.querySelector('.fs-reading-controls .fs-theme');
+  const dockTheme = document.querySelector('.fs-reading-controls .fs-theme, [data-tk-report-controls] .fs-theme');
   const themeLabels = [...(reportTools || document).querySelectorAll('[data-ht-theme-control] .ht-theme-option > span')]
     .filter(label => label.offsetWidth && label.offsetHeight && getComputedStyle(label).visibility === 'visible');
   if (dockTheme) {

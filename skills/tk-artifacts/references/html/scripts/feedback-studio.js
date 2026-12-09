@@ -384,14 +384,20 @@
     updateTheme();
     const refresh = dockButton('새로고침', 'M20 4v5h-5M20 9a8 8 0 1 0 .1 6');
     refresh.addEventListener('click', () => location.reload());
-    controls.prepend(refresh, theme);
+    const floatingReport = reportLayout && report.matches('[data-tk-report-controls]');
+    if (floatingReport) {
+      controls.prepend(refresh);
+      report.prepend(theme);
+    } else {
+      controls.prepend(refresh, theme);
+    }
 
     const download = document.querySelector('[data-ht-download]');
     if (download) {
       const exportStatus = document.querySelector('[data-ht-export-status]');
       if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
         theme.after(download);
-        if (exportStatus) controls.append(exportStatus);
+        if (exportStatus) (floatingReport ? report : controls).append(exportStatus);
       } else {
         download.remove();
         exportStatus?.remove();

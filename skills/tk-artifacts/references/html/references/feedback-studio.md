@@ -45,7 +45,7 @@ HTTP로 열면 재생을 누른 영상만 모두 받은 뒤 같은 화면에서 
 
 항목별 버튼이 필요한 카탈로그는 `<button type="button" data-tk-feedback-target="항목-id">`를 사용합니다. 대상 ID가 있는 항목에 `data-feedback-anchor`를 지정하면 저장과 복사에 항목 이름과 ID가 함께 들어갑니다.
 
-공용 셸은 원고의 [상단바와 목차](html-output.md#document-navigation)를 유지합니다. 본문은 화면 높이를 사용하고 플로팅 조작은 그 위에 표시합니다. 공용 셸은 `--tk-dock-bottom`으로 플로팅 버튼의 위치를, `--tk-dock-clearance`로 본문 끝 여백을 정합니다. 터치 기기의 임베디드 뷰어에서는 시스템 탐색 영역이 CSS safe area에 잡히지 않아도 하단 공간을 확보합니다. 갤러리의 도구 버튼과 영상 플레이어의 인용 버튼도 이 값을 사용합니다.
+공용 셸은 원고의 [문서 목차와 상단 조작](html-output.md#document-navigation)를 유지합니다. 본문은 화면 높이를 사용하고 플로팅 조작은 그 위에 표시합니다. 공용 셸은 `--tk-dock-bottom`으로 플로팅 버튼의 위치를, `--tk-dock-clearance`로 본문 끝 여백을 정합니다. 터치 기기의 임베디드 뷰어에서는 시스템 탐색 영역이 CSS safe area에 잡히지 않아도 하단 공간을 확보합니다. 갤러리의 도구 버튼과 영상 플레이어의 인용 버튼도 이 값을 사용합니다.
 
 archify의 패널·Ask·드래그 인용은 유지하되 dialog의 단건 Copy question 자리에 `목록에 담기`를 둡니다.
 일반 HTML은 드래그 인용 dialog와 `전역 피드백 추가` 버튼을 제공합니다.

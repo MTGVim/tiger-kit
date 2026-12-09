@@ -126,11 +126,14 @@ class ReportPageTests(unittest.TestCase):
         self.assertTrue(any('one shell TOC' in error and 'build_page.py' in error
                             for error in check_page.static_check(page)))
 
-    def test_report_uses_shared_topbar_and_rowspan_has_background(self):
+    def test_report_uses_floating_controls_and_rowspan_has_background(self):
         css = Path(self.args.css).read_text(encoding="utf-8")
         html = build_page.build(self.manuscript, self.args)
-        self.assertIn('<div class="rp-tools" data-tk-topbar>', html)
-        self.assertIn('<div data-tk-slot="actions"><nav class="toc"', html)
+        self.assertIn('<div class="rp-tools" data-tk-report-controls>', html)
+        self.assertNotIn('<a class="rp-title"', html)
+        controls = html.split('<div class="rp-tools" data-tk-report-controls>', 1)[1].split('</nav>', 1)[0]
+        self.assertLess(controls.index('<fieldset'), controls.index('<nav class="toc"'))
+        self.assertIn('aria-label="목차"><svg', controls)
         self.assertIn('tbody td[rowspan], tbody th[rowspan] { background: var(--bg); }', css)
 
     def test_report_toolbar_has_no_font_size_selector(self):

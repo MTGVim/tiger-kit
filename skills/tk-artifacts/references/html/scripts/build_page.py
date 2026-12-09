@@ -343,8 +343,7 @@ def build(md, a):
 <body>
 <div class="page">
 <div class="rp-bar">
-<div class="rp-tools" data-tk-topbar><a class="rp-title" data-tk-slot="title" href="#top">{esc(title)}</a>
-<div data-tk-slot="actions"><nav class="toc" aria-label="{esc(a.toc_label)}"><details><summary data-tk-ui="button"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1 3h12M1 7h12M1 11h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>{esc(a.toc_label)}</span></summary><ol>{toc}</ol></details></nav><fieldset class="ht-theme-control" data-ht-theme-control hidden><legend class="ht-visually-hidden">테마</legend><div class="ht-theme-buttons"></div></fieldset>{download_controls}</div>
+<div class="rp-tools" data-tk-report-controls><fieldset class="ht-theme-control" data-ht-theme-control hidden><legend class="ht-visually-hidden">테마</legend><div class="ht-theme-buttons"></div></fieldset>{download_controls}<nav class="toc" aria-label="{esc(a.toc_label)}"><details><summary data-tk-ui="button" data-tk-variant="icon" aria-label="{esc(a.toc_label)}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1 3h12M1 7h12M1 11h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></summary><ol>{toc}</ol></details></nav>
 </div>
 </div>
 <header id="top"><h1>{esc(title)}</h1>{f'<p class="meta">{esc(meta)}</p>' if meta else ''}</header>

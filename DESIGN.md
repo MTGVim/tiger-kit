@@ -10,7 +10,7 @@ TigerKit이 전달하는 독립 HTML은 [공용 컴포넌트 CSS](skills/tk-arti
 
 ## 컴포넌트와 조작
 
-공용 상단바와 표면, 버튼, 입력, 선택 상태의 마크업은 [공용 컴포넌트 규격](skills/tk-artifacts/references/html/references/html-output.md#frozen-delivery-theme)을 따릅니다. 제목과 문서 탐색은 [상단바와 목차](skills/tk-artifacts/references/html/references/html-output.md#document-navigation)를 적용합니다. 테마, 새로고침, 다운로드 및 피드백의 공용 UI는 [전달 셸](skills/tk-artifacts/references/html/references/feedback-studio.md)에서 제공합니다.
+공용 상단바와 표면, 버튼, 입력, 선택 상태의 마크업은 [공용 컴포넌트 규격](skills/tk-artifacts/references/html/references/html-output.md#frozen-delivery-theme)을 따릅니다. 제목과 문서 탐색은 [문서 목차와 상단 조작](skills/tk-artifacts/references/html/references/html-output.md#document-navigation)를 적용합니다. 테마, 새로고침, 다운로드 및 피드백의 공용 UI는 [전달 셸](skills/tk-artifacts/references/html/references/feedback-studio.md)에서 제공합니다.
 
 블라인드 일대일 비교의 단계 이동은 상단바 바로 아래에 둡니다. 도감에서는 선택된 행과 분류 태그를 다른 배경으로 표시하고 미리보기를 본문과 함께 이동시킵니다. 데스크톱의 항목 탐색은 상단바 아래에 고정하고 목록만 스크롤합니다. 탐색은 공용 페이지 바탕과 구분선을 사용합니다. 모바일에서는 상단바의 항목 목록 버튼으로 같은 탐색을 엽니다. 검색과 분류 결과의 행은 콘텐츠 높이에 맞추고 원본 파일 링크는 해당 항목 제목 아래에 둡니다.
 

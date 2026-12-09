@@ -1,7 +1,7 @@
 <a id="document-assembly"></a>
 # Markdown 원고를 HTML로 조립하는 빌더
 
-[HTML 출력](html-output.md)에서 빌더 사용을 선택했을 때 읽습니다. 반복되는 문서 배치를 빠르게 조립할 때 사용합니다. 빌더는 50rem 폭의 본문 한 열과 공용 상단바를 기본으로 제공하고 `page.css`와 `page.js`를 인라인으로 포함합니다. 목차는 [공용 상단바 규격](html-output.md#document-navigation)을 따릅니다.
+[HTML 출력](html-output.md)에서 빌더 사용을 선택했을 때 읽습니다. 반복되는 문서 배치를 빠르게 조립할 때 사용합니다. 빌더는 50rem 폭의 본문 한 열과 우상단 플로팅 버튼을 기본으로 제공하고 `page.css`와 `page.js`를 인라인으로 포함합니다. 목차는 [문서 탐색 규격](html-output.md#document-navigation)을 따릅니다.
 
 UTF-8 Markdown 원고의 첫 줄은 `# 제목`, 절 제목은 `## 절 제목`으로 작성합니다. 대화형 HTML·CSS·JavaScript가 필요한 자리에 `[[figure:이름]]`을 적고 `<figures>/이름.html`에 검토한 조각을 둡니다. 신뢰한 로컬 조각만 사용합니다. 원고와 조각은 설치 패키지 밖의 승인된 위치에 보존합니다.
 
