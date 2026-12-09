@@ -21,6 +21,15 @@
       "fail": "조건 확인 — 실행"
     },
     {
+      "id": "quantity-judgment",
+      "severity": "warning",
+      "scope": "any",
+      "pattern": "(?:\\d+(?:,\\d{3})*\\s*[명건개곳]\\s*(?:뿐|밖에)|무려\\s*\\d+(?:,\\d{3})*\\s*[명건개곳])",
+      "message": "수치와 단위를 그대로 쓰고, 결과를 평가할 근거가 있으면 기준값이나 비교 대상을 별도로 밝힙니다.",
+      "pass": "3명을 확인했습니다.",
+      "fail": "3명뿐입니다."
+    },
+    {
       "id": "compound-unit",
       "severity": "warning",
       "scope": "any",

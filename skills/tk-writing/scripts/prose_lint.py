@@ -185,10 +185,10 @@ def check(text, suffix, rules, profile, allowed_headings=(), allowed_boundaries=
             continue
         heading = re.sub(r'\s+#+$', '', segment.text).strip('*_ ')
         if segment.scope == 'heading' and re.search(
-                r'(?:[?？]|는가|는지|인가|인지|을까|할까|될까|일까|볼까|습니까|나요|까요)$', heading):
+                r'(?:[?？]|는가|는지|인가|인지|을까|할까|될까|일까|볼까|습니까|나요|까요|(?:았|었|했|됐|났|있|없|는|된)나|보면)$', heading):
             findings.append({'rule': 'question-form-heading', 'severity': 'warning',
                              'line': segment.line, 'scope': segment.scope,
-                             'text': segment.text, 'message': '제목과 표 머리글은 명사구로 씁니다. 오탐이나 사용자 지정 제목은 예외로 기록합니다.'})
+                             'text': segment.text, 'message': '제목과 표 머리글은 내용을 바로 알 수 있는 명사구로 씁니다. 오탐이나 사용자 지정 제목은 예외로 기록합니다.'})
         for rule in rules:
             if rule.get('profile') not in (None, profile):
                 continue

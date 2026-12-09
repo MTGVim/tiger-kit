@@ -6,7 +6,11 @@ import json
 from pathlib import Path
 import re
 import shutil
+import sys
 import time
+
+# Isolated Python omits the script directory from its import path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from worktree_state import (StateError, project_directory, local_state_root, local_ignore, checked_directory,
                             tree_files, maintenance, exclusive, WRITER_LOCK,
@@ -99,6 +103,10 @@ def main():
                         checked_directory(run / "upstream", create=True, private=False)
                     result["run"] = str(run)
         print(json.dumps(result, ensure_ascii=False))
+    except PermissionError as exc:
+        path = exc.filename or args.cwd
+        p.exit(1, f"회고 작업을 마치지 못했습니다. 경로에 접근할 수 없습니다: {path}\n"
+                  "경로 소유자에게 현재 계정의 접근 권한을 요청하거나 쓸 수 있는 작업 공간에서 다시 실행합니다.\n")
     except (StateError,OSError,ValueError) as exc:
         p.exit(1,str(exc)+"\n")
 
