@@ -181,6 +181,8 @@ def bundle_path(base, slug, create):
     base = safe_path(str(base))
     if create:
         make_directory(base)
+        if hasattr(os, "getuid") and base.stat().st_uid != os.getuid():
+            raise ValueError("bundle parent is not owned by the current user")
     candidate = base / slug
     number = 2
     while True:
