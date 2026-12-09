@@ -83,8 +83,8 @@ def ranking_figure(groups):
             legend = f'<p>{text(reason)}</p>'
         rows = []
         for label, value in sorted(values.items(), key=lambda row: row[1]):
-            shown = format(value, 'f') if isinstance(value, Decimal) else str(value)
-            number = colored('td', f'{shown} {unit}', bands.get(value))
+            shown = token_count(value) if unit in {"토큰", "tokens"} else f'{Decimal(value):f} {unit}'
+            number = colored('td', shown, bands.get(value))
             rows.append(f'<tr><th scope="row">{text(label)}</th>{number}</tr>')
         sections.append(f'<table><caption>{title} ({unit})</caption><tbody>{"".join(rows)}</tbody></table>{legend}')
     return PALETTE + '<div data-tk-open-test-ranks>' + ''.join(sections) + '</div>'
