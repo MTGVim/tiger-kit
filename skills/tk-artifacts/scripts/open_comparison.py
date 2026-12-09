@@ -200,6 +200,9 @@ def figure(data):
             label = SORT_LABELS.get(metric, f"{metrics[metric]} 오름차순")
             sorts = [(key, title, order) for key, title, order in sorts if key != metric]
             sorts.append((metric, label, sorted(numbers, key=numbers.get)))
+    if any(measured_bands.values()) and not legend:
+        legend = ('<p class="tk-oc-legend">값별 색상 · '
+                  f'{colored("span", "낮음", 0)} → {colored("span", "높음", 9)}</p>')
     if ranks:
         sorts.insert(0, ("rank", "결과 순위", sorted(ranks, key=ranks.get)))
     download = runpy.run_path(str(WRITING/"scripts/html_controls.py"))["video_download"]
@@ -238,7 +241,9 @@ def figure(data):
             else:
                 shown = text(value) if value is not None else "미산정"
                 number = measures[metric].get(identifier)
-                if metric == "time":
+                if metric == "time" and value is None and number is not None:
+                    shown = elapsed(number)
+                elif metric == "time":
                     shown = re.sub(r'(\d+(?:\.\d+)?)\s*초', lambda m: elapsed(m[1]), shown, count=1)
                 if metric.endswith("tokens") and number is not None:
                     shown = token_count(number)
@@ -246,7 +251,7 @@ def figure(data):
                     match = re.fullmatch(r"([\d,]+)\s*(?:개|토큰)?", value.strip())
                     if match:
                         shown = token_count(match[1].replace(",", ""))
-                elif value is None and number is not None:
+                elif metric != "time" and value is None and number is not None:
                     shown = format(number, "f")
                 band = measured_bands[metric].get(number)
                 datum = f'<dd>{colored("span", shown, band)}</dd>'

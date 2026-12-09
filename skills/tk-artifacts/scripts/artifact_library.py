@@ -531,7 +531,7 @@ def register(root, args):
     if source_folder == folder:
         source_folder = None
     if not folder.is_dir() and source_folder is None:
-        raise ValueError("artifact folder must exist; pass --from-dir to register a work directory bundle")
+        raise ValueError("artifact folder must exist under the home library; pass --from-dir to register a legacy bundle")
     path = folder / MANIFEST
     old = regular(safe(path)).read_bytes() if path.exists() or path.is_symlink() else None
     if old is not None:
