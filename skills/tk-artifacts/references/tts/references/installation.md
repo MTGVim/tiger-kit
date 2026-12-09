@@ -1,7 +1,7 @@
 <a id="installation-and-pinned-models"></a>
 # 설치와 고정 모델
 
-사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-doctor/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 tk-doctor를 안내합니다.
+사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 tk-doctor를 안내합니다.
 
 먼저 현재 Python/장치/의존성을 검사합니다. `scripts/list_options.py`는 설치나 네트워크 접근을 하지 않습니다. 최초 설정 전에 선택한 전용 venv, 정확한 manifest, 플랫폼 wheel 해시, 모델/캐시 크기, 위치와 텍스트 외부 전송 정책을 제안합니다. 일치하는 승인을 재사용합니다. 영상/TTS 선택은 전역 pip 설치, 추가 모델 또는 유료 호출의 승인이 아닙니다.
 

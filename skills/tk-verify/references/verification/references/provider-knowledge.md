@@ -192,11 +192,11 @@ Native 앱 launch에는 설치 버전의 `launch_app` schema와 포함된 `MACOS
 이 실행 규칙은 선택한 제공자와 무관하게 macOS 앱 launch에 적용합니다. Shell `open`, AppleScript 활성화나 자체 활성화하는 저장소 명령을 단독 대안으로 쓰지 않습니다. 제공자에 활성화 없는 실행 경로가 없으면 설치된 이 패키지의 [실행 helper](../scripts/launch-macos-background.js)를 사용할 수 있습니다. macOS의 JXA/AppKit을 사용하며 Swift 설치나 다른 입력 제공자는 필요하지 않습니다.
 
 ```bash
-/usr/bin/osascript -l JavaScript <tk-doctor>/references/verification/scripts/launch-macos-background.js --bundle-id <exact-bundle-id>
-/usr/bin/osascript -l JavaScript <tk-doctor>/references/verification/scripts/launch-macos-background.js --path <absolute-app-or-wrapped-executable-path>
+/usr/bin/osascript -l JavaScript <tk-verify>/references/verification/scripts/launch-macos-background.js --bundle-id <exact-bundle-id>
+/usr/bin/osascript -l JavaScript <tk-verify>/references/verification/scripts/launch-macos-background.js --path <absolute-app-or-wrapped-executable-path>
 ```
 
-`<tk-doctor>/references/verification`는 현재 설치된 소유 패키지 경로입니다. 원시 executable은 아래 규칙으로 먼저 만든 `.app` wrapper 안의 정확한 실행 파일만 받습니다. 이미 실행 중인 대상은 중복 실행하거나 활성화하지 않고 거부하므로 기존 창을 재사용합니다. Helper는 `NSWorkspace.OpenConfiguration.activates = false`로 요청하기 전에 정확한 bundle/executable 대상의 활성화 알림을 구독하고 polling을 보조로 사용합니다. 감시는 실행 요청부터 최대 5초이며, 대상의 `isFinishedLaunching`을 관찰한 뒤의 활성화도 같은 기간 안에서 집계한 뒤 종료합니다. 응답 뒤에 감시 프로세스를 남기지 않습니다. 사용자가 다른 앱으로 전환하면 이전 앱으로 되돌리지 않고 중단합니다.
+`<tk-verify>/references/verification`는 현재 설치된 소유 패키지 경로입니다. 원시 executable은 아래 규칙으로 먼저 만든 `.app` wrapper 안의 정확한 실행 파일만 받습니다. 이미 실행 중인 대상은 중복 실행하거나 활성화하지 않고 거부하므로 기존 창을 재사용합니다. Helper는 `NSWorkspace.OpenConfiguration.activates = false`로 요청하기 전에 정확한 bundle/executable 대상의 활성화 알림을 구독하고 polling을 보조로 사용합니다. 감시는 실행 요청부터 최대 5초이며, 대상의 `isFinishedLaunching`을 관찰한 뒤의 활성화도 같은 기간 안에서 집계한 뒤 종료합니다. 응답 뒤에 감시 프로세스를 남기지 않습니다. 사용자가 다른 앱으로 전환하면 이전 앱으로 되돌리지 않고 중단합니다.
 
 JSON의 `pid`, `prior_frontmost_pid`, `final_frontmost_pid`, `self_activation_suppressed`, `activation_count`, `late_activations`, `ok`와 `error`를 읽습니다. `late_activations`는 정확한 대상의 `isFinishedLaunching`을 처음 관찰한 뒤에 확인한 활성화 횟수입니다. 별도 큐에서 실행되는 completion callback에는 의존하지 않습니다. `NSApplication`의 실행 완료 신호를 보내지 않는 앱은 timeout으로 중단하며 창의 준비 상태는 별도로 확인합니다. `self_activation_suppressed: true`는 감시 종료 시 이전 앱으로 돌아왔다는 뜻이며 `activation_count: 0`이나 같은 key window를 보장하지 않습니다. `osascript`의 exit 0도 launch 성공을 뜻하지 않습니다. `ok: false`, 누락된 식별 정보, timeout이나 focus 변경이면 검증을 중단합니다. 복원되었더라도 `activation_count > 0`이면 무중단 백그라운드 실행 성공으로 처리하지 않습니다. Helper 결과와 별개로 실행 전후 frontmost 앱, focus/key window와 정확한 후보 process/window의 준비 상태를 선택한 제공자로 독립 검증하고, 바뀌었거나 확인할 수 없으면 중단합니다.
 

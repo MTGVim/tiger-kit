@@ -79,7 +79,7 @@ AC를 입증할 수 없는 이유를 기록합니다. `content-height`에는 선
 각각 자동으로 맞춘 높이를 비교하지 않습니다. 이전 실패 근거를 보존하고 캡처 후 viewport/상태를
 복원합니다. AC와 파일/상태 간 표, 관련된 경우 캡처 순서, 소스 출처와 재생 절차를 담은 제한된
 `README.md`를 이미지 옆에 저장합니다.
-각 쌍의 캡처에 안전한 재생 대상과 [발행 근거](../../../../tk-doctor/references/verification/references/publication-evidence.md)의
+각 쌍의 캡처에 안전한 재생 대상과 [발행 근거](../../verification/references/publication-evidence.md)의
 origin 없는 정확한 `display_route`, 안정적인 selector 또는 검증된 요소 식별 정보를 사용한
 순서 있는 탐색/입력, 스크롤 anchor와 offset, 캡처 경계, viewport, DPR, 확대율, 완료된 폰트
 로딩 상태, 브라우저와 UI 상태를 기록합니다. carousel slide, 상대 시간 텍스트, 무작위 순서,
@@ -194,6 +194,6 @@ baseline 출처, 재생 절차, viewport, 쌍의 스크린샷 경로, 확인 결
 관찰한 실패만 보고합니다.
 
 쌍이 인수 검증이나 회귀 방지를 실질적으로 뒷받침하면
-[발행 근거](../../../../tk-doctor/references/verification/references/publication-evidence.md)의 제작자 중립 PR 근거 manifest를 반환합니다.
+[발행 근거](../../verification/references/publication-evidence.md)의 제작자 중립 PR 근거 manifest를 반환합니다.
 `remain unchanged` 결과에는 바이트 단위로 동일하거나 확인한 모든 축이 통과하더라도 레이블이
 있는 baseline/after 쌍이 필요합니다.

@@ -12,8 +12,8 @@
 실행 소유 staging 디렉터리로 `<state-root>/tmp/tk-pr-media/<run-id>/`를
 만듭니다. 이미지 대체 텍스트에는 안전하고 설명적인 파일명을 사용합니다. 안전하게 쓸 수 없거나 브라우저가 그 경로에 접근할 수 없다면 파일 분기를 `Unverifiable`로 반환합니다.
 
-[제공자 선택](../../tk-doctor/references/verification/references/provider-selection.md)과 선택한 제공자의
-[연동 지식](../../tk-doctor/references/verification/references/provider-knowledge.md)을 읽습니다.
+[제공자 선택](../../tk-verify/references/verification/references/provider-selection.md)과 선택한 제공자의
+[연동 지식](../../tk-verify/references/verification/references/provider-knowledge.md)을 읽습니다.
 Playwright CLI가 있어도 인증된 사용자 프로필에 자동 연결하지 않습니다. 실행 소유의 headless
 세션에서 명시적으로 승인된 계정·GitHub 대상의 인증 경로를 확립하고, 저장 상태를 사용한다면
 대상/계정 범위·동의·비밀 파일 권한을 확인합니다. 브라우저의 인증 상태를 `gh` 인증과 별도로 확인합니다.

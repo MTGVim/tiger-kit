@@ -13,14 +13,14 @@
 
 현재 설치된 소유 스킬에서 해당 분기의 조건에 따른 기준을 읽습니다. 소유 스킬이나 자원이 없거나 식별이 다르면 해당 행동을 중단하고 `tk-doctor`를 사용합니다. 기억이나 다른 설치본 대신 현재 설치된 소유 스킬을 사용하고, 필요한 설치는 별도 승인을 받은 뒤에 수행합니다. 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../../../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
+- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../../../tk-questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
 - 사용자에게 완료 보고, 산출물 경로 인계 또는 여러 속성을 비교하는 채팅 답변을 전달하기 전에 [채팅 전달](../../../tk-writing/references/delivery.md)을 읽습니다. 해당 작업의 구체적인 출력 계약이 우선합니다.
 
 <a id="ui-evidence"></a>
 ## UI 근거
 
 기존 UI 문구는 언어·대소문자·문장부호·공백을 보존하고 제안 문구와 구분합니다. 확인된 근거가 있는 탐색 경로만 안내합니다.
-UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../../../tk-doctor/references/ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
+UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
 전달만 하는 분기는 이미 수집한 근거만 전달하고, 새 수집은 담당자의 기존 조사 권한 안에서만 수행합니다. UI와 관련된 분기에서만 이 참조를 읽습니다.
 
 <a id="approval-continuity"></a>
@@ -39,7 +39,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../../../tk-docto
 <a id="preparation-and-authority"></a>
 ## 준비와 권한
 
-탐색이나 상호작용 전에 [제공자 선택](../../../tk-doctor/references/verification/references/provider-selection.md)과 [공통 검증](../../../tk-doctor/references/verification/references/verification.md)을 읽습니다. 선택한 제공자의 [연동 지식](../../../tk-doctor/references/verification/references/provider-knowledge.md)과 [registry](../../../tk-doctor/references/verification/references/providers.json)에 있는 정식 URL만 읽고, 현재 host/tool/version/OS/권한을 확인합니다.
+탐색이나 상호작용 전에 [제공자 선택](../verification/references/provider-selection.md)과 [공통 검증](../verification/references/verification.md)을 읽습니다. 선택한 제공자의 [연동 지식](../verification/references/provider-knowledge.md)과 [registry](../verification/references/providers.json)에 있는 정식 URL만 읽고, 현재 host/tool/version/OS/권한을 확인합니다.
 부모, 세션 또는 저장된 명시적 선택을 사용합니다. 선택이 없으면 확인된 기능, 한계와 중단 영향을 함께 보여준 뒤 행동하기 전에 최종 질문 경계의 질문을 합니다. 현재 제공자에서 실제로 확인한 활성 기능만 사용하고, 다른 제공자가 필요하면 사용자에게 선택을 요청합니다. 비활성화된 native API는 그대로 유지합니다.
 
 정확한 앱 식별 정보, process/build/candidate, 환경, 역할/locale, 대상 창, 기준, 초기 상태, 인증, 크기/배율, 근거 계획과 허용된 상호작용을 연결합니다. 안전하게 조사할 수 있는 사실은 현재 근거로 채우며, 부모의 유효한 승인을 재사용하고 아직 필요한 결정만 질문합니다. 사용자가 결정해야 하는 대상이나 전달 방식이 없으면 `Blocked`입니다. 선택한 native 제공자를 사용할 수 없거나 접근 및 근거를 입증할 수 없으면 `Unverifiable`입니다. 앱 권한과 설정은 범위가 한정된 `tk-wizard` 인계로 해결합니다.
@@ -49,10 +49,10 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../../../tk-docto
 ## 실행
 
 1. **식별**: 첫 상태 캡처 전에 [native 근거](references/app-evidence.md)를 읽었는지 확인하고 누락했으면 먼저 읽습니다. 선택한 제공자의 현재 앱/process/창 목록을 확인합니다. 정확한 app/bundle/executable과 build를 후보에 대조합니다. 앱 이름과 함께 정확한 build의 근거를 확인합니다. 가능하면 안정적인 창 ID를 선택하고 native/modal dialog를 구분합니다. 사용자 창을 활성화하거나 복원하지 않고 최신 접근성 tree를 관찰하고 상태를 캡처합니다.
-2. **수명 주기**: 기존에 일치하는 창이 있으면 해당 process의 소유권을 가져오지 않고 재사용합니다. 그렇지 않으면 기본적으로 정확한 후보를 활성화 없이 실행합니다. 사용자의 맨 앞 앱과 focus는 그대로 유지되어야 합니다. 실행 전에 저장소 명령만 볼 것이 아니라 선택한 제공자가 노출한 schema, 버전이 일치하는 문서와 포함된 skill pack에서 적용 가능한 경로를 모두 확인합니다. 백그라운드 실행은 입력 지원 여부와 별도로 실제 실행 경로를 입증합니다. 스스로 활성화되는 개발 명령은 허용되는 기본값이 아닙니다. 선택한 [제공자 지식](../../../tk-doctor/references/verification/references/provider-knowledge.md)의 실행 분기를 적용합니다. macOS에서 선택한 제공자에 활성화 없는 실행 경로가 없으면 같은 지식의 [macOS 실행](../../../tk-doctor/references/verification/references/provider-knowledge.md#macos-launch) 규칙과 설치된 공통 helper를 적용할 수 있습니다. 실행 helper는 상호작용 제공자를 바꾸지 않으며, 복원된 focus를 무중단 보존으로 처리하지 않습니다. 이미 컴파일된 executable의 실행 소유 bundle wrapper는 candidate/runtime 식별 정보, 의존성과 제공자가 지원하는 경로를 보존하는 경우에만 허용됩니다. bundle을 얻으려는 이유만으로 다시 빌드하지 않습니다. 활성화하지 않는 실행 경로를 확립할 수 없으면 실행하지 않고 근거와 대안을 포함해 `Blocked`를 반환합니다. native가 아닌 근거는 native AC를 충족할 수 없습니다. 전경 실행에는 중단 영향 공개와 정확한 명시적 승인이 필요하며, 해당 승인은 이미 존재할 수 있습니다. 일반적인 실제 앱 검증 승인은 전경 실행을 허용하지 않습니다.
+2. **수명 주기**: 기존에 일치하는 창이 있으면 해당 process의 소유권을 가져오지 않고 재사용합니다. 그렇지 않으면 기본적으로 정확한 후보를 활성화 없이 실행합니다. 사용자의 맨 앞 앱과 focus는 그대로 유지되어야 합니다. 실행 전에 저장소 명령만 볼 것이 아니라 선택한 제공자가 노출한 schema, 버전이 일치하는 문서와 포함된 skill pack에서 적용 가능한 경로를 모두 확인합니다. 백그라운드 실행은 입력 지원 여부와 별도로 실제 실행 경로를 입증합니다. 스스로 활성화되는 개발 명령은 허용되는 기본값이 아닙니다. 선택한 [제공자 지식](../verification/references/provider-knowledge.md)의 실행 분기를 적용합니다. macOS에서 선택한 제공자에 활성화 없는 실행 경로가 없으면 같은 지식의 [macOS 실행](../verification/references/provider-knowledge.md#macos-launch) 규칙과 설치된 공통 helper를 적용할 수 있습니다. 실행 helper는 상호작용 제공자를 바꾸지 않으며, 복원된 focus를 무중단 보존으로 처리하지 않습니다. 이미 컴파일된 executable의 실행 소유 bundle wrapper는 candidate/runtime 식별 정보, 의존성과 제공자가 지원하는 경로를 보존하는 경우에만 허용됩니다. bundle을 얻으려는 이유만으로 다시 빌드하지 않습니다. 활성화하지 않는 실행 경로를 확립할 수 없으면 실행하지 않고 근거와 대안을 포함해 `Blocked`를 반환합니다. native가 아닌 근거는 native AC를 충족할 수 없습니다. 전경 실행에는 중단 영향 공개와 정확한 명시적 승인이 필요하며, 해당 승인은 이미 존재할 수 있습니다. 일반적인 실제 앱 검증 승인은 전경 실행을 허용하지 않습니다.
    초기 focus와 소유권을 기록한 뒤 실행 후 focus 및 정확한 build/창의 준비 상태를 독립적으로 검증합니다. 예상하지 못한 focus 변경이 발생하면 검증을 중단하고 백그라운드 실행에 성공했다고 주장하며 계속하지 않습니다. 우회 수단으로 사용자 앱을 설치, 재시작하거나 종료하지 않습니다. 실행이 소유한 실행 자원, wrapper와 등록만 정리하고 사용자 소유 자원은 보존합니다.
 3. **변경 전 기준**: 렌더링에 영향을 주는 후보라면 구현 전에 비교 가능한 변경 전 근거를 캡처하거나 부모가 제공한 정확하고 검토된 기준을 사용합니다. 이전 build/상태를 안전하게 확인할 수 없으면 시각적 보존을 주장하지 말고 한계를 보고합니다. 캡처 전에 [native 근거](references/app-evidence.md)를 읽고, 변경 전 기준 단계의 근거를 반환한 뒤 승인된 부모의 구현을 재개합니다.
-4. **상호작용**: 행동 전에 [공유 상태 안전 계약](../../../tk-doctor/references/verification/references/verification.md#user-shared-state)을 적용합니다. 사용자 공유 상태에 대한 쓰기를 나열하고, 부작용 없는 진단 제어를 선택하며, 필요한 clipboard/file/notification 행동을 정확한 권한과 검증된 보존/복원에 연결합니다. clipboard의 앞부분만 읽는 것은 백업이 아닙니다. 필요한 쓰기 전에 전체 내용과 type 범위를 보존하고, 이후 검증된 복원을 보고합니다.
+4. **상호작용**: 행동 전에 [공유 상태 안전 계약](../verification/references/verification.md#user-shared-state)을 적용합니다. 사용자 공유 상태에 대한 쓰기를 나열하고, 부작용 없는 진단 제어를 선택하며, 필요한 clipboard/file/notification 행동을 정확한 권한과 검증된 보존/복원에 연결합니다. clipboard의 앞부분만 읽는 것은 백업이 아닙니다. 필요한 쓰기 전에 전체 내용과 type 범위를 보존하고, 이후 검증된 복원을 보고합니다.
    바로 이 앱/창 snapshot의 최신 접근성 token/index를 사용합니다. 탐색, 크기 변경, focus, scroll이나 재렌더링 후에는 갱신합니다. 의미에 따른 press/set-value를 우선합니다. 좌표를 쓰려면 같은 창의 현재 screenshot, 캡처 원점, 크기와 배율이 필요합니다. 각 행동이 실제로 전달되었는지 확인합니다. 백그라운드에서 전경/전역 입력으로 전환하거나, 창을 복원하거나, 사용자/로그인 profile에 접근하거나, 외부 상태를 바꾸려면 사용 전에 정확한 승인이 필요합니다. 제공자 선호는 어느 권한도 부여하지 않습니다. 안전하지 않고 지원되지 않는 경로만 남으면 실제 `Blocked | Unverifiable` 상태를 반환합니다. 다른 제공자나 raw key가 필요하면 입력 경로와 권한을 다시 확인합니다.
 5. **검증**: 사후 조건을 독립적으로 관찰합니다. 행동 성공이나 일치하는 접근성 이름만으로 눈에 보이는 pixel이나 애플리케이션 동작이 입증되지는 않습니다. 시각적 기준은 비어 있지 않은 창 screenshot을 확인합니다. tree/state/trace 근거는 비시각적 기준을 직접 입증할 수 있습니다. timeout이 난 행동은 재시도 전에 결과를 확인합니다. 각 기준과 모든 변경 전/후 비교 축을 현재 근거에 연결합니다. 필수 사항이 누락되면 종합 `Pass`를 부여할 수 없습니다.
 6. **반환과 정리**: 실행한 단계를 저장하거나 반환하기 전에 [native 근거](references/app-evidence.md)를 읽습니다. 재실행 전에 실패 캡처를 보존합니다. 실행 소유 창/process와 임시 제공자 세션만 닫습니다. 다른 사용자의 process를 종료하거나 profile을 초기화하지 않습니다. focus 영향과 정리 후 잔여물을 보고합니다. 현재 담당자에게 간결한 근거를 반환하고 승인된 작업을 계속합니다. 자식 단계는 사용자에게 최종 인계하는 단계가 아닙니다.

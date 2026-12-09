@@ -178,23 +178,32 @@ def update_cua_driver():
     return detail
 
 
-def pending_dependencies(selections, roots):
+def pending_dependencies(selections, roots, *, staged_skills=None):
     candidates, unresolved = [], []
     if not shutil.which("cua-driver"):
         hosts = [host for host, ids in selections.items() if "tk-verify" in ids]
         if hosts:
-            helper = ROOT / "references/verification/scripts/verify_preferences.py"
+            helper = (staged_skills / "tk-verify/references/verification/scripts/verify_preferences.py"
+                      if staged_skills is not None else None)
             try:
-                result = json.loads(run([sys.executable, "-B", helper, "show"], True))
-                providers = result["preferences"].get("app", {})
-                preferred = ([providers["provider"], *providers.get("fallbacks", [])] if providers
-                             else (result.get("app-reselect") or [None]))
-            except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
-                unresolved.append({"name": "cua-driver", "hosts": hosts, "reason": "검증 제공자 설정 확인 실패"})
+                available = helper is not None and safe(helper).is_file()
+            except (OSError, ValueError):
+                available = False
+            if not available:
+                unresolved.append({"name": "cua-driver", "hosts": hosts,
+                                   "reason": "검증된 소스의 소유 스킬 tk-verify 또는 선호 설정 도우미 누락"})
             else:
-                if preferred == [None] or "cua-driver" in preferred:
-                    candidates.append({"name": "cua-driver", "hosts": hosts, "reason": "tk-verify 데스크톱 검증 도구",
-                                       "source": "https://cua.ai/docs/cua-driver/quickstart"})
+                try:
+                    result = json.loads(run([sys.executable, "-B", helper, "show"], True))
+                    providers = result["preferences"].get("app", {})
+                    preferred = ([providers["provider"], *providers.get("fallbacks", [])] if providers
+                                 else (result.get("app-reselect") or [None]))
+                except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+                    unresolved.append({"name": "cua-driver", "hosts": hosts, "reason": "검증 제공자 설정 확인 실패"})
+                else:
+                    if preferred == [None] or "cua-driver" in preferred:
+                        candidates.append({"name": "cua-driver", "hosts": hosts, "reason": "tk-verify 데스크톱 검증 도구",
+                                           "source": "https://cua.ai/docs/cua-driver/quickstart"})
     if not shutil.which("open-artifacts"):
         hosts = [host for host, ids in selections.items() if "tk-artifacts" in ids]
         if hosts:
@@ -737,6 +746,8 @@ def main():
     handoff = bootstrap_sync(sys.argv[1:])
     if handoff is not None:
         return handoff
+    # Only the verified source checkout can supply the verification helper.
+    staged_skills = ROOT.parent.resolve(strict=True)
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true")
     ap.add_argument("-f", "--force", action="store_true")
@@ -758,7 +769,7 @@ def main():
             ap.error("--installed-root must be an absolute path")
         safe(target)
         roots = {args.agent: target} if target == ROOT.parent else {}
-        candidates, unresolved = pending_dependencies({args.agent: args.skill}, roots)
+        candidates, unresolved = pending_dependencies({args.agent: args.skill}, roots, staged_skills=staged_skills)
         print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
         return 0
     lock_path = safe(HOME / ".agents/.skill-lock.json")
@@ -802,7 +813,7 @@ def main():
             print("Open Artifacts CLI:", shutil.which("open-artifacts") or "미설치")
         print("Cua Driver:", "단발성 갱신 대상" if shutil.which("cua-driver") else "미설치")
         print("sync.d:", "실행 대상 확인 필요" if args.full else "선택하지 않음")
-        candidates, unresolved = pending_dependencies(selections, HOSTS)
+        candidates, unresolved = pending_dependencies(selections, HOSTS, staged_skills=staged_skills)
         print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
         return 0
     safe(STATE).mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -920,7 +931,7 @@ def main():
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
             stage("user:"+path.name, lambda path=path: run([safe(path)]) if not path.is_symlink() and path.is_file() and os.access(path,os.X_OK) and path.stat().st_uid==os.getuid() else "skip: not an owned executable regular file")
-    candidates, unresolved = pending_dependencies(selections, HOSTS)
+    candidates, unresolved = pending_dependencies(selections, HOSTS, staged_skills=staged_skills)
     pending["pending-install"] = candidates + missing_skills
     pending["unresolved"].extend(unresolved + unresolved_skills)
     print(json.dumps({**{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped","warning")}, **pending}, ensure_ascii=False))

@@ -15,7 +15,7 @@ metadata:
 
 ## 설명과 후속 수업
 
-1. 명시 호출에 설명 대상이 없으면 이전 결정과 현재 대화로 확인합니다. 질문이 남으면 [공통 질문 정본](../tk-doctor/references/questioning/references/questions.md)을 질문 직전에 읽고 대상만 확인합니다.
+1. 명시 호출에 설명 대상이 없으면 이전 결정과 현재 대화로 확인합니다. 질문이 남으면 [공통 질문 정본](../tk-questioning/references/questions.md)을 질문 직전에 읽고 대상만 확인합니다.
 2. PR, 브랜치, 커밋이나 worktree에는 `change` 기준을, 나머지에는 `concept` 기준을 적용합니다. [근거](references/evidence.md)와 [문서 목적](../tk-writing/references/diataxis.md)을 읽습니다. 대상과 버전, 전후 차이, 출처, 관찰·추론·예시를 구별합니다. 이 작업에서 산문을 작성하기 전에 [공통 저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 읽습니다.
 3. 결론을 먼저 말하고 이전에 공유한 배경을 재사용합니다. 이해 실패 신호나 실제 학습자 답변을 받으면 [후속 설명](references/follow-up.md)을 읽습니다. 설명과 정확성 검토는 채팅 텍스트로 끝냅니다.
 4. 이해 실패가 두 번 연속이면 이해가 끊긴 지점에 맞는 자료 하나와 도움이 되는 이유를 짧게 제안합니다. 질문이 필요한 경우에는 [후속 설명의 질문 계약](references/follow-up.md)을 적용합니다. 사용자가 수락하면 아래 기준으로 인계합니다.

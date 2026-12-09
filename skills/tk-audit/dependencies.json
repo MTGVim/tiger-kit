@@ -4,7 +4,9 @@
     "tk-artifacts",
     "tk-doctor",
     "tk-handoff",
+    "tk-questioning",
     "tk-research",
+    "tk-verify",
     "tk-writing"
   ]
 }

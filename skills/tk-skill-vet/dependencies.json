@@ -1,6 +1,8 @@
 {
   "version": 1,
   "requires": [
-    "tk-doctor"
+    "tk-doctor",
+    "tk-questioning",
+    "tk-writing"
   ]
 }

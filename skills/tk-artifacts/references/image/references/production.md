@@ -1,7 +1,7 @@
 <a id="illustration-production"></a>
 # 프롬프트와 실제 이미지 제작
 
-사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-doctor/references/questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 tk-doctor를 안내합니다.
+사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 tk-doctor를 안내합니다.
 
 이미지 생성 또는 외부 생성용 프롬프트 작성 전에 읽습니다. 도구 유무와 관계없이 동일한 근거·콘티·프롬프트를 준비합니다.
 

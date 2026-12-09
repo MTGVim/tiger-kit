@@ -34,9 +34,8 @@ Primary upstream은 `mattpocock/skills`의 `a496f5513d4a4cf889bc48e189e579f4b0bd
 
 ## 소유권과 읽기 계약
 
-- `tk-questioning`: 질문·승인 라운드와 시각적 질문 기준입니다.
+- `tk-questioning`은 질문·승인 정본, 채팅 질문 검사기와 시각적 질문 기준을 소유합니다.
 - `tk-artifacts`: 파일 산출물·비밀 입력·인증 보존 기준입니다.
-- `tk-ui-evidence`: UI 문구와 진입 경로의 근거 기준입니다.
 - `tk-writing`: 산문 작성·검수 기준, 결과 전달, 규칙 파일과 `prose_lint.py`를 소유합니다.
 - `tk-artifacts`: 독립 산출물의 HTML 구성·렌더·전달·피드백·검사 기준과 공통 theme/CSS/JS, shell, builder·package·capture 도우미를 소유합니다. 소비자는 `dependencies.json`으로 이 소유자와 필요한 `tk-writing` 기준을 설치합니다.
 - `tk-image-gen`: 이미지 생성 도구와 로컬 이미지 폴백 기준을 소유합니다.
@@ -45,7 +44,10 @@ Primary upstream은 `mattpocock/skills`의 `a496f5513d4a4cf889bc48e189e579f4b0bd
 - `tk-engineering`: 테스트·진단·리뷰·SDD 기준입니다.
 - `tk-repository-guidance`: 저장소 맥락·도메인·외부 계약 조사 기준입니다.
 - `tk-pr-guidance`: PR 전달·시각 자료·rebase 준비 기준입니다.
-- `tk-verification-guidance`: 검증 제공자·근거·제한된 설정 기준과 공통 `providers.json`·`verify_preferences.py`입니다.
+- `tk-skill-vet`은 외부 스킬의 정적 검토 기준과 출처를 소유합니다.
+- `tk-verify`는 제공자 선택·수명 주기·UI 및 발행 근거 기준과 레지스트리, 선호 설정 및 macOS background 실행 도우미를 소유합니다.
+
+질문 형식과 검사기 동작, 정적 검토의 설치 승인 경계, 검증 제공자와 근거 계약은 유지합니다(Keep). 자원 경로와 설치 선언은 실제 소유 스킬에 맞춥니다(Adapt). Doctor의 명시적 vet 분기는 `tk-skill-vet` 정본을 읽고, sync는 검증된 같은 revision의 `tk-verify` 도우미를 사용합니다. [Superpowers의 고정 revision](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/subagent-driven-development/SKILL.md)에서 작업별 검증의 분리를 확인했습니다. 이번 경로 이동에는 별도 작업 원장과 실행기를 도입하지 않습니다(Omit).
 
 참조 호출은 호출자의 현재 작업만 지원합니다. 다른 업무 스킬의 실행을 시작하거나 구현·비밀 접근·Git·
 설치·원격 발행 권한을 부여하지 않습니다. 기존 업무 소유자와 승인 조건·중단 조건은 유지합니다.
@@ -53,7 +55,7 @@ Primary upstream은 `mattpocock/skills`의 `a496f5513d4a4cf889bc48e189e579f4b0bd
 안내합니다. 기억한 규칙이나 남은 구 사본으로 대체하지 않습니다.
 
 자원 링크·명령은 현재 설치 컬렉션의 정확한 소유자를 가리킵니다. `<tk-writing>`과
-`<tk-verification-guidance>`는 각 소유 패키지 경로이며 호출한 업무 패키지의 별칭이 아닙니다.
+`<tk-verify>`는 각 소유 패키지 경로이며 호출한 업무 패키지의 별칭이 아닙니다.
 구 소비자 사본·wrapper·symlink·전역 fallback은 제공하지 않습니다. 공통 도우미 사용은 소유자의
 업무 실행이 아니며 결과·scratch·승인·정리 책임은 호출자에 남습니다. 결과는 설치 패키지 밖에 씁니다. 참조 그래프의 순환은 설치 계획에서 방문 집합으로 유한하게 처리하고, 문서 로드는
 요청한 자원에 한정합니다. 모든 의존 문서를 재귀적으로 선로드하지 않습니다.

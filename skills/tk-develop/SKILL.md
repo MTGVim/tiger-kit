@@ -26,14 +26,14 @@ metadata:
 그 행동을 중단합니다. 기억, 다른 설치본이나 승인되지 않은 설치로 우회하지 말고
 `tk-doctor`를 사용합니다. 참조는 지식으로 사용하고 워크플로 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-doctor/references/questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
+- 사용자 소유 결정·누락된 승인·미충족 선행 조건을 질문이나 질문 도구 입력으로 제시하기 직전에 [질문 라운드](../tk-questioning/references/questions.md)를 이번 작업에서 읽었는지 확인하고 누락했으면 먼저 읽습니다. 독립적인 결정 질문과 승인 질문은 각각 별도 항목으로 제시합니다.
 - 사용자에게 완료를 보고하거나, 산출물 경로를 인계하거나, 여러 속성을 대화에서 비교하기 전에 [대화 전달](../tk-writing/references/delivery.md)을 읽습니다. 작업의 구체적인 출력 계약이 우선합니다.
 
 <a id="ui-evidence"></a>
 ## UI 근거
 
 기존 UI 문구는 언어·대소문자·문장부호·공백을 보존하고 제안 문구와 구분합니다. 확인된 근거가 있는 탐색 경로만 안내합니다.
-UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-doctor/references/ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
+UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/references/ui-evidence/references/ui-evidence.md)를 읽고, 대상에 맞는 근거와 충돌·미확인 사항을 보존합니다.
 전달만 하는 분기는 이미 수집한 근거만 전달하고, 새 수집은 담당자의 기존 조사 권한 안에서만 수행합니다. UI와 관련된 분기에서만 이 참조를 읽습니다.
 
 <a id="approval-continuity"></a>
@@ -194,7 +194,7 @@ Seed, SDD Unit 구조나 실행 형태를 확정하지 않습니다. 먼저 조�
 승인 제안이나 결정 질문을 작성하거나 질문 도구에 전달하기 직전에, 이번 준비에서 아래 참조와 이미 진입한
 분기의 필수 참조를 읽었는지 대조하고 누락한 참조만 먼저 읽습니다.
 
-- 항상: [질문 라운드](../tk-doctor/references/questioning/references/questions.md)
+- 항상: [질문 라운드](../tk-questioning/references/questions.md)
 - 로컬 구현이 포함될 수 있으면: [로컬 실행](references/local-execution.md), [의미 기반 리뷰 계획](../tk-doctor/references/engineering/references/review-planning.md)
 - 코드를 바꾸는 준비이면: [행동 우선 테스트](../tk-doctor/references/engineering/references/testing.md)
 - 런타임 UI에 영향이 있으면: [런타임 UI 계획](references/runtime-verification.md)

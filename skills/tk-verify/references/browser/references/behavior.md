@@ -8,7 +8,7 @@
 모드, 탭, 스크롤과 토글 상태를 확인합니다.
 
 클릭 전달을 비교할 때는 부작용이 없는 컨트롤을 선택합니다. 클립보드, 파일 또는 알림에 쓰기 전에
-[사용자 공유 상태 안전 기준](../../../../tk-doctor/references/verification/references/verification.md#user-shared-state)을 적용합니다.
+[사용자 공유 상태 안전 기준](../../verification/references/verification.md#user-shared-state)을 적용합니다.
 headless 입력은 사용자의 시스템 클립보드나 파일을 격리하지 않습니다.
 
 제공자의 네이티브 신뢰 포인터·키보드 API를 사용합니다. `evaluate_script`는 상태, 계산된 값 또는

@@ -10,7 +10,7 @@
 
 아래 조건이 성립하는 참조만 읽고 기준과 공백을 호출자에게 반환합니다. 호출자는 범위, 승인과 완료에 대한 책임을 유지합니다. 참조는 조건부 지식으로만 사용합니다. 워크플로 실행, 설치, 변경, 비밀 접근, Git 또는 발행은 담당 스킬과 기존 승인 범위에서만 수행합니다.
 
-소유 스킬은 기억, 다른 설치본, 하드코딩한 홈이나 소스 checkout fallback이 아니라 현재 설치된 스킬 모음(`dependencies.json`)에서 확인합니다. 소유 스킬이나 자원이 없거나 식별이 다르면 해당 행동을 중단합니다. `tk-doctor`를 안내하고 필요한 설치는 별도 승인을 받은 뒤에 수행합니다. [제공자 registry](references/providers.json)와 [선호 설정 도우미](scripts/verify_preferences.py)는 이 패키지가 소유합니다. 명령의 `<tk-doctor>/references/verification`는 현재 설치된 이 패키지의 경로입니다. 도우미는 호출자가 승인한 선호 설정만 읽고/저장하며 워크플로를 선택하거나 시작하지 않습니다.
+소유 스킬은 기억, 다른 설치본, 하드코딩한 홈이나 소스 checkout fallback이 아니라 현재 설치된 스킬 모음(`dependencies.json`)에서 확인합니다. 소유 스킬이나 자원이 없거나 식별이 다르면 해당 행동을 중단합니다. `tk-doctor`를 안내하고 필요한 설치는 별도 승인을 받은 뒤에 수행합니다. [제공자 registry](references/providers.json)와 [선호 설정 도우미](scripts/verify_preferences.py)는 이 패키지가 소유합니다. 명령의 `<tk-verify>/references/verification`는 현재 설치된 이 패키지의 경로입니다. 도우미는 호출자가 승인한 선호 설정만 읽고/저장하며 워크플로를 선택하거나 시작하지 않습니다.
 
 <a id="conditional-references"></a>
 ## 조건부 참조

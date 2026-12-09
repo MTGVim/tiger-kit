@@ -20,4 +20,4 @@ metadata:
 4. 실제 호출 전 입력 기능 및 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 확인합니다. 생성 파일을 디코딩하고 실제 픽셀·크기·비율·요청 요소·편집 제약을 검사합니다. 프롬프트만 만들었거나 파일을 확인하지 못했다면 이미지 생성 완료로 보고하지 않습니다.
 5. 실제 파일 경로, 선택된 백엔드·모델(확인 가능한 경우), 검증 결과와 차단·미검증 범위를 반환합니다. 부모의 제작·발행 책임은 유지합니다.
 
-질문 전에는 [질문 정본](../tk-doctor/references/questioning/references/questions.md)을, 저작에는 [저작 관문](../tk-writing/references/authoring-gate.md)을 적용합니다.
+질문 전에는 [질문 정본](../tk-questioning/references/questions.md)을, 저작에는 [저작 관문](../tk-writing/references/authoring-gate.md)을 적용합니다.

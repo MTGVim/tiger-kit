@@ -23,7 +23,7 @@
 - 제공자의 실제 ID/버전/실행 명령, 설치된 Playwright CLI 기본값 또는 명시적 선택의 출처,
   **현재 확인한** headless 모드·실행 소유 세션/프로필, 개발 서버 명령·준비 상태·소유 PID/핸들.
   이전 실행의 소유권, 포트나 인증된 브라우저를 그대로 재사용하지 않습니다. 부트스트랩/연결 방식이
-  미확인이라면 [제공자 선택](../../../../tk-doctor/references/verification/references/provider-selection.md),
+  미확인이라면 [제공자 선택](../../verification/references/provider-selection.md),
   [환경](environment.md), [세션 수명 주기](session-lifecycle.md)로 전환합니다.
 - 비민감 인증 모드와 현재 인증 상태. **새 인증 수립/갱신·비밀 주입이 필요하면**
   [헤드리스 인증](headless-auth.md)과 [환경](environment.md)으로 전환합니다.
@@ -37,7 +37,7 @@
 
 제품에 상호작용하기 전에 공유 clipboard·사용자 파일·알림·계정·외부 네트워크를 **변경하지 않음**을 확인합니다.
 실행 소유 브라우저/서버만 열고 헤드리스를 재확인합니다. 민감한 화면의 선택자를 원시
-스크린샷 없이 DOM/사전 계획으로 식별합니다. README를 처음 작성하기 전에 [근거 README 형식](../../../../tk-doctor/references/verification/references/verification.md#evidence-readme-format)을 읽습니다. **첫 캡처 전에** [공통 worktree 상태 경로](../../../../tk-doctor/references/repository/references/worktree-state.md)의
+스크린샷 없이 DOM/사전 계획으로 식별합니다. README를 처음 작성하기 전에 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)을 읽습니다. **첫 캡처 전에** [공통 worktree 상태 경로](../../../../tk-doctor/references/repository/references/worktree-state.md)의
 `worktree_state.py create --scope evidence`로 상태 루트를 준비합니다. 새 근거 및 단계 디렉터리는 모드를
 `0700`으로 지정해 만들고 공통 쓰기 잠금 및 소유권·nonsymlink 검사를 적용합니다. 근거
 `<state-root>/evidence/tk-browser-verify/<run-id>/README.md`를 생성하고,
@@ -70,7 +70,7 @@
    실제 PID/핸들·종료·잔여물을 확인합니다. 사용자 자원은 종료하지 않습니다.
    다음 단계에는 살아 있는 세션 대신 같은 `run_id`의 baseline/재생 기록을 사용합니다.
 
-5. README를 아래 뼈대로 재구성하고 반환 직전에 다시 읽습니다. [공통 형식의 반환 전 점검](../../../../tk-doctor/references/verification/references/verification.md#evidence-readme-format)에 따라 링크·실제 이미지·기준별 확인할 점과 근거를 대조합니다.
+5. README를 아래 뼈대로 재구성하고 반환 직전에 다시 읽습니다. [공통 형식의 반환 전 점검](../../verification/references/verification.md#evidence-readme-format)에 따라 링크·실제 이미지·기준별 확인할 점과 근거를 대조합니다.
 
 ## 4. 근거 README 및 중첩 반환
 
@@ -83,7 +83,7 @@ README는 다음 순서로 구성합니다. 아래 필드는 해당 절에 담�
 5. 기준별 비교 이미지 표 및 각 표 아래 **확인할 점:** (실제 관찰과 판정 근거)
 6. 한계와 정리
 
-각 기준 ID를 이미지와 일대일 대응시킵니다. after에서는 baseline README에 별도 절을 덧붙이지 않고 기준별로 다시 구성합니다. 각 기준의 표는 편집 전·후 두 열(추가 단계가 있으면 단계 수만큼)과 GFM 구분선, 상대 경로 이미지 Markdown을 사용합니다. baseline만 있으면 해당 단계만 표시하고 미실행 after를 성공으로 표시하지 않습니다. 표현 형식과 인계 전 점검은 [근거 README 형식](../../../../tk-doctor/references/verification/references/verification.md#evidence-readme-format)을 따릅니다. `provider`(실제 ID/버전/경로/선택 근거), `contract: 1.2.0`,
+각 기준 ID를 이미지와 일대일 대응시킵니다. after에서는 baseline README에 별도 절을 덧붙이지 않고 기준별로 다시 구성합니다. 각 기준의 표는 편집 전·후 두 열(추가 단계가 있으면 단계 수만큼)과 GFM 구분선, 상대 경로 이미지 Markdown을 사용합니다. baseline만 있으면 해당 단계만 표시하고 미실행 after를 성공으로 표시하지 않습니다. 표현 형식과 인계 전 점검은 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)을 따릅니다. `provider`(실제 ID/버전/경로/선택 근거), `contract: 1.2.0`,
 `scope: full-inventory | explicitly-scoped`, `coverage: planned/executed/covered-by/out-of-scope/not-executed`,
 `human_action`, `phase`, `visual_contract: applied`, `capture_only_mutation`,
 `automated_regression`, 인증 방식(비민감), 근거 절대 경로, 정확한 대상/head/출처,

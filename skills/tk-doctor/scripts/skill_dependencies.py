@@ -138,14 +138,22 @@ def read_package(base, name):
     for entry in package.rglob('*'):
         if entry.is_symlink():
             raise DependencyError(f'symlink boundary is not supported: {entry}')
-    if name == 'tk-doctor':
-        for group in ('engineering', 'questioning', 'writing', 'ui-evidence', 'pr', 'repository', 'verification'):
-            overview = safe_path(package, package / 'references' / group / 'overview.md')
-            if not overview.is_file():
-                raise DependencyError(f'missing shared reference: {overview}')
-        questions = package / 'references/questioning/references/questions.md'
-        if not safe_path(package, questions).is_file():
-            raise DependencyError(f'missing shared reference: {questions}')
+    required = {
+        'tk-doctor': ('references/engineering/overview.md', 'references/pr/overview.md',
+                      'references/repository/overview.md'),
+        'tk-questioning': ('references/overview.md', 'references/questions.md', 'references/visual-questions.md',
+                           'scripts/check_chat_questions.py'),
+        'tk-skill-vet': ('references/workflow.md', 'references/sources.md'),
+        'tk-verify': ('references/ui-evidence/overview.md', 'references/ui-evidence/references/ui-evidence.md',
+                      'references/verification/overview.md',
+                      'references/verification/references/providers.json',
+                      'references/verification/scripts/launch-macos-background.js',
+                      'references/verification/scripts/verify_preferences.py'),
+    }
+    for relative in required.get(name, ()):
+        path = safe_path(package, package / relative)
+        if not path.is_file():
+            raise DependencyError(f'missing shared resource: {path}')
     return requires
 
 

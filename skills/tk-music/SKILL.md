@@ -19,7 +19,7 @@ metadata:
 
 ACE-Step 1.5 2B Turbo Q4_K_M의 검증된 Mac Metal GGUF 실행을 공통 합성 경로로 사용합니다. 새 배경음악은 인스트루멘탈로, 단독 보컬곡은 여성 리드 보컬로 기본 설정합니다. 사용자가 보컬 여부를 지정하면 그에 맞춰 실행 입력을 구성합니다. 가사는 사용자가 준 내용이 있으면 그대로 보존하고, 없으면 확정된 음악 설명에 맞춰 [tk-writing](../tk-writing/SKILL.md)의 저작 기준을 적용해 작성합니다.
 
-영상·게임·다른 제작의 음악은 전달받은 문맥으로 용도, 분위기, 길이와 루프 요구를 채웁니다. 문맥만으로 핵심 조건을 정할 수 없을 때만 [tk-questioning](../tk-questioning/SKILL.md)과 [공통 질문 정본](../tk-doctor/references/questioning/references/questions.md)을 적용해 필요한 항목을 간단히 질문합니다. 단독 음악이 최종 결과인데 필수 조건이 빠진 경우에도 같은 기준을 적용합니다. 재사용할 기존 파일은 현재 재생·등록 경로에 전달합니다. 말하는 내레이션은 [tk-tts](../tk-tts/SKILL.md)를 사용합니다.
+영상·게임·다른 제작의 음악은 전달받은 문맥으로 용도, 분위기, 길이와 루프 요구를 채웁니다. 문맥만으로 핵심 조건을 정할 수 없을 때만 [tk-questioning](../tk-questioning/SKILL.md)과 [공통 질문 정본](../tk-questioning/references/questions.md)을 적용해 필요한 항목을 간단히 질문합니다. 단독 음악이 최종 결과인데 필수 조건이 빠진 경우에도 같은 기준을 적용합니다. 재사용할 기존 파일은 현재 재생·등록 경로에 전달합니다. 말하는 내레이션은 [tk-tts](../tk-tts/SKILL.md)를 사용합니다.
 
 이 스킬은 합성 기본값, 로컬 ACE-Step 실행, WAV 디코드·길이와 런타임·모델 검증을 담당합니다. 청취 확인이 필요한 음색 지시, 가사 전달과 음악 적합성은 측정된 WAV 검사와 별도로 기록합니다. 사용자가 새 후보 비교를 요청하면 [비교 실험 기록](../tk-artifacts/references/comparison-records.md)에서 공통 과제와 청취·측정 근거를 관리합니다.
 

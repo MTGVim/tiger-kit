@@ -65,8 +65,8 @@
 }
 ```
 
-현재 설치된 스킬 모음의 해당 담당 스킬에서 `<tk-doctor>/references/verification` 경로를 확인합니다. 명시적으로
-저장을 요청받은 뒤 `python3 <tk-doctor>/references/verification/scripts/verify_preferences.py select --scope app --provider
+현재 설치된 스킬 모음의 해당 담당 스킬에서 `<tk-verify>/references/verification` 경로를 확인합니다. 명시적으로
+저장을 요청받은 뒤 `python3 <tk-verify>/references/verification/scripts/verify_preferences.py select --scope app --provider
 cua-driver`를 실행합니다. 브라우저 명령은 `--scope browser --provider playwright-cli`를 사용합니다. `show`는
 쓰기 없이 선호 설정을 읽습니다. 중단된 앱 제공자가 주 선택이면 `app-reselect`에 남은 대체 후보를 표시하고 새 선택을 확인합니다. `--config <explicit-path>`는 의도적으로 다른 설정을 지정할 수 있게 합니다.
 해당 범위만 저장하고 관련 없는 값은 보존합니다. 설정 저장에 실패하면 저장을 중단합니다.

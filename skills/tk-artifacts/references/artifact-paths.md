@@ -42,7 +42,7 @@
 <a id="recovering-a-blocked-file-branch"></a>
 ## 차단된 파일 분기 복구
 
-기존 권한 안에서 [선행 조건 복구](../../tk-doctor/references/questioning/references/questions.md#unmet-prerequisites)를 적용합니다. worktree를 식별하지 못하면 worktree 귀속 파일 분기를 보류하고 정확한 경로와 실패 원인을 알립니다. 사용자가 선택한 기존 worktree가 있으면 그 위치에서 다시 확인합니다. 독립 제작물의 기본 저장과 채팅으로 전달할 수 있는 작업은 각각의 조건에 따라 계속합니다.
+기존 권한 안에서 [선행 조건 복구](../../tk-questioning/references/questions.md#unmet-prerequisites)를 적용합니다. worktree를 식별하지 못하면 worktree 귀속 파일 분기를 보류하고 정확한 경로와 실패 원인을 알립니다. 사용자가 선택한 기존 worktree가 있으면 그 위치에서 다시 확인합니다. 독립 제작물의 기본 저장과 채팅으로 전달할 수 있는 작업은 각각의 조건에 따라 계속합니다.
 
 <a id="secret-safe-inspection"></a>
 ## 설정 조회 중 비밀 보호
