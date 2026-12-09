@@ -16,7 +16,7 @@ Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치
 
 ## 시작하기
 
-스킬의 사용법은 `/tk-스킬이름 --help` 또는 `$tk-스킬이름 --help`로 확인할 수 있습니다. `-h`와 `help`도 같은 도움말을 표시합니다. 예를 들어 `/tk-audit --depth quick --focus perf`는 성능 위주로 짧게 감사합니다. [공통 호출 규칙](skills/tk-doctor/references/cli-arguments.md)
+스킬의 사용법은 `/tk-스킬이름 --help` 또는 `$tk-스킬이름 --help`로 확인할 수 있습니다. `-h`와 `help`도 같은 도움말을 표시합니다. 예를 들어 `/tk-audit --scope branch --focus perf`는 현재 브랜치에서 바뀐 코드와 직접 소비자의 성능을 감사합니다. [공통 호출 규칙](skills/tk-doctor/references/cli-arguments.md)
 
 일반 작업은 목적에 맞는 스킬 하나로 시작합니다. 이후 필요한 리뷰, 검증 및 다른 스킬은 기존 작업 절차에 따라 조합합니다. 모든 호출 순서를 외울 필요는 없습니다.
 
@@ -41,7 +41,7 @@ Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치
 
 ### 산출물 라이브러리
 
-Seed·인수인계·검증 근거는 사용자 홈의 worktree별 폴더에 저장합니다. 같은 Git 저장소에서 같은 경로를 다시 만들면 기존 기록을 찾을 수 있습니다. 이전 자료는 `tk-doctor migrate`로, 연결이 끊긴 worktree의 홈 기록은 `tk-doctor cleanup`으로 확인합니다. [기존 자료 이전과 복구](MIGRATION.md#worktree-state-migration)를 참고합니다.
+Seed·인수인계·검증 근거는 현재 worktree의 `.tigerkit/`에 저장합니다. 기존 설치의 자료가 필요하면 [레거시 자료 이전과 복구](MIGRATION.md#worktree-state-migration)를 참고합니다.
 
 새 독립 제작물과 Lab 실험은 `~/.tigerkit/artifacts/`에 보관하고 Open Artifacts 라이브러리에서 Page로 엽니다. Page 등록을 완료할 수 없으면 tk-artifacts가 실제 파일 경로와 실패 이유를 안내합니다. 기존 `index.html`은 원본 ZIP과 휴지통 관리에 사용할 수 있습니다. 관리 목록이 필요하면 `using tk-artifacts, 라이브러리 갱신`으로 재생성합니다. [등록 및 관리](skills/tk-artifacts/references/library.md)
 
@@ -75,7 +75,7 @@ using tk-doctor, sync
 
 ### 위임 모드
 
-`tk-route`로 모델 대응표를 확인·추천하고 현재 worktree의 위임 티어 정책을 설정할 수 있습니다. [사용법](skills/tk-route/SKILL.md)을 참고하세요.
+`tk-route`로 모델 대응표를 확인·추천합니다. `/tk-route set standard`로 현재 worktree의 위임 티어를 지정하고 `/tk-route unset`으로 지정을 해제합니다. [사용법](skills/tk-route/SKILL.md)을 참고하세요.
 
 ## 스킬 구성
 
@@ -97,7 +97,7 @@ using tk-doctor, sync
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-review](skills/tk-review/SKILL.md) | `hybrid` | 지정한 변경을 명세와 품질 기준으로 검토합니다. |
-| [tk-qa-sheet](skills/tk-qa-sheet/SKILL.md) | `user` | 수동 점검을 기록하는 HTML 시트를 만듭니다. |
+| [tk-qa-sheet](skills/tk-qa-sheet/SKILL.md) | `user` | 수동 점검을 기록하는 HTML 시트를 만듭니다. `--md`로 Markdown 시트를 받습니다. |
 
 ### PR 관리
 
@@ -129,7 +129,7 @@ using tk-doctor, sync
 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) | `hybrid` | 프로젝트 방향과 제품 설계를 논의하고, 필요할 때 UI 배치와 독립 시제품을 비교합니다. |
 | [tk-inquiry](skills/tk-inquiry/SKILL.md) | `hybrid` | 다른 담당자에게 보낼 질문 초안을 작성합니다. |
 | [tk-adhd](skills/tk-adhd/SKILL.md) | `hybrid` | 현재 맥락을 복구하고 사용자·에이전트의 다음 행동을 구분하며 잘못된 판단도 읽기 전용으로 교정합니다. |
-| [tk-rewrite](skills/tk-rewrite/SKILL.md) | `hybrid` | 기존 글의 어조·뉘앙스·독자 맥락을 요청에 맞춰 다듬습니다. |
+| [tk-rewrite](skills/tk-rewrite/SKILL.md) | `hybrid` | 기존 글을 요청에 맞춰 다듬습니다. `--mode check`로 글을 검수합니다. |
 
 ### 세션·환경 관리
 
@@ -138,7 +138,7 @@ using tk-doctor, sync
 | [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
-| [tk-doctor](skills/tk-doctor/SKILL.md) | `hybrid` | 에이전트 환경의 설치·갱신, 스킬·규칙·런타임 감사와 외부 스킬 정적 검토를 지원합니다. |
+| [tk-doctor](skills/tk-doctor/SKILL.md) | `hybrid` | 에이전트 환경을 설치·갱신하고 `groom`으로 스킬·규칙·런타임을 점검합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
 
 ### 공용 역량

@@ -1,10 +1,12 @@
 <a id="doctor-migration"></a>
 <a id="worktree-state-migration"></a>
-## Worktree 상태를 사용자 홈으로 이전
+## 레거시 Worktree 상태 이전과 복구
 
-`tk-doctor migrate`는 현재 worktree의 레거시 `.tigerkit/`와 새 홈 상태의 경로, 이전할 수 있는 파일과 충돌을 보여줍니다. 설치된 관련 스킬을 같은 판본으로 갱신하고 구 writer를 종료한 뒤 진행합니다. 계획에 승인하면 파일을 복사하고 확인합니다. 원본 정리가 필요하면 `tk-doctor migrate --cleanup`으로 복사 검증 결과와 참조를 다시 확인하고 정리할 경로를 별도로 승인합니다. Git 추적 파일과 다른 도구의 자료는 원래 위치에 보존합니다.
+기존 설치의 자료를 옮기거나 복구할 때는 [Doctor 레거시 전환 명령](skills/tk-doctor/SKILL.md#legacy-state-transition)을 사용합니다. `tk-doctor migrate`는 현재 worktree의 레거시 자료와 사용자 홈의 이전 목적지, 복사할 수 있는 파일과 충돌을 보여줍니다. 설치된 관련 스킬을 같은 판본으로 갱신하고 구 writer를 종료한 뒤 진행합니다. 계획에 승인하면 파일을 복사하고 확인합니다. 원본 정리가 필요하면 `tk-doctor migrate --cleanup`으로 복사 검증 결과와 참조를 다시 확인하고 정리할 경로를 별도로 승인합니다. Git 추적 파일과 다른 도구의 자료는 원래 위치에 보존합니다.
 
 `tk-doctor cleanup`은 worktree와 연결 상태를 확인하고, 삭제가 확인된 worktree의 홈 기록을 보여줍니다. 고른 기록은 승인 후 홈의 worktree 휴지통으로 옮기며 `tk-doctor cleanup restore <key>`로 복원할 수 있습니다. 같은 절대 경로에 worktree를 다시 만들 계획이라면 홈 기록을 보존한 채 기존 작업과 현재 상태를 대조합니다. 기존 ignore 규칙과 독립 Artifact Library 및 Lab은 이 과정에서 유지됩니다.
+
+기존 전역 세션과 회고의 정리 후보는 [일반 sync](skills/tk-doctor/references/sync.md#legacy-cleanup-preview)에서 확인합니다. 정리할 경로와 행동은 별도 승인을 받습니다.
 
 [공통 worktree 상태 경로](skills/tk-doctor/references/repository/references/worktree-state.md)에 설치본 명령, 승인 범위와 중단 후 확인 절차를 정리했습니다. 일반 상태와 쓰기 잠금의 권한은 [ADR 0027](docs/adr/0027-shared-worktree-state-permissions.md)을 따릅니다. 아래 이전 버전의 설치 기록에 적힌 worktree 내부 경로는 당시 상태를 설명합니다.
 
@@ -18,7 +20,7 @@
 
 ## 에이전트 환경 스킬을 tk-doctor로 통합
 
-환경과 설치 관리는 [tk-doctor](skills/tk-doctor/SKILL.md)가 담당합니다. 과거에는 `tk-setup-skills`, `tk-grooming`, `tk-skill-vet`의 역할을 Doctor에 통합했습니다. 현재 외부 스킬의 읽기 전용 정적 검토는 다시 [tk-skill-vet](skills/tk-skill-vet/SKILL.md)을 선택합니다. 필요한 소유 스킬은 같은 설치 컬렉션에 일반 파일로 설치합니다.
+환경과 설치 관리는 [tk-doctor](skills/tk-doctor/SKILL.md)가 담당합니다. 과거에는 `tk-setup-skills`, `tk-grooming`, `tk-skill-vet`의 역할을 Doctor에 통합했습니다. 독립 정적 검토를 요청할 때는 [tk-skill-vet](skills/tk-skill-vet/SKILL.md)을 호출합니다. `tk-doctor groom`은 기존 환경을 감사합니다. 이전 `tk-doctor audit` 호출은 이번 전환 릴리즈에서 `groom`으로 처리합니다. 필요한 소유 스킬은 같은 설치 컬렉션에 일반 파일로 설치합니다.
 
 ```bash
 npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill tk-doctor --copy

@@ -1,7 +1,7 @@
 ---
 name: tk-route
 description: "위임 모델 대응표를 조회·추천·초기화하고 현재 worktree의 실제 위임에만 적용할 티어 정책을 설정합니다."
-argument-hint: "[recommend | reset | inherit | light | standard | top | clear]"
+argument-hint: "[recommend | set <inherit|light|standard|top> | unset | map reset]"
 ---
 
 명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
@@ -9,17 +9,20 @@ argument-hint: "[recommend | reset | inherit | light | standard | top | clear]"
 ## 사용법
 
 ```text
-/tk-route [recommend | reset | inherit | light | standard | top | clear]
+/tk-route [recommend | set <inherit|light|standard|top> | unset | map reset]
 ```
 
 - `recommend` · 근거를 조사해 대응표 변경을 제안합니다.
-- `reset` · 백업 후 사용자 대응표를 번들 기본값으로 되돌립니다.
-- `inherit | light | standard | top` · 현재 worktree의 위임 정책을 지정합니다.
-- `clear` · 현재 worktree의 위임 정책 파일을 제거합니다.
+- `set <inherit|light|standard|top>` · 현재 worktree의 위임 정책을 지정합니다.
+- `unset` · 현재 worktree의 위임 정책 파일을 제거합니다.
+- `map reset` · 백업 후 사용자 대응표를 번들 기본값으로 되돌립니다.
+
+이번 릴리스에서는 단독 `inherit`, `light`, `standard`, `top`을 `set`의 해당 값으로, `clear`를 `unset`으로, 단독 `reset`을 `map reset`으로 처리합니다. 다음 릴리스부터 새 문법을 사용합니다.
 
 ```text
 /tk-route
-/tk-route recommend
+/tk-route set standard
+/tk-route map reset
 ```
 
 사용자 대응표와 현재 worktree의 위임 정책을 관리합니다. 실제 역할 선택과 위임은 해당 업무의 tk-delegation 기준을 따릅니다.
@@ -38,13 +41,15 @@ argument-hint: "[recommend | reset | inherit | light | standard | top | clear]"
 
 ## worktree 위임 정책
 
-인자 없는 `tk-route`는 사용자 대응표와 worktree 정책 상태를 읽습니다. `recommend`는 최신 근거를 조사해 사용자 대응표 변경을 제안합니다. 승인된 경우에만 대응표를 갱신합니다. `reset`은 v2 사용자 대응표 파일만 안전하게 백업한 뒤 제거해 번들 기본값으로 돌아갑니다. 기존 v1 또는 별도 `modes.json`은 자동 삭제하거나 이전하지 않습니다.
+인자 없는 `tk-route`는 사용자 대응표와 worktree 정책 상태를 읽습니다. `recommend`는 최신 근거를 조사해 사용자 대응표 변경을 제안합니다. 승인된 경우에만 대응표를 갱신합니다. `map reset`은 v2 사용자 대응표 파일만 안전하게 백업한 뒤 제거해 번들 기본값으로 돌아갑니다. 기존 v1 또는 별도 `modes.json`은 자동 삭제하거나 이전하지 않습니다.
 
-`inherit`, `light`, `standard`, `top`은 현재 Git worktree의 `.tigerkit/route.json`에 정책 하나를 저장합니다. 정책이 없으면 상태 조회는 파일을 만들지 않습니다. `clear`는 그 로컬 파일만 제거합니다. `reset`은 사용자 대응표만, `clear`는 worktree 정책만 바꿉니다.
+`set <정책>`은 `python3 scripts/route_mode.py <정책>`으로 호출해 현재 Git worktree의 `.tigerkit/route.json`에 정책 하나를 저장합니다. `unset`은 도우미의 `clear`를 호출해 그 파일만 제거합니다. 두 실행에는 [공통 worktree 쓰기 잠금](../tk-doctor/references/repository/references/worktree-state.md)을 적용합니다. `map reset`은 도우미의 `reset`을 호출해 사용자 대응표만 초기화합니다. 정책이 없으면 상태 조회는 파일을 만들지 않습니다.
 
 로컬 정책은 실제 위임 직전에만 적용합니다. 정책이 없으면 원래 업무 티어를 그대로 사용합니다. `inherit`은 현재 세션 모델과 effort 상속을 요청합니다. 도우미는 정책 설정과 티어 선택만 표현하며 위임을 시작하거나 호스트 지원을 보장하지 않습니다. 호스트의 요청값, 실효 정책, 지원 상태와 실제 위임 기록을 분리하고 확인되지 않은 상태는 `unverified`로 표시합니다.
 
-## 실행 순서
+## 조회와 추천 절차
+
+인자 없는 호출은 1단계만, `recommend`는 아래 추천 절차를 따릅니다. `set`, `unset`, `map reset`은 위에 연결된 도우미를 실행하고 결과를 확인한 뒤 종료합니다.
 
 1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 기본값과 사용자 override, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
 2. **관점 질문**: 어떤 관점에서 추천할지 **고성능 / 표준(균형) / 절약** 세 선택지를 한 번 묻습니다. 관점은 이번 분석의 우선순위일 뿐 저장 모드나 프로필 이름이 아닙니다. 이미 사용자가 관점을 명시했다면 그 관점을 재사용합니다.

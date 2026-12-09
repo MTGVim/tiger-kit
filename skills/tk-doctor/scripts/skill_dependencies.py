@@ -835,17 +835,20 @@ def trusted_source(root):
     return source_root, graph, inventory, provenance
 
 
-def check_installed(base, selected, source_root=None, *, python_syntax=False):
+def check_installed(base, selected, source_root=None, *, python_syntax=False,
+                    package_root=None, ignore_python_cache=False):
     graph = {}
+    roots = {}
     pending = list(selected)
     while pending:
         name = exact_id(pending.pop())
         if name not in graph:
-            graph[name] = read_package(base, name)
+            roots[name] = package_root(name) if package_root is not None else base
+            graph[name] = read_package(roots[name], name)
             pending.extend(graph[name])
     if python_syntax:
         for name in sorted(graph):
-            package = safe_path(base, base / name)
+            package = safe_path(roots[name], roots[name] / name)
             for script in sorted(package.rglob('*.py')):
                 script = safe_path(package, script)
                 if script.is_dir():
@@ -865,10 +868,11 @@ def check_installed(base, selected, source_root=None, *, python_syntax=False):
             raise DependencyError('installed dependency closure differs from the trusted source')
         fingerprints = {}
         source_skills = safe_path(source_root, source_root / 'skills')
-        installed_root = safe_path(base, base)
         for name in expected:
+            installed_root = roots[name]
             expected_fingerprint = fingerprint(safe_path(source_skills, source_skills / name))
-            installed_fingerprint = fingerprint(safe_path(installed_root, installed_root / name))
+            installed_fingerprint = fingerprint(safe_path(installed_root, installed_root / name),
+                                                ignore_python_cache=ignore_python_cache)
             if installed_fingerprint != expected_fingerprint:
                 raise DependencyError(f'{name}: installed package differs from the trusted source; preserve it')
             fingerprints[name] = installed_fingerprint

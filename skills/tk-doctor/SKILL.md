@@ -1,8 +1,8 @@
 ---
 name: tk-doctor
-description: "[user/auto] 에이전트 환경의 스킬 설치·갱신, 기존 스킬·규칙·메모리·런타임 진단, 외부 스킬·플러그인의 설치·갱신과 worktree 상태 이전·정리를 요청할 때 사용합니다. 위임 모델 설정은 tk-route를 사용합니다. 독립 정적 검토는 tk-skill-vet을 사용합니다. 일반 제품 개발이나 코드 오류 진단은 해당 업무 흐름에서 처리합니다."
+description: "[user/auto] 에이전트 환경의 스킬 설치·갱신, 기존 스킬·규칙·메모리·런타임 진단과 외부 스킬·플러그인의 설치·갱신을 요청할 때 사용합니다. 레거시 worktree 상태의 이전과 복구도 지원합니다. 위임 모델 설정은 tk-route를 사용합니다. 독립 정적 검토는 tk-skill-vet을 사용합니다. 일반 제품 개발이나 코드 오류 진단은 해당 업무 흐름에서 처리합니다."
 disable-model-invocation: false
-argument-hint: "[sync [<스킬·도구>] [--agent <호스트>] [--dry-run] [--full] [--force] | migrate [--cleanup] | cleanup [restore <키> | sessions | retro] | audit [<범위>] [--apply] | vet <대상> [--revision <리비전>]]"
+argument-hint: "[sync [<스킬·도구>] [--agent <호스트>] [--dry-run] [--full] [--force] | groom [<범위>] [--apply]]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,33 +10,34 @@ metadata:
     relationship: native
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](references/cli-arguments.md)을 적용합니다. 도움말이 아닌 명시 호출은 공통 사용법 검증 전에 호출 이름 바로 뒤의 첫 인자를 확인합니다.
+
+- 정확히 `audit`이면 이번 릴리즈에서만 `groom`으로 정규화하고 새 명령을 안내합니다. 남은 인자는 그대로 공통 규칙으로 검증합니다.
+- `migrate` 또는 `cleanup`이면 [레거시 전환 안내](#legacy-state-transition)의 구문과 승인 조건을 적용합니다.
+- `vet`이면 독립 호출인 [tk-skill-vet](../tk-skill-vet/SKILL.md)을 안내하고 종료합니다. 리비전이 있으면 새 호출에서 검토 대상과 함께 지정하도록 안내합니다.
+
+도움말 호출은 공통 규칙에 따라 아래 사용법을 그대로 표시합니다.
 
 ## 사용법
 
 ```text
-/tk-doctor [sync [<스킬·도구>] [--agent <호스트>] [--dry-run] [--full] [--force] | migrate [--cleanup] | cleanup [restore <키> | sessions | retro] | audit [<범위>] [--apply] | vet <대상> [--revision <리비전>]]
+/tk-doctor [sync [<스킬·도구>] [--agent <호스트>] [--dry-run] [--full] [--force] | groom [<범위>] [--apply]]
 ```
 
 - `sync` · TigerKit 전체 또는 지정한 스킬·도구의 동기화를 진행합니다.
-- `migrate` · 현재 worktree의 기존 상태 이전을 준비합니다.
-- `cleanup` · 기존 기록을 조사합니다. `restore`는 복원 후보를, `sessions`와 `retro`는 해당 기록의 정리 후보를 확인합니다.
-- `audit` · 에이전트 환경을 감사합니다.
-- `vet` · 외부 스킬·플러그인을 정적으로 검토합니다.
+- `groom`으로 스킬·규칙·메모리·런타임을 점검합니다.
 - `--agent <호스트>` · 대상 없는 sync를 Codex(`codex`), Claude Code(`claude-code`), Hermes(`hermes-agent`) 중 한 호스트로 제한합니다.
 - `--dry-run` · 동기화 계획을 표시합니다.
-- `--full` · 전체 동기화 범위에 사용자 소유 sync.d 실행을 포함합니다.
+- `--full`을 지정하면 대상과 호스트를 생략한 일반 `sync`에서 사용자 소유 `sync.d` 파일을 실행합니다. `--dry-run`과 함께 쓰면 실행 계획만 보고합니다.
 - `--force` · 전체 동기화에서 현재와 동일한 관리 스킬도 갱신 후보에 포함합니다.
-- `--cleanup` · 복사를 검증한 원본의 정리를 준비합니다.
 - `--apply` · 환경 감사에서 확인된 기계적 변경의 적용 분기를 선택합니다.
-- `--revision <리비전>` · 외부 정적 검토 대상을 지정한 리비전으로 고정합니다.
 
 ```text
 /tk-doctor sync --agent codex --dry-run
-/tk-doctor vet owner/skills --revision v1.2.0
+/tk-doctor groom
 ```
 
-인자 없는 점검과 예행 실행은 상태와 계획을 보고합니다. 설치·정리·적용은 각 절차에서 확인한 승인 범위로 제한합니다.
+인자 없는 점검과 예행 실행은 상태와 계획을 보고합니다. 설치·정리·적용은 각 절차에서 확인한 승인 범위로 제한합니다. 독립 정적 검토는 `tk-skill-vet`에서 시작합니다. 이전이나 복원에는 별도의 레거시 전환 절차를 적용합니다.
 
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
@@ -57,12 +58,12 @@ metadata:
 
 초기 프로젝트 설정을 별도로 요청받으면 기존 저장소 정책·설정 출처를 읽기 전용으로 확인하고 현재 담당자를 식별합니다. 프로젝트별 규칙은 그 출처에 유지하며 병렬 지침 저장소를 만들지 않습니다. 사람이 담당하는 provisioning이나 인증 단계에만 `tk-wizard`를 제안하고, 참조를 읽었다는 이유로 시작하지 않습니다. 필요한 담당 스킬이 설치되어 있지 않으면 조용히 설치하는 대신 새롭고 명시적인 선택 설치 계획을 작성합니다.
 
-- `sync [--dry-run] [--full] [--force]`는 [전체 동기화](references/sync.md)를 읽고 번들 Python 스크립트로 TigerKit 스킬과 필수 TigerKit 의존성을 맞춥니다. 외부 도구·백엔드·모델은 상태와 필요한 조치를 보고합니다. `--dry-run`은 변경 없이 실행 대상을 미리 보여 줍니다. 종료 후 `pending-update`·`pending-install`·`pending-add`·`pending-remove`·`unresolved`를 확인합니다. 기존 전역 스킬의 갱신은 확인한 기존 에이전트 범위에만 적용합니다. 누락된 설치 후보는 첫 선택을 `아니오`로 제시하고, 사용자가 선택한 항목만 준비합니다. `sync <스킬·도구>`는 아래 선택 설치 절차를 사용합니다. `audit`는 감사, `vet`은 외부 정적 검토를 담당합니다. 자연어 요청도 같은 분기로 연결합니다.
+- `sync [--dry-run] [--full] [--force]`는 [전체 동기화](references/sync.md)를 읽고 번들 Python 스크립트로 TigerKit 스킬과 필수 TigerKit 의존성을 맞춥니다. 외부 도구·백엔드·모델은 상태와 필요한 조치를 보고합니다. `--dry-run`은 변경 없이 실행 대상을 미리 보여 줍니다. 종료 후 `pending-update`·`pending-install`·`pending-add`·`pending-remove`·`unresolved`를 확인합니다. 기존 전역 스킬의 갱신은 확인한 기존 에이전트 범위에만 적용합니다. 누락된 설치 후보는 첫 선택을 `아니오`로 제시하고, 사용자가 선택한 항목만 준비합니다. `sync <스킬·도구>`는 아래 선택 설치 절차를 사용합니다. 자연어 요청도 같은 분기로 연결합니다.
 - 위임 모델·effort 조회·추천·설정은 `tk-route`가 담당합니다. Doctor의 sync는 `tk-route`가 설치된 경우에만 해당 호스트 프로필을 갱신합니다.
 - **인자 없는 호출**은 아래 간편 설정에서 가벼운 읽기 전용 점검과 필요한 조치 제안까지 진행합니다. 설치·갱신, 공통 지침 변경, 런타임 로그 감사는 각각 해당 요청과 승인 범위에서 진행합니다.
 - FFmpeg 자막 필터나 영상 고지 준비 상태를 묻는 요청은 [외부 제작 도구](references/external-production.md)의 읽기 전용 진단을 실행하고, 필터를 확인한 FFmpeg 경로나 실패 이유를 보고합니다.
-- 기존 스킬·규칙·메모리 감사 또는 관련 hook·plugin·런타임 증상 진단 요청에는 [감사 절차](references/grooming/workflow.md)를 읽습니다. 최근 7일의 기본 진단은 호스트 런타임 전반의 감사를 요청받았을 때 적용합니다. 명시적인 옵션 위치의 `--apply`는 확인된 기계적 변경에만 적용하며 그 절차의 승인·보존 조건을 따릅니다.
-- 외부 스킬·플러그인의 안전성 검토 요청에는 [정적 검토 기준](../tk-skill-vet/references/workflow.md)을 읽습니다. 설치 요청에서도 실제 외부 스킬·플러그인 snapshot을 정적 검토합니다. 검토 범위 안의 설치 권고가 있을 때만 별도 설치 승인을 확인하며, `Hold`·`Reject`는 근거와 필요한 다음 조치를 보고합니다. 독립 검토 요청에는 tk-skill-vet을 선택합니다. `vet <대상> --revision <리비전>`은 지정한 리비전을 검토합니다. 기존 vet 명시 호출과 설치 전 검사는 유지합니다. 다른 담당자는 필요할 때 해당 검토 기준만 읽을 수 있습니다.
+- `groom` 및 기존 스킬·규칙·메모리 감사나 관련 hook·plugin·런타임 증상 진단 요청에는 [감사 절차](references/grooming/workflow.md)를 읽습니다. 최근 7일의 기본 진단은 호스트 런타임 전반의 감사를 요청받았을 때 적용합니다. 명시적인 옵션 위치의 `--apply`는 확인된 기계적 변경에만 적용하며 그 절차의 승인·보존 조건을 따릅니다.
+- 외부 스킬·플러그인의 설치·갱신을 준비할 때 [정적 검토 기준](../tk-skill-vet/references/workflow.md)을 읽고 실제 대상의 snapshot을 검토합니다. 검토 범위 안의 설치 권고가 있을 때만 별도 설치 승인을 확인합니다. `Hold`·`Reject`는 근거와 필요한 조치를 보고합니다. 읽기 전용 독립 검토는 [tk-skill-vet](../tk-skill-vet/SKILL.md)에 맡깁니다.
 
 <a id="quick-start"></a>
 ## 간편 설정
@@ -116,6 +117,13 @@ motion-graphics와 baoyu-skills 등 외부 패키지 설치 요청은 [외부 �
 산출물 라이브러리 관련 진단이나 sync에서 홈의 `~/.tigerkit/artifacts/` 쓰기 가능 여부와 심볼릭 링크 경계를 확인합니다. 필요한 경우 정확한 경로와 호스트 권한을 안내하고 승인 없이 권한이나 sandbox 설정을 확대하지 않습니다. 기존 저장소 산출물 및 legacy durableRoot 설정은 자동 이동·삭제하지 않습니다. 라이브러리 생성·등록·관리 요청은 tk-artifacts에 인계합니다.
 
 
-## Worktree 상태 이전과 정리
+<a id="legacy-state-transition"></a>
+## 레거시 상태 전환
 
-`migrate`는 현재 worktree의 저장소 내부 레거시 파일 이전을, `migrate --cleanup`은 복사 검증이 끝난 원본 정리를 준비합니다. `cleanup`은 사용자 홈의 worktree 기록을 조사하고, `cleanup restore <키>`는 선택한 기록의 복원을 준비합니다. 이 인자나 명시적인 같은 요청에서만 [공통 worktree 상태 경로](references/repository/references/worktree-state.md)의 해당 분기를 읽고 정확한 설치본의 도우미를 실행합니다. 읽기 전용 계획과 확인 결과를 먼저 보여주고, 사용자가 정확한 대상과 행동을 승인하면 계획을 재검증하고 적용합니다. `cleanup sessions`는 같은 참조의 Git 외부 세션 기록 분기에 따라 14일 지난 임시 기록을 조사하고 승인된 대상만 휴지통으로 이동합니다. `cleanup retro`는 `scripts/retro_state.py cleanup`으로 기존 전역 폴더의 2일 지난 비활성 회고를 정리하고 삭제 목록을 보고합니다. 새 작업 디렉터리의 회고는 작업 공간과 함께 관리합니다. 인자 없는 점검은 자동 이전이나 정리를 실행하지 않습니다.
+아래 이전·복구 호출은 폐기 예정입니다. 기존 설치본에 레거시 상태가 남아 있는지 확인할 때까지 지원합니다. 새 작업의 상태 파일은 현재 작업 디렉터리에 둡니다.
+
+- `migrate`는 현재 worktree의 레거시 파일 이전을 준비합니다. `migrate --cleanup`은 복사가 검증된 원본의 정리를 준비합니다.
+- `cleanup`은 사용자 홈의 레거시 worktree 기록을 조사합니다. `cleanup restore <키>`는 선택한 기록의 복원을 준비합니다.
+- 구 `cleanup sessions` 및 `cleanup retro` 호출에는 [sync의 정리 후보 확인](references/sync.md#legacy-cleanup-preview)을 안내합니다.
+
+이전·복구 명령이나 같은 뜻의 명시적 요청을 받으면 [공통 worktree 상태 경로](references/repository/references/worktree-state.md)의 해당 분기를 읽습니다. 정확한 설치본의 도우미로 읽기 전용 계획을 만들고, 사용자가 정확한 경로와 행동을 승인하면 계획을 다시 검증한 뒤 적용합니다. 위 조합에 없는 인자는 공통 오류 규칙으로 처리합니다.

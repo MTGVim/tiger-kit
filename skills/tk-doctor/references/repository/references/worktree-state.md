@@ -30,7 +30,7 @@ Git 저장소 밖에서는 `session-resolve --cwd <절대 cwd>`와 `session-crea
 
 ## 기존 전역 자료와 정리
 
-기존 `~/.tigerkit/worktrees/`, `~/.tigerkit/sessions/`, `~/.tigerkit/retro/` 자료는 명시한 경로에서 열 수 있습니다. 이전이나 정리는 정확한 대상과 별도 승인을 확인한 뒤에만 수행합니다. `tk-doctor cleanup sessions`는 앞서 홈에 저장된 세션만 조사하고, `cleanup retro`는 이전 전역 회고의 명시적 정리 기능입니다. 아래 레거시 이전 도구는 로컬 상태가 이미 활성화된 작업 디렉터리를 보호합니다.
+기존 `~/.tigerkit/worktrees/`, `~/.tigerkit/sessions/`, `~/.tigerkit/retro/` 자료는 명시한 경로에서 열 수 있습니다. 이전이나 정리는 정확한 대상과 별도 승인을 확인한 뒤에만 수행합니다. [일반 sync](../../sync.md#legacy-cleanup-preview)는 기존 세션·회고의 정리 후보를 읽기 전용으로 확인합니다. 세션 기록 중 사용자가 정리를 요청한 경로는 `session-cleanup-plan <key> [<key> ...]`의 원본 경로와 대조하고, 별도 승인 뒤 같은 키와 토큰으로 `session-cleanup-apply <key> [<key> ...] --approve <token>`을 실행해 휴지통으로 옮깁니다. 회고는 사용자가 승인한 절대 경로 하나를 `retro_state.py cleanup --run <절대 경로>`에 전달합니다. 도우미는 같은 경로의 적격 여부를 다시 확인합니다. 아래 레거시 이전 도구는 로컬 상태가 이미 활성화된 작업 디렉터리를 보호합니다.
 
 실행 전에 설치된 관련 소비 스킬을 같은 새 판본으로 맞추고 구 판본의 writer를 종료합니다. 구 writer는 새 lock에 협조하지 않습니다. 활성 writer, lock이나 파일 충돌이 확인되면 데이터를 보존합니다.
 

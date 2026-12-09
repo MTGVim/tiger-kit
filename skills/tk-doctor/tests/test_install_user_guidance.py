@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -38,8 +39,13 @@ class UserGuidanceInstallTests(unittest.TestCase):
     def test_scoped_sync_only_applies_guidance_to_requested_host(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp).resolve()
+            profile = state / ".claude"
+            profile.mkdir()
             with (
                 patch.object(sync, "STATE", state),
+                patch.object(sync, "HOME", state),
+                patch.dict(os.environ, {name: "" for name in PROFILE_VARS}),
+                patch.object(sync, "cleanup_preview", return_value='{"sessions": [], "retro": []}'),
                 patch.object(sync, "bootstrap_sync", return_value="a" * 40),
                 patch.object(sync, "global_lock_path", return_value=state / ".skill-lock.json"),
                 patch.object(sync, "read_global_lock", return_value={"skills": {}}),
@@ -53,7 +59,11 @@ class UserGuidanceInstallTests(unittest.TestCase):
             self.assertEqual(plan.call_args.args[-1], {"codex": sync.HOSTS["codex"]})
             self.assertEqual(dependencies.call_args.args[1], {"codex": sync.HOSTS["codex"]})
             guidance.assert_called_once_with("codex")
-            self.assertNotIn("user-guidance:claude-code", (state / "sync-history.jsonl").read_text())
+            history = [json.loads(line) for line in (state / "sync-history.jsonl").read_text().splitlines()]
+            excluded = next(row for row in history if row["stage"] == "user-guidance:claude-code")
+            self.assertEqual(excluded["status"], "skipped")
+            self.assertIn("--apply --agent claude-code", excluded["detail"])
+            self.assertEqual(list(profile.iterdir()), [])
 
     def test_scoped_plan_preserves_proof_for_independent_old_copy(self) -> None:
         from skill_dependencies import git_tree_hash
@@ -72,6 +82,97 @@ class UserGuidanceInstallTests(unittest.TestCase):
             with patch.object(sync, "HOSTS", {"codex": codex, "claude-code": claude}):
                 with self.assertRaisesRegex(ValueError, "independent copy relies on the current global lock"):
                     sync.tigerkit_plan({name: []}, {name: entry}, staged, False, {"codex": codex})
+
+    def test_sync_verifies_known_shared_packages_and_rejects_foreign_aliases(self) -> None:
+        from skill_dependencies import check_installed, git_tree_hash
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            codex, claude, staged, foreign = (root / name for name in ("codex", "claude", "staged", "foreign"))
+            name, consumer = "tk-writing", "tk-rewrite"
+            graph = {name: [], consumer: [name]}
+            for collection, package in ((codex, name), (staged, name), (claude, consumer),
+                                        (staged, consumer), (foreign, name)):
+                target = collection / package
+                target.mkdir(parents=True)
+                (target / "SKILL.md").write_text(f"---\nname: {package}\ndescription: example\n---\n")
+                (target / "dependencies.json").write_text(json.dumps({"version": 1, "requires": graph[package]}))
+            alias = claude / name
+            alias.symlink_to(Path("..") / "codex" / name)
+            entries = {package: {"sourceType": "github", "source": sync.REPO}
+                       for package in graph}
+            hosts = {"claude-code": claude, "codex": codex}
+            with patch.object(sync, "HOSTS", hosts):
+                selections, changes, _ = sync.tigerkit_plan(graph, entries, staged, False)
+                self.assertEqual(selections["claude-code"], [consumer, name])
+                self.assertFalse(changes["claude-code"])
+                self.assertEqual(check_installed(claude, [consumer], package_root=lambda item:
+                    sync.shared_skill_root(claude, item) or claude)["closure"], [consumer, name])
+
+                (codex / name / "SKILL.md").write_text("old")
+                entries[name]["skillFolderHash"] = git_tree_hash(codex / name)
+                _, changes, _ = sync.tigerkit_plan(graph, entries, staged, False)
+                self.assertIn(name, changes["codex"])
+                self.assertNotIn(name, changes["claude-code"])
+                with self.assertRaisesRegex(ValueError, "requires sync of its owning host"):
+                    sync.tigerkit_plan(graph, entries, staged, False, {"claude-code": claude})
+
+                alias.unlink()
+                alias.symlink_to(foreign / name)
+                with self.assertRaisesRegex(ValueError, "symlink boundary"):
+                    sync.tigerkit_plan(graph, entries, staged, False)
+
+    def test_sync_replaces_previous_package_with_generated_python_cache(self) -> None:
+        from skill_dependencies import fingerprint
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            installed, source = root / "skills/tk-example", root / "source/tk-example"
+            for package, content in ((installed, "old"), (source, "new")):
+                package.mkdir(parents=True)
+                (package / "helper.py").write_text(content)
+            before = fingerprint(installed)
+            cache = installed / "__pycache__"
+            cache.mkdir()
+            (cache / "helper.cpython-312.pyc").write_bytes(b"generated")
+            sync.replace_tigerkit_copy(source, installed, before, fingerprint(source))
+            self.assertEqual((installed / "helper.py").read_text(), "new")
+            self.assertFalse(list(root.glob(".tigerkit-sync-*")))
+
+    def test_retro_cleanup_plan_keeps_eligible_directory(self) -> None:
+        import retro_state
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            old = base / "fixture/2020-01-01-010101-test"
+            old.mkdir(parents=True, mode=0o700)
+            old.parent.chmod(0o700)
+            os.utime(old, (1577840461, 1577840461))
+            self.assertEqual(retro_state.cleanup(base, dry_run=True), [str(old)])
+            self.assertTrue(old.is_dir())
+            (old / retro_state.WRITER_LOCK).mkdir()
+            os.utime(old, (1577840461, 1577840461))
+            self.assertEqual(retro_state.cleanup(base, dry_run=True), [])
+            (old / retro_state.WRITER_LOCK).rmdir()
+            other = old.with_name("2020-01-01-010101-other")
+            other.mkdir(mode=0o700)
+            os.utime(old, (1577840461, 1577840461))
+            os.utime(other, (1577840461, 1577840461))
+            self.assertEqual(retro_state.cleanup(base, selected=old), [str(old)])
+            self.assertTrue(other.is_dir())
+
+    def test_sync_extension_reports_skip_and_preserves_failures(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            script = root / "example"
+            script.write_text("#!/bin/sh\nprintf 'skip: tool unavailable\\n'\n")
+            script.chmod(0o755)
+            with patch.object(sync, "HOME", root):
+                self.assertEqual(sync.run_sync_extension(script), "skip: sync.d step reported no work")
+                script.write_text("#!/bin/sh\nexit 7\n")
+                with self.assertRaises(subprocess.CalledProcessError) as result:
+                    sync.run_sync_extension(script)
+                self.assertEqual(result.exception.returncode, 7)
 
     def test_all_skips_unconfigured_codex_and_claude(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

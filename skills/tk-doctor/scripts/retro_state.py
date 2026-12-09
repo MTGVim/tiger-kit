@@ -18,9 +18,9 @@ from worktree_state import (StateError, project_directory, local_state_root, loc
 
 RUN = re.compile(r"\d{4}-\d{2}-\d{2}-\d{6}-[A-Za-z0-9_-]{1,80}")
 
-def cleanup(base):
+def cleanup(base, *, dry_run=False, selected=None):
     removed = []
-    if not shutil.rmtree.avoids_symlink_attacks:
+    if not dry_run and not shutil.rmtree.avoids_symlink_attacks:
         raise StateError("Safe recursive deletion unavailable")
     for group in sorted(base.iterdir()):
         if group.name.startswith("."):
@@ -31,7 +31,7 @@ def cleanup(base):
         except (StateError, OSError):
             continue
         for run in sorted(group.iterdir()):
-            if not RUN.fullmatch(run.name):
+            if not RUN.fullmatch(run.name) or (selected is not None and run != selected):
                 continue
             try:
                 if not checked_directory(run):
@@ -41,6 +41,9 @@ def cleanup(base):
                     continue
                 files, _ = tree_files(run)
                 if any(time.time()-entry.st_mtime < 2*86400 for _,entry in files):
+                    continue
+                if dry_run:
+                    removed.append(str(run))
                     continue
                 # No active writer or unsafe descendant may be removed.
                 with exclusive(run / WRITER_LOCK):
@@ -69,23 +72,31 @@ def prepare_run(root, session):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command", choices=("prepare","cleanup"))
+    p.add_argument("command", choices=("prepare", "cleanup", "cleanup-plan"))
     p.add_argument("--cwd", type=Path, default=Path.cwd())
     p.add_argument("--session", help="first eight characters of the session identifier")
     p.add_argument("--upstream", action="store_true", help="create a run-specific upstream directory")
+    p.add_argument("--run", type=Path, help="absolute path of the approved legacy retro run")
     args=p.parse_args()
     if args.session is not None and (args.command != "prepare" or not re.fullmatch(r"[A-Za-z0-9_-]{1,8}", args.session)):
         p.error("--session requires prepare and a 1–8 character session identifier")
     if args.upstream and args.session is None:
         p.error("--upstream requires --session")
+    if (args.command == "cleanup") != (args.run is not None):
+        p.error("cleanup requires --run <approved absolute path>")
     try:
-        if args.command == "cleanup":
+        if args.command in ("cleanup", "cleanup-plan"):
             base = Path.home().resolve(strict=True) / ".tigerkit" / "retro"
             removed = []
             if checked_directory(base.parent, shared_parent=True) and checked_directory(base):
-                with maintenance(base):
-                    removed = cleanup(base)
-            result = {"root": None, "removed": removed}
+                if args.command == "cleanup-plan":
+                    removed = cleanup(base, dry_run=True)
+                else:
+                    with maintenance(base):
+                        removed = cleanup(base, selected=args.run)
+            if args.command == "cleanup" and not removed:
+                raise StateError(f"Approved retro run is missing or no longer eligible: {args.run}")
+            result = {"candidates": removed} if args.command == "cleanup-plan" else {"root": None, "removed": removed}
         else:
             cwd, is_git = project_directory(args.cwd)
             state = local_state_root(cwd, is_git=is_git, create=True)

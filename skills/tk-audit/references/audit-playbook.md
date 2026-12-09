@@ -23,7 +23,7 @@
 - **의존성 / 마이그레이션**: EOL 또는 deprecated API, 방치된 핵심 의존성, 중복 해결책, lockfile 불일치와 영향 범위를 점검합니다.
   의존성 감사가 선택되면 [의존성 근거](dependency-audit.md)를 읽습니다.
 - **DX / 도구**: 없거나 깨진 typecheck/lint/format 설정, onboarding, 환경 문서와 실행 가능한 진단을 점검합니다.
-- **문서**: 낡은 공개/API/설정 문서나 누락된 결정으로 인한 구체적인 유지보수 비용을 점검합니다. [문서](documentation.md)의 전체 비교는 `docs` 초점에서만 실행합니다. 인자 없는 감사와 `standard`는 이 일반 점검과 다른 범주를 유지합니다. 문서 기반 체계가 없다는 사실만으로는 발견 사항이 아니며 `next` 기회입니다.
+- **문서**: 낡은 공개/API/설정 문서나 누락된 결정으로 인한 구체적인 유지보수 비용을 점검합니다. [문서](documentation.md)의 전체 비교는 `docs` 초점에서만 실행합니다. 인자 없는 감사와 `standard`는 이 일반 점검과 다른 범주를 유지합니다. 문서 기반 체계가 없다는 사실만으로는 발견 사항이 아니며 `--next` 기회입니다.
 - **방향**: 저장소 의도, TODO 묶음, flag, roadmap이나 미완성 모듈이 뒷받침하는, 근거 있는 다음 단계 후보만 점검합니다.
 
 아키텍처 항목은 제안과 근거를 위한 판단 기준이며 원칙이나 독립적인 거부 관문이 아닙니다. `deep module`, `fewer interfaces`, `thin adapter/wrapper`, `React composition` 또는 `framework idiom` 자체를 결함으로 취급하지 않습니다. 현재 저장소 경로나 symbol이 구체적인 영향을 보여줄 때만 발견 사항을 만듭니다.
