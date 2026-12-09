@@ -210,6 +210,26 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
             candidates.append({"name": "open-artifacts", "hosts": hosts, "reason": "tk-artifacts CLI",
                                "source": "@openartifactsai/cli"})
 
+    hosts = [host for host, ids in selections.items() if "tk-sfx" in ids]
+    if hosts:
+        skill_root = staged_skills if staged_skills is not None else next(
+            (roots[host] for host in hosts if host in roots), None)
+        try:
+            if skill_root is None:
+                raise ValueError("tk-sfx 경로를 확인할 수 없습니다")
+            helper = safe(skill_root / "tk-sfx/scripts/generate.py")
+            result = subprocess.run([sys.executable, "-B", str(helper), "--check-runtime"], cwd=HOME,
+                                    capture_output=True, text=True, timeout=10)
+            runtime = json.loads(result.stdout)
+            if result.returncode or runtime["status"] not in ("verified", "missing"):
+                raise ValueError(runtime.get("detail", "Earshot 설치 기록 확인 실패"))
+            if runtime["status"] == "missing":
+                candidates.append({"name": "earshot", "hosts": hosts, "reason": "tk-sfx 로컬 CPU 합성",
+                                   **{key: runtime[key] for key in ("source", "revision", "archive_sha256",
+                                                                   "runtime_env")}})
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            unresolved.append({"name": "earshot", "hosts": hosts, "reason": f"Earshot 설치 확인 실패 ({exc})"})
+
     for skill, name, owner, script, flags in (
         ("tk-tts", "supertonic3", "tk-artifacts", "references/tts/scripts/supertonic3.py",
          ("--cache-status", "--voice", "F2")),

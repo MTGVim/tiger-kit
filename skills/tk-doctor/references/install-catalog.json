@@ -20,6 +20,7 @@
         "tk-music",
         "tk-pr-media",
         "tk-questioning",
+        "tk-sfx",
         "tk-skill-vet",
         "tk-tts",
         "tk-verify",
@@ -286,6 +287,12 @@
         "tk-verify",
         "tk-wizard",
         "tk-writing"
+      ]
+    },
+    "tk-sfx": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
       ]
     },
     "tk-skill-vet": {
