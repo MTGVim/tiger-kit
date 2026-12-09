@@ -139,7 +139,7 @@ def main() -> int:
     args = parser.parse_args()
 
     home = Path.home().absolute()
-    source = Path(__file__).resolve().parent.parent / "references" / "user-guidance.md"
+    source = Path(__file__).resolve().parent.parent / "references" / "TK.md"
     body = source.read_text(encoding="utf-8")
     options = {
         "claude-code": home / ".claude" / "CLAUDE.md",

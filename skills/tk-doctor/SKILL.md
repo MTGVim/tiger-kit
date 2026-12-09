@@ -68,7 +68,7 @@ motion-graphics와 baoyu-skills 등 외부 패키지 설치 요청은 [외부 �
 <a id="user-guidance-install"></a>
 ## 사용자 레벨 공통 지침 설정
 
-공통 지침 갱신은 sync의 내부 단계입니다. 독립 `user-guidance` 명령은 제공하지 않습니다. 스킬 선택 설치와 의존성 계획 단계는 실행하지 않습니다. 이 분기는 `tk-doctor` 자체에 포함된 [사용자 공통 지침](references/user-guidance.md)을 정본으로 사용합니다. 개인 저장소, 인터넷 또는 외부 패키지를 참조하지 않습니다.
+공통 지침 갱신은 sync의 내부 단계입니다. 독립 `user-guidance` 명령은 제공하지 않습니다. 스킬 선택 설치와 의존성 계획 단계는 실행하지 않습니다. 이 분기는 `tk-doctor` 자체에 포함된 [사용자 공통 지침](references/TK.md)을 정본으로 사용합니다. 개인 저장소, 인터넷 또는 외부 패키지를 참조하지 않습니다.
 
 - 별도의 호스트 지정이 없으면 현재 환경과 기존 설정을 읽기 전용으로 조사하여 적용 대상을 먼저 제안합니다. 여러 호스트 중 사용자가 결정해야 하는 경우에만 질문합니다.
 - 현재 실행 환경과 정확한 대상 파일을 확인합니다. Claude Code는 `~/.claude/CLAUDE.md`, Codex는 `~/.codex/AGENTS.md`, Hermes는 기존 `~/.hermes/SOUL.md`를 대상으로 합니다. Claude Code와 Codex는 각각 `~/.claude/`, `~/.codex/` 설정 폴더가 없으면 해당 호스트가 구성되지 않은 것으로 보고 건너뜁니다. 설정 폴더가 있으면 지침 파일이 없어도 새로 만듭니다. Hermes는 `SOUL.md`가 없으면 생성하지 않고 건너뜁니다. 다른 경로나 환경변수 override를 사용하는 호스트는 자동 추정하지 않고 실제 설정을 확인합니다.
