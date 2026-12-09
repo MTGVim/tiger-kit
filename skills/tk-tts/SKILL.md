@@ -2,6 +2,7 @@
 name: tk-tts
 description: "[user/auto] 텍스트에서 새 음성 파일을 만들어야 하면 합성 전에 반드시 사용합니다. 단독 요청과 영상·게임 등 내외부 제작 스킬에 모두 적용하며, 엔진이나 화자가 이미 정해진 작업도 포함합니다. TTS 엔진·화자 비교에도 사용합니다."
 disable-model-invocation: false
+argument-hint: "[<텍스트 또는 대본>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,6 +11,20 @@ metadata:
 ---
 
 # 음성 합성
+
+인자를 해석하기 전에 [공용 스킬 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+
+## 사용법
+
+```text
+/tk-tts [<텍스트 또는 대본>]
+```
+
+- 예시 `/tk-tts "작업이 완료됐어요."를 한국어로 읽어 줘`
+- 예시 `/tk-tts 이 대본을 읽을 화자 두 명을 비교해 줘`
+- 영상 기획과 조립은 tk-artifacts에 맡깁니다.
+
+## 음성 제작
 
 원고·언어·엔진·화자·출력 위치를 받아 실제 음성 파일과 검증 결과를 반환합니다. 영상 기획·조립·발행은 호출자 책임입니다.
 

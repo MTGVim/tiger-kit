@@ -2,7 +2,7 @@
 <a id="worktree-state-migration"></a>
 ## Worktree 상태를 사용자 홈으로 이전
 
-`tk-doctor migrate`는 현재 worktree의 레거시 `.tigerkit/`와 새 홈 상태의 경로, 이전할 수 있는 파일과 충돌을 보여줍니다. 설치된 관련 스킬을 같은 판본으로 갱신하고 구 writer를 종료한 뒤 진행합니다. 계획에 승인하면 파일을 복사하고 확인합니다. 원본 정리가 필요하면 `tk-doctor migrate cleanup`으로 복사 검증 결과와 참조를 다시 확인하고 정리할 경로를 별도로 승인합니다. Git 추적 파일과 다른 도구의 자료는 원래 위치에 보존합니다.
+`tk-doctor migrate`는 현재 worktree의 레거시 `.tigerkit/`와 새 홈 상태의 경로, 이전할 수 있는 파일과 충돌을 보여줍니다. 설치된 관련 스킬을 같은 판본으로 갱신하고 구 writer를 종료한 뒤 진행합니다. 계획에 승인하면 파일을 복사하고 확인합니다. 원본 정리가 필요하면 `tk-doctor migrate --cleanup`으로 복사 검증 결과와 참조를 다시 확인하고 정리할 경로를 별도로 승인합니다. Git 추적 파일과 다른 도구의 자료는 원래 위치에 보존합니다.
 
 `tk-doctor cleanup`은 worktree와 연결 상태를 확인하고, 삭제가 확인된 worktree의 홈 기록을 보여줍니다. 고른 기록은 승인 후 홈의 worktree 휴지통으로 옮기며 `tk-doctor cleanup restore <key>`로 복원할 수 있습니다. 같은 절대 경로에 worktree를 다시 만들 계획이라면 홈 기록을 보존한 채 기존 작업과 현재 상태를 대조합니다. 기존 ignore 규칙과 독립 Artifact Library 및 Lab은 이 과정에서 유지됩니다.
 
