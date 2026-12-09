@@ -211,6 +211,10 @@ class ReportPageTests(unittest.TestCase):
             self.assertIn('<section id="section-조사-근거"', page)
             self.assertIn('<span id="s1" aria-hidden="true"></span>', page)
             self.assertIn('<ol start="3"><li>첫 항목<ol start="7">', page)
+        competing = ['## Overview\n내용', '## Explicit {#section-overview}\n내용']
+        for ordered in (competing, competing[::-1]):
+            page = build_page.build("# 보고서\n\n" + "\n\n".join(ordered), self.args)
+            self.assertIn('<section id="section-overview-2"', page)
         with self.assertRaisesRegex(ValueError, '중복 절 ID'):
             build_page.build("# 보고서\n\n## A {#same}\n내용\n\n## B {#same}\n내용", self.args)
 
@@ -226,8 +230,13 @@ class ReportPageTests(unittest.TestCase):
         self.assertNotRegex(fragment, r'<(?:html|head|body)\b')
         self.assertNotIn('data-ht-download', fragment)
         self.assertNotIn('data-ht-export', fragment)
-        with self.assertRaisesRegex(ValueError, 'local path'):
-            deliver_page.share_markup(source.replace('요청 문서', 'file:///Users/private/report.md'), False)
+        for hosted in (False, True):
+            for path in ('file:///Users/private/report.md', '/tmp/private.md', '/private/var/folders/file.md',
+                         '/Volumes/client/data.md', '%2Fhome%2Fprivate%2Freport.md'):
+                with self.subTest(hosted=hosted, path=path):
+                    with self.assertRaisesRegex(ValueError, 'local path'):
+                        deliver_page.share_markup(source.replace('요청 문서', path), hosted)
+        self.assertIn('<div data-ht-image-reader>', fragment)
 
     def test_concept_order_checks_figures_and_visible_definitions(self):
         spec = [{'name': '유형 A', 'use': '유형 A', 'definition': '유형 A는 '}]
@@ -240,6 +249,10 @@ class ReportPageTests(unittest.TestCase):
             self.assertEqual(check_concept_order.check(summary + meaning + figure, figures, spec), [])
             self.assertEqual(len(check_concept_order.check(summary + figure + meaning, figures, spec)), 1)
             self.assertEqual(len(check_concept_order.check(summary + meaning.replace('용어','용어 ~~') + figure, figures, spec)), 1)
+            headed = "## 유형 A의 결과\n결과입니다.\n\n"
+            self.assertEqual(len(check_concept_order.check(summary + headed + meaning, figures, spec)), 1)
+            hidden = "## 접힌 자료 ~~\n:::note\n## 내부 설명\n유형 A는 첫 분류입니다.\n:::\n\n"
+            self.assertEqual(len(check_concept_order.check(summary + hidden + figure, figures, spec)), 1)
 
     def test_no_download_delivery_skips_packaging(self):
         with tempfile.TemporaryDirectory() as directory:

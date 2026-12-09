@@ -362,8 +362,11 @@ def fields(txt):
     return [(m.group(1), m.group(2)) for m in ms] if ls and all(ms) else None
 
 
+FIXED_SECTION_ID = re.compile(r'\s+\{#([^{}]*)\}$')
+
+
 def section(i, title, body, ids):
-    fixed = re.search(r'\s+\{#([^{}]*)\}$', title)
+    fixed = FIXED_SECTION_ID.search(title)
     if fixed:
         title = title[:fixed.start()]
     folded = title.endswith(' ~~')
@@ -381,9 +384,8 @@ def section(i, title, body, ids):
         while sid in ids or f'{sid}-h' in ids:
             sid = f'{base}-{number}'
             number += 1
-    if sid in ids or f'{sid}-h' in ids:
-        raise ValueError(f'중복 절 ID: {sid}')
-    ids.update((sid, f'{sid}-h'))
+    if not fixed:
+        ids.update((sid, f'{sid}-h'))
     alias = f'<span id="{legacy}" aria-hidden="true"></span>'
     if folded:
         o = [f'<section id="{sid}" class="is-quiet is-folded" aria-labelledby="{sid}-h">{alias}<details class="rp-fold"><summary><h2 id="{sid}-h">{esc(title)}</h2></summary>']
@@ -416,6 +418,12 @@ def build(md, a):
         raise ValueError('제목 다음에는 부제 한 줄만 둘 수 있습니다. 결론 콜아웃(> 문단)과 본문은 첫 ## 절 안에 작성하세요.')
     meta = intro[0][1].strip() if intro else ''
     ids = set()
+    for label, _ in sections:
+        if fixed := FIXED_SECTION_ID.search(label):
+            sid = fixed[1]
+            if sid in ids or f'{sid}-h' in ids:
+                raise ValueError(f'중복 절 ID: {sid}')
+            ids.update((sid, f'{sid}-h'))
     secs = [section(i, label, body, ids) for i, (label, body) in enumerate(sections, 1)]
     toc = ''.join(f'<li><a href="#{s}">{esc(t)}</a></li>' for s, t, _ in secs)
     css = Path(a.css).read_text(encoding='utf-8')

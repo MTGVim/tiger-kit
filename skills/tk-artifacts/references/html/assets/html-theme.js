@@ -132,7 +132,7 @@
       expanded.src = image.currentSrc || image.src;
       dialog.showModal();
     };
-    for (const image of document.querySelectorAll('.ht-doc-content img, body[data-ht-image-reader] img')) {
+    for (const image of document.querySelectorAll('.ht-doc-content img, [data-ht-image-reader] img')) {
       // Never hijack authored links, controls, diagram viewers, or studio UI.
       if (image.closest('a, button, [role="button"], header, nav, dialog, .interactive, .fs-root, [data-ht-image-ignore]') || image.hasAttribute('onclick') || image.hasAttribute('tabindex')) continue;
       image.classList.add('ht-reader-image');

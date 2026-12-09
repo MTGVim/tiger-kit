@@ -33,23 +33,24 @@ class FigureText(HTMLParser):
 
 
 def reading_blocks(blocks, figures, section='', folded=False):
+    inside_fold = folded
     for kind, content in blocks:
         if kind == 'h2':
             label = re.sub(r'\s+\{#[^{}]+\}$', '', content)
-            folded = label.endswith(' ~~')
+            inside_fold = folded or label.endswith(' ~~')
             section = re.sub(r'\s+~~?$', '', label)
         if kind in {'h2', 'h3', 'h4'}:
-            continue
+            yield section, section if kind == 'h2' else content, False
         elif kind in {'details', 'decision', 'note'}:
             if kind == 'details':
                 summary, _, content = content.partition('\n')
                 yield section, summary, False
-            yield from reading_blocks(split_blocks(content), figures, section, folded or kind == 'details')
+            yield from reading_blocks(split_blocks(content), figures, section, inside_fold or kind == 'details')
         elif match := re.fullmatch(r'\[\[figure(?:-wide)?:([\w-]+)\]\]', content):
             markup = (figures / (match[1] + '.html')).read_text(encoding='utf-8')
-            yield section, ' '.join(FigureText(markup).parts), not folded
+            yield section, ' '.join(FigureText(markup).parts), not inside_fold
         else:
-            yield section, content, not folded
+            yield section, content, not inside_fold
 
 
 def check(manuscript, figures, concepts):

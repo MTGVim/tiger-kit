@@ -39,15 +39,15 @@ def share_markup(source, hosted):
     if hosted:
         document = re.fullmatch(
             r'\s*(?:<!doctype html>\s*)?<html\b[^>]*>\s*<head\b[^>]*>(.*?)</head>'
-            r'\s*<body\b[^>]*>(.*?)</body>\s*</html>\s*', share, flags=re.S | re.I,
+            r'\s*<body\b([^>]*)>(.*?)</body>\s*</html>\s*', share, flags=re.S | re.I,
         )
         title = re.search(r'<title>[^<]*</title>', document[1], flags=re.I) if document else None
         if not title:
             raise ValueError("hosted copy requires a complete source document with a title")
         head = document[1][:title.start()] + document[1][title.end():]
-        share = title[0] + "\n" + head + document[2]
+        share = f"{title[0]}\n{head}<div{document[2]}>{document[3]}</div>"
     decoded = unquote(unescape(share)).replace(r"\/", "/")
-    if re.search(r"/(?:Users|home)/|file://|<!--\s*feedback-studio\s*-->", decoded, re.I):
+    if re.search(r"(?<![\w+.\-])/(?:Users|home|private|var|tmp|Volumes|mnt|etc|opt)/|(?:^|[^\w])[a-z]:[\\/]|file://|<!--\s*feedback-studio\s*-->", decoded, re.I):
         raise ValueError("sharing copy contains a local path or feedback studio; clean the original source")
     return share
 
