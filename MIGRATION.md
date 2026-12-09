@@ -18,7 +18,7 @@
 
 ## 에이전트 환경 스킬을 tk-doctor로 통합
 
-`tk-setup-skills`, `tk-grooming`, `tk-skill-vet`의 역할은 [tk-doctor](skills/tk-doctor/SKILL.md)가 담당합니다. 기존에 설치한 스킬의 목적과 범위는 유지하면서 세 구 이름을 `tk-doctor`로 선택합니다. 현재 스킬과 공통 참조 7개는 같은 설치 컬렉션에 일반 파일로 설치합니다.
+환경과 설치 관리는 [tk-doctor](skills/tk-doctor/SKILL.md)가 담당합니다. 과거에는 `tk-setup-skills`, `tk-grooming`, `tk-skill-vet`의 역할을 Doctor에 통합했습니다. 현재 외부 스킬의 읽기 전용 정적 검토는 다시 [tk-skill-vet](skills/tk-skill-vet/SKILL.md)을 선택합니다. 필요한 소유 스킬은 같은 설치 컬렉션에 일반 파일로 설치합니다.
 
 ```bash
 npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill tk-doctor --copy
@@ -45,13 +45,13 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 
 <a id="entrypoint-consolidation"></a>
 
-이전 설치와 같은 호스트·범위에서 갱신합니다. `tk-artifacts`는 제작, `tk-explain`은 채팅 설명, `tk-verify`는 브라우저·데스크톱 검증, `tk-audit`는 읽기 전용 제품 사용성 검토를 담당합니다. 공통 참조 7개는 `tk-doctor`와 함께 일반 파일로 설치합니다.
+이전 설치와 같은 호스트·범위에서 갱신합니다. `tk-artifacts`는 제작, `tk-explain`은 채팅 설명, `tk-verify`는 브라우저·데스크톱 검증, `tk-audit`는 읽기 전용 제품 사용성 검토를 담당합니다. 공통 참조는 각각의 소유 스킬과 함께 설치합니다.
 
 1. 현재 범위와 기존 선택을 조회합니다. 폐기된 제작 스킬은 tk-artifacts, 브라우저·앱 검증은 tk-verify, 사용성 검토는 tk-audit로 선택을 옮깁니다. 참조 전용 스킬은 업무 스킬의 설치 의존성으로 가져옵니다. 전체를 설치했던 경우에는 새 카탈로그의 전체 ID를 선택합니다.
 2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
 3. 호스트·범위·출처·덮어쓰기 대상을 확인해 승인받은 뒤 계획대로 복사 설치합니다. 설치된 새 도우미의 `check`로 선택한 스킬과 전이 의존성을 확인합니다.
 4. [폐기 목록](skills/tk-doctor/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 검증된 미리보기의 지문·대상·백업 경로를 승인받고 `--approval`로 확인한 뒤 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
-5. 새 세션에서 보관한 구 진입점이 사라지고 필요한 기능이 새 스킬에 보이는지 확인합니다. 질문 규약과 라우팅은 Doctor에 통합되므로 기존 독립 패키지는 승인된 보관 대상으로 검사하고, 구 `tk-writing`은 외부 소비자가 없음을 확인한 경우에만 별도로 보관합니다. `preserved`에 남은 사본은 계속 표시될 수 있습니다. 이전 설정·산출물은 기존 소유자가 확인한 경로에서 계속 사용합니다.
+5. 새 세션에서 보관한 구 진입점이 사라지고 필요한 기능이 새 스킬에 보이는지 확인합니다. 현재 활성 ID인 `tk-questioning`과 `tk-writing`은 갱신하고, 과거 `tk-route-mode`는 폐기 목록에 따라 보관 후보인지 확인합니다. `preserved`에 남은 사본은 계속 표시될 수 있습니다. 이전 설정·산출물은 기존 소유자가 확인한 경로에서 계속 사용합니다.
 
 아래 이후 기록은 각 변경 당시의 안내입니다.
 
@@ -130,15 +130,14 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 자동 삭제·이동·덮어쓰지 않습니다. 이 저장소의 로컬 변경만으로 사용자 설치본이 갱신되지는 않습니다.
 
 모든 공통 기준을 한 번에 읽지 않습니다. 기존 분기에 도달했을 때 요청한 참조만 읽습니다.
-공통 HTML theme CSS·JS, document shell·예제와 assembly/highlight/package/Chrome capture/SVG 도우미는
-`tk-writing`이 소유합니다. app/browser 공통 `verify_preferences.py`와 `providers.json`은
-`tk-verification-guidance`가 소유합니다. 구 업무 패키지의 자원 사본·wrapper·symlink는 제공하지 않습니다.
-문서의 `<tk-writing>`·`<tk-verification-guidance>`는 같은 현재 설치 컬렉션에서 확인한 정확한 소유 패키지
-경로이며 호출자 별칭이 아닙니다. 기존 명령·자동화도 새 소유 경로로 바꿔야 합니다. 공유 도우미의 출력·
+공통 HTML 테마, 전달 셸과 빌드·패키징·캡처 도우미는 [tk-artifacts](skills/tk-artifacts/references/html/)에
+있습니다. 글쓰기 기준과 검사기는 [tk-writing](skills/tk-writing/SKILL.md), 앱·브라우저 공통
+`verify_preferences.py`와 `providers.json`은 [tk-verify](skills/tk-verify/references/verification/)에
+있습니다. 기존 명령·자동화는 같은 설치 컬렉션에서 확인한 실제 소유 경로로 갱신합니다. 공유 도우미의 출력·
 임시 파일·승인·정리 책임은 호출한 업무에 남고 설치 패키지 안에 결과를 쓰지 않습니다.
 
-공통 builder의 기본 reader 출력은 유지합니다. 자산이 없어 이미 실패하던 `--profile lesson`과
-`--profile change`만 제거했습니다. `tk-explain`의 업무 모드와 `archify` 렌더러는 바꾸지 않습니다.
+공통 빌더의 기본 reader 출력은 유지합니다. HTML을 직접 작성하거나 빌더를 사용한 뒤 같은
+[전달 절차](skills/tk-artifacts/references/html/references/html-output.md)를 따릅니다.
 프로젝트별 정책은 기존 `tigerkit.config.json`과 `.tigerkit/repository.json`을 재사용하며 새 범용 상태
 저장소나 전역 실행기를 만들지 않습니다. 한 LICENSE 안의 byte-identical 완전 MIT notice만 중복을 줄이고
 고유 완전 고지·저작권·attribution은 보존합니다. 독립 배포 패키지 사이의 필요한 LICENSE 반복은 유지합니다.
@@ -177,11 +176,9 @@ npx skills remove tk-pr-image --global --agent claude-code codex hermes-agent
 
 `tk-explain-diff`와 `tk-teach`를 제거했습니다. PR·브랜치·커밋 범위 설명은
 `tk-explain`의 `change` 모드, 실제 답변을 바탕으로 한 다음 수업은 `follow-up` 경로를 사용합니다.
-설명과 조사 보고서 HTML에는 별도 설치된 `archify 3.2.0` 이상이 필요합니다. 명시한
-상호작용도 `archify`의 지원 기능으로 작성하며 구 문서 렌더러로 전환하지 않습니다.
-지원되지 않는 임의 입력 시뮬레이션은 제한을 알리고 완료로 주장하지 않습니다.
-장면 그림은 SVG를 PNG로 바꾸어 `@image`에 넣습니다. QA 시트·블라인드 갤러리·시제품·
-시각 질문은 별도 인터페이스를 유지합니다. 기존 학습 자료와 학습 공간은 이동·삭제하지 않습니다.
+현재 채팅 설명은 [tk-explain](skills/tk-explain/SKILL.md), 독립 설명 HTML 제작은
+[tk-artifacts](skills/tk-artifacts/SKILL.md)를 사용합니다. QA 시트·블라인드 갤러리·시제품·시각 질문은
+별도 인터페이스를 유지합니다. 기존 학습 자료와 학습 공간은 원래 위치에 보존합니다.
 
 
 ## 질문 초안 스킬 이름 변경 (`tk-inquiry`)
@@ -257,12 +254,16 @@ npx skills remove tk-autoresearch tk-discover --global --agent claude-code codex
 
 옛 `.tigerkit/discover.md`만 있는 경우에는 목표와 저장소를 확인해 새 연구로 준비하며 실행 상태나 권한을 추측하지 않습니다. 운영·보호 데이터와 원격 발행 권한은 기존과 마찬가지로 별도입니다.
 
+<a id="sync-handoff"></a>
 ## 설치 갱신
 
-기존 source·호스트·설치 범위·선택 ID와 전이 의존성을 확인하고 승인한 pinned `add --copy`를 다시
-실행합니다. 전체 설치는 README의 전체 설치 명령을 재사용하고, 선택 설치는 setup의 명시적 closure를
-유지합니다. `skills@1.7.4 update`는 copy 모드를 보존하지 않으며 `update --copy`도 지원하지 않습니다.
-기존 내용 확인과 덮어쓰기 프롬프트를 건너뛰지 않고, 완료 후 실제 설치 컬렉션을 검사합니다.
+기존 전역 설치는 `tk-doctor sync`로 갱신합니다. 최신 Doctor는 신뢰된 소스를 임시 checkout에 확보하고,
+확인된 revision의 Doctor에 실행을 넘겨 설치와 [호스트별 공통 지침](skills/tk-doctor/references/sync.md#user-guidance)을 갱신합니다.
+이 인계를 지원하기 전의 Doctor에서 처음 전환할 때는 기존 범위에서 새 Doctor를 설치한 뒤 새 세션에서
+`tk-doctor sync`를 실행해야 할 수 있습니다. [동기화와 실패 복구](skills/tk-doctor/references/sync.md)를 참고합니다.
+
+선택 설치 또는 고정 revision을 직접 갱신할 때는 기존 출처·호스트·범위와 선택 ID 및 전이 의존성을 확인한 뒤
+승인된 `add --copy`를 실행합니다. 갱신 후 실제 설치 컬렉션을 검사합니다.
 
 `checkout` `catalog` 확인:
 
@@ -427,7 +428,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 질문 규약과 위임 설정 통합 (2026-12-04)
 
-이전 `tk-questioning`과 `tk-route-mode` 진입점은 폐기했습니다. TigerKit 스킬을 갱신하고 `tk-doctor user-guidance`로 사용자 지침을 갱신한 후 새 세션을 시작합니다. 위임 설정에는 `tk-route`를 사용합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 패키지는 알려진 지문과 외부 소비자를 확인한 후 승인받아 보관합니다. 일치하지 않는 사본은 보존합니다.
+당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. `tk-doctor sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 구 사본은 알려진 지문과 외부 소비자를 확인한 후 승인받아 보관합니다.
 
 ## UI 배치 비교 통합
 

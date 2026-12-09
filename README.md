@@ -10,7 +10,7 @@
 npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
 ```
 
-기존 설치를 갱신하고 누락된 도구를 확인하려면 `using tk-doctor, sync`를 요청하세요. 제안된 도구는 선택한 항목만 설치합니다. 특정 스킬만 준비하려면 `sync tk-verify`처럼 대상과 적용할 에이전트·범위를 지정합니다. `sync dry-run`으로 대상을 미리 확인할 수 있습니다. 이전 버전에서 전환하는 경우 [설치 이전 안내](MIGRATION.md)를 참고하세요.
+기존 설치를 갱신하고 누락된 도구를 확인하려면 `using tk-doctor, sync`를 요청하세요. 제안된 도구는 선택한 항목만 설치합니다. 특정 스킬만 준비하려면 `sync tk-verify`처럼 대상과 적용할 에이전트·범위를 지정합니다. `sync dry-run`으로 대상을 미리 확인할 수 있습니다. 이전 버전에서 전환하는 경우 [설치 이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
 
 Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치 상태를 점검하고 필요한 스킬을 선택할 수 있습니다.
 
@@ -59,7 +59,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 사용자 공통 한국어 지침 설치
 
-`tk-doctor sync`는 `TK.md`에서 Claude Code와 Codex의 사용자 공통 지침을 갱신합니다. 호스트별 경로와 Hermes의 적용 범위는 [사용자 공통 지침](skills/tk-doctor/references/sync.md#user-guidance)에서 확인할 수 있습니다.
+`tk-doctor sync`는 `TK.md`에서 Claude Code와 Codex의 사용자 공통 지침을 갱신합니다. Claude Code는 사용자 `CLAUDE.md`의 관리 영역에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 영역에서 정본 내용을 읽습니다. Hermes의 전역 지침 로딩은 미확인 상태입니다. [호스트별 경로와 복구](skills/tk-doctor/references/sync.md#user-guidance)를 참고하세요.
 
 ```text
 using tk-doctor, sync
