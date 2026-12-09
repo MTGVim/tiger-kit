@@ -5,7 +5,7 @@
 
 ## 스냅샷 찾기와 선택
 
-지정 파일의 worktree가 현재 worktree와 다르면 재개 결정 질문 하나에 지정 파일과 현재 worktree의 [상태 루트](../../tk-doctor/references/repository/references/worktree-state.md) 아래 안전한 `handoffs/` 후보(없으면 없음)를 함께 표시합니다. 경로·worktree·주제를 구분하고 선택 전 어느 쪽도 현재 작업으로 보고하거나 실행하지 않습니다.
+지정 파일의 worktree가 현재 worktree와 다르면 재개 결정 질문 하나에 지정 파일과 현재 worktree의 [상태 루트](../../tk-ask-repo/references/repository/references/worktree-state.md) 아래 안전한 `handoffs/` 후보(없으면 없음)를 함께 표시합니다. 경로·worktree·주제를 구분하고 선택 전 어느 쪽도 현재 작업으로 보고하거나 실행하지 않습니다.
 
 `resume <path>`는 사용자가 지정한 정확한 Handoff를 읽습니다. 경로를 주지 않았다면 **현재 Git worktree**의 상태 루트를 읽기 전용으로 해석하고 `handoffs/` 아래 `YYYYMMDD-HHmmss-<topic>.md` 형식의 일반 파일을 찾습니다. 새 스냅샷이 없으면 해당 checkout의 레거시 `.tigerkit/handoffs/`와 `.tigerkit/handoff.md`를 읽기 전용 후보로 확인합니다. 새 상태 경로가 식별 충돌이나 안전 검사로 차단된 경우 그 오류를 먼저 보고합니다. 다른 worktree, 저장소, 채팅 세션, 원격 PR을 목록 확보 목적으로 탐색하지 않습니다. `.strategy.md`, 임시 파일, 심볼릭 링크, 디렉터리는 후보에서 제외하며 내용 읽기 전 안전한 실제 경로를 확인합니다. 현재 작업의 정체성과 권한은 실제 인계 내용과 worktree 식별 근거로 확인합니다.
 

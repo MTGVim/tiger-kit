@@ -26,7 +26,7 @@ HTML 생성에는 명시적인 브라우저 요청 경계를 그대로 적용합
 
 ```bash
 python3 <tk-verify>/references/browser/scripts/contact_sheet.py \
-  --repo "$WORKTREE_ROOT" --state-resolver <tk-doctor>/scripts/worktree_state.py \
+  --repo "$WORKTREE_ROOT" --state-resolver <tk-sync>/scripts/worktree_state.py \
   --run-dir "$EVIDENCE_RUN_DIRECTORY"
 ```
 

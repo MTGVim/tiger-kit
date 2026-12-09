@@ -14,4 +14,4 @@
 
 ## 결과
 
-작업 디렉터리의 권한 설정을 그대로 쓰면서 스킬끼리 상태를 이어받을 수 있습니다. 실행 절차는 [공통 worktree 상태 경로](../../skills/tk-doctor/references/repository/references/worktree-state.md)에 둡니다.
+작업 디렉터리의 권한 설정을 그대로 쓰면서 스킬끼리 상태를 이어받을 수 있습니다. 실행 절차는 [공통 worktree 상태 경로](../../skills/tk-ask-repo/references/repository/references/worktree-state.md)에 둡니다.

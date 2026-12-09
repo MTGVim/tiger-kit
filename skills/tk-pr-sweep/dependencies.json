@@ -3,7 +3,6 @@
   "requires": [
     "tk-artifacts",
     "tk-develop",
-    "tk-doctor",
     "tk-pr-open",
     "tk-pr-rebase",
     "tk-questioning",

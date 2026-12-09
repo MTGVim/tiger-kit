@@ -269,7 +269,11 @@ def main() -> int:
     # Preflight all selected files before modifying any of them.
     for agent in selected:
         if agent == "hermes-agent":
-            print(HERMES_UNVERIFIED)
+            profile = Path(os.environ.get("HERMES_HOME") or home / ".hermes")
+            if profile.is_dir():
+                print(HERMES_UNVERIFIED)
+            else:
+                print("skipped (hermes-agent not configured):", profile)
             continue
         target = guidance_target(home, agent)
         if target is None:

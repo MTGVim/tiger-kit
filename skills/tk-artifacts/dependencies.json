@@ -1,10 +1,10 @@
 {
   "version": 1,
   "requires": [
+    "tk-ask-repo",
     "tk-brainstorm",
     "tk-delegation",
     "tk-develop",
-    "tk-doctor",
     "tk-explain",
     "tk-handoff",
     "tk-image-gen",

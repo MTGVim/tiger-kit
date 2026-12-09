@@ -263,6 +263,52 @@
         "tk-artifacts": "90459b01ff438879b5b1ef1d9d754bdb2446398a42293a4c0f47e86b782b4b74",
         "tk-doctor": "b64425ff9bd0f0f95bca83638f9dc66629e6fd2887eb64d1e867993494e8b73f"
       }
+    },
+    {
+      "revision": "c8ef3bd6501827d5a12ea483f1059e7d7522aa6d",
+      "packages": [
+        "tk-doctor"
+      ],
+      "fingerprints": {
+        "tk-adhd": "5e4fd882b898cdb7d7761e9d99f1a0a87e006b4a0a8935fe5341b324d5d2260a",
+        "tk-artifacts": "0e06eb8e375594ea62e3af8b347b19a1d11d51529dea0dc783e46851c4d48223",
+        "tk-ask-repo": "99dd43ad47edffb7d3cf780a246929aa02f4ef488a7f7c90cd18b7218be59e65",
+        "tk-audit": "3676ab5e7796c4e8a58acc1a607f9611740f92f4359176ddbdc7fadee4d43e7f",
+        "tk-blind-comparison": "c3ad8db38c1130e4e44f6ccbc9a776074051f6b6be5a696abca67a7d362565b5",
+        "tk-brainstorm": "abc41f601e77f3f87a60b5df76ad60aa474af3044cea40e0cea65dff0696cea5",
+        "tk-browser-verify": "c3ad8db38c1130e4e44f6ccbc9a776074051f6b6be5a696abca67a7d362565b5",
+        "tk-compound": "2fcc0c7beac3fdee9551e183864027cdbabfef9ef6e53e5c76f1de0ec9cb2f10",
+        "tk-delegation": "c548dde8221ec945fbaea78e296faf0cfc97e8869831a97ccdcd594ac8032a75",
+        "tk-develop": "b552a8fc5ce795d81e92905b24480a1e2671a04389cfb660f68ca2e9dfb79022",
+        "tk-docs": "6b7e596cdfcaa5472eb558c169e3aef3f6f763425ab87c921adc707f6a6165bd",
+        "tk-doctor": "2c37f1c7f9b6a84dc8cfaa93f51698a4e8bcd73577ead8f043c7a758a4908a66",
+        "tk-explain": "9dd22f92692809e0a830191dc8644d6c0873a1c821afc0807a572d4402aea2b7",
+        "tk-handoff": "6fd4c4934b3882359b8c02fc481fc4c6a7bad1c2d776d2d4f99aeaa4ca35935c",
+        "tk-image-gen": "7b380113ac7586e6b53db8b1a41521909a447b3eeccf394942ef7266089b86f6",
+        "tk-inquiry": "341f94f1af1e2e2c2b72789a13121678c12325f37031cd27ee8c8dd0b3849d53",
+        "tk-merge-conflict": "efb46a7672a5e0bf52f22dc814340bbbd9fbcc68ae81231e0027eed780f2c167",
+        "tk-music": "360fd03fea493c773a93ee105423c6709292d967ecc287e51cfefddd7e0ac8d1",
+        "tk-pr-media": "6adecab1fd73fbf6449829aa590381a19e625f007a474cfaa35d841eb6e929b2",
+        "tk-pr-open": "3412164cfdae3d972351b219ae649977b58ef6d7eff243e6159508e1a93d80e4",
+        "tk-pr-rebase": "5078d91223d1a9dbb8fdd6c5f2d36fceb75dfa8210b699ec8077e45d32bc86f7",
+        "tk-pr-respond": "b1bd26a6ccded9291e69f0055f334be3c0047d9f5d61fb6ddc1fe4cfddbbb969",
+        "tk-pr-sweep": "47fe7096b4d0e472c77127b1b3b7128b73a17e77833db53fe7a23c26f7e49209",
+        "tk-qa-sheet": "c3f5be2f3b0fa56c7ec6f6f55d54a227b3c1d65c69be90ed04eb9060de4166c1",
+        "tk-questioning": "c4884a498b1fe83b883e79b8988c4dbe93002219765f12bd9ecb620ff1059f7d",
+        "tk-research": "15ed0d13bf912e3979ea6e147cbc5e2e5ba175bfc6bba2c3b38b2d6000ce811b",
+        "tk-retro": "1e936d4c138c6fed43a62e7bc9c3e014628206869103849f7f63e0c37debcf68",
+        "tk-review": "11a88cde72a5293b5a56c2b4b9aa0fc407b6913d94be5386fddcbabb772a1e79",
+        "tk-rewrite": "db3c83ed1bd62a3af72b464a3f8d08b222dbd41c4234709c5e82dcb6ba417671",
+        "tk-route": "1dc09c276ddcc95540ef4b9c417488866c8f9fdcaf426d1a6eb5e03976883e4f",
+        "tk-scaffold": "1fccd957eb114b893db793145ba0c21c041876d1ad0622fb579cc9a65d28ded6",
+        "tk-sfx": "f73a296d299601f79d19dc377fdff2c2297421b991248ae5f5cf0a0fd994d380",
+        "tk-skill-vet": "240021a14e7ba6f4187a68699cb6f06bee886b35cc966b2f1da4b366a188fec1",
+        "tk-tts": "065f694d7a5b98fe7fe09c64a3133858e6292b1eaad359f1cfa43c9e8115787c",
+        "tk-verify": "48092fd829543369612a0d0204103626a90692a35b389ff8db737a1452f89988",
+        "tk-video": "c3ad8db38c1130e4e44f6ccbc9a776074051f6b6be5a696abca67a7d362565b5",
+        "tk-wizard": "de17470ba8d934d1880fbba47e8d6633e2c30f2ab86d8a76cdf5850c6e3b0e72",
+        "tk-writing": "c96403593e70dc17dc3a9cc0ec625b6f845f485e43843a41ddcba3536e465a23"
+      }
     }
   ],
   "replacements": {
@@ -285,7 +331,7 @@
       "tk-docs"
     ],
     "tk-engineering": [
-      "tk-doctor"
+      "tk-develop"
     ],
     "tk-experience-review": [
       "tk-audit"
@@ -294,13 +340,13 @@
       "tk-brainstorm"
     ],
     "tk-grooming": [
-      "tk-doctor"
+      "tk-groom"
     ],
     "tk-illustrate": [
       "tk-artifacts"
     ],
     "tk-pr-guidance": [
-      "tk-doctor"
+      "tk-pr-open"
     ],
     "tk-prep": [
       "tk-develop"
@@ -310,13 +356,13 @@
     ],
     "tk-ralplan": [],
     "tk-repository-guidance": [
-      "tk-doctor"
+      "tk-ask-repo"
     ],
     "tk-setup-skills": [
-      "tk-doctor"
+      "tk-sync"
     ],
     "tk-ui-evidence": [
-      "tk-doctor"
+      "tk-verify"
     ],
     "tk-ui-pattern": [
       "tk-audit",
@@ -324,7 +370,7 @@
       "tk-develop"
     ],
     "tk-verification-guidance": [
-      "tk-doctor"
+      "tk-verify"
     ],
     "tk-video": [
       "tk-artifacts"
@@ -335,6 +381,9 @@
     "tk-design": [
       "tk-brainstorm",
       "tk-develop"
+    ],
+    "tk-doctor": [
+      "tk-sync"
     ]
   }
 }

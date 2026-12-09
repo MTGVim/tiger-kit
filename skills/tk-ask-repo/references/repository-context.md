@@ -7,7 +7,7 @@
 ## 우선순위와 저장 위치
 
 1. 이번 실행에서는 현재 사용자가 명시한 범위별 지침이 우선합니다.
-2. 읽기 전용으로 해석한 [현재 worktree의 상태 루트](../../tk-doctor/references/repository/references/worktree-state.md) 아래 `repository.json`에는 비공개 선호 설정을 둡니다.
+2. 읽기 전용으로 해석한 [현재 worktree의 상태 루트](repository/references/worktree-state.md) 아래 `repository.json`에는 비공개 선호 설정을 둡니다.
 3. 선택적으로 Git이 추적하는 `tigerkit.config.json`에는 공유 가능한 팀 정책을 둡니다.
 4. 프로젝트별 결정이 필요하지 않을 때만 안전하고 중요하지 않은 기본값을 사용합니다.
 

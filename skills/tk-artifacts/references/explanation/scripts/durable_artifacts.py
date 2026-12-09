@@ -154,15 +154,15 @@ FILE_KINDS = ('explanations','atlases')
 
 def work_state(directory, resolver, *, is_git, create=False, scopes=()):
     if resolver is None:
-        resolver = Path(__file__).resolve().parents[4] / 'tk-doctor' / 'scripts' / 'worktree_state.py'
+        resolver = Path(__file__).resolve().parents[4] / 'tk-ask-repo' / 'scripts' / 'worktree_state.py'
     path = safe_path(str(Path(resolver).absolute()))
-    if path.parts[-3:] != ('tk-doctor', 'scripts', 'worktree_state.py') or not path.is_file():
-        raise ValueError('expected the installed tk-doctor worktree state resolver')
+    if path.parts[-3:] != ('tk-ask-repo', 'scripts', 'worktree_state.py') or not path.is_file():
+        raise ValueError('expected the installed tk-ask-repo worktree state resolver')
     identity = safe_path(str(path.parents[1] / 'SKILL.md'))
     frontmatter = identity.read_text(encoding='utf-8').split('---', 2)
     if (len(frontmatter) != 3 or frontmatter[0] != ''
-            or not re.search(r'(?m)^name:[ \t]*tk-doctor[ \t]*$', frontmatter[1])):
-        raise ValueError('tk-doctor package identity mismatch')
+            or not re.search(r'(?m)^name:[ \t]*tk-ask-repo[ \t]*$', frontmatter[1])):
+        raise ValueError('tk-ask-repo package identity mismatch')
     action = 'create' if create else 'resolve'
     command = [sys.executable, '-E', '-s', str(path)]
     if is_git:

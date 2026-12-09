@@ -1,5 +1,0 @@
-interface:
-  short_description: "에이전트 환경을 점검하고 스킬 설치·정비·정적 검토와 worktree 상태 이전·정리를 지원합니다."
-
-policy:
-  allow_implicit_invocation: true

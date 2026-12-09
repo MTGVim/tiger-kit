@@ -46,7 +46,6 @@ class UserGuidanceInstallTests(unittest.TestCase):
                 patch.object(sync, "STATE", state),
                 patch.object(sync, "HOME", state),
                 patch.dict(os.environ, {name: "" for name in PROFILE_VARS}),
-                patch.object(sync, "cleanup_preview", return_value='{"sessions": [], "retro": []}'),
                 patch.object(sync, "bootstrap_sync", return_value="a" * 40),
                 patch.object(sync, "global_lock_path", return_value=state / ".skill-lock.json"),
                 patch.object(sync, "read_global_lock", return_value={"skills": {}}),
@@ -65,6 +64,58 @@ class UserGuidanceInstallTests(unittest.TestCase):
             self.assertEqual(excluded["status"], "skipped")
             self.assertIn("--apply --agent claude-code", excluded["detail"])
             self.assertEqual(list(profile.iterdir()), [])
+
+    def test_modified_manifest_helper_is_rejected_before_execution(self) -> None:
+        import skill_dependencies
+
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp).resolve()
+            helper, marker = package / "skill_manifest.py", package / "unexpected"
+            helper.write_text(f"from pathlib import Path\nPath({str(marker)!r}).touch()\n")
+            with patch.object(skill_dependencies, "MANIFEST_HELPER", helper):
+                with self.assertRaisesRegex(ValueError, "differs from this tk-sync release"):
+                    skill_dependencies.load_manifest_helper()
+            self.assertFalse(marker.exists())
+
+    def test_only_matching_npm_cli_is_offered_an_update(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            package = root / "@openartifactsai/cli"
+            cli = package / "scripts/open-artifacts.mjs"
+            cli.parent.mkdir(parents=True)
+            cli.touch()
+            package.joinpath("package.json").write_text(json.dumps({
+                "name": "@openartifactsai/cli", "version": "0.25.2",
+            }))
+            launcher = root / "open-artifacts"
+            launcher.symlink_to(cli)
+
+            def query(argv, **kwargs):
+                value = str(root) if argv[1:3] == ["root", "-g"] else json.dumps("0.26.2")
+                return subprocess.CompletedProcess(argv, 0, stdout=value)
+
+            with (
+                patch.object(sync.shutil, "which", return_value="/abs/npm"),
+                patch.object(sync.subprocess, "run", side_effect=query) as command,
+            ):
+                candidate = sync.open_artifacts_cli_update(str(launcher), "0.25.2")
+                self.assertEqual((candidate["current"], candidate["latest"], candidate["npm_root"]),
+                                 ("0.25.2", "0.26.2", str(root)))
+                self.assertEqual([call.args[0][1] for call in command.call_args_list], ["root", "view"])
+                command.reset_mock()
+                self.assertIsNone(sync.open_artifacts_cli_update(str(root / "other-cli"), "0.25.2"))
+                command.assert_called_once()
+
+    def test_daemon_version_difference_reports_state_without_restart_advice(self) -> None:
+        daemon = {"running": True, "version": "0.25.3", "sessions": [], "adapters": [{}]}
+        runtime = {"selected": {"version": "0.25.3"}}
+        results = [subprocess.CompletedProcess([], 0, stdout=json.dumps(row)) for row in (daemon, runtime)]
+        with patch.object(sync.subprocess, "run", side_effect=results) as command:
+            detail = sync.open_artifacts_daemon_check("/abs/open-artifacts", "0.25.2")
+        self.assertIn("데몬 0.25.3 실행 중, CLI 0.25.2, 다음 시작 0.25.3", detail)
+        self.assertIn("등록 세션 0개, 연결 어댑터 1개", detail)
+        self.assertEqual([call.args[0][1:3] for call in command.call_args_list],
+                         [["daemon", "status"], ["runtime", "status"]])
 
     def test_global_inventory_resolves_commit_hash_for_root_skill(self) -> None:
         from skill_dependencies import git_tree_hash
@@ -191,36 +242,6 @@ class UserGuidanceInstallTests(unittest.TestCase):
             self.assertEqual((installed / "helper.py").read_text(), "new")
             self.assertFalse(list(root.glob(".tigerkit-sync-*")))
 
-    def test_retro_cleanup_plan_keeps_eligible_directory(self) -> None:
-        import retro_state
-
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp).resolve()
-            old = base / "fixture/2020-01-01-010101-test"
-            old.mkdir(parents=True, mode=0o700)
-            old.parent.chmod(0o700)
-            os.utime(old, (1577840461, 1577840461))
-            self.assertEqual(retro_state.cleanup(base, dry_run=True), [str(old)])
-            self.assertTrue(old.is_dir())
-            (old / retro_state.WRITER_LOCK).mkdir()
-            os.utime(old, (1577840461, 1577840461))
-            self.assertEqual(retro_state.cleanup(base, dry_run=True), [])
-            (old / retro_state.WRITER_LOCK).rmdir()
-            other = old.with_name("2020-01-01-010101-other")
-            other.mkdir(mode=0o700)
-            payload = old / "notes.md"
-            payload.write_text("keep unless removal is possible")
-            os.utime(payload, (1577840461, 1577840461))
-            os.utime(old, (1577840461, 1577840461))
-            os.utime(other, (1577840461, 1577840461))
-            with patch.object(retro_state.os, "access", side_effect=lambda path, _: path != old.parent):
-                self.assertEqual(retro_state.cleanup(base, dry_run=True), [])
-                with self.assertRaisesRegex(retro_state.StateError, "Cannot remove a run from directory"):
-                    retro_state.cleanup(base, selected=old)
-                self.assertTrue(payload.is_file())
-            self.assertEqual(retro_state.cleanup(base, selected=old), [str(old)])
-            self.assertTrue(other.is_dir())
-
     def test_sync_extension_reports_skip_and_preserves_failures(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
@@ -234,13 +255,13 @@ class UserGuidanceInstallTests(unittest.TestCase):
                     sync.run_sync_extension(script)
                 self.assertEqual(result.exception.returncode, 7)
 
-    def test_all_skips_unconfigured_codex_and_claude(self) -> None:
+    def test_all_skips_unconfigured_hosts(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp).resolve()
             checked = run_installer(home, "--check", "--agent", "all")
             self.assertIn("skipped (claude-code not configured):", checked.stdout)
             self.assertIn("skipped (codex not configured):", checked.stdout)
-            self.assertIn("unverified (hermes-agent):", checked.stdout)
+            self.assertIn("skipped (hermes-agent not configured):", checked.stdout)
             self.assertNotIn("would create:", checked.stdout)
             self.assertNotIn("would update:", checked.stdout)
 
@@ -475,6 +496,8 @@ class UserGuidanceInstallTests(unittest.TestCase):
                 self.assertFalse(target.exists())
                 self.assertIn("created:", sync.guidance("codex"))
                 self.assertIn("unchanged:", sync.guidance("codex"))
+                self.assertTrue(sync.guidance("hermes-agent").startswith("skip:"))
+                (home / ".hermes").mkdir()
                 self.assertTrue(sync.guidance("hermes-agent").startswith("warning: unverified"))
                 target.write_text(BEGIN, encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "unbalanced"):

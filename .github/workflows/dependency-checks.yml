@@ -36,6 +36,6 @@ jobs:
         with:
           node-version: "22"
       - run: python3 -m pip install PyYAML==6.0.3
-      - run: python3 skills/tk-doctor/scripts/skill_dependencies.py validate --root . --catalog skills/tk-doctor/references/install-catalog.json
+      - run: python3 skills/tk-sync/scripts/skill_dependencies.py validate --root . --catalog skills/tk-sync/references/install-catalog.json
       - run: python3 -m compileall -q skills
       - run: for f in skills/*/scripts/*.mjs; do node --check "$f" || exit; done

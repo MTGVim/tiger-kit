@@ -10,8 +10,8 @@
 없으면 자동 설치하지 않고 중단합니다.
 
 ```bash
-python3 skills/tk-doctor/scripts/skill_dependencies.py validate \
-  --root . --catalog skills/tk-doctor/references/install-catalog.json
+python3 skills/tk-sync/scripts/skill_dependencies.py validate \
+  --root . --catalog skills/tk-sync/references/install-catalog.json
 (
   pycache_dir=$(mktemp -d) || exit
   trap 'rm -rf -- "$pycache_dir"' EXIT
@@ -43,8 +43,8 @@ PY
 `dependencies.json`을 바꿨으면 동일한 실제 설치 도우미로 bundled catalog를 갱신한 후 위 검사를 실행합니다.
 
 ```bash
-python3 skills/tk-doctor/scripts/skill_dependencies.py build-catalog \
-  --root . --output skills/tk-doctor/references/install-catalog.json
+python3 skills/tk-sync/scripts/skill_dependencies.py build-catalog \
+  --root . --output skills/tk-sync/references/install-catalog.json
 ```
 
 ## 파일명 변경과 참조 검증

@@ -10,13 +10,11 @@
 npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
 ```
 
-기존 설치를 갱신하고 누락된 도구를 확인하려면 `using tk-doctor, sync`를 요청하세요. 제안된 도구는 선택한 항목만 설치합니다. 특정 스킬만 준비하려면 `sync tk-verify`처럼 대상과 적용할 에이전트·범위를 지정합니다. `sync --dry-run`으로 대상을 미리 확인할 수 있습니다. 이전 버전에서 전환하는 경우 [설치 이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
-
-Claude Code·Hermes에서는 `/tk-doctor`, Codex에서는 `$tk-doctor`로 설치 상태를 점검하고 필요한 스킬을 선택할 수 있습니다.
+기존 설치를 갱신하려면 Claude Code·Hermes에서 `/tk-sync`, Codex에서 `$tk-sync`를 호출합니다. 특정 스킬의 설치·갱신은 `/tk-sync tk-verify`, 변경 전 확인은 `/tk-sync dry-run`을 사용합니다. 환경을 감사하려면 `/tk-groom`을 호출합니다. 이전 설치는 [전환 안내](MIGRATION.md#sync-handoff)를 참고합니다.
 
 ## 시작하기
 
-스킬의 사용법은 `/tk-스킬이름 --help` 또는 `$tk-스킬이름 --help`로 확인할 수 있습니다. `-h`와 `help`도 같은 도움말을 표시합니다. 예를 들어 `/tk-audit --scope branch --focus perf`는 현재 브랜치에서 바뀐 코드와 직접 소비자의 성능을 감사합니다. [공통 호출 규칙](skills/tk-doctor/references/cli-arguments.md)
+스킬의 사용법은 `/tk-스킬이름 --help` 또는 `$tk-스킬이름 --help`로 확인할 수 있습니다. `-h`와 `help`도 같은 도움말을 표시합니다. 예를 들어 `/tk-audit --scope branch --focus perf`는 현재 브랜치에서 바뀐 코드와 직접 소비자의 성능을 감사합니다. [공통 호출 규칙](skills/tk-writing/references/cli-arguments.md)
 
 일반 작업은 목적에 맞는 스킬 하나로 시작합니다. 이후 필요한 리뷰, 검증 및 다른 스킬은 기존 작업 절차에 따라 조합합니다. 모든 호출 순서를 외울 필요는 없습니다.
 
@@ -61,13 +59,13 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 사용자 공통 한국어 지침 설치
 
-`tk-doctor sync`는 `TK.md`에서 Claude Code와 Codex의 사용자 공통 지침을 갱신합니다. Claude Code는 사용자 `CLAUDE.md`의 관리 영역에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 영역에서 정본 내용을 읽습니다. Hermes의 전역 지침 로딩은 미확인 상태입니다. [호스트별 경로와 복구](skills/tk-doctor/references/sync.md#user-guidance)를 참고하세요.
+`/tk-sync`는 `TK.md`에서 Claude Code와 Codex의 사용자 공통 지침을 갱신합니다. Claude Code는 사용자 `CLAUDE.md`의 관리 영역에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 영역에서 정본 내용을 읽습니다. Hermes의 전역 지침 로딩은 미확인 상태입니다. [호스트별 경로와 복구](skills/tk-sync/references/sync.md#user-guidance)를 참고하세요.
 
 ```text
-using tk-doctor, sync
+/tk-sync
 ```
 
-공통 한국어 지침을 갱신하며 기존 사용자 작성 지침을 보존합니다. [자세한 사용법](skills/tk-doctor/SKILL.md#user-guidance-install)을 참고하세요.
+공통 한국어 지침을 갱신하며 기존 사용자 작성 지침을 보존합니다. [자세한 사용법](skills/tk-sync/SKILL.md#user-guidance-install)을 참고하세요.
 
 ### 세션 인수인계
 
@@ -138,7 +136,8 @@ using tk-doctor, sync
 | [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
-| [tk-doctor](skills/tk-doctor/SKILL.md) | `hybrid` | 에이전트 환경을 설치·갱신하고 `groom`으로 스킬·규칙·런타임을 점검합니다. |
+| [tk-sync](skills/tk-sync/SKILL.md) | `hybrid` | 에이전트 스킬의 동기화, 선택 설치·갱신 및 공통 지침 배포를 담당합니다. |
+| [tk-groom](skills/tk-groom/SKILL.md) | `hybrid` | 기존 스킬·규칙·메모리·훅·플러그인·런타임을 점검합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
 
 ### 공용 역량

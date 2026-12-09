@@ -98,8 +98,8 @@ refresh 자료는 보호 파일/승인된 비밀 소비자에 두고, 페이지�
 일시적 수명주기를 유지합니다. 이 절차는 백그라운드 갱신기나 프로세스 간 잠금을 만들지 않으며
 호스트 세션이 끝난 뒤의 계속 실행을 보장할 수 없습니다.
 
-[공통 worktree 상태 경로](../../../../tk-doctor/references/repository/references/worktree-state.md)에 따라
-의존성 검사에서 확인한 설치 경로의 `tk-doctor/scripts/worktree_state.py`를 `test -f`로 확인합니다.
+[공통 worktree 상태 경로](../../../../tk-ask-repo/references/repository/references/worktree-state.md)에 따라
+의존성 검사에서 확인한 설치 경로의 `tk-ask-repo/scripts/worktree_state.py`를 `test -f`로 확인합니다.
 이 검사는 스킬 디렉터리가 심볼릭 링크여도 실제 파일을 확인합니다. 도우미가 없거나 명령이 실패하면
 비밀 입력 준비를 중단하고 오류를 보고합니다. 읽기 전용 경로 확인에는 같은 도우미의
 `resolve --repo <절대-worktree>` 출력을 사용합니다.
@@ -107,7 +107,7 @@ refresh 자료는 보호 파일/승인된 비밀 소비자에 두고, 페이지�
 승인된 새 비밀 입력 디렉터리는 다음 명령에서 `example`을 이번 실행 ID로 바꿔 준비합니다. 출력된 디렉터리에 `input.json`을 둡니다.
 
 ```sh
-python3 /absolute/installed-skills/tk-doctor/scripts/worktree_state.py secret-dir \
+python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py secret-dir \
   --repo /absolute/worktree --run-id tk-browser-verify-example
 ```
 

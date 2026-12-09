@@ -10,7 +10,7 @@ metadata:
     relationship: adapted
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
@@ -47,7 +47,7 @@ metadata:
 - README.md·AGENTS.md·docs처럼 저장소가 계속 관리할 문서에 반영하는 작업은 `tk-docs`를 안내합니다. 대상 경로와 확인한 근거를 함께 전달하고, 문서 쓰기는 해당 담당자의 승인 절차를 따릅니다. 이미 승인된 구현에 필요한 문서 갱신은 `tk-develop` 등 기존 구현 담당자가 계속 맡습니다.
 - 별도로 읽거나 공유할 독립 설명 파일·시각 자료 제작을 요청하거나 위임받으면 [tk-artifacts](../tk-artifacts/SKILL.md)에 학습 목표, 근거, 이해가 끊긴 지점, 확정 형식·제약과 위임 범위를 전달합니다.
 
-현재 스킬과 같은 컬렉션의 참조를 읽습니다. 필수 참조를 찾을 수 없거나 소유자가 다르면 해당 분기를 중단하고 `tk-doctor`를 안내합니다.
+현재 스킬과 같은 컬렉션의 참조를 읽습니다. 필수 참조를 찾을 수 없거나 소유자가 다르면 해당 분기를 중단하고 `tk-sync`를 안내합니다.
 
 ## 정확성 검토
 

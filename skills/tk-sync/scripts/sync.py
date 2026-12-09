@@ -25,6 +25,7 @@ HANDOFF_COLLECTION = "TIGERKIT_SYNC_HANDOFF_COLLECTION"
 HOSTS = {"claude-code": HOME/".claude/skills", "codex": HOME/".agents/skills",
          "hermes-agent": HOME/".hermes/skills"}
 SKILLS_AGENT_LABELS = {"claude-code": "Claude Code", "codex": "Codex", "hermes-agent": "Hermes Agent"}
+RETIRED_DOCTOR = "tk-doctor"
 PRODUCTION_SOURCES = {"jimliu/baoyu-skills", "barty-bart/motion-graphics",
                       "kaomei/stickman-video-director"}
 
@@ -60,8 +61,8 @@ def checkout_revision(root, env):
 def invoked_from_staging():
     source = ROOT.parent.parent
     staging = source.parent
-    return (ROOT.parent.name == "skills" and ROOT.name == "tk-doctor"
-            and source.name == "source" and staging.name.startswith("tk-doctor-sync-")
+    return (ROOT.parent.name == "skills" and ROOT.name == "tk-sync"
+            and source.name == "source" and staging.name.startswith("tk-sync-sync-")
             and staging.parent.resolve() == Path(tempfile.gettempdir()).resolve())
 
 
@@ -113,7 +114,7 @@ def bootstrap_sync(argv):
     stage = "temporary source staging"
     revision = None
     try:
-        temporary = tempfile.TemporaryDirectory(prefix="tk-doctor-sync-")
+        temporary = tempfile.TemporaryDirectory(prefix="tk-sync-sync-")
         source = Path(temporary.name).resolve(strict=True) / "source"
         cloned = subprocess.run(
             ["git", "clone", "--quiet", "--depth", "1", "--no-tags", SOURCE_URL, str(source)],
@@ -125,10 +126,10 @@ def bootstrap_sync(argv):
             raise ValueError(detail[-1][:300] if detail else f"git clone exited {cloned.returncode}")
         stage = "staged revision verification"
         revision = checkout_revision(source, git_environment())
-        entry = source / "skills/tk-doctor/scripts/sync.py"
+        entry = source / "skills/tk-sync/scripts/sync.py"
         if (entry.is_symlink() or not entry.is_file()
                 or not entry.resolve(strict=True).is_relative_to(source.resolve(strict=True))):
-            raise ValueError("staged Doctor sync entry is missing or unsafe")
+            raise ValueError("staged tk-sync entry is missing or unsafe")
         child_env = os.environ.copy()
         child_env[HANDOFF_REVISION] = revision
         child_env[HANDOFF_COLLECTION] = str(ROOT.parent)
@@ -197,7 +198,7 @@ def check_cua_driver():
         "unreachable": "데몬 응답 없음",
     }.get(status, "데몬 상태 확인 불가")
     detail = f"설치된 CLI {version or '버전 확인 불가'}, {state}, 앱 검증 준비 미확인"
-    if status == "running" and version:
+    if status in {"running", "stopped"} and version:
         return detail
     return (f"warning: {detail}. 앱 검증이 필요하면 기존 시작 옵션과 권한을 확인한 뒤 "
             "cua-driver status로 다시 확인하세요.")
@@ -325,27 +326,9 @@ def excluded_guidance(selected, caller_collection):
         if agent in selected or not Path(os.environ.get(variable) or HOME / default).is_dir():
             continue
         collection = Path(caller_collection) if caller_collection else HOSTS["codex"]
-        helper = collection / "tk-doctor/scripts/install_user_guidance.py"
-        location = shlex.quote(str(helper)) if helper.is_file() else '"<설치된-tk-doctor>/scripts/install_user_guidance.py"'
+        helper = collection / "tk-sync/scripts/install_user_guidance.py"
+        location = shlex.quote(str(helper)) if helper.is_file() else '"<설치된-tk-sync>/scripts/install_user_guidance.py"'
         yield agent, f"skip: --agent 범위 밖. 별도 적용·확인: python3 -B {location} --apply --agent {agent}"
-
-
-def cleanup_preview():
-    scripts = ROOT / "scripts"
-    candidates = {}
-    for label, helper, command, field in (
-        ("sessions", "worktree_state.py", "session-inventory", "sessions"),
-        ("retro", "retro_state.py", "cleanup-plan", "candidates"),
-    ):
-        result = subprocess.run([sys.executable, "-B", scripts / helper, command],
-                                cwd=HOME, text=True, capture_output=True)
-        if result.returncode:
-            candidates[label + "-warning"] = result.stderr.strip() or f"exit {result.returncode}"
-            continue
-        rows = json.loads(result.stdout)[field]
-        candidates[label] = [row["path"] for row in rows if "protected" not in row] if label == "sessions" else rows
-    prefix = "warning: " if any(key.endswith("-warning") for key in candidates) else ""
-    return prefix + json.dumps(candidates, ensure_ascii=False)
 
 
 def run_sync_extension(path):
@@ -371,14 +354,19 @@ def route(agents):
     if not helper.is_file():
         return "skip: tk-route is not installed"
     safe(helper)
-    run([sys.executable,helper,"effective"], True)
+    run([sys.executable, helper, "effective"], True)
+    changed = []
     for host in agents:
         path = guidance_target(HOME, host)
         original = read_target(path) if path else None
         rule = original and managed_spans(original.decode("utf-8-sig"))["route-mode"]
         if rule and rule[0] == "current":
-            run([sys.executable,helper,"rule","on","--file",path,"--host",host])
-    return "effective map checked and existing managed rules reapplied"
+            result = run([sys.executable, helper, "rule", "on", "--file", path, "--host", host], True).strip()
+            if result == "on":
+                changed.append(host)
+    if changed:
+        return f"위임 규칙 갱신: {', '.join(changed)}"
+    return "위임 대응표 확인, 관리 규칙 변경 없음"
 
 
 def codex_profiles(selected):
@@ -1014,9 +1002,19 @@ def open_artifacts_daemon_check(cli, cli_version):
         raise ValueError("데몬 상태 조회 오류. JSON 응답을 읽을 수 없어요.") from exc
     if not isinstance(status, dict) or type(status.get("running")) is not bool:
         raise ValueError("데몬 상태 조회 오류. 응답에서 running 값을 확인할 수 없어요.")
-    if not status["running"]:
-        return "warning: 데몬 정지. 산출물을 등록할 때 Open Artifacts 시작 절차를 따르세요."
     version = public_version(status.get("version"))
+    next_version = None
+    try:
+        runtime = subprocess.run([cli, "runtime", "status", "--json"], cwd=HOME,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, timeout=5, check=True)
+        selected = json.loads(runtime.stdout).get("selected")
+        if isinstance(selected, dict):
+            next_version = public_version(selected.get("version"))
+    except (OSError, ValueError, AttributeError, RecursionError, subprocess.SubprocessError):
+        pass
+    if not status["running"]:
+        return f"데몬 정지, CLI {cli_version}, 다음 시작 {next_version or '미확인'}. 산출물 등록 시 시작합니다."
     activity = []
     for key, label in (("sessions", "등록 세션"), ("adapters", "연결 어댑터")):
         entries = status.get(key)
@@ -1025,10 +1023,39 @@ def open_artifacts_daemon_check(cli, cli_version):
     availability = "".join(f", {item}" for item in activity)
     if version is None:
         return f"warning: 데몬이 실행 중이지만 버전을 확인할 수 없습니다{availability}"
-    if version.removeprefix("v") != cli_version.removeprefix("v"):
-        return (f"warning: 실행 중인 데몬 {version}이 CLI {cli_version}과 다릅니다{availability}. "
-                "등록 세션을 종료한 뒤 open-artifacts daemon restart를 실행하세요.")
-    return f"데몬 실행 중, {version} (CLI와 일치){availability}"
+    return f"데몬 {version} 실행 중, CLI {cli_version}, 다음 시작 {next_version or '미확인'}{availability}"
+
+
+def open_artifacts_cli_update(cli, current):
+    package = "@openartifactsai/cli"
+    npm = shutil.which("npm")
+    if not npm:
+        return None
+
+    def query(*args):
+        return subprocess.run([npm, *args], cwd=HOME, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              text=True, timeout=8, check=True).stdout.strip()
+
+    root = Path(query("root", "-g"))
+    if not root.is_absolute():
+        return None
+    manifest_path = root / package / "package.json"
+    if Path(cli).resolve() != (manifest_path.parent / "scripts/open-artifacts.mjs").resolve():
+        return None
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    current = current.removeprefix("v")
+    if manifest.get("name") != package or manifest.get("version") != current:
+        return None
+    latest = json.loads(query("view", package, "dist-tags.latest", "--json", "--fetch-retries=0"))
+    stable = r"[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}"
+    if not isinstance(latest, str) or not re.fullmatch(stable, latest):
+        raise ValueError("Open Artifacts의 안정판 버전을 확인할 수 없어요")
+    installed_release = tuple(map(int, re.split(r"[-+]", current, maxsplit=1)[0].split(".")))
+    if installed_release >= tuple(map(int, latest.split("."))):
+        return None
+    return {"package": package, "current": current, "latest": latest, "cli": cli,
+            "npm": npm, "npm_root": str(root)}
 
 
 def open_artifacts_agents(cli, version, hosts):
@@ -1262,10 +1289,6 @@ def main():
                 print(f"user-guidance:{agent} failed", exc)
         for agent, detail in excluded_guidance(hosts, caller_collection):
             print(f"user-guidance:{agent}", detail)
-        try:
-            print("cleanup-preview", cleanup_preview())
-        except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
-            print("cleanup-preview failed", exc)
         print("Codex 프로필: " + ("기존 설정을 확인하고 누락된 티어를 설치합니다" if "codex" in selections else "Codex 선택 없음"))
         if "tk-artifacts" in selected:
             print("Open Artifacts CLI:", shutil.which("open-artifacts") or "미설치")
@@ -1299,13 +1322,14 @@ def main():
         selections = planned
         return detail
     tigerkit_status = stage("tigerkit", reinstall)
-    stage("cleanup-preview", cleanup_preview)
 
     pending = {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
     missing_skills, unresolved_skills = [], []
     def update_stage():
         nonlocal missing_skills, unresolved_skills
         entries = read_global_lock(global_lock_path())["skills"]
+        if tigerkit_entry(entries.get(RETIRED_DOCTOR)):
+            entries.pop(RETIRED_DOCTOR)
         installed, listed, lookup_unresolved = installed_global_skills(entries, args.agent)
         unresolved_skills = lookup_unresolved
         if args.agent is None:
@@ -1338,7 +1362,7 @@ def main():
     stage("route-mode:codex-profiles",
           lambda: codex_profiles("codex" in route_hosts and guidance_status.get("codex") == "success"))
     artifact_hosts = [agent for agent, ids in selections.items() if "tk-artifacts" in ids]
-    cli = cli_version = None
+    cli = cli_version = cli_update = None
 
     def check_cli():
         nonlocal cli, cli_version
@@ -1350,7 +1374,19 @@ def main():
         cli_version = open_artifacts_version(cli)
         return f"open-artifacts {cli_version} ({', '.join(artifact_hosts)})"
 
+    def check_cli_update():
+        nonlocal cli_update
+        try:
+            cli_update = open_artifacts_cli_update(cli, cli_version)
+        except (OSError, ValueError, AttributeError, RecursionError, subprocess.SubprocessError):
+            return "warning: Open Artifacts npm CLI 갱신 가능 여부를 확인하지 못했어요."
+        if cli_update:
+            return f"npm CLI 갱신 후보 {cli_update['current']} → {cli_update['latest']}"
+        return "skip: 확인된 npm CLI 갱신 후보가 없어요"
+
     stage("open-artifacts-check", check_cli)
+    if cli_version and args.agent is None:
+        stage("open-artifacts-cli-update", check_cli_update)
     stage("open-artifacts-daemon", lambda: open_artifacts_daemon_check(cli, cli_version) if cli_version
           else "skip: Open Artifacts CLI 확인을 완료한 동기화 대상이 없어요")
     if artifact_hosts:
@@ -1364,9 +1400,10 @@ def main():
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
             stage("user:" + path.name, lambda path=path: run_sync_extension(path))
     candidates, unresolved = pending_dependencies(selections, hosts, staged_skills=staged_skills)
+    pending["pending-cli-update"] = [cli_update] if cli_update else []
     pending["pending-install"] = candidates + missing_skills
     pending["unresolved"].extend(unresolved + unresolved_skills)
-    print(json.dumps({**{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped","warning")}, **pending}, ensure_ascii=False))
+    print(json.dumps({"revision": revision, **{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped","warning")}, **pending}, ensure_ascii=False))
     return int(any(r["status"]=="failed" for r in rows))
 
 if __name__ == "__main__":

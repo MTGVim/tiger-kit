@@ -130,7 +130,7 @@ MDN `nav`/`details`와 W3C bypass-blocks는 기본 탐색·접근성 의미를 �
 <a id="shared-clear-writing"></a>
 ## 공통 명확한 글쓰기
 
-`../../tk-writing/references/clear-writing.md`는 `tk-doctor`의 글쓰기 영역이 소유하는 단일 참조 계약입니다. 이전 `tk-rewrite` 계보는 `tk-explain/references/sources.md`에 기록되어 있습니다. 원본 MIT 고지는 이 패키지의 `LICENSE.txt`에 유지됩니다. 참조를 읽어도 별도 글쓰기 워크플로 실행 권한이나 출력 상태 소유권은 부여되지 않습니다.
+`../../tk-writing/references/clear-writing.md`는 `tk-sync`의 글쓰기 영역이 소유하는 단일 참조 계약입니다. 이전 `tk-rewrite` 계보는 `tk-explain/references/sources.md`에 기록되어 있습니다. 원본 MIT 고지는 이 패키지의 `LICENSE.txt`에 유지됩니다. 참조를 읽어도 별도 글쓰기 워크플로 실행 권한이나 출력 상태 소유권은 부여되지 않습니다.
 
 <a id="html-quality-extension-2026-10-07"></a>
 ## HTML 품질 확장(2026-10-07)

@@ -2,31 +2,19 @@
 <a id="worktree-state-migration"></a>
 ## 레거시 Worktree 상태 이전과 복구
 
-기존 설치의 자료를 옮기거나 복구할 때는 [Doctor 레거시 전환 명령](skills/tk-doctor/SKILL.md#legacy-state-transition)을 사용합니다. `tk-doctor migrate`는 현재 worktree의 레거시 자료와 사용자 홈의 이전 목적지, 복사할 수 있는 파일과 충돌을 보여줍니다. 설치된 관련 스킬을 같은 판본으로 갱신하고 구 writer를 종료한 뒤 진행합니다. 계획에 승인하면 파일을 복사하고 확인합니다. 원본 정리가 필요하면 `tk-doctor migrate --cleanup`으로 복사 검증 결과와 참조를 다시 확인하고 정리할 경로를 별도로 승인합니다. Git 추적 파일과 다른 도구의 자료는 원래 위치에 보존합니다.
-
-`tk-doctor cleanup`은 worktree와 연결 상태를 확인하고, 삭제가 확인된 worktree의 홈 기록을 보여줍니다. 고른 기록은 승인 후 홈의 worktree 휴지통으로 옮기며 `tk-doctor cleanup restore <key>`로 복원할 수 있습니다. 같은 절대 경로에 worktree를 다시 만들 계획이라면 홈 기록을 보존한 채 기존 작업과 현재 상태를 대조합니다. 기존 ignore 규칙과 독립 Artifact Library 및 Lab은 이 과정에서 유지됩니다.
-
-기존 전역 세션과 회고의 정리 후보는 [일반 sync](skills/tk-doctor/references/sync.md#legacy-cleanup-preview)에서 확인합니다. 정리할 경로와 행동은 별도 승인을 받습니다.
-
-[공통 worktree 상태 경로](skills/tk-doctor/references/repository/references/worktree-state.md)에 설치본 명령, 승인 범위와 중단 후 확인 절차를 정리했습니다. 일반 상태와 쓰기 잠금의 권한은 [ADR 0027](docs/adr/0027-shared-worktree-state-permissions.md)을 따릅니다. 아래 이전 버전의 설치 기록에 적힌 worktree 내부 경로는 당시 상태를 설명합니다.
+레거시 worktree 자료의 이전·정리·복원은 [worktree 상태 경로](skills/tk-ask-repo/references/repository/references/worktree-state.md)의 읽기 전용 미리보기와 승인된 적용 명령을 사용합니다. 이전 전에 관련 스킬을 같은 판본으로 갱신하고 기존 writer를 종료합니다. Git 추적 파일, 독립 Artifact Library와 Lab은 기존 범위에 둡니다. 전역 회고는 [tk-retro](skills/tk-retro/SKILL.md#레거시-전역-회고-정리)에서 정리합니다.
 
 ## #584 설치 전환과 보관
 
-기존 설치가 사용하던 호스트와 범위를 먼저 확인합니다. 과거 선택 설치를 시작할 때는 당시의 신뢰 checkout에서 `skills@1.7.4 add <과거 checkout> --skill tk-setup-skills --agent <호스트> --copy`를 사용했습니다. 새 활성 설치는 아래 tk-doctor 명령으로 시작합니다. Codex의 탐색 위치는 .agents/skills, Claude Code는 .claude/skills, Hermes Agent는 .hermes/skills입니다. 프로젝트 범위는 대상 프로젝트 아래, 전역 범위는 실제 사용자 홈 아래입니다. 다른 경로를 사용하는 환경은 현재 호스트의 지원 경로를 확인합니다.
+기존 설치가 사용하던 호스트와 범위를 먼저 확인합니다. 과거 선택 설치를 시작할 때는 당시의 신뢰 checkout에서 `skills@1.7.4 add <과거 checkout> --skill tk-setup-skills --agent <호스트> --copy`를 사용했습니다. 현재 진입점은 [동기화와 감사 전환](#sync-handoff)을 따릅니다. Codex의 탐색 위치는 .agents/skills, Claude Code는 .claude/skills, Hermes Agent는 .hermes/skills입니다. 프로젝트 범위는 대상 프로젝트 아래, 전역 범위는 실제 사용자 홈 아래입니다. 다른 경로를 사용하는 환경은 현재 호스트의 지원 경로를 확인합니다.
 
-승인된 신뢰 checkout에서 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 만듭니다. #584의 역사적 기준은 `fc30d53ac8ace44d7703efa4e759a7ca822c1e91`와 `f3bc54e3334d3efeafda025831bf3a056f8544ea`입니다. 이후 기준을 포함한 현재 지원 범위는 [폐기 목록](skills/tk-doctor/references/retired-skills.json)에서 패키지별로 확인합니다. 전체 선택은 새 카탈로그 전체를 사용하며 이전 선택은 아래 새 담당 역할에 맞춰 복원합니다.
+승인된 신뢰 checkout에서 [업그레이드 계획](skills/tk-sync/references/planner-cli.md#upgrade-and-retirement)을 만듭니다. #584의 역사적 기준은 `fc30d53ac8ace44d7703efa4e759a7ca822c1e91`와 `f3bc54e3334d3efeafda025831bf3a056f8544ea`입니다. 이후 기준을 포함한 현재 지원 범위는 [폐기 목록](skills/tk-sync/references/retired-skills.json)에서 패키지별로 확인합니다. 전체 선택은 새 카탈로그 전체를 사용하며 이전 선택은 아래 새 담당 역할에 맞춰 복원합니다.
 
 새 선택과 전이 의존성을 설치하고 확인한 뒤 별도 승인으로만 구 사본을 보관합니다. `check --root`가 없는 결과는 ID와 dependency metadata만 확인하므로 전체 package content의 source 일치를 뜻하지 않습니다. replacement가 있는 `retire`의 preview·apply는 실행 중인 tracked helper가 포함된 동일 Git checkout root를 `--root`로 지정해야 합니다. Git provenance를 증명할 수 없거나 다른 checkout·Git 없는 추출본이면 중단하며, Git `HEAD`·running entrypoint·helper/catalog/retirement policy hash·checkout identity가 승인에 묶인 결과만 적용합니다. `retire` 미리보기의 보존 결과와 다른 범위·호스트의 소비자를 확인합니다. 사용자나 vendor의 수정본, 출처·소유가 불명확하거나 사용 중인 사본은 원래 위치에 둡니다. 역할에 맞는 새 선택의 `--replacement`와 탐색 범위 밖의 `--backup`을 지정해 검증된 `--preview`를 실행합니다. 같은 지문·범위를 승인받은 경우에만 `--approval`로 적용합니다. 직접 대체가 없는 tk-ralplan 단독 보관은 기존 자료 보존을 확인하고 대체 선택 없이 검증된 미리보기를 승인받습니다. 같은 파일시스템을 사용하며 보고된 경로에서 빈 원래 위치로 승인받아 복구할 수 있습니다. 사용자 문서·이전 작업 기록은 설치 보관 대상과 구분합니다.
 
-## 에이전트 환경 스킬을 tk-doctor로 통합
+## 이전 통합 이력
 
-환경과 설치 관리는 [tk-doctor](skills/tk-doctor/SKILL.md)가 담당합니다. 과거에는 `tk-setup-skills`, `tk-grooming`, `tk-skill-vet`의 역할을 Doctor에 통합했습니다. 독립 정적 검토를 요청할 때는 [tk-skill-vet](skills/tk-skill-vet/SKILL.md)을 호출합니다. `tk-doctor groom`은 기존 환경을 감사합니다. 이전 `tk-doctor audit` 호출은 이번 전환 릴리즈에서 `groom`으로 처리합니다. 필요한 소유 스킬은 같은 설치 컬렉션에 일반 파일로 설치합니다.
-
-```bash
-npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill tk-doctor --copy
-```
-
-명령은 세 호스트의 전역 설치 예시입니다. 기존 호스트와 프로젝트 또는 전역 범위를 확인하고 그 범위로 명령을 조정합니다. 승인된 설치를 마친 뒤 tracked helper가 포함된 같은 Git checkout에서 helper와 `--root`를 사용해 전체 선택·전이 closure의 설치 사본을 source와 바이트 단위로 비교합니다. 출력의 Git `HEAD`·CLI entrypoint/helper/catalog/retirement policy hash와 checkout identity를 대조합니다. `check --root`가 없는 호출은 ID와 dependency metadata만 확인하며 package content의 최신성이나 무결성을 증명하지 않습니다. 소유권·출처·전체 패키지 바이트가 확인되지 않은 사본은 보존합니다. 현재 [폐기 목록](skills/tk-doctor/references/retired-skills.json)이 지원하는 기준으로만 기존 `retire`를 사용합니다. 통합 전 세 패키지의 사본은 지원 목록과 외부 소비자, 사용자 승인을 확인할 수 있을 때까지 보존합니다.
+`tk-setup-skills`와 `tk-grooming`을 `tk-doctor`에 통합했던 당시의 구문은 [이전 가이드](https://github.com/MTGVim/tiger-kit/blob/c8ef3bd6501827d5a12ea483f1059e7d7522aa6d/MIGRATION.md#에이전트-환경-스킬을-tk-doctor로-통합)에 남아 있습니다. 현재 설치에는 [동기화와 감사 전환](#sync-handoff)을 적용합니다.
 
 <a id="docs-migration"></a>
 ## 프로젝트 문서 관리를 tk-docs로 확장
@@ -50,9 +38,9 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 이전 설치와 같은 호스트·범위에서 갱신합니다. `tk-artifacts`는 제작, `tk-explain`은 채팅 설명, `tk-verify`는 브라우저·데스크톱 검증, `tk-audit`는 읽기 전용 제품 사용성 검토를 담당합니다. 공통 참조는 각각의 소유 스킬과 함께 설치합니다.
 
 1. 현재 범위와 기존 선택을 조회합니다. 폐기된 제작 스킬은 tk-artifacts, 브라우저·앱 검증은 tk-verify, 사용성 검토는 tk-audit로 선택을 옮깁니다. 참조 전용 스킬은 업무 스킬의 설치 의존성으로 가져옵니다. 전체를 설치했던 경우에는 새 카탈로그의 전체 ID를 선택합니다.
-2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](skills/tk-doctor/references/planner-cli.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
+2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](skills/tk-sync/references/planner-cli.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
 3. 호스트·범위·출처·덮어쓰기 대상을 확인해 승인받은 뒤 계획대로 복사 설치합니다. 설치된 새 도우미의 `check`로 선택한 스킬과 전이 의존성을 확인합니다.
-4. [폐기 목록](skills/tk-doctor/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 검증된 미리보기의 지문·대상·백업 경로를 승인받고 `--approval`로 확인한 뒤 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
+4. [폐기 목록](skills/tk-sync/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 검증된 미리보기의 지문·대상·백업 경로를 승인받고 `--approval`로 확인한 뒤 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
 5. 새 세션에서 보관한 구 진입점이 사라지고 필요한 기능이 새 스킬에 보이는지 확인합니다. 현재 활성 ID인 `tk-questioning`과 `tk-writing`은 갱신하고, 과거 `tk-route-mode`는 폐기 목록에 따라 보관 후보인지 확인합니다. `preserved`에 남은 사본은 계속 표시될 수 있습니다. 이전 설정·산출물은 기존 소유자가 확인한 경로에서 계속 사용합니다.
 
 아래 이후 기록은 각 변경 당시의 안내입니다.
@@ -110,7 +98,9 @@ npx skills remove tk-debug tk-roadmap --global --agent claude-code codex hermes-
 
 `.tigerkit/goal/<run-id>/`에 남은 과거 승인·전략·단계·근거 파일은 지우거나 자동 변환하지 않습니다. 실행 중이었다면 이전 쓰기·자식 프로세스의 종료 여부와 Git 상태를 확인해야 합니다. 새로운 범용 계획은 기존 기록을 근거로 별도로 준비할 수 있지만, 이전 권한·승인·진척이나 자동 재개를 승계하지 않습니다. 선택한 외부 실행기의 설치, 실행, 자동 커밋과 원격 발행에는 각각 별도의 범위와 승인을 적용합니다.
 
-## 공통 참조 스킬과 의존성 설치
+## 공통 참조 스킬과 의존성 설치 이력
+
+아래는 공통 참조를 tk-doctor에 모았던 당시 절차입니다. 현재 설치는 [동기화와 감사 전환](#sync-handoff)을 따릅니다.
 
 공통 문서의 패키지별 사본을 제거하고 참조 전용 스킬에 정본을 둡니다. 기존 업무 스킬의 이름과 권한은
 유지하며, 각 `dependencies.json`이 필요한 설치 의존성을 선언합니다. 참조 호출은 다른 업무의 실행을
@@ -257,21 +247,18 @@ npx skills remove tk-autoresearch tk-discover --global --agent claude-code codex
 옛 `.tigerkit/discover.md`만 있는 경우에는 목표와 저장소를 확인해 새 연구로 준비하며 실행 상태나 권한을 추측하지 않습니다. 운영·보호 데이터와 원격 발행 권한은 기존과 마찬가지로 별도입니다.
 
 <a id="sync-handoff"></a>
-## 설치 갱신
+## 동기화와 환경 감사 전환
 
-기존 전역 설치는 `tk-doctor sync`로 갱신합니다. 최신 Doctor는 신뢰된 소스를 임시 checkout에 확보하고,
-확인된 revision의 Doctor에 실행을 넘깁니다. 그 checkout으로 기존 선택과 현재 필수 의존성을 같은 호스트 컬렉션에 맞추고 [호스트별 공통 지침](skills/tk-doctor/references/sync.md#user-guidance)을 갱신합니다.
-이 인계를 지원하기 전의 Doctor에서 처음 전환할 때는 기존 범위에서 새 Doctor를 설치한 뒤 새 세션에서
-`tk-doctor sync`를 실행해야 할 수 있습니다. [동기화와 실패 복구](skills/tk-doctor/references/sync.md)를 참고합니다.
-
-선택 설치 또는 고정 revision을 직접 갱신할 때는 기존 출처·호스트·범위와 선택 ID 및 전이 의존성을 확인한 뒤
-승인된 `add --copy`를 실행합니다. 갱신 후 실제 설치 컬렉션을 검사합니다.
-
-`checkout` `catalog` 확인:
+기존 `tk-doctor`를 쓰던 설치에서는 신뢰한 TigerKit 출처에서 `tk-sync`를 먼저 같은 호스트·범위에 추가합니다. 이전 호출은 활성 엔트리에서 폐기했습니다. 예를 들어 Claude Code 전역 설치는 아래처럼 준비합니다. 이미 설치된 다른 패키지는 새 스크립트가 출처와 바이트를 검증해 동기화합니다.
 
 ```bash
-npx --yes skills@1.7.4 add . --list
+npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code --skill tk-sync --copy
 ```
+
+첫 전환에서는 새 설치 경로의 `python3 -B <설치된-tk-sync>/scripts/sync.py`를 PyYAML이 있는 승인된 Python 환경에서 실행합니다. 스크립트는 같은 리비전의 설치 명세 도우미를 신뢰 checkout에서 읽으며 설치된 구 스킬에 의존하지 않습니다. 완료 후 새 세션에서 `/tk-sync`를 사용합니다. Codex 또는 Hermes 설치는 호스트를 선택한 기존 범위에 맞춥니다. Claude Code에서 `~/.agents/skills`의 사본을 링크해 쓰는 설치라면 설치기의 `--agent codex`로 공유 사본을 추가합니다. 이는 설치 경로 선택이며 Codex 설정 폴더는 필요하지 않습니다. Claude Code에서 기존 방식대로 새 스킬을 노출한 후 호출을 확인합니다. 기존 worktree·전역 상태와 사용자 지침 백업은 현재 경로에 보존합니다. 환경 감사가 필요하면 별도 `tk-groom` 선택과 의존성을 설치합니다.
+
+새 사본이 실행되면 같은 검증 checkout과 설치 범위를 사용해 전체 교체 의존성과 구 `tk-doctor` 소비자를 확인합니다. [보관 미리보기](skills/tk-sync/references/planner-cli.md#upgrade-and-retirement)에 `--skill tk-doctor --replacement tk-sync`를 지정하고, 출처·지문과 정확한 백업 경로에 대한 별도 승인 후 보관합니다. 수정본, 고정 사본과 구 참조가 남은 사본은 원래 경로에 둡니다. 다른 호스트의 링크 때문에 소비자를 검증할 수 없는 경우에도 미리보기는 보존으로 판정합니다.
+
 
 ## 글 재작성과 시각 설명 스킬 개편
 
@@ -285,7 +272,7 @@ npx --yes skills@1.7.4 add . --list
 남은 `tk-plain-writing`, `tk-humanizer-kr`, `tk-eli5` 설치를 제거합니다. 전역 설치 예시는 다음과 같습니다.
 
 ```bash
-# tk-doctor로 tk-rewrite tk-explain과 의존성의 설치를 완료한 뒤 확인합니다.
+# tk-sync로 tk-rewrite tk-explain과 의존성의 설치를 완료한 뒤 확인합니다.
 npx skills list --global
 npx skills remove tk-plain-writing tk-humanizer-kr tk-eli5 --global --agent claude-code codex hermes-agent
 ```
@@ -430,7 +417,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 질문 규약과 위임 설정 통합 (2026-12-04)
 
-당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. `tk-doctor sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 보관 미리보기는 `--skill tk-route-mode --replacement tk-route --preview`를 사용합니다. `tk-route`와 그 의존성인 `tk-doctor`의 전체 설치본이 검증되면 구 사본의 지문과 외부 소비자를 확인해 승인받습니다.
+당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. `/tk-sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 보관 미리보기는 `--skill tk-route-mode --replacement tk-route --preview`를 사용합니다. `tk-route`와 선언된 의존성의 전체 설치본이 검증되면 구 사본의 지문과 외부 소비자를 확인해 승인받습니다.
 
 ## UI 배치 비교 통합
 

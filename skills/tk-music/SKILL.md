@@ -11,7 +11,7 @@ metadata:
     role: production
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
@@ -44,7 +44,7 @@ ACE-Step 1.5 2B Turbo Q4_K_M의 검증된 Mac Metal GGUF 실행을 공통 합성
 
 합성 전에 [통합 산출물 경로](../tk-artifacts/references/artifact-paths.md)에서 새 출력 위치를 정하고 필요한 등록 출처를 보관합니다. 실행 입력은 UTF-8 JSON입니다. `kind`는 `bgm` 또는 `song`, `caption`은 장르·분위기·악기·사용 문맥, `duration`은 초 단위 정수입니다. `kind`에는 배경음악 또는 곡이라는 사용 용도를 담습니다. 보컬을 요청하면 용도에 관계없이 `lyrics`에 가사를 넣고 명시한 보컬 지시는 `vocal_description`으로 전달합니다. 무보컬은 `lyrics: "[Instrumental]"`로 지정합니다. `seed`와 `bpm`은 선택 항목이며, `vocal_language`와 `vocal_description`은 보컬 요청에서 필요할 때 지정합니다. `vocal_description`을 지정하면 보컬 지시를 합성 요청에 포함합니다. 이 필드를 생략하면 `caption`에 명시한 보컬 지시를 사용하며, 그런 지시가 없으면 `Solo female lead`를 적용합니다. `caption`의 명시적인 보컬 여부가 구조화 필드와 상충하면 제출 전에 오류를 반환합니다. 가사와 보컬 필드에 맞춰 `caption`의 상충하는 지시를 바로잡습니다. 가사와 보컬 요청을 생략한 `bgm`은 인스트루멘탈로 생성합니다.
 
-`scripts/generate.py`는 입력과 ACE-Step Lab의 실행 파일 및 모델 SHA-256을 먼저 확인합니다. Lab은 Metal 실행 파일, GGUF 모델과 오프라인 실행 설정을 모은 로컬 디렉터리입니다. Lab이 없거나 검증에 실패하면 합성을 멈추고 [tk-doctor의 ACE-Step Lab 준비](../tk-doctor/references/sync.md#ace-step-lab)에서 복원 또는 새 빌드를 진행합니다. Doctor가 런타임 검사와 대표 합성을 마치면 원래 음악 요청을 재개합니다.
+`scripts/generate.py`는 입력과 ACE-Step Lab의 실행 파일 및 모델 SHA-256을 먼저 확인합니다. Lab은 Metal 실행 파일, GGUF 모델과 오프라인 실행 설정을 모은 로컬 디렉터리입니다. Lab이 없거나 검증에 실패하면 합성을 멈추고 [tk-sync의 ACE-Step Lab 준비](../tk-sync/references/sync.md#ace-step-lab)에서 복원 또는 새 빌드를 진행합니다. tk-sync에서 런타임 검사와 대표 합성을 마치면 원래 음악 요청을 재개합니다.
 
 ```bash
 uv run --offline --no-project --python 3.12 python -B <tk-music>/scripts/generate.py \

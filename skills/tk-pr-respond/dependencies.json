@@ -4,7 +4,6 @@
     "tk-artifacts",
     "tk-ask-repo",
     "tk-develop",
-    "tk-doctor",
     "tk-handoff",
     "tk-pr-open",
     "tk-pr-rebase",

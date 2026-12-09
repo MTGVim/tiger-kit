@@ -1,0 +1,5 @@
+interface:
+  short_description: "에이전트 환경의 스킬·규칙·메모리·훅과 런타임을 점검합니다."
+
+policy:
+  allow_implicit_invocation: true

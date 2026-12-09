@@ -11,7 +11,7 @@ metadata:
     role: production
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
@@ -30,7 +30,7 @@ metadata:
 
 ## Playground 열람
 
-명시 호출의 인자가 `--playground` 하나이면 현재 설치된 `tk-artifacts`의 일반 파일 `references/design-system-playground.html`을 확인합니다. 확인한 파일을 호스트의 로컬 HTML 열람 기능으로 열고 종료합니다. 호스트에서 열 수 없으면 확인한 절대 경로를 링크로 반환합니다. 파일이 없거나 소유자가 다르면 해당 경로와 `tk-doctor sync tk-artifacts`를 안내합니다. 이 분기는 제작, 파일 생성, 복사, 등록 또는 발행을 시작하지 않습니다. `--playground`에 다른 요청이나 인자를 섞으면 오류와 사용법을 출력합니다.
+명시 호출의 인자가 `--playground` 하나이면 현재 설치된 `tk-artifacts`의 일반 파일 `references/design-system-playground.html`을 확인합니다. 확인한 파일을 호스트의 로컬 HTML 열람 기능으로 열고 종료합니다. 호스트에서 열 수 없으면 확인한 절대 경로를 링크로 반환합니다. 파일이 없거나 소유자가 다르면 해당 경로와 `tk-sync tk-artifacts`를 안내합니다. 이 분기는 제작, 파일 생성, 복사, 등록 또는 발행을 시작하지 않습니다. `--playground`에 다른 요청이나 인자를 섞으면 오류와 사용법을 출력합니다.
 
 인자가 정확히 `template`이면 “Playground 열람은 `/tk-artifacts --playground`로 이동했습니다.” 한 줄을 출력하고 종료합니다.
 
@@ -49,7 +49,7 @@ metadata:
 
 ## 질문과 권한
 
-사용자 결정, 승인 또는 미충족 선행 조건을 묻기 **직전에** 같은 설치 컬렉션의 [공통 질문 정본](../tk-questioning/references/questions.md)을 실제로 읽고 적용합니다. 에이전트가 사용자에게 보내는 모든 질문은 외부 제작 도구나 artifact type 문서가 질문 방식·도구·묶음을 따로 지정하더라도 이 정본의 형식·도구 우선순위·검사를 따릅니다. 외부 문서에서는 물을 항목, 선택지 후보, 미리보기 내용만 재사용합니다. 이미 답했거나 위임한 매체·스타일·옵션과 기존 유효 승인을 재사용합니다. 버전·설치·경로 등 조사할 수 있는 사실은 먼저 확인합니다. 선택과 설치·외부 전송·발행 등 권한 승인은 별개입니다. 정본이나 소유자가 누락되면 영향을 받는 분기를 중단하고 tk-doctor를 안내합니다.
+사용자 결정, 승인 또는 미충족 선행 조건을 묻기 **직전에** 같은 설치 컬렉션의 [공통 질문 정본](../tk-questioning/references/questions.md)을 실제로 읽고 적용합니다. 에이전트가 사용자에게 보내는 모든 질문은 외부 제작 도구나 artifact type 문서가 질문 방식·도구·묶음을 따로 지정하더라도 이 정본의 형식·도구 우선순위·검사를 따릅니다. 외부 문서에서는 물을 항목, 선택지 후보, 미리보기 내용만 재사용합니다. 이미 답했거나 위임한 매체·스타일·옵션과 기존 유효 승인을 재사용합니다. 버전·설치·경로 등 조사할 수 있는 사실은 먼저 확인합니다. 선택과 설치·외부 전송·발행 등 권한 승인은 별개입니다. 정본이나 소유자가 누락되면 영향을 받는 분기를 중단하고 tk-sync를 안내합니다.
 
 채팅 질문을 보내기 직전에 [공통 형식 검사](../tk-questioning/references/questions.md#채팅-대체-경로의-포콕식-형식)를 최종 질문 전체에 적용합니다. 마지막 답변 안내까지 검사한 본문을 보냅니다.
 
@@ -96,4 +96,4 @@ metadata:
 <a id="external-production-tools"></a>
 ## 외부 제작 도구
 
-백엔드 추천이나 선택이 필요하면 [제작 백엔드 선택](references/backend-selection.md)을 읽습니다. 외부 스킬을 쓰거나 설치·갱신을 제안할 때는 [외부 제작 도구의 설치 확인과 권한](../tk-doctor/references/external-production.md)을 읽습니다.
+백엔드 추천이나 선택이 필요하면 [제작 백엔드 선택](references/backend-selection.md)을 읽습니다. 외부 스킬을 쓰거나 설치·갱신을 제안할 때는 [외부 제작 도구의 설치 확인과 권한](references/external-production.md)을 읽습니다.

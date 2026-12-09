@@ -12,7 +12,7 @@ metadata:
 
 # 음성 합성
 
-인자를 해석하기 전에 [공용 스킬 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+인자를 해석하기 전에 [공용 스킬 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 

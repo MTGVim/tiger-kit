@@ -1,8 +1,8 @@
 # 전체 동기화
 
-`tk-doctor sync [--agent <호스트>] [--dry-run] [--full] [--force]`는 기존 TigerKit 설치를 갱신하고 선택한 스킬의 필수 TigerKit 의존성을 채웁니다. 외부 도구·백엔드·모델은 상태를 확인하고 필요한 조치를 제안합니다. 설치, 갱신, 데몬 시작은 대상별로 승인받아 수행합니다. 호스트를 지정하지 않은 일반 sync에 `--full`을 명시하면 사용자 소유 `sync.d` 파일 실행도 승인합니다. 특정 스킬이나 도구가 필요하면 [대상 지정 sync](../SKILL.md#procedure)에서 범위를 정합니다.
+`/tk-sync [agent <호스트>] [dry-run] [full] [force]`는 기존 TigerKit 설치를 갱신하고 선택한 스킬의 필수 TigerKit 의존성을 채웁니다. 외부 도구·백엔드·모델은 상태를 확인하고 필요한 조치를 제안합니다. 설치, 갱신, 데몬 시작은 대상별로 승인받아 수행합니다. 호스트를 지정하지 않은 일반 sync에 `--full`을 명시하면 사용자 소유 `sync.d` 파일 실행도 승인합니다. 특정 스킬이나 도구가 필요하면 [대상 지정 sync](../SKILL.md#procedure)에서 범위를 정합니다.
 
-패키지 루트에서 `python3 scripts/sync.py [--agent <host>] [--dry-run] [--full] [--force]`를 실행하고 명시한 플래그를 그대로 전달합니다. 스크립트는 신뢰된 `MTGVim/tiger-kit`의 기본 브랜치를 임시 디렉터리에 얕게 복제하고 checkout의 commit SHA를 확인합니다. 그 checkout의 `sync.py`에 원래 CLI 인자를 그대로 전달하며, 새 프로세스는 checkout SHA가 신뢰된 원격 기본 브랜치와 일치하고 작업 트리가 그대로인지 확인해 재진입을 막습니다. TigerKit 파일, 의존성 카탈로그, 사용자 지침과 설치 성공 기록은 확인한 한 revision을 사용합니다.
+패키지 루트에서 `python3 scripts/sync.py [--agent <host>] [--dry-run] [--full] [--force]`를 실행하고 명시한 플래그를 그대로 전달합니다. 호출의 `agent <호스트>`, `dry-run`, `full`, `force`를 해당 스크립트 플래그로 각각 변환합니다. 스크립트는 신뢰된 `MTGVim/tiger-kit`의 기본 브랜치를 임시 디렉터리에 얕게 복제하고 checkout의 commit SHA를 확인합니다. 그 checkout의 `sync.py`에 원래 CLI 인자를 그대로 전달하며, 새 프로세스는 checkout SHA가 신뢰된 원격 기본 브랜치와 일치하고 작업 트리가 그대로인지 확인해 재진입을 막습니다. TigerKit 파일, 의존성 카탈로그, 사용자 지침과 설치 성공 기록은 확인한 한 revision을 사용합니다.
 
 `--agent codex`처럼 호스트를 지정하면 해당 전역 컬렉션과 관리 지침만 갱신합니다. 패키지 링크가 다른 기본 컬렉션 안의 동명 폴더를 직접 가리키면 실제 사본이 있는 호스트에서 갱신합니다. 다른 위치를 가리키는 링크는 확인 대상으로 남깁니다. 지정 범위 밖에 설정된 호스트는 `user-guidance:<호스트>`에 건너뛴 이유와 별도 확인·적용 명령을 표시합니다. 다른 호스트의 독립 사본이 전역 Skills lock의 현재 지문으로만 확인되면 해당 사본과 함께 동기화하도록 안내합니다. `--full`은 전체 호스트 동기화에서 사용합니다.
 
@@ -18,14 +18,14 @@ TigerKit은 검증된 임시 checkout에서 일반 파일을 직접 복사합니
 
 ## 채팅 결과
 
-첫 줄에 동기화 결과를 씁니다. 예행 실행은 `동기화 계획`, 적용이 끝났으면 `동기화 완료`, 일부만 반영했으면 `동기화 일부 완료`, 적용 전에 중단했으면 `동기화 실패`로 시작합니다. 사용자 행동이 필요하면 같은 줄에 대상과 다음 행동을 적습니다. 선택 도구를 새로 설치할지 묻는 경우에도 TigerKit 적용 결과를 첫 줄에 밝힙니다.
+첫 줄에는 동기화 상태, 리비전, 실제 변경 여부와 사용자가 바로 할 일을 씁니다. 상태는 `동기화 계획`, `동기화 완료`, `동기화 일부 완료`, `동기화 실패` 중 실제 결과에 맞춰 표시합니다. 복사·지침 교체·규칙 변경이 확인된 항목만 `[갱신]`으로 표시합니다. 검증만 통과했으면 `[최신]`으로 표시합니다.
 
-아래 예시처럼 `[갱신]`, `[최신]`, `[경고]`, `[실패]`로 항목별 한 줄을 씁니다. 해당하는 줄만 표시하고, 결과나 다음 행동에 영향을 주는 경고와 미확인을 남깁니다. 단계 로그와 JSON은 세부 근거가 필요할 때 사용합니다. 설치 후보를 제시할 때는 아래 승인 절차를 따릅니다.
+변경, 사용자 선택, 실패와 결과에 영향을 주는 미확인 사항을 한 줄씩 씁니다. 미설정 호스트, 앱 검증을 하지 않을 때 정지한 Cua Driver, 단계별 집계는 상세 결과를 요청받았을 때 표시합니다. 위임 규칙 실행 결과가 `unchanged`이면 확인 완료로 보고합니다.
 
 ```text
-동기화 완료
-[최신] TigerKit  스킬 35개가 최신 리비전과 일치해요.
-[갱신] Claude Code  공통 지침을 갱신했어요.
+동기화 완료 · <revision> · 파일 변경 없음
+[최신] TigerKit 스킬 및 Claude Code 공통 지침
+[선택] Open Artifacts npm CLI 0.26.1 → 0.26.2
 ```
 
 `tk-pr-media` 또는 `tk-pr-open`이 동기화 대상이면 각각 `gh attach` 또는 `gh stack`의 출처를 확인하고 누락 시 `pending-install`에 표시합니다. `gh attach`의 검토된 태그가 고정 커밋을 가리키는지 확인합니다. GitHub CLI의 목록으로 기존 확장의 고정 여부를 확인할 수 없으며, 출처가 다르거나 조회에 실패하면 `unresolved`로 보고합니다. 설치가 필요하면 [gh attach 기준](../../tk-pr-media/references/gh-attach.md) 또는 [gh stack 기준](../../tk-pr-open/references/split-to-stack.md#도구-출처)을 따른 뒤 정확한 대상의 승인을 확인합니다.
@@ -34,7 +34,7 @@ TigerKit은 검증된 임시 checkout에서 일반 파일을 직접 복사합니
 
 별도로 승인된 Cua Driver 갱신에서 공식 설치기는 이전 데몬을 종료하거나 접근성·화면 기록 권한에 영향을 줄 수 있습니다. 설치기 버전에 맞춰 에이전트 등록과 PATH 변경을 생략하는 방법을 확인합니다. 갱신 후 PATH의 CLI 버전과 `cua-driver status`를 확인하고, 재시작이 필요하면 기존 서비스 또는 시작 명령의 인자와 환경을 유지합니다. [Cua Driver 0.73.6 설치기](https://github.com/trycua/cua/tree/f1bb398202c1bdb8faba26f7e0b504fe14e6610b/libs/cua-driver/scripts) · [운영 안내](https://cua.ai/docs/cua-driver/guides/operate)
 
-`tk-artifacts`가 대상이면 Open Artifacts CLI와 데몬 상태를 확인합니다. CLI가 누락되면 설치 후보로 표시합니다. 데몬이 정지하면 산출물 등록을 실제로 할 때 시작합니다. 상태 응답이 제공하는 버전과 등록 세션·연결 어댑터 수를 표시하고, 데몬 버전이 CLI와 다르면 경고합니다.
+`tk-artifacts`가 대상이면 Open Artifacts CLI와 데몬 상태를 확인합니다. CLI가 누락되면 설치 후보로 표시합니다. 데몬이 정지하면 산출물 등록을 실제로 할 때 시작합니다. 상세 결과에는 CLI 버전, 실행 중인 데몬 버전, 읽을 수 있는 다음 시작 버전과 등록 세션·연결 어댑터 수를 표시합니다. 버전 차이만 관찰되면 상태로 표시합니다.
 
 사용 목적에 맞춰 [공식 도구 설명](https://open-artifacts.ai/docs/integrating/tools/)과 해당 환경의 공식 연동 README를 확인합니다.
 
@@ -52,16 +52,9 @@ Orca는 현재 Mac 또는 로컬 호스트의 플러그인과 MCP 레지스트�
 
 설치본 선언과 MCP 등록은 세션에서 훅이 발화하거나 MCP가 연결됐다는 근거와 구별합니다. 목록을 읽을 수 없으면 조회 불가로 기록합니다. 선택 연동의 상태는 참고용으로 기록합니다. 선택 연동 단계는 상태를 조회합니다.
 
-<a id="legacy-cleanup-preview"></a>
-## 레거시 세션·회고 정리 후보
-
-일반 sync와 `--dry-run`의 `cleanup-preview`에서 기존 전역 세션·회고 정리 후보의 절대 경로를 읽기 전용으로 보여 줍니다. 세션은 14일, 비활성 회고는 2일 기준으로 확인합니다. 새 기록은 해당 작업 디렉터리의 수명에 따라 관리합니다.
-
-정리를 요청받으면 [기존 전역 자료와 정리](repository/references/worktree-state.md#기존-전역-자료와-정리)의 조건으로 후보를 다시 확인합니다. 사용자가 정확한 경로와 행동을 별도로 승인하고 도구가 해당 경로만 처리할 수 있을 때 정리합니다.
-
 ## 사용자 확장 스크립트
 
-`tk-doctor sync --full`은 `~/.config/tiger-kit/sync.d/`에서 현재 사용자 소유이며 실행 권한이 있는 일반 파일만 이름순으로 실행합니다. 이 실행은 대상이나 호스트를 지정하지 않고 `--dry-run`을 쓰지 않았을 때 시작합니다. `sync --full --dry-run`은 실행 범위를 알려 주고, `--agent`와 `--full`을 함께 지정하면 오류로 종료합니다.
+`/tk-sync full`은 `~/.config/tiger-kit/sync.d/`에서 현재 사용자 소유이며 실행 권한이 있는 일반 파일만 이름순으로 실행합니다. 이 실행은 대상이나 호스트를 지정하지 않고 `--dry-run`을 쓰지 않았을 때 시작합니다. `/tk-sync full dry-run`은 실행 범위를 알려 주고, `--agent`와 `--full`을 함께 지정하면 오류로 종료합니다.
 
 예를 들어 `~/.config/tiger-kit/sync.d/30-shellcheck-status`를 만들고 `chmod u+x ~/.config/tiger-kit/sync.d/30-shellcheck-status`로 실행 권한을 줍니다.
 
@@ -83,7 +76,7 @@ exec shellcheck --version
 
 - Claude Code의 기본 설정 폴더는 `~/.claude`이며 `CLAUDE_CONFIG_DIR`로 바꿀 수 있습니다. `CLAUDE.md`의 관리 영역에는 `@TK.md`를 두고, 같은 폴더의 TigerKit 관리 `TK.md`에 정본을 배포합니다. Claude Code는 참조를 `CLAUDE.md` 기준으로 해석합니다. [Claude Code 지침 로딩](https://code.claude.com/docs/en/memory#import-additional-files)
 - Codex의 기본 설정 폴더는 `~/.codex`이며 `CODEX_HOME`으로 바꿀 수 있습니다. 비어 있지 않은 `AGENTS.override.md`가 있으면 그 파일을, 그 외에는 `AGENTS.md`를 갱신합니다. 활성 파일의 TigerKit 영역에 정본을 직접 넣습니다. [Codex 지침 로딩](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
-- Hermes의 `.hermes.md`와 `AGENTS.md`는 작업 디렉터리 범위의 지침입니다. 전역 지침 배포는 미검증으로 보고하고 기존 `SOUL.md`의 정체성과 레거시 관리 영역 및 활성 프로필을 보존합니다. [Hermes 지침 로딩](https://hermesagent.com/docs/user-guide/features/context-files)
+- Hermes의 `.hermes.md`와 `AGENTS.md`는 작업 디렉터리 범위의 지침입니다. 설정 폴더가 있는 Hermes의 전역 지침 배포는 미검증으로 보고하고 기존 `SOUL.md`의 정체성과 레거시 관리 영역 및 활성 프로필을 보존합니다. [Hermes 지침 로딩](https://hermesagent.com/docs/user-guide/features/context-files)
 
 기본 설정 폴더가 없으면 해당 호스트를 건너뜁니다. 환경변수로 지정한 경로는 이미 존재하는 절대 경로여야 합니다. 심볼릭 링크와 소유권을 확인할 수 없는 경로는 거절합니다. 기존 관리 영역은 `TIGERKIT_USER_GUIDANCE_BEGIN/END` 또는 `MTGVIM_SHARED_AGENT_BASE_START/END`로 식별하고, 이전 `MTGVIM_FLUENT_KOREAN_START/END` 영역은 같은 파일에서 정리합니다. 중복·겹침·깨진 마커나 관리 표식 없는 Claude `TK.md`가 있으면 해당 호스트 적용을 멈춥니다.
 
@@ -91,15 +84,15 @@ exec shellcheck --version
 
 ## 누락 도구와 모델 선택
 
-스크립트는 필요한 설정을 `pending-install`에 담습니다. 전체 sync에서는 설치본을 확인한 전역 스킬의 갱신 가능 여부를 조회합니다. 전역 설치 기록만 남은 스킬도 누락으로 표시합니다. `tk-artifacts`가 대상이면 기존 Baoyu·motion-graphics·Stickman Video Director 설치 기록과 실제 스킬 파일도 대조합니다. 누락된 스킬의 기존 에이전트를 입증할 수 있으면 기존 범위를 제시합니다. 설치 기록에 에이전트가 없으면 전역 범위만 확인된 후보로 표시하고, 에이전트를 먼저 정한 뒤 설치를 묻습니다. TigerKit 스킬은 [대상 지정 sync](../SKILL.md#procedure), 외부 스킬은 [제작 도구 기준](external-production.md)으로 확인합니다. 새 백엔드나 영상 모델은 사용자가 대상을 지정했을 때 [제작 도구 기준](external-production.md)에서 이름과 설치 가능성을 확인합니다. 선택 기록이나 대상 지정 없이 외부 저장소의 전체 목록을 설치 후보로 올리지 않습니다.
+스크립트는 필요한 설정을 `pending-install`에 담습니다. 전체 sync에서는 설치본을 확인한 전역 스킬의 갱신 가능 여부를 조회합니다. 전역 설치 기록만 남은 스킬도 누락으로 표시합니다. `tk-artifacts`가 대상이면 기존 Baoyu·motion-graphics·Stickman Video Director 설치 기록과 실제 스킬 파일도 대조합니다. 누락된 스킬의 기존 에이전트를 입증할 수 있으면 기존 범위를 제시합니다. 설치 기록에 에이전트가 없으면 전역 범위만 확인된 후보로 표시하고, 에이전트를 먼저 정한 뒤 설치를 묻습니다. TigerKit 스킬은 [대상 지정 sync](../SKILL.md#procedure), 외부 스킬은 [제작 도구 기준](../../tk-artifacts/references/external-production.md)으로 확인합니다. 새 백엔드나 영상 모델은 사용자가 대상을 지정했을 때 [제작 도구 기준](../../tk-artifacts/references/external-production.md)에서 이름과 설치 가능성을 확인합니다. 선택 기록이나 대상 지정 없이 외부 저장소의 전체 목록을 설치 후보로 올리지 않습니다.
 
-대상 지정 sync에서는 설치 계획의 `closure`와 `installed_root`를 `python3 scripts/sync.py --dry-run --agent <에이전트> --installed-root <절대 설치 경로> --skill <closure의 스킬 ID들>`에 전달합니다. 선택한 설치 경로에서 Doctor를 호출하면 검증된 임시 checkout의 도우미로 사용자 모델 캐시와 ACE-Step Lab을 읽기 전용으로 확인합니다. 다른 범위의 Doctor로 확인하면 모델 상태를 미해결로 표시합니다. 확인된 후보는 아래 공통 선택 절차에 넘깁니다.
+대상 지정 sync에서는 설치 계획의 `closure`와 `installed_root`를 `python3 scripts/sync.py --dry-run --agent <에이전트> --installed-root <절대 설치 경로> --skill <closure의 스킬 ID들>`에 전달합니다. 선택한 설치 경로에서 동기화 스크립트를 호출하면 검증된 임시 checkout의 도우미로 사용자 모델 캐시와 ACE-Step Lab을 읽기 전용으로 확인합니다. 다른 범위에서 확인하면 모델 상태를 미해결로 표시합니다. 확인된 후보는 아래 공통 선택 절차에 넘깁니다.
 
-Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검증된 staged checkout의 `tk-verify` 선호 설정 도우미를 읽기 전용으로 실행해 판단합니다. 확인 도우미의 경로는 staged checkout에 고정하고, `--installed-root`는 설치 범위를 지정하는 데 사용합니다. staged 소유 스킬이나 도우미가 없거나 안전하게 열 수 없으면 `unresolved`에 `tk-verify` 확인 실패를 표시합니다. 읽기 전용 의존성 설치 계획은 설치된 Doctor의 카탈로그만으로 만들 수 있습니다.
+Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검증된 staged checkout의 `tk-verify` 선호 설정 도우미를 읽기 전용으로 실행해 판단합니다. 확인 도우미의 경로는 staged checkout에 고정하고, `--installed-root`는 설치 범위를 지정하는 데 사용합니다. staged 소유 스킬이나 도우미가 없거나 안전하게 열 수 없으면 `unresolved`에 `tk-verify` 확인 실패를 표시합니다. 읽기 전용 의존성 설치 계획은 설치된 카탈로그와 같은 배포판의 설치 명세 도우미로 만들 수 있습니다.
 
 - **Cua Driver**는 [공식 설치 안내](https://cua.ai/docs/cua-driver/quickstart)에서 현재 운영체제·아키텍처의 독립 설치 절차를 확인합니다. CLI 경로와 버전을 확인하고, 앱 접근 권한이나 에이전트 MCP 등록이 필요한 경우 별도 범위로 다룹니다.
 - **Open Artifacts CLI**는 npm 전역 범위로 `npm install -g @openartifactsai/cli`를 실행합니다. CLI 버전을 확인한 뒤 `open-artifacts daemon ensure`와 `open-artifacts daemon status`로 준비 상태를 확인합니다.
-- **제작 백엔드 스킬**은 [제작 도구 기준](external-production.md)에 따라 설치할 이름·출처·리비전과 에이전트·범위를 확인합니다. 전체 저장소 대신 승인된 스킬만 설치하고 설치 후 해당 호스트에서 로딩과 실행 준비 상태를 확인합니다.
+- **제작 백엔드 스킬**은 [제작 도구 기준](../../tk-artifacts/references/external-production.md)에 따라 설치할 이름·출처·리비전과 에이전트·범위를 확인합니다. 전체 저장소 대신 승인된 스킬만 설치하고 설치 후 해당 호스트에서 로딩과 실행 준비 상태를 확인합니다.
 - **Supertonic 3 F2**는 `tk-tts`가 대상일 때 기존 모델 캐시의 고정 파일을 읽기 전용으로 확인합니다. 누락 시 설치 후보의 리비전·경로·모델 용량을 보여주고, [TTS 설치 절차](../../tk-artifacts/references/tts/references/installation.md)에 따라 의존성과 디스크 범위를 준비한 뒤 F2 모델을 내려받고 검증합니다.
 - **ACE-Step**은 `tk-music`이 대상인 Mac에서 기존 Lab을 확인합니다. 누락되면 [ACE-Step 다운로드와 설치](#ace-step-lab)를 기본으로 제안합니다. 사용자가 보관한 검증 사본을 복원하려는 경우 같은 절차에서 복원 범위를 확인합니다. 기존 파일 검증이 실패하면 미해결로 보고하고 같은 절차에서 보존과 복구 방법을 확인합니다. 선택한 영상 백엔드가 로컬 모델을 요구하면 해당 백엔드의 공식 절차로 모델과 설치 범위를 특정합니다.
 - **Earshot**은 `tk-sfx`가 대상일 때 `TIGERKIT_EARSHOT_VENV`에 지정한 가상환경의 소스 설치 기록을 실행 없이 확인합니다. 미지정이면 고정 revision과 SHA-256을 설치 후보에 표시합니다. 기존 경로나 출처 확인에 실패하면 원인을 밝히고 같은 절차에서 복구안을 제안합니다. 설치를 제안할 때 [Earshot 승인과 설치](#earshot-install)에서 가상환경 경로와 환경 변수 등록 방식도 함께 확정합니다.
@@ -107,6 +100,15 @@ Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검�
 로컬 도구·모델 후보의 `hosts`에서 `agents`는 공유 컬렉션 `~/.agents/skills`를 뜻합니다. Claude Code가 이 컬렉션의 스킬을 링크로 사용하는 경우에도 표시되며 Codex 설정 유무와는 별개입니다. 호스트 설정을 제안할 때는 현재 호출 호스트와 실제 설정 경로를 확인합니다.
 
 [공통 질문 정본](../../tk-questioning/references/questions.md)을 읽고, 실제 설치 가능한 누락 항목을 한 라운드에 묻습니다. 각 항목의 (a)는 **아니오 · 이번 실행에서 건너뜀**으로 두고, 설치는 사용자가 선택한 항목에만 적용합니다. 질문에는 설치 출처·대상·범위를 적고 모델은 확인된 다운로드 용량 또는 용량 미확인을 표시합니다. 선택하지 않은 항목과 질문에 답할 수 없는 자동 실행에서는 누락만 보고합니다. `--dry-run`은 읽기 전용으로 확인한 후보를 출력하고 승인 질문이나 설치를 진행하지 않습니다. 미지원 환경과 조회 실패는 `unresolved`로 보고합니다. `unresolved`에 `recovery`가 있으면 원인과 해당 절차를 연결합니다. 현재 파일과 설정을 확인하고 복구 범위를 같은 라운드에 제안합니다. 복구에도 별도 설치 승인이 필요합니다.
+
+<a id="open-artifacts-cli-update"></a>
+### Open Artifacts npm CLI 갱신
+
+일반 동기화의 `pending-cli-update`는 PATH의 실행 파일과 전역 npm 패키지가 같은 설치본이고 안정판이 더 새 버전일 때만 출력합니다. 다른 설치 출처는 원래 방식을 유지합니다. 예행 실행에서는 변경 없이 보유 버전과 설치 범위만 확인합니다.
+
+후보가 있으면 현재 버전, 새 버전, 전역 설치 범위와 실행 중인 데몬을 그대로 둔다는 점을 같은 라운드에 보여 주고 갱신 여부를 묻습니다. 사용 중인 작업이 있으면 이번 실행에서 건너뛸 수 있습니다. (a)는 **아니오 · 이번 실행에서 건너뜀**입니다. 사용자가 갱신을 승인하면 npm 경로, 전역 설치 위치와 실행 파일, 설치 버전이 후보와 일치하는지 재확인합니다. 확인한 npm 실행 파일로 `npm install -g @openartifactsai/cli@<승인한 버전>`을 실행하고 동일한 PATH 실행 파일의 `--version`을 확인합니다. 대상이나 버전이 달라지면 바뀐 범위를 확인받습니다.
+
+웹의 런타임 업데이트는 공용 런타임을 갱신하고 유휴 상태나 다음 시작 시 데몬을 전환합니다. npm CLI 갱신의 범위는 전역 CLI 패키지입니다. CLI 갱신이나 버전 차이 확인만으로 데몬을 재시작하지 않습니다. [Open Artifacts 런타임 갱신](https://open-artifacts.ai/docs/integrating/runtime/#updates)
 
 <a id="supertonic-repair"></a>
 ### Supertonic 3 F2 복구
@@ -129,7 +131,7 @@ Claude Code에서 새 세션에도 사용하도록 설정할 때는 현재 사�
 <a id="ace-step-lab"></a>
 ### ACE-Step 다운로드와 설치
 
-`tk-doctor`가 승인된 설치와 검증을 맡습니다. Lab에는 Metal용 `ace-lm`과 `ace-synth`, 2B Turbo Q4_K_M GGUF와 플래너·텍스트 인코더·VAE용 GGUF, 모델 링크, 오프라인 sandbox 프로필이 들어갑니다. [배포 파일 목록](../../tk-music/scripts/ace-step-files.json)이 파일별 상대 경로와 SHA-256, ACE-Step·GGML·모델 revision을 고정합니다.
+`tk-sync`가 승인된 설치와 검증을 맡습니다. Lab에는 Metal용 `ace-lm`과 `ace-synth`, 2B Turbo Q4_K_M GGUF와 플래너·텍스트 인코더·VAE용 GGUF, 모델 링크, 오프라인 sandbox 프로필이 들어갑니다. [배포 파일 목록](../../tk-music/scripts/ace-step-files.json)이 파일별 상대 경로와 SHA-256, ACE-Step·GGML·모델 revision을 고정합니다.
 
 경로가 이미 사용 중이거나 검사에 실패하면 원인을 확인합니다. 복원 또는 재설치 전에, 교체할 ACE-Step 파일·하위 경로와 로컬 해시 기록을 확인합니다. 공유 `lab`에 함께 있는 자료는 제자리에 둡니다. 정확한 백업 경로를 승인받아 해당 항목을 먼저 보관하고, 작업이 실패하면 승인된 백업에서 원래 경로를 복구합니다.
 
@@ -150,16 +152,16 @@ Claude Code에서 새 세션에도 사용하도록 설정할 때는 현재 사�
 
 사용자가 Lab 복원을 선택하면 이 파일 목록과 일치하는 바이너리와 모델, 해당 바이너리에 필요한 GGML 라이브러리를 보관한 신뢰할 수 있는 사본을 확인합니다. 승인 후 사본을 기본 경로 `~/.tigerkit/artifacts/lab`의 해당 위치에 복원합니다. 모델 링크와 절대 경로를 반영한 프로필을 확인합니다. `--lab-root <복원 경로>`를 지정해 `--check-runtime`과 대표 합성을 실행하고, 기본 경로로도 런타임을 다시 확인합니다. 복원 시 배포 파일 목록의 해시를 사용합니다.
 
-[고정 Superpowers 저작 기준](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/writing-skills/SKILL.md)의 실패 사례 우선 검증은 유지합니다(`keep`). 설치 승인과 실제 준비 검증은 TigerKit의 공통 질문 정본과 읽기 전용 검사에 적용합니다(`adapt`). 설치는 기존 Doctor 흐름에서 이어갑니다(별도 실행 도구 `omit`).
+[고정 Superpowers 저작 기준](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/writing-skills/SKILL.md)의 실패 사례 우선 검증은 유지합니다(`keep`). 설치 승인과 실제 준비 검증은 TigerKit의 공통 질문 정본과 읽기 전용 검사에 적용합니다(`adapt`). 설치는 기존 동기화 흐름에서 이어갑니다(별도 실행 도구 `omit`).
 
 ## 전역 스킬 갱신과 신규·삭제 후보
 
-`skills check -g <설치 확인된 이름…>`는 설치본을 변경하지 않고 갱신 가능 여부를 조회합니다. 설치기가 자동으로 배치할 에이전트를 고르는 대신, Doctor는 `pending-update`에 표시된 각 스킬의 기존 에이전트와 lock의 출처·리비전·설치 방식을 확인하고 해당 범위만 지정해 갱신합니다. 별칭은 기존 이름과 출처 패키지의 스킬 이름을 각각 보존합니다. 외부 스킬은 [기존 정적 검토와 승인 절차](external-production.md)를 적용합니다. 설치 범위를 확인할 수 없으면 미해결로 보고합니다. 스크립트만 실행하면 갱신 후보를 출력하고, Doctor가 정확한 범위에서 갱신과 검증을 이어갑니다.
+`skills check -g <설치 확인된 이름…>`는 설치본을 변경하지 않고 갱신 가능 여부를 조회합니다. 설치기가 자동으로 배치할 에이전트를 고르는 대신, tk-sync는 `pending-update`에 표시된 각 스킬의 기존 에이전트와 lock의 출처·리비전·설치 방식을 확인하고 해당 범위만 지정해 갱신합니다. 별칭은 기존 이름과 출처 패키지의 스킬 이름을 각각 보존합니다. 외부 스킬은 [기존 정적 검토와 승인 절차](../../tk-artifacts/references/external-production.md)를 적용합니다. 설치 범위를 확인할 수 없으면 미해결로 보고합니다. 스크립트만 실행하면 갱신 후보를 출력하고, tk-sync가 정확한 범위에서 갱신과 검증을 이어갑니다.
 
 Skills CLI가 목록에 `status`를 제공하는 경우 `tracked`를 기존 추적 상태로 사용합니다. 이 필드가 없는 CLI는 전역 lock과 실제 설치 경로를 대조합니다. GitHub lock의 `skillFolderHash`가 기록된 커밋 SHA와 같으면 GitHub에서 해당 커밋의 루트 트리 SHA를 조회해 대조합니다. 트리 SHA가 이미 기록돼 있으면 바로 설치본과 대조합니다. 루트 트리는 공개 GitHub API에서 조회합니다. 인증이 필요한 저장소 등에서 조회할 수 없으면 기존 설치본과 lock을 보존합니다. 목록에 여러 호스트가 묶여 있으면 각 호스트의 공유 링크나 동일한 복사본을 확인합니다. 설치 파일·출처·호스트를 확인할 수 없거나 목록과 파일이 일치하지 않으면 `unresolved`에 남깁니다. 설치 기록만 남았고 기본 설치 경로에도 파일이 없을 때 누락 후보로 분류합니다.
 
 설치기 출력의 신규 스킬 안내 및 deleted upstream 경고를 수집하고, 같은 출처의 전역 lock 항목과 `npx skills add <저장소> --list --json`의 전체 목록을 대조합니다. 전역 lock은 기본적으로 `~/.agents/.skill-lock.json`이고, `XDG_STATE_HOME`을 설정하면 그 아래 `skills/.skill-lock.json`을 사용합니다. 설치기가 `--list --json` 조합을 지원하지 않으면 `--list`에서 전체 항목 수와 이름을 대조합니다. 출처·ref·목록 형식이 모호하거나 조회에 실패하면 `unresolved`로 남깁니다. 후보는 실행 기록과 마지막 JSON의 `pending-add`, `pending-remove`에 남깁니다.
 
-sync 종료 후 tk-doctor는 누락 도구 질문과 같은 라운드에서 저장소별 신규·삭제 후보를 별도 항목으로 제시합니다. 기본 선택은 없음입니다. 같은 이름의 다른 출처, 기존 호출 대상, 로컬 수정·의존성 및 현재 설치 대상 호스트를 대조합니다. 신규 외부 스킬은 기존 vet·설치 승인 경계를 유지합니다. 정확히 승인한 대상만 `npx skills add <저장소> --skill <이름...> -g --copy`(기록된 ref와 승인된 agent 범위 유지) 또는 `npx skills remove -g -y <이름...>`로 실행합니다. 제거 직전 lock 출처와 이름을 재확인하고 필요한 백업을 보존합니다. 선택하지 않은 항목은 유지하며 실행 후 실제 lock과 설치 상태를 확인합니다. 전역 --prune은 portable installed-content hash 부재로 건너뛸 수 있으므로 대체하지 않습니다.
+sync 종료 후 tk-sync는 누락 도구 질문과 같은 라운드에서 저장소별 신규·삭제 후보를 별도 항목으로 제시합니다. 기본 선택은 없음입니다. 같은 이름의 다른 출처, 기존 호출 대상, 로컬 수정·의존성 및 현재 설치 대상 호스트를 대조합니다. 신규 외부 스킬은 기존 vet·설치 승인 경계를 유지합니다. 정확히 승인한 대상만 `npx skills add <저장소> --skill <이름...> -g --copy`(기록된 ref와 승인된 agent 범위 유지) 또는 `npx skills remove -g -y <이름...>`로 실행합니다. 제거 직전 lock 출처와 이름을 재확인하고 필요한 백업을 보존합니다. 선택하지 않은 항목은 유지하며 실행 후 실제 lock과 설치 상태를 확인합니다. 전역 --prune은 portable installed-content hash 부재로 건너뛸 수 있으므로 대체하지 않습니다.
 
 `tk-route`가 설치되어 있으면 route 관리 블록 재적용과 Codex 티어 파일 갱신을 별도 단계로 기록합니다. TigerKit이 Codex 전역에 설치돼 있으면 `tier-light`, `tier-standard`, `tier-top` 프로필을 확인합니다. Codex App Server의 전체 `model/list`에서 모델과 effort가 확인된 누락 프로필을 생성합니다. 기존 프로필의 두 키는 위임 규칙 관리 블록이 활성화된 경우에만 원본을 백업한 뒤 갱신합니다. 변경 대상에 소유자 쓰기 권한이 없거나 macOS 확장 ACL이 있으면 원본을 보존하고 실패로 기록합니다. macOS 확장 속성은 임시 파일에 복사한 뒤 이름과 값이 일치할 때만 원본을 교체합니다. 복사나 확인에 실패하면 원본을 보존하고 실패로 기록합니다. 별도 `CODEX_HOME`은 건너뜁니다. `tk-route` 설정의 호스트 적용이 입증되지 않으면 해당 호스트를 건너뛰고 미검증으로 표시합니다. 모델 지원을 확인할 수 없거나 소유권·쓰기 권한 검사를 통과하지 못하면 경로와 이유를 보고합니다. 그룹 또는 다른 사용자가 쓸 수 있는 설정 디렉터리는 권한을 확인한 뒤 다시 sync를 실행합니다. 파일을 갱신한 뒤 실제 위임에 반영됐는지는 새 세션에서 확인합니다.

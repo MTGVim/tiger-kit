@@ -2,8 +2,8 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
+    "tk-ask-repo",
     "tk-delegation",
-    "tk-doctor",
     "tk-questioning",
     "tk-writing"
   ]

@@ -2,7 +2,7 @@
   "version": 1,
   "requires": [
     "tk-develop",
-    "tk-doctor",
-    "tk-review"
+    "tk-review",
+    "tk-writing"
   ]
 }

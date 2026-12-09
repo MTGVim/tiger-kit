@@ -34,6 +34,7 @@ Primary upstream은 `mattpocock/skills`의 `a496f5513d4a4cf889bc48e189e579f4b0bd
 
 ## 소유권과 읽기 계약
 
+- `tk-writing`은 공통 호출 규칙을, `tk-skill-vet`은 읽기 전용 스킬 명세 검사를 소유합니다. `tk-sync`의 동기화·설치와 `tk-groom`의 환경 감사는 각각 독립 호출로 제공하며 서로의 설치를 요구하지 않습니다.
 - `tk-questioning`은 질문·승인 정본, 채팅 질문 검사기와 시각적 질문 기준을 소유합니다.
 - `tk-artifacts`: 파일 산출물·비밀 입력·인증 보존 기준입니다.
 - `tk-writing`: 산문 작성·검수 기준, 결과 전달, 규칙 파일과 `prose_lint.py`를 소유합니다.
@@ -42,7 +43,7 @@ Primary upstream은 `mattpocock/skills`의 `a496f5513d4a4cf889bc48e189e579f4b0bd
 
 이번 자원 분류에서는 실제 소비자가 있는 prose lint와 검수 계약을 `tk-writing`에 보존하고, HTML 셸·렌더·전달·피드백 도구와 UI 비교·시제품 자료를 제작 책임자인 `tk-artifacts`에 옮겼습니다. 설명 기법은 `tk-explain`, 이미지 폴백은 `tk-image-gen`, 시각 질문 보조는 `tk-questioning`이 소유합니다. Doctor의 중복 writing 진입 개요만 owner별 직접 참조로 합쳤고, 제작 검사·접근성·오프라인·공유·피드백 및 기존 소비자 기능은 유지합니다. 백엔드가 직접 소유할 생성 기능은 해당 백엔드 경로에 위임하고, TigerKit은 승인·폴백과 결과 검증을 유지합니다. 이 판단은 실제 소비 경로를 기준으로 하며 별도 자원 카탈로그를 만들지 않습니다.
 - `tk-develop`은 SDD·Ready Seed·테스트·진단·구현 작업공간 기준을 소유합니다. 리뷰 계획·프로토콜·운영과 기술별 리뷰 기준은 `tk-review`가 소유합니다.
-- `tk-ask-repo`는 도메인·저장소 맥락과 외부 계약의 근거 기준을 소유합니다. `tk-doctor`는 설치된 worktree 상태 해석기와 잠금·이전 계약을 함께 유지합니다.
+- `tk-ask-repo`는 도메인·저장소 맥락과 외부 계약의 근거 기준을 소유합니다. `tk-ask-repo`가 설치된 worktree 상태 해석기와 잠금·이전 계약을 함께 유지합니다.
 - `tk-pr-open`은 다중 PR 전달·GFM 렌더링·PR 시각 자료, `tk-pr-rebase`는 rebase 준비 기준을 소유합니다.
 - `tk-delegation`은 위임과 독립 평가 및 위임 권한을 소유합니다. `tk-brainstorm`은 전략·설계 속성·UI 패턴, `tk-audit`는 과업 기반 사용성 검토를 소유합니다. 시제품 선택 인계는 `tk-artifacts`의 시제품 계약과 함께 배포합니다.
 - `tk-skill-vet`은 외부 스킬의 정적 검토 기준과 출처를 소유합니다.

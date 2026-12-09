@@ -1,0 +1,5 @@
+interface:
+  short_description: "스킬 동기화와 설치·갱신, 사용자 공통 지침 배포를 진행합니다."
+
+policy:
+  allow_implicit_invocation: true

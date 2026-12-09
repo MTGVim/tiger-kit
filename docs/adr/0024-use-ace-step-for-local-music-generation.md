@@ -29,7 +29,7 @@ WAV가 성공적으로 디코드되고 측정 길이가 확인되어도 음색 �
 | 판단 | TigerKit 반영 |
 | --- | --- |
 | Keep | 업스트림의 테스트 우선 순서와 작은 실행 예제를 유지합니다. |
-| Adapt | 설치된 모델·실행기 revision과 파일 hash, 오프라인 Metal 실행, 새 WAV 검증을 이 Mac의 ACE-Step Lab에 맞춥니다. 설치·비교·산출물 등록은 각각 `tk-doctor`, `tk-lab`, `tk-artifacts`의 기존 책임을 사용합니다. |
+| Adapt | 설치된 모델·실행기 revision과 파일 hash, 오프라인 Metal 실행, 새 WAV 검증을 이 Mac의 ACE-Step Lab에 맞춥니다. 설치·비교·산출물 등록은 각각 `tk-sync`, `tk-lab`, `tk-artifacts`의 기존 책임을 사용합니다. |
 | Omit | 제공자 선택, 모델 다운로드, 세션·전역 상태, 범용 런너는 추가하지 않습니다. 결정적 요청·WAV 검사 테스트와 기존 가중치의 짧은 합성으로 실행 경계를 확인하며 독립 검토는 코디네이터가 맡습니다. |
 
 ## 결과와 재검토

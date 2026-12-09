@@ -14,22 +14,22 @@ import sys
 def state_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--repo", type=Path, required=True, help="absolute Git worktree path")
     parser.add_argument("--state-resolver", type=Path, required=True,
-                        help="installed tk-doctor/scripts/worktree_state.py")
+                        help="installed tk-ask-repo/scripts/worktree_state.py")
 
 
 def state_root(repo: Path, resolver: Path) -> Path:
     if not all(path.is_absolute() and ".." not in path.parts for path in (repo, resolver)):
         raise ValueError("absolute worktree and resolver paths are required")
-    valid_name = resolver.parts[-3:] == ("tk-doctor", "scripts", "worktree_state.py")
+    valid_name = resolver.parts[-3:] == ("tk-ask-repo", "scripts", "worktree_state.py")
     if not valid_name or resolver.resolve(strict=True) != resolver or not resolver.is_file():
-        raise ValueError("expected the installed tk-doctor worktree state resolver")
+        raise ValueError("expected the installed tk-ask-repo worktree state resolver")
     identity = resolver.parents[1] / "SKILL.md"
     if identity.is_symlink() or not identity.is_file():
-        raise ValueError("tk-doctor package identity is unavailable")
+        raise ValueError("tk-ask-repo package identity is unavailable")
     frontmatter = identity.read_text(encoding="utf-8").split("---", 2)
     if (len(frontmatter) != 3 or frontmatter[0] != ""
-            or not re.search(r"(?m)^name:[ \t]*tk-doctor[ \t]*$", frontmatter[1])):
-        raise ValueError("tk-doctor package identity mismatch")
+            or not re.search(r"(?m)^name:[ \t]*tk-ask-repo[ \t]*$", frontmatter[1])):
+        raise ValueError("tk-ask-repo package identity mismatch")
     command = subprocess.run([sys.executable, "-E", "-s", str(resolver), "resolve",
                               "--repo", str(repo), "--scope", "evidence"],
                              capture_output=True, text=True, timeout=15)

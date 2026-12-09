@@ -4,11 +4,11 @@ TigerKit이 Git worktree에 귀속된 파일을 읽거나 쓰는 분기에서 �
 
 ## 설치된 도우미와 읽기·쓰기
 
-의존성 검사에서 확인한 설치 디렉터리의 `tk-doctor/scripts/worktree_state.py`를 사용합니다. 소유 스킬이 없거나 식별이 다르면 해당 경로가 필요한 분기를 중단하고 `tk-doctor`를 안내합니다.
+의존성 검사에서 확인한 설치 디렉터리의 `tk-ask-repo/scripts/worktree_state.py`를 사용합니다. 소유 스킬이 없거나 식별이 다르면 해당 경로가 필요한 분기를 중단하고 설치된 `tk-ask-repo`의 상태를 확인합니다.
 
 ```sh
-python3 /absolute/installed-skills/tk-doctor/scripts/worktree_state.py resolve --repo /absolute/worktree
-python3 /absolute/installed-skills/tk-doctor/scripts/worktree_state.py create --repo /absolute/worktree --scope evidence
+python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py resolve --repo /absolute/worktree
+python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py create --repo /absolute/worktree --scope evidence
 ```
 
 - `resolve`는 읽기 전용입니다. 반환한 경로가 아직 없으면 저장된 상태가 없는 것으로 다룹니다. 경로 확인에 실패하면 원인을 보고합니다.
@@ -30,16 +30,16 @@ Git 저장소 밖에서는 `session-resolve --cwd <절대 cwd>`와 `session-crea
 
 ## 기존 전역 자료와 정리
 
-기존 `~/.tigerkit/worktrees/`, `~/.tigerkit/sessions/`, `~/.tigerkit/retro/` 자료는 명시한 경로에서 열 수 있습니다. 이전이나 정리는 정확한 대상과 별도 승인을 확인한 뒤에만 수행합니다. [일반 sync](../../sync.md#legacy-cleanup-preview)는 기존 세션·회고의 정리 후보를 읽기 전용으로 확인합니다. 세션 기록 중 사용자가 정리를 요청한 경로는 `session-cleanup-plan <key> [<key> ...]`의 원본 경로와 대조하고, 별도 승인 뒤 같은 키와 토큰으로 `session-cleanup-apply <key> [<key> ...] --approve <token>`을 실행해 휴지통으로 옮깁니다. 회고는 사용자가 승인한 절대 경로 하나를 `retro_state.py cleanup --run <절대 경로>`에 전달합니다. 도우미는 같은 경로의 적격 여부를 다시 확인합니다. 아래 레거시 이전 도구는 로컬 상태가 이미 활성화된 작업 디렉터리를 보호합니다.
+기존 `~/.tigerkit/worktrees/`, `~/.tigerkit/sessions/`, `~/.tigerkit/retro/` 자료는 명시한 경로에서 열 수 있습니다. 이전이나 정리는 정확한 대상과 별도 승인을 확인한 뒤에만 수행합니다. 기존 세션은 `worktree_state.py session-inventory`로 읽기 전용으로 확인합니다. 회고는 [tk-retro](../../../../tk-retro/SKILL.md)의 전역 회고 정리 절차를 따릅니다. 세션 기록 중 사용자가 정리를 요청한 경로는 `session-cleanup-plan <key> [<key> ...]`의 원본 경로와 대조하고, 별도 승인 뒤 같은 키와 토큰으로 `session-cleanup-apply <key> [<key> ...] --approve <token>`을 실행해 휴지통으로 옮깁니다. 회고는 사용자가 승인한 절대 경로 하나를 `retro_state.py cleanup --run <절대 경로>`에 전달합니다. 도우미는 같은 경로의 적격 여부를 다시 확인합니다. 아래 레거시 이전 도구는 로컬 상태가 이미 활성화된 작업 디렉터리를 보호합니다.
 
 실행 전에 설치된 관련 소비 스킬을 같은 새 판본으로 맞추고 구 판본의 writer를 종료합니다. 구 writer는 새 lock에 협조하지 않습니다. 활성 writer, lock이나 파일 충돌이 확인되면 데이터를 보존합니다.
 
 | 사용자 호출 | 읽기 전용 준비 | 승인된 실행 |
 | --- | --- | --- |
-| `tk-doctor migrate` | `migrate-plan --repo <worktree>`로 원본, 목적지, 크기, 제외 및 충돌 확인 | `migrate-apply --repo <worktree> --approve <token>`으로 복사 |
-| `tk-doctor migrate --cleanup` | `legacy-cleanup-plan --repo <worktree>`로 복사가 확인된 원본 목록 조회 | `legacy-cleanup-apply --repo <worktree> --approve <token>`으로 그 원본만 정리 |
-| `tk-doctor cleanup` | `inventory`로 상태 확인 후 선택한 키에 대해 `cleanup-plan <key> [<key> ...]` 조회 | `cleanup-apply <key> [<key> ...] --approve <token>`으로 휴지통 이동 |
-| `tk-doctor cleanup restore <key>` | `restore-plan <key>`로 휴지통의 기록과 복원 목적지 확인 | `restore-apply <key> --approve <token>`으로 복원 |
+| 레거시 상태 이전 | `migrate-plan --repo <worktree>`로 원본, 목적지, 크기, 제외 및 충돌 확인 | `migrate-apply --repo <worktree> --approve <token>`으로 복사 |
+| 복사된 레거시 원본 정리 | `legacy-cleanup-plan --repo <worktree>`로 복사가 확인된 원본 목록 조회 | `legacy-cleanup-apply --repo <worktree> --approve <token>`으로 그 원본만 정리 |
+| 이전 전역 상태 정리 | `inventory`로 상태 확인 후 선택한 키에 대해 `cleanup-plan <key> [<key> ...]` 조회 | `cleanup-apply <key> [<key> ...] --approve <token>`으로 휴지통 이동 |
+| 휴지통의 상태 복원 | `restore-plan <key>`로 휴지통의 기록과 복원 목적지 확인 | `restore-apply <key> --approve <token>`으로 복원 |
 
 적용 전에 [공통 질문 정본](../../../../tk-questioning/references/questions.md)을 따라 계획의 정확한 경로와 변경을 보여주고 사용자 승인을 받습니다. 토큰은 해당 계획과 선택 대상을 고정하기 위한 값입니다. 계획이 바뀌면 이전 토큰을 사용하지 않습니다. 현재 작업, 등록된 worktree, 경로 이동·재연결 의심, 파일 또는 Git 상태를 확인하지 못한 기록과 활성 writer는 보호합니다. 삭제된 worktree의 기록도 기본 보존하며, 후보에는 절대 경로와 마지막으로 기록한 사용 시각, 크기, 인계·Seed 등 중요한 기록의 존재 여부를 표시합니다.
 

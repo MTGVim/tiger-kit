@@ -4,7 +4,7 @@ description: "위임 모델 대응표를 조회·추천·초기화하고 현재 
 argument-hint: "[recommend | set <inherit|light|standard|top> | unset | map reset]"
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-doctor/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
@@ -43,7 +43,7 @@ argument-hint: "[recommend | set <inherit|light|standard|top> | unset | map rese
 
 인자 없는 `tk-route`는 사용자 대응표와 worktree 정책 상태를 읽습니다. `recommend`는 최신 근거를 조사해 사용자 대응표 변경을 제안합니다. 승인된 경우에만 대응표를 갱신합니다. `map reset`은 v2 사용자 대응표 파일만 안전하게 백업한 뒤 제거해 번들 기본값으로 돌아갑니다. 기존 v1 또는 별도 `modes.json`은 자동 삭제하거나 이전하지 않습니다.
 
-`set <정책>`은 `python3 scripts/route_mode.py <정책>`으로 호출해 현재 Git worktree의 `.tigerkit/route.json`에 정책 하나를 저장합니다. `unset`은 도우미의 `clear`를 호출해 그 파일만 제거합니다. 두 실행에는 [공통 worktree 쓰기 잠금](../tk-doctor/references/repository/references/worktree-state.md)을 적용합니다. `map reset`은 도우미의 `reset`을 호출해 사용자 대응표만 초기화합니다. 정책이 없으면 상태 조회는 파일을 만들지 않습니다.
+`set <정책>`은 `python3 scripts/route_mode.py <정책>`으로 호출해 현재 Git worktree의 `.tigerkit/route.json`에 정책 하나를 저장합니다. `unset`은 도우미의 `clear`를 호출해 그 파일만 제거합니다. 두 실행에는 [공통 worktree 쓰기 잠금](../tk-ask-repo/references/repository/references/worktree-state.md)을 적용합니다. `map reset`은 도우미의 `reset`을 호출해 사용자 대응표만 초기화합니다. 정책이 없으면 상태 조회는 파일을 만들지 않습니다.
 
 로컬 정책은 실제 위임 직전에만 적용합니다. 정책이 없으면 원래 업무 티어를 그대로 사용합니다. `inherit`은 현재 세션 모델과 effort 상속을 요청합니다. 도우미는 정책 설정과 티어 선택만 표현하며 위임을 시작하거나 호스트 지원을 보장하지 않습니다. 호스트의 요청값, 실효 정책, 지원 상태와 실제 위임 기록을 분리하고 확인되지 않은 상태는 `unverified`로 표시합니다.
 
@@ -95,7 +95,7 @@ python3 scripts/route_mode.py rule status --file /absolute/path/to/AGENTS.md    
 python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --host codex  # 별도 승인 후 마커만 이전
 ```
 
-내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`, `rule status`, `resolve`는 읽기 전용입니다. 네 정책 명령은 `.tigerkit/route.json`만 저장하고 `clear`는 그 파일만 제거합니다. `reset`, `apply`, `migrate --save`, `rule on/off/migrate`는 각자 소유한 범위만 변경합니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`도 인식하며 `rule migrate`는 승인 후 본문을 보존하고 마커만 바꿉니다. Doctor sync는 `tk-route`가 설치된 경우에만 기존 관리 규칙과 host profile을 다시 적용합니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>`는 지원하지 않습니다.
+내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`, `rule status`, `resolve`는 읽기 전용입니다. 네 정책 명령은 `.tigerkit/route.json`만 저장하고 `clear`는 그 파일만 제거합니다. `reset`, `apply`, `migrate --save`, `rule on/off/migrate`는 각자 소유한 범위만 변경합니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`도 인식하며 `rule migrate`는 승인 후 본문을 보존하고 마커만 바꿉니다. `tk-sync`는 `tk-route`가 설치된 경우에만 기존 관리 규칙과 host profile을 다시 적용합니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>`는 지원하지 않습니다.
 
 기본 파일은 `references/route-defaults.json`이며, 사용자 대응표는 `ROUTE_MODE_CONFIG` 또는 `$XDG_CONFIG_HOME/route-mode/routes.json` (XDG 설정이 없으면 `~/.config/route-mode/routes.json`)입니다. **v2 설정**에는 `version`, `tiers`, `efforts`, 단일 `providers`와 `overrides`만 둡니다. `standard`라는 **티어 키**는 유지하지만 `active`, `modes.standard`, `modes.economy`, `extends`는 저장하지 않습니다. 기존 `modes.json`을 발견해도 자동 전환하지 않습니다. 선택된 과거 활성 모드의 실효값과 사용자 override를 읽기 전용으로 미리 보고하고, 사용하지 않을 과거 모드 목록과 그 설정이 새 파일로 이동하지 않는다는 점을 승인받습니다. 이전 시 원본은 보존하고 지속 백업을 만든 뒤 새 파일에 저장합니다. 이미 존재하는 새 파일은 덮어쓰지 않습니다.
 
@@ -120,6 +120,6 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 
 ## sync 재적용
 
-`route_mode.py effective`는 최신 번들 기본값에 저장된 override만 합칩니다. 저장 파일은 변경하지 않습니다. Doctor sync는 `tk-route`가 설치된 경우 이 결과로 기존 티어 프로필과 관리 규칙을 갱신합니다. 호스트별 모델 ID·effort 또는 안전한 적용 경로를 입증하지 못하면 해당 프로필은 건너뛰고 미검증을 보고합니다. 모델 조사·추천·override 변경은 `tk-route`가 담당합니다.
+`route_mode.py effective`는 최신 번들 기본값에 저장된 override만 합칩니다. 저장 파일은 변경하지 않습니다. `tk-sync`는 `tk-route`가 설치된 경우 이 결과로 기존 티어 프로필과 관리 규칙을 갱신합니다. 호스트별 모델 ID·effort 또는 안전한 적용 경로를 입증하지 못하면 해당 프로필은 건너뛰고 미검증을 보고합니다. 모델 조사·추천·override 변경은 `tk-route`가 담당합니다.
 
 Codex 전역 설치에서 `route_mode.py codex-profiles`로 관리 블록이 활성화된 기존 프로필의 변경 대상을 읽기 전용으로 확인합니다. Python 3.11 이상과 Codex App Server가 필요합니다. sync는 지원이 확인된 누락 프로필을 만들고, 관리 블록이 활성화된 경우 값이 다른 기존 파일을 갱신합니다. 갱신 전에 원본을 대응표 옆 `backups/`에 저장합니다.

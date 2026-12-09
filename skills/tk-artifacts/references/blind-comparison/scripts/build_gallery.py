@@ -24,7 +24,7 @@ class SharedOwnerError(ValueError):
 
 PACKAGE = Path(__file__).absolute().parents[1]
 COLLECTION = PACKAGE.parents[2]
-DOCTOR = COLLECTION / 'tk-doctor'
+VET = COLLECTION / 'tk-skill-vet'
 WRITING = COLLECTION / 'tk-artifacts/references/html'
 MIME = {"audio": {".wav": "audio/wav", ".mp3": "audio/mpeg"},
         "image": {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"},
@@ -252,19 +252,19 @@ def video_poster(ffmpeg, filename, data):
 
 
 def render(public, key, theme, mode="gallery", external_key=False, posters=None):
-    validator = DOCTOR / 'scripts/skill_dependencies.py'
+    validator = VET / 'scripts/skill_manifest.py'
     if not validator.is_file() or any(p.is_symlink() for p in (validator, *validator.parents)):
-        raise SharedOwnerError('tk-doctor validator unavailable or unsafe; use tk-doctor')
+        raise SharedOwnerError('tk-skill-vet metadata validator unavailable or unsafe')
     identity = COLLECTION / 'tk-artifacts/scripts/check_skill_identity.py'
     if not identity.is_file() or any(p.is_symlink() for p in (identity, *identity.parents)):
         raise SharedOwnerError('tk-artifacts identity checker unavailable or unsafe; check tk-artifacts installation')
     try:
         check_identity = runpy.run_path(str(identity))['check_identity']
-        check_identity(DOCTOR / 'SKILL.md', 'tk-doctor')
+        check_identity(VET / 'SKILL.md', 'tk-skill-vet')
         check_identity(COLLECTION / 'tk-artifacts/SKILL.md', 'tk-artifacts')
-        metadata = runpy.run_path(str(validator), run_name='tk_doctor_metadata')
+        metadata = runpy.run_path(str(validator), run_name='tk_skill_manifest')
         read_manifest = metadata['read_manifest']
-        for owner in ('tk-doctor', 'tk-artifacts'):
+        for owner in ('tk-skill-vet', 'tk-artifacts'):
             if not isinstance(read_manifest(COLLECTION, owner), list):
                 raise TypeError('invalid dependency manifest result')
         resources = [WRITING / 'assets' / name for name in ('html-theme.css', 'html-theme.js', 'artifact-components.css')]
@@ -286,7 +286,7 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
             if not metadata['safe_path'](COLLECTION, resource).is_file():
                 raise FileNotFoundError(resource)
     except (KeyError, OSError, ValueError, RuntimeError, SyntaxError, TypeError, AttributeError, ImportError):
-        raise SharedOwnerError('Shared owner validation failed; use tk-doctor with an approved Python/PyYAML environment') from None
+        raise SharedOwnerError('Shared owner validation failed; check the installed owners and approved Python/PyYAML environment') from None
     video_download = runpy.run_path(str(WRITING / 'scripts/html_controls.py'))['video_download']
     sections = []
     for number, item in enumerate(public["items"], 1):
@@ -475,7 +475,7 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
                              '--owner-skill', 'tk-artifacts', '--theme', theme],
                             capture_output=True, text=True)
     if studio.returncode:
-        raise SharedOwnerError('Shared studio generation failed; raw gallery preserved in evidence; check tk-doctor installation')
+        raise SharedOwnerError('Shared studio generation failed; raw gallery preserved in evidence; check tk-artifacts and tk-writing installation')
     if delivery == "single":
         media_types = MIME["audio"] | MIME["video"]
         embedded = {

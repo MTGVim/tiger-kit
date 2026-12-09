@@ -1,6 +1,6 @@
 # Explainroo 설명 모션
 
-설명 모션의 첫 후보는 공식 Explainroo `v0.6.2`입니다. 설치본의 실제 진입점과 버전을 확인한 뒤 `check`, `still` 또는 `sheet`, `render`, `verify`를 해당 버전의 제작 지침에 따라 사용합니다. 이 버전의 고정 commit은 `6b618b5117dd4a2c7df13900907da2726bec4c1b`입니다. 필요한 런타임과 설치 승인은 [외부 제작 도구](../../../tk-doctor/references/external-production.md)를 따릅니다. [공식 스킬](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/skills/explainroo/SKILL.md)
+설명 모션의 첫 후보는 공식 Explainroo `v0.6.2`입니다. 설치본의 실제 진입점과 버전을 확인한 뒤 `check`, `still` 또는 `sheet`, `render`, `verify`를 해당 버전의 제작 지침에 따라 사용합니다. 이 버전의 고정 commit은 `6b618b5117dd4a2c7df13900907da2726bec4c1b`입니다. 필요한 런타임과 설치 승인은 [외부 제작 도구](../external-production.md)를 따릅니다. [공식 스킬](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/skills/explainroo/SKILL.md)
 
 ## 녹음 입력과 한국어
 

@@ -4,7 +4,7 @@
 
 `python3 -B <installed-tk-sfx>/scripts/generate.py --check-runtime`으로 준비 상태를 확인합니다. `TIGERKIT_EARSHOT_VENV`는 Python 3.10 이상으로 만든 전용 가상환경의 절대 경로입니다. 확인 명령은 경로와 설치 기록의 archive SHA-256을 대조합니다. 실행 가능 여부는 대표 WAV를 합성해 확인합니다.
 
-tk-doctor는 설치 필요 시 사용자가 승인한 경로에만 가상환경을 준비합니다. 검토한 [소스 revision](https://github.com/Leonxlnx/earshot/tree/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97)의 기본 Python 의존성만 사용합니다. 아래 명령의 `<venv>`, `<python>`과 `<scratch>`는 승인된 전용 가상환경, 호환 Python 및 새 작업 디렉터리의 절대 경로로 바꿉니다. 아카이브 해시가 다르면 중단합니다.
+tk-sync는 설치 필요 시 사용자가 승인한 경로에만 가상환경을 준비합니다. 검토한 [소스 revision](https://github.com/Leonxlnx/earshot/tree/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97)의 기본 Python 의존성만 사용합니다. 아래 명령의 `<venv>`, `<python>`과 `<scratch>`는 승인된 전용 가상환경, 호환 Python 및 새 작업 디렉터리의 절대 경로로 바꿉니다. 아카이브 해시가 다르면 중단합니다.
 
 ```bash
 uv --no-config venv --python "<python>" "<venv>"
