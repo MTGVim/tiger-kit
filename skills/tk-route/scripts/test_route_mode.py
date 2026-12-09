@@ -21,10 +21,13 @@ class RouteModeTests(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve()
         self.path = self.root / "routes.json"
         self.env = {**os.environ, "ROUTE_MODE_CONFIG": str(self.path)}
+        subprocess.run(["git", "-c", "init.templateDir=", "init", "-q"], cwd=self.root,
+                       env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull},
+                       check=True)
 
     def run_cli(self, *args, ok=True):
         result = subprocess.run([sys.executable, str(SCRIPT), *args],
-                                capture_output=True, text=True, env=self.env)
+                                capture_output=True, text=True, env=self.env, cwd=self.root)
         if ok:
             self.assertEqual(result.returncode, 0, result.stderr)
         return result
@@ -125,6 +128,76 @@ class RouteModeTests(unittest.TestCase):
         self.assertNotEqual(denied.returncode, 0)
         self.assertEqual(before, self.path.read_bytes())
 
+    def test_local_policy_is_read_only_when_absent_and_only_applies_at_delegation(self):
+        local = self.root / ".tigerkit" / "route.json"
+        status = self.run_cli("status")
+        self.assertIn(f"local policy path: {local} (worktree)", status.stdout)
+        self.assertIn("requested local policy: inherit (absent)", status.stdout)
+        self.assertIn("host support: unverified", status.stdout)
+        self.assertFalse(local.exists())
+        self.assertEqual(self.run_cli("resolve", "--tier", "standard").stdout.strip(), "standard")
+        self.assertEqual(self.run_cli("resolve", "--tier", "standard", "--delegation").stdout.strip(), "standard")
+        self.assertFalse(local.exists())
+
+    def test_each_local_policy_and_clear_preserve_user_mapping(self):
+        local = self.root / ".tigerkit" / "route.json"
+        self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:low")
+        user_before = self.path.read_bytes()
+        expected = {"inherit": "inherit", "light": "light", "standard": "standard", "top": "top"}
+        for policy, effective in expected.items():
+            with self.subTest(policy=policy):
+                self.run_cli(policy)
+                self.assertEqual(json.loads(local.read_text(encoding="utf-8")),
+                                 {"version": 1, "policy": policy})
+                status = self.run_cli("status").stdout
+                self.assertIn(f"requested local policy: {policy}", status)
+                self.assertIn(f"effective local policy: {'session model/effort (unverified)' if policy == 'inherit' else policy}", status)
+                self.assertIn("host support: unverified", status)
+                self.assertEqual(self.run_cli("resolve", "--tier", "light").stdout.strip(), "light")
+                self.assertEqual(self.run_cli("resolve", "--tier", "light", "--delegation").stdout.strip(), effective)
+                self.assertEqual(self.path.read_bytes(), user_before)
+        self.run_cli("clear")
+        self.assertFalse(local.exists())
+        self.assertEqual(self.path.read_bytes(), user_before)
+
+    def test_reset_and_clear_touch_disjoint_settings_and_preserve_legacy(self):
+        local = self.root / ".tigerkit" / "route.json"
+        self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:low")
+        user_before = self.path.read_bytes()
+        legacy, original = self.legacy()
+        self.run_cli("top")
+        local_before = local.read_bytes()
+        self.run_cli("reset")
+        self.assertFalse(self.path.exists())
+        self.assertEqual(local.read_bytes(), local_before)
+        self.assertEqual(json.loads(legacy.read_text(encoding="utf-8")), original)
+        backups = list((self.root / "backups").glob("*/*"))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual(backups[0].read_bytes(), user_before)
+        self.run_cli("clear")
+        self.assertFalse(local.exists())
+        self.assertEqual(json.loads(legacy.read_text(encoding="utf-8")), original)
+
+    def test_doctor_sync_skips_route_updates_when_tk_route_is_not_installed(self):
+        doctor_scripts = SCRIPT.parents[2] / "tk-doctor" / "scripts"
+        env = {**self.env, "HOME": str(self.root)}
+        helper = subprocess.run(
+            [sys.executable, "-B", "-c", "import sync; print(sync.route_helper())"],
+            cwd=doctor_scripts, env=env, capture_output=True, text=True,
+        )
+        self.assertEqual(helper.returncode, 0, helper.stderr)
+        self.assertEqual(helper.stdout.strip(), str(SCRIPT))
+        check = subprocess.run(
+            [sys.executable, "-B", "-c",
+             "import sync; from pathlib import Path; sync.ROOT=Path('missing/skills/tk-doctor'); "
+             "print(sync.route()); print(sync.codex_profiles(True))"],
+            cwd=doctor_scripts, env=env, capture_output=True, text=True,
+        )
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertEqual(check.stdout.splitlines(), [
+            "skip: tk-route is not installed", "skip: tk-route is not installed",
+        ])
+
 
     def setup_codex_profile(self):
         from route_mode import rule_block
@@ -203,7 +276,7 @@ for line in sys.stdin:
         sync = subprocess.run(
             [sys.executable, "-B", "-c",
              "import sync; print(sync.codex_profiles(False)); print(sync.codex_profiles(True))"],
-            cwd=SCRIPT.parents[3] / "scripts", env=self.env, capture_output=True, text=True,
+            cwd=SCRIPT.parents[2] / "tk-doctor" / "scripts", env=self.env, capture_output=True, text=True,
         )
         self.assertEqual(sync.returncode, 0, sync.stderr)
         self.assertIn("skip: Codex is outside", sync.stdout)
@@ -239,7 +312,7 @@ for line in sys.stdin:
                 self.assertFalse((self.root / "backups").exists())
         sync = subprocess.run(
             [sys.executable, "-B", "-c", "import sync; sync.codex_profiles(True)"],
-            cwd=SCRIPT.parents[3] / "scripts", env=self.env, capture_output=True, text=True,
+            cwd=SCRIPT.parents[2] / "tk-doctor" / "scripts", env=self.env, capture_output=True, text=True,
         )
         self.assertNotEqual(sync.returncode, 0)
         self.assertIn("RuntimeError:", sync.stderr)

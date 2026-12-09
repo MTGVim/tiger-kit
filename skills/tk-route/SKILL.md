@@ -1,18 +1,31 @@
+---
+name: tk-route
+description: "위임 모델 대응표를 조회·추천·초기화하고 현재 worktree의 실제 위임에만 적용할 티어 정책을 설정합니다."
+argument-hint: "[recommend | reset | inherit | light | standard | top | clear]"
+---
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../writing/references/authoring-gate.md)과 [명확한 글쓰기](../writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-doctor/references/writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-doctor/references/writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 별도 재작성 스킬·에이전트·승인 라운드 없이 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
 <!-- /tigerkit:universal-authoring-gate -->
 
-# 위임 모델 추천 및 설정
+# 위임 모델 추천과 worktree 정책
 
-사용자 호출은 **`tk-doctor route-mode`**입니다. 인자로 모드를 지정하지 않습니다. 저장되는 `standard`·`economy` 모드와 모델 자동 도출 `derive()`는 폐기했습니다. 다만 능력 티어인 `light`, `standard`, `top`과 위임 대상 이름 `tier-light`, `tier-standard`, `tier-top`은 그대로 유지합니다. 메인 세션의 모델, 자동 라우터 또는 런타임 훅을 변경하지 않습니다.
+사용자 호출은 **`tk-route`**입니다. `tk-route`는 사용자 모델 대응표와 현재 worktree의 위임 티어 정책을 관리합니다. 기본 능력 티어는 `light`, `standard`, `top`이며 `tier-light`, `tier-standard`, `tier-top` 이름을 유지합니다. 메인 세션 모델이나 자동 라우터는 변경하지 않습니다.
 
-실제 업무에서 역할별 티어 선택, 독립 리뷰의 정본은 [위임 계약](../engineering/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. [선정 원칙](references/selection.md)을 조회와 분석 전에 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../questioning/references/questions.md)과 [결과 전달](../writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../../../tk-artifacts/references/artifact-paths.md)을 확인합니다.
+실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-doctor/references/engineering/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. [선정 원칙](references/selection.md)을 조회와 분석 전에 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-doctor/references/questioning/references/questions.md)과 [결과 전달](../tk-doctor/references/writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-artifacts/references/artifact-paths.md)을 확인합니다.
+
+## worktree 위임 정책
+
+인자 없는 `tk-route`는 사용자 대응표와 worktree 정책 상태를 읽습니다. `recommend`는 최신 근거를 조사해 사용자 대응표 변경을 제안합니다. 승인된 경우에만 대응표를 갱신합니다. `reset`은 v2 사용자 대응표 파일만 안전하게 백업한 뒤 제거해 번들 기본값으로 돌아갑니다. 기존 v1 또는 별도 `modes.json`은 자동 삭제하거나 이전하지 않습니다.
+
+`inherit`, `light`, `standard`, `top`은 현재 Git worktree의 `.tigerkit/route.json`에 정책 하나를 저장합니다. 정책이 없으면 상태 조회는 파일을 만들지 않습니다. `clear`는 그 로컬 파일만 제거합니다. `reset`은 사용자 대응표만, `clear`는 worktree 정책만 바꿉니다.
+
+로컬 정책은 실제 위임 직전에만 적용합니다. 정책이 없으면 원래 업무 티어를 그대로 사용합니다. `inherit`은 현재 세션 모델과 effort 상속을 요청합니다. 도우미는 정책 설정과 티어 선택만 표현하며 위임을 시작하거나 호스트 지원을 보장하지 않습니다. 호스트의 요청값, 실효 정책, 지원 상태와 실제 위임 기록을 분리하고 확인되지 않은 상태는 `unverified`로 표시합니다.
 
 ## 실행 순서
 
-1. **조회**: 인자 없이 `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 스킬 기본값과 현재 저장된 단일 대응표, 사용자 override 및 유효값을 구분합니다. 현재 호스트의 실제 프로필 파일·로드·티어 선택 규칙·위임 결과는 별도 열로 분리하고, 확인하지 못하면 `unverified`로 둡니다. 조회 때문에 새 위임·파일 생성·인증 변경을 하지 않습니다. v1 모드 설정만 있으면 현재 활성 모드의 읽기 전용 이전 미리보기를 표시하고 `migration required`라고 명시합니다.
+1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 기본값과 사용자 override, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
 2. **관점 질문**: 어떤 관점에서 추천할지 **고성능 / 표준(균형) / 절약** 세 선택지를 한 번 묻습니다. 관점은 이번 분석의 우선순위일 뿐 저장 모드나 프로필 이름이 아닙니다. 이미 사용자가 관점을 명시했다면 그 관점을 재사용합니다.
 3. **최신 근거 조사**: 매 실행마다 모델 출시·지원 상태와 현재 공개된 코딩 에이전트 벤치 원본, 비용, 커뮤니티 실험을 확인합니다. 출처·벤치 버전·조회일·호스트·모델 ID·effort를 명시합니다. 자체 코딩 벤치를 실행하지 않습니다. 현재 계정의 정확한 호스트 모델 ID와 effort 지원은 별도로 확인하며 확인 불가 시 `unverified`로 기록합니다.
 4. **후보 평가**: 공급자 × 세 티어 각각 `현재값 → 제안 후보 → 판정 및 이유`를 작성합니다. 벤치 측정값, 작업당 API 비용, 측정되면 성공당 비용·실행 시간, 커뮤니티의 구체적인 결과 및 한계를 함께 보여 줍니다. 현 설정과 후보의 직접 우위는 **같은 벤치 버전·같은 호스트·각각 실제 사용할 effort**에서 측정한 결과가 있을 때만 판단합니다.
@@ -32,12 +45,19 @@
 - `후보만 제시`: 출시·다른 effort·커뮤니티 사례에서 가능성이 있지만 현재값 대비 직접 비교 우위가 입증되지 않은 상태입니다.
 - `유지`: 비교 조건이 부족하거나 변경의 이점이 충분히 확인되지 않았습니다.
 
-실효 구현·리뷰 신뢰성은 작업 범위, 실패·재시도·조기 종료, 검증 통과 여부를 따로 판단합니다. 좁은 구현 성공 사례를 독립 리뷰 품질의 증거로 확장하지 않습니다. Terra 6.1의 Effort 변경 위험은 [ADR 0009](../../../../docs/adr/0009-route-mode-terra-retrial.md)의 관찰과 미검증 구분을 유지합니다. 새 정책 결정은 [ADR 0010](../../../../docs/adr/0010-route-mode-single-mapping.md)을 따릅니다.
+실효 구현·리뷰 신뢰성은 작업 범위, 실패·재시도·조기 종료, 검증 통과 여부를 따로 판단합니다. 좁은 구현 성공 사례를 독립 리뷰 품질의 증거로 확장하지 않습니다. Terra 6.1의 Effort 변경 위험은 [ADR 0009](../../docs/adr/0009-route-mode-terra-retrial.md)의 관찰과 미검증 구분을 유지합니다. 새 정책 결정은 [ADR 0010](../../docs/adr/0010-route-mode-single-mapping.md)을 따릅니다.
 
 ## 내부 도우미와 저장 형식
 
 ```bash
 python3 scripts/route_mode.py status
+python3 scripts/route_mode.py inherit
+python3 scripts/route_mode.py light
+python3 scripts/route_mode.py standard
+python3 scripts/route_mode.py top
+python3 scripts/route_mode.py clear
+python3 scripts/route_mode.py resolve --tier standard --delegation
+python3 scripts/route_mode.py reset
 python3 scripts/route_mode.py path
 python3 scripts/route_mode.py validate
 python3 scripts/route_mode.py plan --provider openai
@@ -49,7 +69,7 @@ python3 scripts/route_mode.py rule status --file /absolute/path/to/AGENTS.md    
 python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --host codex  # 별도 승인 후 마커만 이전
 ```
 
-내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`와 `rule status`는 읽기 전용이며, `apply`, `migrate --save`, `rule on/off/migrate`는 쓰기 작업입니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`를 발견해도 `rule status`는 계속 인식하며, `rule migrate`는 승인 후 블록 본문을 바꾸지 않고 마커만 변환합니다. 변경 전 백업·적용 기록은 기존 방식으로 남깁니다. Doctor의 sync 점검에서도 구형 마커의 이전을 별도로 제안할 수 있습니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>` 명령은 제거합니다.
+내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`, `rule status`, `resolve`는 읽기 전용입니다. 네 정책 명령은 `.tigerkit/route.json`만 저장하고 `clear`는 그 파일만 제거합니다. `reset`, `apply`, `migrate --save`, `rule on/off/migrate`는 각자 소유한 범위만 변경합니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`도 인식하며 `rule migrate`는 승인 후 본문을 보존하고 마커만 바꿉니다. Doctor sync는 `tk-route`가 설치된 경우에만 기존 관리 규칙과 host profile을 다시 적용합니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>`는 지원하지 않습니다.
 
 기본 파일은 `references/route-defaults.json`이며, 사용자 대응표는 `ROUTE_MODE_CONFIG` 또는 `$XDG_CONFIG_HOME/route-mode/routes.json` (XDG 설정이 없으면 `~/.config/route-mode/routes.json`)입니다. **v2 설정**에는 `version`, `tiers`, `efforts`, 단일 `providers`와 `overrides`만 둡니다. `standard`라는 **티어 키**는 유지하지만 `active`, `modes.standard`, `modes.economy`, `extends`는 저장하지 않습니다. 기존 `modes.json`을 발견해도 자동 전환하지 않습니다. 선택된 과거 활성 모드의 실효값과 사용자 override를 읽기 전용으로 미리 보고하고, 사용하지 않을 과거 모드 목록과 그 설정이 새 파일로 이동하지 않는다는 점을 승인받습니다. 이전 시 원본은 보존하고 지속 백업을 만든 뒤 새 파일에 저장합니다. 이미 존재하는 새 파일은 덮어쓰지 않습니다.
 
@@ -65,7 +85,7 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 
 ## 회귀 확인
 
-- Doctor의 route-mode 분기는 조회→관점 선택→근거 비교→제안→승인으로 진행되며 조회만으로 파일이나 위임을 만들지 않아야 합니다.
+- `tk-route`의 recommend 흐름은 조회→관점 선택→근거 비교→제안→승인으로 진행되며 조회만으로 파일이나 위임을 만들지 않아야 합니다.
 - 저장 파일에 모드 키가 없어야 하고 능력 티어 `standard`는 유지되어야 합니다.
 - 벤치마크 결측·호스트 불일치·별칭 미확인 시 추측하거나 자동 적용하지 않아야 합니다.
 - v1의 활성 실효값·override를 이전 미리보기에서 보존하고 비활성 모드가 소실됨을 명시해야 합니다.
@@ -74,6 +94,6 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 
 ## sync 재적용
 
-`route_mode.py effective`는 최신 번들 기본값에 저장된 override만 합칩니다. 저장 파일은 변경하지 않습니다. sync는 이 결과로 기존 티어 프로필과 관리 규칙을 갱신합니다. 호스트별 모델 ID·effort 또는 안전한 적용 경로를 입증하지 못하면 해당 프로필은 건너뛰고 미검증을 보고합니다. 모델 조사·추천·override 변경은 route-mode에 남습니다.
+`route_mode.py effective`는 최신 번들 기본값에 저장된 override만 합칩니다. 저장 파일은 변경하지 않습니다. Doctor sync는 `tk-route`가 설치된 경우 이 결과로 기존 티어 프로필과 관리 규칙을 갱신합니다. 호스트별 모델 ID·effort 또는 안전한 적용 경로를 입증하지 못하면 해당 프로필은 건너뛰고 미검증을 보고합니다. 모델 조사·추천·override 변경은 `tk-route`가 담당합니다.
 
 Codex 전역 설치에서 `route_mode.py codex-profiles`로 관리 블록이 활성화된 기존 프로필의 변경 대상을 읽기 전용으로 확인합니다. Python 3.11 이상과 Codex App Server가 필요합니다. sync는 지원이 확인된 누락 프로필을 만들고, 관리 블록이 활성화된 경우 값이 다른 기존 파일을 갱신합니다. 갱신 전에 원본을 대응표 옆 `backups/`에 저장합니다.

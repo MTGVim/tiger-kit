@@ -177,6 +177,12 @@
         "tk-doctor"
       ]
     },
+    "tk-route": {
+      "requires": [
+        "tk-artifacts",
+        "tk-doctor"
+      ]
+    },
     "tk-scaffold": {
       "requires": [
         "tk-artifacts",

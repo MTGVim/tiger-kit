@@ -49,9 +49,9 @@
 
 ## 위임과 모델 선택
 
-- 위임 전에 현재 설치된 `tk-doctor/references/engineering/references/delegation.md`의 능력 티어 계약을 적용합니다. 모델·effort 대응표의 조회·추천·변경은 `tk-doctor route-mode`의 `references/route-mode/overview.md`를 따릅니다. 일반 위임에서 설정을 변경하지 않으며 사용자 override와 기존 승인 범위를 보존합니다.
+- 위임 전에 현재 설치된 `tk-doctor/references/engineering/references/delegation.md`의 능력 티어 계약을 적용합니다. 모델·effort 대응표의 조회·추천·변경은 `tk-route`를 따릅니다. 일반 위임에서 설정을 변경하지 않으며 사용자 override와 기존 승인 범위를 보존합니다.
 
-- 호스트 내장 위임이 이름으로 대상을 고르면 `tier-light`, `tier-standard`, `tier-top` 중에서 선택하고 해당 정의의 모델과 effort를 사용합니다. Hermes의 `model_map`은 `option`에 `light`, `standard`, `top` 중 하나를 전달합니다. 기존 route-mode 지침의 모델·effort 인자 생략 규칙은 이 이름 선택 방식에 적용합니다.
+- 실제 위임에서는 `tk-route`의 worktree 정책을 먼저 적용한 뒤 호스트가 지원하는 위임 대상 이름을 사용합니다. 이름을 고르면 `tier-light`, `tier-standard`, `tier-top` 정의의 모델과 effort를 사용합니다. Hermes의 `model_map`은 `option`에 `light`, `standard`, `top` 중 하나를 전달합니다. 호출에서 지원하지 않는 필드는 생략하고 실효값을 확인할 수 없으면 `unverified`로 표시합니다.
 - 새 Orca 워커를 시작할 때는 사용자 대응표에서 선택한 티어의 모델과 effort를 읽고, 시작 명령에서 지원되는 `--model`과 `--effort`로 명시합니다. 기존 워커나 터미널을 재사용할 때는 이어지는 실행의 설정을 확인하고, 다른 설정이 필요하면 새로 시작합니다.
 - 위임 결과를 검증할 때는 실제 응답을 생성한 턴이나 호스트 기록에서 적용된 모델과 effort를 확인합니다. Hermes `model_map`의 경우 실제 선택된 경로도 확인합니다. 기록에 부모의 이전 턴이 복사되어 있을 수 있으므로 해당 작업의 응답과 대조하고, 근거가 없는 값은 미확인으로 남깁니다.
 - 모션과 시각 자료의 기획, 시각 판단, 제작 및 시각 검증에는 현재 호스트에서 독립 코드 리뷰와 동급의 판단 능력을 갖춘 모델과 effort를 선택합니다. 디자인 지식과 판단이 결과의 품질을 좌우하므로, Luna 같은 경량 워커는 사실 확인 같은 보조 작업에만 사용합니다.

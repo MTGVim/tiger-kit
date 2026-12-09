@@ -240,8 +240,15 @@ def guidance(agent):
     except subprocess.CalledProcessError:
         return "skip: guidance helper refused target; see diagnostic"
 
+def route_helper():
+    return ROOT.parent/"tk-route/scripts/route_mode.py"
+
+
 def route():
-    helper = ROOT/"references/route-mode/scripts/route_mode.py"
+    helper = route_helper()
+    if not helper.is_file():
+        return "skip: tk-route is not installed"
+    safe(helper)
     run([sys.executable,helper,"effective"], True)
     for host, path in (("claude-code",HOME/".claude/CLAUDE.md"),("codex",HOME/".codex/AGENTS.md"),("hermes-agent",HOME/".hermes/SOUL.md")):
         if path.is_file() and "TIGERKIT_ROUTE_MODE_BEGIN" in safe(path).read_text():
@@ -252,7 +259,10 @@ def route():
 def codex_profiles(selected):
     if not selected:
         return "skip: Codex is outside the TigerKit sync selection"
-    helper = ROOT/"references/route-mode/scripts/route_mode.py"
+    helper = route_helper()
+    if not helper.is_file():
+        return "skip: tk-route is not installed"
+    safe(helper)
     try:
         detail = run([sys.executable, helper, "codex-profiles", "--apply", "--create-missing"], True).strip()
         if not all(row.startswith("skip:") for row in detail.split("; ")):

@@ -11,6 +11,7 @@ import re
 import stat
 import tempfile
 import hashlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -24,6 +25,65 @@ def config_path():
         return Path(os.environ["ROUTE_MODE_CONFIG"])
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     return base / "route-mode" / "routes.json"
+
+
+def local_config_path():
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
+    try:
+        root = subprocess.run(["git", "-C", str(Path.cwd()), "rev-parse", "--show-toplevel"],
+                              capture_output=True, text=True, env=env, check=True).stdout.strip()
+    except subprocess.CalledProcessError:
+        raise ValueError("현재 디렉터리가 Git worktree 안에 없습니다") from None
+    return safe_path(Path(root) / ".tigerkit" / "route.json")
+
+
+def local_policy(path=None):
+    p = safe_path(path or local_config_path())
+    if not p.exists():
+        return None
+    data = read_json(p)
+    if data.get("version") != 1 or data.get("policy") not in ("inherit", *TIERS):
+        raise ValueError("로컬 위임 정책 형식 오류")
+    return data["policy"]
+
+
+def effective_tier(business_tier, *, delegation=False, path=None):
+    if business_tier not in TIERS:
+        raise ValueError("잘못된 업무 티어")
+    if not delegation:
+        return business_tier
+    return local_policy(path) or business_tier
+
+
+def set_local_policy(policy, path=None):
+    if policy not in ("inherit", *TIERS):
+        raise ValueError("잘못된 로컬 위임 정책")
+    p = safe_path(path or local_config_path())
+    return atomic_write(p, (json.dumps({"version": 1, "policy": policy}, indent=2) + "\n").encode())
+
+
+def clear_local_policy(path=None):
+    p = safe_path(path or local_config_path())
+    if p.exists():
+        p.unlink()
+    return p
+
+
+def reset_user_mapping(path=None):
+    p = safe_path(path or config_path())
+    legacy = safe_path(p.parent / "modes.json")
+    if not p.exists():
+        return "user mapping preserved (legacy settings exist)" if legacy.exists() else "user mapping unchanged"
+    data = read_json(p)
+    if data.get("version") != 2:
+        return "user mapping preserved (legacy migration required)"
+    original = p.read_bytes()
+    backup_config(p)
+    if safe_path(p).read_bytes() != original:
+        raise ValueError("조회 이후 사용자 대응표가 변경되었습니다")
+    p.unlink()
+    return "user mapping reset"
 
 
 def safe_path(path):
@@ -601,7 +661,7 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="route_mode", description="단일 위임 대응표 조회·검증·승인된 설정 변경")
+    ap = argparse.ArgumentParser(prog="route_mode", description="사용자 대응표와 worktree 위임 정책")
     ap.add_argument("--config", help="단일 대응표 (기본: $ROUTE_MODE_CONFIG 또는 ~/.config/route-mode/routes.json)")
     sub = ap.add_subparsers(dest="cmd")
     status = sub.add_parser("status", help="기본값과 실효값, 출처 조회 (읽기 전용)")
@@ -612,6 +672,12 @@ def main(argv=None):
     profiles.add_argument("--apply", action="store_true")
     profiles.add_argument("--create-missing", action="store_true")
     sub.add_parser("effective", help="최신 기본값과 사용자 override 합성 (읽기 전용 JSON)")
+    resolve = sub.add_parser("resolve", help="실제 위임 경계에서 업무 티어를 적용")
+    resolve.add_argument("--tier", required=True, choices=TIERS)
+    resolve.add_argument("--delegation", action="store_true")
+    for policy in ("inherit", *TIERS, "clear", "reset"):
+        sub.add_parser(policy, help="로컬 위임 정책 변경" if policy in ("inherit", *TIERS, "clear")
+                      else "사용자 대응표 override 초기화")
     sub.add_parser("path", help="설정 및 레거시 파일 위치 확인")
     sub.add_parser("validate", help="단일 대응표와 별칭 검사 (읽기 전용)")
     p = sub.add_parser("plan", help="공급자별 단일 대응표 비교")
@@ -633,6 +699,18 @@ def main(argv=None):
     if args.cmd is None:
         args.cmd = "status"
         args.provider = args.host = args.rule_file = None
+    if args.cmd in ("inherit", *TIERS):
+        print(set_local_policy(args.cmd))
+        return 0
+    if args.cmd == "clear":
+        print(clear_local_policy())
+        return 0
+    if args.cmd == "reset":
+        print(reset_user_mapping(args.config or config_path()))
+        return 0
+    if args.cmd == "resolve":
+        print(effective_tier(args.tier, delegation=args.delegation))
+        return 0
     if args.cmd == "rule":
         print(rule_apply(args.file, args.action, args.host, args.prefix, args.config))
         return 0
@@ -701,6 +779,20 @@ def main(argv=None):
     if errors:
         return 1
     if args.cmd == "status":
+        try:
+            policy_path = local_config_path()
+            requested = local_policy(policy_path)
+        except ValueError as error:
+            if str(error) != "현재 디렉터리가 Git worktree 안에 없습니다":
+                raise
+            print("local policy path: unavailable (not inside a Git worktree)")
+            requested = None
+        else:
+            print("local policy path:", policy_path, "(worktree)")
+        print("requested local policy:", requested or "inherit (absent)")
+        print("effective local policy:", ("session model/effort (unverified)" if requested == "inherit" else requested)
+              if requested else "business tier at delegation")
+        print("host support: unverified; actual delegated model/effort: unverified")
         providers = [args.provider] if args.provider else data["providers"]
         for provider in providers:
             print("\nprovider:", provider, "\n" + plan(data, provider))

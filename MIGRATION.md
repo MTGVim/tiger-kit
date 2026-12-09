@@ -427,7 +427,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 질문 규약과 위임 설정 통합 (2026-12-04)
 
-`tk-questioning`과 `tk-route-mode` 독립 진입점을 제거합니다. Doctor를 갱신하고 `tk-doctor user-guidance`로 사용자 지침을 갱신한 후 새 세션을 시작합니다. 위임 설정은 `tk-doctor route-mode`를 사용합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 패키지는 알려진 지문과 외부 소비자를 확인한 후 승인받아 보관합니다. 일치하지 않는 사본은 보존합니다.
+이전 `tk-questioning`과 `tk-route-mode` 진입점은 폐기했습니다. TigerKit 스킬을 갱신하고 `tk-doctor user-guidance`로 사용자 지침을 갱신한 후 새 세션을 시작합니다. 위임 설정에는 `tk-route`를 사용합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 패키지는 알려진 지문과 외부 소비자를 확인한 후 승인받아 보관합니다. 일치하지 않는 사본은 보존합니다.
 
 ## UI 배치 비교 통합
 

@@ -72,7 +72,7 @@ using tk-doctor, sync
 
 ### 위임 모드
 
-`using tk-doctor, route-mode`로 에이전트 위임 티어별 모델 설정을 확인하거나 변경할 수 있습니다. [사용법](skills/tk-doctor/references/route-mode/overview.md)을 참고하세요.
+`tk-route`로 모델 대응표를 확인·추천하고 현재 worktree의 위임 티어 정책을 설정할 수 있습니다. [사용법](skills/tk-route/SKILL.md)을 참고하세요.
 
 ## 스킬 구성
 
