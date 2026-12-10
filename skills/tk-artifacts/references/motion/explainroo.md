@@ -12,7 +12,16 @@
 
 장면별 WAV는 `src`에 `assets/narration/`을 지정하고 장면 ID와 같은 이름의 파일을 둡니다. 전체 녹음은 `script.md`의 발화에 맞추어 장면별로 나뉘며 `lead`와 `hold`가 장면 간 여백을 더합니다. 녹음 입력도 언어 설정, 단어 타이밍과 발화 검사 조건을 따릅니다. [공식 녹음 입력](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/voices.md#L58-L92)
 
-공식 `v0.6.2` 프로젝트 파서는 `language: "ko"`를 거부합니다. 이 제한은 `recording` provider를 선택해도 적용됩니다. 한국어 내레이션 요청에서는 설치본을 바꾸거나 다른 언어 코드로 검사를 우회하지 않고, 현재 승인 범위에서 한국어 WAV와 별도 자막을 결합할 수 있는 제작 경로를 사용합니다. 프로젝트 소스 변경, 설치 및 인증에는 해당 작업의 별도 권한이 필요합니다. [공식 언어 목록](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/languages.md) · [프로젝트 파서](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/src/project.js)
+공식 `v0.6.2` 프로젝트 파서는 `language: "ko"`를 거부합니다. 이 제한은 `recording` provider를 선택해도 적용됩니다. 한국어 내레이션 요청에서는 공식 설치본을 사용해 화면을 렌더하고, 한국어 음성과 자막은 별도로 준비합니다. 프로젝트 소스 변경, 설치 및 인증에는 해당 작업의 별도 권한이 필요합니다. [공식 언어 목록](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/languages.md) · [프로젝트 파서](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/src/project.js)
+
+### 한국어 영상 제작 순서
+
+1. `tk-tts`로 문장이나 장면별 한국어 WAV를 먼저 생성합니다. 사용할 발화와 음성 파일을 확인합니다.
+2. 실제 WAV 길이와 의도한 여백으로 장면 길이, 화면이 바뀌는 시점, 자막 시작·종료 시각을 정합니다. 장면 길이는 최소 1초로 두고 영상 프레임 단위로 올림합니다. 장면과 자막에 같은 시간표를 사용합니다.
+3. Explainroo 원고의 해당 장면은 내레이션 없이 두고, `min`에 계산한 장면 길이를 지정합니다. 화면 요소의 `at`에는 장면 시작부터 흐른 초를 지정합니다. `pace: 1`, `end: 0`을 지정하고 `targetSeconds`는 비워 둡니다. 렌더 후 장면 시작과 영상 길이가 시간표에 맞는지 확인합니다. [장면 길이](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/writing.md) · [화면 요소 시각](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)
+4. 렌더한 사본에서 오디오 트랙을 제거하고, [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)에 한국어 WAV, TTS 생성 기록과 시간표에 맞춘 자막을 전달합니다. 렌더의 음악이나 효과음을 살리려면 한국어 WAV와 먼저 섞어 최종 오디오 트랙 하나로 조립합니다. 첫 대사부터 자막이 보이는지, 장면이 바뀌는 시점과 마지막 음성이 맞는지 최종 MP4에서 확인합니다. WAV 길이가 바뀌면 시간표를 다시 계산합니다.
+
+단어를 말하는 순간 화면을 바꿔야 하는 경우에는 해당 단어의 시각도 확인합니다. 한국어 지원을 추가하는 패치를 별도로 승인받았다면 고정 버전의 제작용 사본에 적용하고, 실제 한국어 발화와 자막이 화면 동작에 맞는지 짧은 장면으로 검증한 뒤 본편에 사용합니다.
 
 ## 최종 출력
 
