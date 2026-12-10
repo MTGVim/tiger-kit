@@ -4,7 +4,8 @@
   make_feedback_player.py replaces the single data token inside <script id="fp-data"> with JSON
   (the token must appear exactly once in this file, so it is not repeated in this comment):
     {"title": str, "video": str (path relative to this HTML), "storage_key": str,
-     "cues": [{"start_ms": int, "end_ms": int, "text": str}, ...]}
+     "cues": [{"start_ms": int, "end_ms": int, "text": str}, ...],
+     "caption_style": null or the caption_style.py JSON (overlay captions drawn like the burnt-in copy)}
   The video is never embedded: the page stays small and reads the MP4 next to it.
   Sections (search for "// ==="): DATA, STATE, STORAGE, FORMAT, VIDEO, TRANSCRIPT, FEEDBACK, COPY, KEYS, SPEED, THEME, INIT.
 -->
@@ -98,6 +99,11 @@
   .cue-row.active { background: var(--accent-bg); }
   .cue-row.active .ts { color: var(--accent); font-weight: 600; }
   .cue-row .badge { font-size: 11px; color: var(--accent); align-self: center; }
+  /* overlay captions: laid out in video pixels from caption_style.py, then scaled to the shown video */
+  #capOverlay { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; overflow: hidden; }
+  #capOverlay > div { position: absolute; }
+  #capOverlay[data-bottom] > div { translate: 0 var(--caption-controls-shift, 0px); }
+  #capOverlay .cap-line { white-space: pre; color: #fff; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   @media (max-width: 640px) {
     .nowline { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
@@ -193,12 +199,17 @@ __SHARED_HTML_CONTROLS__
   }} catch {}
   const $ = (id) => document.getElementById(id);
   const video = $('video');
-  if (DATA.native_captions && CUES.length && typeof VTTCue === 'function') {
+  function addCaptionTrack() {
+    if (typeof VTTCue !== 'function') return null;
     const track = video.addTextTrack('captions', '자막');
     for (const cue of CUES) {
       const text = cue.text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
       track.addCue(new VTTCue(cue.start_ms / 1000, cue.end_ms / 1000, text));
     }
+    return track;
+  }
+  if (DATA.native_captions && CUES.length && typeof VTTCue === 'function') {
+    const track = addCaptionTrack();
     track.mode = 'showing';
     const toggle = $('captionToggle');
     toggle.hidden = false;
@@ -206,6 +217,117 @@ __SHARED_HTML_CONTROLS__
       track.mode = track.mode === 'showing' ? 'hidden' : 'showing';
       toggle.setAttribute('aria-pressed', String(track.mode === 'showing'));
     });
+  }
+  // === CAPTIONS: overlay drawn from the assembler's caption style (same font, size, ink-fitted box, position) ===
+  const STYLE = DATA.caption_style;
+  if (STYLE && CUES.length) {
+    let showCaptions = true;
+    const W = STYLE.video.width, H = STYLE.video.height, size = STYLE.size * H, pad = STYLE.pad * H;
+    // libass fits ascender+descender into the size; CSS sizes the em, so scale by the font's em/(ascent+descent)
+    const font = `${STYLE.font.weight} ${size * STYLE.font.em_per_size}px "${STYLE.font.family}"`;
+    const overlay = document.createElement('div');
+    overlay.id = 'capOverlay'; overlay.hidden = true; overlay.setAttribute('aria-hidden', 'true');
+    Object.assign(overlay.style, { width: W + 'px', height: H + 'px' });
+    $('frameWrap').append(overlay);
+    const measure = document.createElement('canvas').getContext('2d');
+    const ink = (text) => { measure.font = font; const m = measure.measureText(text);
+      return { w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
+               left: m.actualBoundingBoxLeft, ascent: m.actualBoundingBoxAscent, fontAscent: m.fontBoundingBoxAscent, fontDescent: m.fontBoundingBoxDescent }; };
+    function wrap(text) { // same greedy ink-width wrap as presentation.TextMetrics.wrap
+      const lines = [], limit = STYLE.wrap_width * H;
+      for (const paragraph of text.replace(/\r/g, ' ').split('\n')) {
+        let rest = paragraph.trim();
+        while (rest) {
+          let high = Math.min(rest.length, Math.max(1, Math.floor(8000 / size)));
+          if (ink(rest.slice(0, high)).w > limit) {
+            let low = 0;
+            while (low + 1 < high) { const mid = (low + high) >> 1; if (ink(rest.slice(0, mid).trimEnd()).w <= limit) low = mid; else high = mid; }
+            high = Math.max(1, low);
+          }
+          if (high < rest.length) { const space = rest.lastIndexOf(' ', high); if (space > high * .5) high = space; }
+          lines.push(rest.slice(0, high).trimEnd()); rest = rest.slice(high).trimStart();
+        }
+      }
+      return lines;
+    }
+    const layouts = new Map();
+    function layout(cue) {
+      if (layouts.has(cue)) return layouts.get(cue);
+      const lines = wrap(cue.text).map((text) => ({ text, ...ink(text) })), gap = STYLE.line_gap * H;
+      const blockW = Math.max(...lines.map((l) => l.w)), blockH = lines.reduce((a, l) => a + l.h, 0) + gap * (lines.length - 1);
+      const w = blockW + 2 * pad, h = blockH + 2 * pad, x = (W - w) / 2;
+      const y = STYLE.top_cues_ms.includes(cue.start_ms) ? STYLE.box_top * H : STYLE.box_bottom * H - h;
+      const nodes = [], box = document.createElement('div');
+      const alpha = STYLE.box_alpha, rgb = STYLE.box_color.match(/../g).map((x) => parseInt(x, 16));
+      Object.assign(box.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px',
+        borderRadius: STYLE.radius * H + 'px', background: `rgba(${rgb.join(',')},${alpha})` });
+      nodes.push(box);
+      let top = y + pad;
+      for (const l of lines) { // place each line so its ink box starts where libass put it
+        const el = document.createElement('div'); el.className = 'cap-line'; el.textContent = l.text;
+        Object.assign(el.style, { font, lineHeight: (l.fontAscent + l.fontDescent) + 'px', color: '#' + STYLE.text_color,
+          left: (x + pad + (blockW - l.w) / 2 + l.left) + 'px', top: (top + l.ascent - l.fontAscent) + 'px' });
+        nodes.push(el); top += l.h + gap;
+      }
+      const result = { nodes, rect: [x, y, w, h], lines: lines.length };
+      layouts.set(cue, result); return result;
+    }
+    let shown = null, fontReady = false, fontFailed = false, fallbackTrack;
+    function useNativeCaptions() {
+      return document.fullscreenElement === video || video.webkitDisplayingFullscreen ||
+        document.pictureInPictureElement === video || fontFailed ||
+        (video.readyState >= 1 && (video.videoWidth !== W || video.videoHeight !== H));
+    }
+    function drawCaptions() {
+      const native = useNativeCaptions();
+      if (native && fallbackTrack === undefined) fallbackTrack = addCaptionTrack();
+      if (fallbackTrack) fallbackTrack.mode = native && showCaptions ? 'showing' : 'disabled';
+      const ms = (video.currentTime || 0) * 1000;
+      const i = cueAt(ms);
+      const cue = !native && showCaptions && fontReady && video.readyState >= 1 &&
+        i >= 0 && ms < CUES[i].end_ms ? CUES[i] : null;
+      if (cue === shown) return;
+      shown = cue;
+      overlay.toggleAttribute('data-bottom', !!cue && !STYLE.top_cues_ms.includes(cue.start_ms));
+      overlay.replaceChildren(...(cue ? layout(cue).nodes : []));
+      overlay.hidden = !cue;
+    }
+    function placeCaptions() {
+      const v = video.getBoundingClientRect(), wrapBox = $('frameWrap').getBoundingClientRect();
+      if (!v.width || !v.height) return;
+      const scale = Math.min(v.width / W, v.height / H);
+      overlay.style.left = (v.left - wrapBox.left + (v.width - W * scale) / 2) + 'px';
+      overlay.style.top = (v.top - wrapBox.top + (v.height - H * scale) / 2) + 'px';
+      overlay.style.transform = `scale(${scale})`;
+      // On compact players, keep bottom captions above the browser’s playback controls.
+      const clearance = video.controls && H * scale < 300 ? 60 / scale : 0;
+      const shift = Math.max(0, clearance - (1 - STYLE.box_bottom) * H);
+      overlay.style.setProperty('--caption-controls-shift', `-${shift}px`);
+    }
+    document.fonts.load(font).then((faces) => { fontReady = !!faces.length; fontFailed = !fontReady; drawCaptions(); },
+      () => { fontFailed = true; drawCaptions(); });
+    const frame = () => {
+      drawCaptions();
+      framePending = !video.paused;
+      if (framePending) video.requestVideoFrameCallback(frame);
+    };
+    let framePending = false;
+    video.addEventListener('play', () => {
+      if (framePending || !video.requestVideoFrameCallback) return;
+      framePending = true;
+      video.requestVideoFrameCallback(frame);
+    });
+    for (const type of ['timeupdate', 'seeked', 'loadeddata', 'emptied', 'webkitbeginfullscreen',
+        'webkitendfullscreen', 'enterpictureinpicture', 'leavepictureinpicture']) {
+      video.addEventListener(type, drawCaptions);
+    }
+    document.addEventListener('fullscreenchange', drawCaptions);
+    window.addEventListener('resize', placeCaptions);
+    for (const type of ['loadedmetadata', 'inline-media-ready']) video.addEventListener(type, placeCaptions);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(placeCaptions).observe(video);
+    const toggle = $('captionToggle');
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => { showCaptions = !showCaptions; toggle.setAttribute('aria-pressed', String(showCaptions)); shown = undefined; drawCaptions(); });
   }
   const header = document.querySelector('body > header');
   function fitPlayer() {

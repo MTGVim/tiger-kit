@@ -10,7 +10,7 @@ TigerKit의 브라우저 네이티브 자막과 libass 자막은 Pretendard Regu
 
 ## 영상과 글꼴 파일의 배포
 
-자막·제목·썸네일을 픽셀로 렌더링한 영상이나 이미지는 완성된 그래픽으로 배포합니다. 글꼴 배포에 SIL Open Font License 1.1을 허용합니다. HTML·ZIP 등에 글꼴이나 웹폰트를 넣을 때는 실제 배포본의 저작권 고지와 라이선스를 보존합니다. 일부 글자만 남기는 등 글꼴을 수정해 배포한다면 해당 라이선스의 Reserved Font Name 조건을 확인하고 필요한 경우 이름을 바꿉니다. [SIL OFL FAQ](https://openfontlicense.org/ofl-faq/)
+자막·제목·썸네일을 픽셀로 렌더링한 영상이나 이미지는 완성된 그래픽으로 배포합니다. 글꼴 배포에 SIL Open Font License 1.1을 허용합니다. HTML·ZIP 또는 프로젝트의 `assets/fonts/`를 외부에 공유하기 전에 해당 글꼴 파일의 재배포가 허용되는지 확인합니다. 재배포가 허용된 파일에는 실제 배포본의 저작권 고지와 라이선스를 보존합니다. 일부 글자만 남기는 등 글꼴을 수정해 배포한다면 해당 라이선스의 Reserved Font Name 조건을 확인하고 필요한 경우 이름을 바꿉니다. [SIL OFL FAQ](https://openfontlicense.org/ofl-faq/)
 
 ## 고정 자막 프로필의 예
 

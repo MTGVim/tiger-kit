@@ -1,9 +1,15 @@
 """Optional libass cards/captions and fixed-canvas zooms; no capture or dependencies."""
 from __future__ import annotations
 
+import importlib.util
 import math
+from pathlib import Path
 import re
 import subprocess
+
+_style_spec = importlib.util.spec_from_file_location("movie_caption_style", Path(__file__).with_name("caption_style.py"))
+style_module = importlib.util.module_from_spec(_style_spec)
+_style_spec.loader.exec_module(style_module)
 
 
 def finite(value):
@@ -116,11 +122,11 @@ def document(width, height, events):
             "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
             "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
             "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-            "Style: Default,Pretendard,24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
+            f"Style: Default,{style_module.FONT_NAME},24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
             "-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n"
-            "Style: Square,Pretendard,24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
+            f"Style: Square,{style_module.FONT_NAME},24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
             "-1,0,0,0,100,100,0,0,4,8,0,7,0,0,0,1\n"
-            "Style: Disclosure,Pretendard,34,&H00E6E1DE,&H00E6E1DE,&H00373230,&H00373230,"
+            f"Style: Disclosure,{style_module.FONT_NAME},34,&H00E6E1DE,&H00E6E1DE,&H00373230,&H00373230,"
             "600,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n"
             "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
             + "\n".join(events) + "\n")
@@ -151,13 +157,13 @@ class TextMetrics:
         if len(raw) != width*height:
             raise ValueError("unexpected text measurement frame size")
         # Threshold excludes faint antialias fringes, consistently for every line and card.
-        rows = [y for y in range(height) if max(raw[y*width:(y+1)*width]) > 32]
+        rows = [y for y in range(height) if max(raw[y*width:(y+1)*width]) > style_module.INK_THRESHOLD]
         if not rows:
             raise ValueError("presentation text has no visible glyphs")
         left = width; right = 0
         for y in rows:
             row = raw[y*width:(y+1)*width]
-            xs = [x for x, v in enumerate(row) if v > 32]
+            xs = [x for x, v in enumerate(row) if v > style_module.INK_THRESHOLD]
             left, right = min(left, xs[0]), max(right, xs[-1])
         if right >= width-2 or rows[-1] >= height-2:
             raise ValueError("presentation text exceeds the measurement canvas; split the caption")
@@ -189,7 +195,7 @@ class TextMetrics:
                 line = remaining[:high].rstrip()
                 lines.append({"text": line, "metrics": self.line(line, size, style, outline)})
                 remaining = remaining[high:].lstrip()
-        gap = size*.25
+        gap = size*style_module.LINE_GAP
         return {"lines": lines, "width": max(x["metrics"][0] for x in lines),
                 "height": sum(x["metrics"][1] for x in lines)+gap*(len(lines)-1), "gap": gap, "size": size}
 
@@ -411,12 +417,12 @@ def caption_events(captions, style, metrics, width, height, size, plans, calls, 
         if start < previous_end: raise ValueError("overlay captions must be ordered and nonoverlapping")
         previous_end = stop
         if not row["text"].strip(): continue
-        block = metrics.wrap(row["text"],size,width*.9-2*size*.5)
-        pad = size*.5 if style == "overlay-rounded" else size*.35
+        block = metrics.wrap(row["text"],size,style_module.wrap_limit(width,size))
+        pad = size*style_module.PAD[style]
         w,h = block["width"]+pad*2,block["height"]+pad*2
         if h > height*.4: raise ValueError("overlay caption is too tall; split its text or reduce caption size")
-        bottom = [(width-w)/2,height*.94-h,w,h]
-        top = [(width-w)/2,height*.06,w,h]
+        bottom = [(width-w)/2,height*style_module.BOX_BOTTOM-h,w,h]
+        top = [(width-w)/2,height*style_module.BOX_TOP,w,h]
         # Check every encoded frame, including partial overlaps and transitions, not just midpoint.
         first,last = math.floor(start*fps/1000),math.ceil(stop*fps/1000)
         occupied = []
@@ -432,7 +438,7 @@ def caption_events(captions, style, metrics, width, height, size, plans, calls, 
             if any(intersects(top,r) for r in occupied):
                 raise ValueError("caption overlaps protected content at both top and bottom; use band or reframe the capture")
             warnings.append(f"caption moved to top to keep highlights visible: {row['start_ms']:g}ms")
-        if style == "overlay-rounded": events.append(event(start,stop,0,shape(box,size*.22,box_color[4:6]+box_color[2:4]+box_color[0:2],f"{round(255*(1-box_alpha)):02X}")))
+        if style == "overlay-rounded": events.append(event(start,stop,0,shape(box,size*style_module.RADIUS,box_color[4:6]+box_color[2:4]+box_color[0:2],f"{round(255*(1-box_alpha)):02X}")))
         events += text_events(block,box[0]+pad,box[1]+pad,start,stop,center=True,square=style=="overlay")
         boxes.append({"start_ms":row["start_ms"],"end_ms":row["end_ms"],"render_start_ms":start,"render_end_ms":stop,
                       "rect":box,"position":"top" if moved else "bottom","lines":len(block["lines"])})

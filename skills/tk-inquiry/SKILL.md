@@ -1,6 +1,6 @@
 ---
 name: tk-inquiry
-description: "[user/auto] 사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 현재 사용자와 결정을 확정하는 tk-brainstorm, 메시지 전송, 이슈 수정은 담당하지 않습니다."
+description: "[user/auto] 사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 답변을 요구하지 않는 공지나 공유 메시지는 tk-writing 기준으로 작성합니다. 현재 사용자와 결정을 확정하는 tk-brainstorm, 메시지 전송, 이슈 수정은 담당하지 않습니다."
 disable-model-invocation: false
 argument-hint: "<수신자와 필요한 답> [--channel slack|github|jira|email|markdown] [--save [<경로>]]"
 metadata:
@@ -26,7 +26,7 @@ metadata:
 /tk-inquiry API 팀에 삭제 정책을 묻는 초안을 작성해 줘 --save questions.md
 ```
 
-다른 담당자에게 보낼 초안을 작성합니다. 전송이나 이슈 변경은 해당 행동의 별도 승인이 필요합니다.
+다른 담당자의 답변이 필요한 질문 초안을 작성합니다. 결과 공유나 공지 문구는 [tk-writing](../tk-writing/SKILL.md)의 일반 글쓰기 기준을 적용합니다. 전송이나 이슈 변경은 해당 행동의 별도 승인이 필요합니다.
 
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문

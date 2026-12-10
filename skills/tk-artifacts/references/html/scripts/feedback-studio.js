@@ -883,6 +883,7 @@
 
   // === VIDEO: each video sits right before the image it replaces; that image is its poster and its fallback ===
   function wireVideo() {
+    if (window.__feedbackPlayer) return; // the video feedback player owns playbackRate; one owner keeps the speed stable
     const RATES = [0.75, 1, 1.25, 1.5, 2], RATE_KEY = 'page-feedback:rate';
     let saved = 1;
     try { const r = Number(localStorage.getItem(RATE_KEY)); if (RATES.includes(r)) saved = r; } catch (e) { /* default 1x */ }

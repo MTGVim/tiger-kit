@@ -27,6 +27,7 @@ import unicodedata
 _presentation_spec = importlib.util.spec_from_file_location("movie_presentation", Path(__file__).with_name("presentation.py"))
 presentation = importlib.util.module_from_spec(_presentation_spec)
 _presentation_spec.loader.exec_module(presentation)
+style_module = presentation.style_module
 _disclosure_spec = importlib.util.spec_from_file_location("movie_disclosure", Path(__file__).with_name("disclosure.py"))
 disclosure = importlib.util.module_from_spec(_disclosure_spec)
 _disclosure_spec.loader.exec_module(disclosure)
@@ -335,20 +336,7 @@ def scene_audio(scenes: list, root: Path, stage: Path, env: dict, ffmpeg: str) -
     return output, speech_end
 
 
-def caption_layout(height: int, evidence: bool, size: float | None, lines: int = 1) -> dict:
-    """Keep UI pixels intact and convert output-pixel text geometry to libass's 288 units."""
-    height = math.ceil(height / 2) * 2
-    if size is not None and not 0 < number(size) <= height / 2:
-        raise ValueError("caption size must be positive and at most half the source height")
-    # Reserve the caption block plus one text height of breathing room.
-    band_scale = lines + 1
-    desired = max(height + 48, height / (1 - .05 * band_scale) if size is None else height + band_scale * size)
-    final = math.ceil(desired / 2) * 2 if evidence else height
-    pixels = final * .05 if size is None else size
-    band = final - height
-    margin = (band - lines * pixels) / 2 if evidence else pixels / 2
-    return {"size_px": pixels, "band_px": band, "height": final,
-            "font_size": pixels * 288 / final, "margin_v": margin * 288 / final}
+caption_layout = style_module.caption_layout
 
 
 def caption_text(value: str) -> str:
@@ -522,7 +510,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     caption_style, callouts, highlights = presentation.validate(data, source_width, source_height, end)
     band = caption_style == "band" and (mode == "evidence" or (animation and burn))
     layout = caption_layout(source_height, band, caption_size, lines=3 if animation and burn else 1)
-    band_filter = (f"subtitles=filename=captions.srt:fontsdir=fonts:force_style='FontName=Pretendard,"
+    band_filter = (f"subtitles=filename=captions.srt:fontsdir=fonts:force_style='FontName={style_module.FONT_NAME},"
                    f"FontSize={layout['font_size']:.6f},MarginV={layout['margin_v']:.6f},"
                    f"Alignment=2,Outline={0 if band else 1},Bold=1'")
     enhanced = (burn and caption_style not in {"band", "none"}) or bool(callouts) or bool(highlights)
@@ -569,16 +557,24 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
                 raise ValueError("animation audio must be available and fit the rendered video duration") from None
             warnings.append("audio omitted: invalid, unavailable or longer than movie; captions retained")
             audio = None
-    reference_path = data.get("narration_reference_path")
-    reference = regular(Path(reference_path), root) if reference_path is not None else None
-    if reference is not None:
-        if kind != ".mp4" or reference.suffix.lower() != ".wav":
-            raise ValueError("narration_reference_path must be a run-owned WAV for MP4")
-        reference_info = probe(reference, ffprobe)
-        if (reference_info["format"]["format_name"] != "wav"
-                or not any(stream["codec_type"] == "audio" for stream in reference_info["streams"])
-                or not 0 < float(reference_info["format"]["duration"]) <= end / 1000):
-            raise ValueError("narration reference must contain WAV audio that fits the rendered timeline")
+    def reference_wav(key):
+        if key not in data or data[key] is None:
+            return None, None
+        path = regular(Path(data[key]), root)
+        if kind != ".mp4" or path.suffix.lower() != ".wav":
+            raise ValueError(f"{key} must be a run-owned WAV for MP4")
+        info = probe(path, ffprobe)
+        duration_ms = float(info["format"]["duration"]) * 1000
+        if (info["format"]["format_name"] != "wav"
+                or not any(stream["codec_type"] == "audio" for stream in info["streams"])
+                or not 0 < duration_ms <= end):
+            raise ValueError(f"{key} must contain WAV audio that fits the rendered timeline")
+        return path, duration_ms
+
+    reference, _ = reference_wav("narration_reference_path")
+    _, speech_end = reference_wav("speech_reference_path")
+    if speech_end is not None and not (animation and narration_requested):
+        raise ValueError("speech_reference_path requires animation with narration_requested")
     audio_duration = duration * 1000 if audio is not None else 0
     audio_role = data.get('audio_role')
     if audio_role not in (None, 'narration', 'mixed'):
@@ -599,7 +595,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         stage = Path(directory)
         env = dict(os.environ, TMPDIR=directory, XDG_CACHE_HOME=str(stage / "cache"))
         if caption_support:
-            shutil.copytree(Path(__file__).resolve().parents[1] / "assets/pretendard", stage / "fonts")
+            shutil.copytree(Path(__file__).resolve().parents[1] / style_module.FONT_DIR, stage / "fonts")
         if scene_voices and kind == ".mp4" and not check_only:
             audio, audio_duration = scene_audio(scenes, root, stage, env, ffmpeg)
         elif scene_voices and kind == ".gif":
@@ -612,8 +608,19 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             if audio is None and not (check_only and scene_voices and kind == ".mp4"): errors.append("narration-missing")
             if caption_style != "none" and not captions:
                 errors.append("narration-subtitles-short")
-        if caption_style != "none" and audio_duration > 0 and captions and max(row["end_ms"] for row in captions) < audio_duration:
-            errors.append("narration-subtitles-short")
+        frame_ms = 1000 / float(rate)
+        if speech_end is not None and speech_end > audio_duration + frame_ms:
+            errors.append("narration-speech-past-audio")
+        if caption_style != "none" and captions:
+            last_caption_end = max(row["end_ms"] for row in captions)
+            if speech_end is None:
+                if last_caption_end < audio_duration:
+                    errors.append("narration-subtitles-short")
+            else:
+                if last_caption_end < speech_end - frame_ms:
+                    errors.append("narration-subtitles-short")
+                if last_caption_end > speech_end + frame_ms:
+                    errors.append("narration-subtitles-past-speech")
         prepared_filters = []
         if enhanced:
             prepared_filters, presentation_receipt = presentation.prepare(
@@ -833,6 +840,11 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             "captions_vtt_path": str(vtt_sidecar) if vtt_sidecar else None,
             "verification_status": "not-assessed", "source_frames_preserved": True,
             "presentation": presentation_receipt, "disclosure": disclosure_receipt, "scene_cache": cache_receipt,
+            # The feedback player draws the same captions over the captionless copy from this spec.
+            "caption_style_spec": style_module.spec(width, height, caption_style, layout["size_px"],
+                presentation_receipt.get("caption_box_color") or "000000", presentation_receipt.get("caption_box_alpha", .5),
+                [b["start_ms"] for b in presentation_receipt["caption_boxes"] if b["position"] == "top"])
+                if burn and caption_style == "overlay-rounded" else None,
             "tts_receipts": receipt_paths}
 
 

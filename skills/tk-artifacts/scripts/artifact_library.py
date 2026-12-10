@@ -27,6 +27,7 @@ TEMPLATE = Path(__file__).with_name("library.html")
 ARTIFACTS = Path(__file__).resolve().parents[1]
 HTML_CONTROLS = ARTIFACTS / "references/html/scripts/html_controls.py"
 HTML_TYPES = {".html", ".htm"}
+VIDEO_TYPES = {".mp4", ".webm", ".m4v", ".mov"}
 KINDS = {"explanations","documents","slides","motions","videos","audio","images","comics","atlases","whiteboards","data","comparisons","lab"}
 MANIFEST = "artifact.json"
 
@@ -365,12 +366,16 @@ def oa_inventory():
     return artifacts
 
 
+def page_directory(root, ident):
+    # The official inventory maps this stable local folder to its OA ID, including on retry.
+    key = hashlib.sha256(ident.encode()).hexdigest()
+    return safe(root / ".open-artifacts" / key)
+
+
 def register_page(root, folder, manifest, missing_primary, requested_assets):
     page_type = "open-artifacts://type/page"
     entry = (None if missing_primary else manifest.get("primary")) or manifest["entry"]
-    # The official inventory maps the stable local folder to its OA ID, including on retry.
-    key = hashlib.sha256(manifest["id"].encode()).hexdigest()
-    page = safe(root / ".open-artifacts" / key)
+    page = page_directory(root, manifest["id"])
     matches = [item for item in oa_inventory()
                if item.get("root") == str(page)]
     if len(matches) > 1 or (matches and matches[0].get("type") != "page"):
@@ -423,7 +428,7 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
                 f'<!-- tigerkit-page-assets: {receipt} -->')
         tag = None
         if manifest["type"] in {"motions", "videos"}:
-            if suffix in {".mp4", ".webm", ".m4v", ".mov"}:
+            if suffix in VIDEO_TYPES:
                 tag = "video"
             elif suffix in {".gif", ".jpg", ".jpeg", ".png", ".webp"}:
                 tag = "img"
@@ -598,12 +603,63 @@ def register(root, args):
     try:
         link, assets = register_page(root, folder, m, missing_primary, requested_assets)
         m.update(open_artifacts=link, page_assets=assets)
+        entry = (None if missing_primary else m.get("primary")) or m["entry"]
+        suffix = Path(entry).suffix.lower()
+        if m["type"] in {"motions", "videos"} and (
+            suffix in VIDEO_TYPES or (suffix in HTML_TYPES and
+                any(Path(name).suffix.lower() in VIDEO_TYPES for name in [*m["exports"], *assets]))
+        ):
+            m["page_verification"] = {
+                "status": "pending", "revision": m["revision"], "view_url": link["view_url"],
+            }
         atomic(path, json_bytes(m))
         result["open_artifacts"] = link
+        if "page_verification" in m:
+            result["page_verification"] = m["page_verification"]
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
         result["open_artifacts_error"] = str(error)
         result.update(rebuild(root))
     return result
+
+def record_page_verification(root, args):
+    folder, manifest, missing_primary = read_manifest(root, args.id)
+    receipt = manifest.get("page_verification")
+    link = manifest.get("open_artifacts", {})
+    if (not re.fullmatch(r"[0-9a-f]{32}", args.revision) or receipt is None
+            or receipt["revision"] != args.revision or manifest["revision"] != args.revision
+            or receipt["view_url"] != args.view_url or link.get("view_url") != args.view_url):
+        raise ValueError("video Page verification requires the current registered revision and view URL")
+
+    published_files = page_directory(root, args.id) / ("files-" + args.revision)
+    if not safe(published_files).is_dir():
+        raise ValueError("registered Page files are no longer current")
+
+    result = {"revision": args.revision, "view_url": args.view_url, "checked_at": now()}
+    reason = (args.reason or "").strip()
+    if args.playback == "failed":
+        if not reason or args.downloaded or args.original:
+            raise ValueError("failed Page verification requires --reason without download evidence")
+        result.update(status="fail", reason=reason)
+    elif args.expect_loop != (args.playback == "looped"):
+        result.update(status="fail", reason=f"unexpected playback ending: {args.playback}")
+    else:
+        if reason or not args.original or not args.downloaded:
+            raise ValueError("passing Page verification requires --original and --downloaded")
+        entry = (None if missing_primary else manifest.get("primary")) or manifest["entry"]
+        if (args.original not in [entry, *manifest["exports"], *manifest.get("page_assets", [])]
+                or Path(args.original).suffix.lower() not in VIDEO_TYPES):
+            raise ValueError("--original must be a video registered with the Page")
+        expected = file_digest(within(published_files, args.original))
+        if (file_digest(within(folder, args.original)) != expected
+                or file_digest(safe(args.downloaded)) != expected):
+            result.update(status="fail", reason="downloaded video differs from the original or the registered Page copy")
+        else:
+            result.update(status="pass", muted_playback=args.playback,
+                          download={"original": args.original, "sha256": expected.hex()})
+    manifest["page_verification"] = result
+    atomic(folder / MANIFEST, json_bytes(manifest))
+    return {"id": args.id, "manifest": str(folder / MANIFEST), "page_verification": result}
+
 
 def selected(root, request):
     ids = request.get("items")
@@ -679,6 +735,16 @@ def main():
     r.add_argument("--review-reason")
     r.add_argument("--page-asset", action="append")
     r.add_argument("--export",action="append",required=True);r.add_argument("--tag",action="append",default=[])
+    verify = sub.add_parser("record-page-verification")
+    verify.add_argument("--id", required=True)
+    verify.add_argument("--revision", required=True)
+    verify.add_argument("--view-url", required=True)
+    verify.add_argument("--playback", choices=("stopped", "looped", "failed"), required=True,
+                        help="observed result of playing the registered Page with sound muted")
+    verify.add_argument("--expect-loop", action="store_true", help="the user requested looping")
+    verify.add_argument("--reason", help="observed failure, including a failed or incorrect download")
+    verify.add_argument("--original", help="expected original video, relative to the bundle")
+    verify.add_argument("--downloaded", type=Path, help="video actually downloaded from the verified Page")
     for name in ("inspect","apply"):
         q=sub.add_parser(name);q.add_argument("request",type=Path)
         if name=="apply":q.add_argument("--confirm",action="store_true")
@@ -691,13 +757,16 @@ def main():
         with locked(root):
             if a.command=="rebuild":result=rebuild(root)
             elif a.command=="register":result=register(root,a)
+            elif a.command=="record-page-verification":result=record_page_verification(root,a)
             else:
                 req=json.loads(regular(safe(a.request)).read_text(encoding="utf-8"))
                 if req.get("action") not in {"export","trash","restore"}:raise ValueError("unsupported action")
                 if a.command=="inspect":result={"action":req["action"],"items":[{"path":str(f),"title":m["title"],"type":m["type"]} for f,m in selected(root,req)]}
                 else:result=apply(root,req,a.confirm)
         print(json.dumps(result,ensure_ascii=False))
+        if a.command == "record-page-verification" and result["page_verification"]["status"] == "fail":
+            return 1
     except (OSError,ValueError,KeyError,TypeError) as e:
         p.exit(1,str(e)+"\n")
 
-if __name__=="__main__":main()
+if __name__=="__main__":raise SystemExit(main())

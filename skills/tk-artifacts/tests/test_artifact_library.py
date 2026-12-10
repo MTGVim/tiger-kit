@@ -1,0 +1,130 @@
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/artifact_library.py"
+SPEC = importlib.util.spec_from_file_location("artifact_library", SCRIPT)
+library = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(library)
+
+
+class VideoPageVerificationTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.items = []
+        self.url = "http://localhost:12345/a/art_test"
+
+    def oa_call(self, action, **kwargs):
+        if action == "list":
+            return {"artifacts": self.items}
+        self.assertEqual(action, "publish")
+        self.items.append({"type": "page", "root": kwargs["folder"], "view_url": self.url,
+                           "url": "open-artifacts://artifact/art_test"})
+        return self.items[-1]
+
+    def cli(self, *arguments):
+        out = io.StringIO()
+        with patch.object(library, "ROOT", self.root), patch.object(library, "oa_call", self.oa_call), \
+             patch.object(sys, "argv", ["artifact_library.py", *arguments]), contextlib.redirect_stdout(out):
+            status = library.main()
+        return status or 0, json.loads(out.getvalue())
+
+    def register(self, ident="videos/sample", filename="sample.mp4"):
+        folder = self.root / ident
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / filename).write_bytes(b"fixture payload")
+        status, result = self.cli("register", "--id", ident, "--title", "Test", "--entry", filename,
+                                  "--export", filename)
+        self.assertEqual(status, 0)
+        return result
+
+    def verification_args(self, registration):
+        receipt = registration["page_verification"]
+        return ("record-page-verification", "--id", registration["id"],
+                "--revision", receipt["revision"], "--view-url", receipt["view_url"])
+
+    def test_registration_keeps_video_pending_until_download_matches(self):
+        registration = self.register()
+        pending = registration["page_verification"]
+        self.assertEqual(pending["status"], "pending")
+        download = self.root / "download.mp4"
+        download.write_bytes(b"wrong bytes")
+        args = (*self.verification_args(registration), "--playback", "stopped",
+                "--original", "sample.mp4", "--downloaded", str(download))
+
+        status, result = self.cli(*args)
+        self.assertEqual(status, 1)
+        self.assertEqual(result["page_verification"]["status"], "fail")
+        manifest = Path(registration["manifest"])
+        self.assertEqual(json.loads(manifest.read_text())["page_verification"], result["page_verification"])
+
+        download.write_bytes(b"fixture payload")
+        status, result = self.cli(*args)
+        self.assertEqual(status, 0)
+        self.assertEqual(result["page_verification"]["status"], "pass")
+        self.assertEqual(result["page_verification"]["muted_playback"], "stopped")
+        self.assertEqual(json.loads(manifest.read_text())["page_verification"], result["page_verification"])
+
+    def test_broken_page_is_not_complete_and_reregistration_rejects_stale_receipt(self):
+        registration = self.register()
+        args = (*self.verification_args(registration), "--playback", "failed", "--reason", "media decode error")
+        status, result = self.cli(*args)
+        self.assertEqual(status, 1)
+        self.assertEqual(result["page_verification"]["status"], "fail")
+        self.assertEqual(result["page_verification"]["reason"], "media decode error")
+        self.assertEqual(self.register()["page_verification"]["status"], "pending")
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.cli(*args)
+
+    def test_looping_requires_an_explicit_request(self):
+        registration = self.register()
+        args = (*self.verification_args(registration), "--playback", "looped")
+        status, result = self.cli(*args)
+        self.assertEqual(status, 1)
+        self.assertEqual(result["page_verification"]["status"], "fail")
+        download = self.root / "download.mp4"
+        download.write_bytes(b"fixture payload")
+        status, result = self.cli(*args, "--expect-loop", "--original", "sample.mp4",
+                                  "--downloaded", str(download))
+        self.assertEqual(status, 0)
+        self.assertEqual(result["page_verification"]["muted_playback"], "looped")
+
+    def test_playback_asset_can_be_verified_even_if_not_a_bundle_export(self):
+        ident = "videos/html-player"
+        folder = self.root / ident
+        folder.mkdir(parents=True)
+        page = '<html><head><title>Test</title></head><body><video src="clip.mp4"></video></body></html>'
+        html = library.delivery_components()["assemble_delivery_shell"](page, owner="tk-artifacts")
+        (folder / "player.html").write_text(html, encoding="utf-8")
+        (folder / "source.zip").write_bytes(b"source")
+        (folder / "clip.mp4").write_bytes(b"video bytes")
+        status, registration = self.cli(
+            "register", "--id", ident, "--title", "Test", "--entry", "player.html",
+            "--export", "source.zip", "--page-asset", "clip.mp4",
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(registration["page_verification"]["status"], "pending")
+        download = self.root / "download.mp4"
+        download.write_bytes(b"video bytes")
+        status, verified = self.cli(*self.verification_args(registration), "--playback", "stopped",
+                                    "--original", "clip.mp4", "--downloaded", str(download))
+        self.assertEqual(status, 0)
+        self.assertEqual(verified["page_verification"]["status"], "pass")
+
+    def test_nonvideo_registration_keeps_its_existing_result(self):
+        result = self.register("images/sample", "sample.png")
+        self.assertEqual(result["open_artifacts"]["view_url"], self.url)
+        self.assertNotIn("page_verification", result)
+
+
+if __name__ == "__main__":
+    unittest.main()

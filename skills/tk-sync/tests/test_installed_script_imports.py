@@ -41,20 +41,25 @@ class InstalledScriptTests(unittest.TestCase):
     def test_installed_retro_prepares_run_with_isolated_python(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
-            installed, project = root / "installed", root / "project"
+            installed = root / "installed"
             installed.mkdir()
-            project.mkdir()
             source, target = SKILLS / "tk-retro", installed / "tk-retro"
             sync.replace_tigerkit_copy(source, target, None, fingerprint(source))
-            result = subprocess.run(
-                [sys.executable, "-I", "-B", str(target / "scripts/retro_state.py"), "prepare",
-                 "--cwd", str(project), "--session", "test", "--upstream"],
-                cwd=project, capture_output=True, text=True,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            run = Path(json.loads(result.stdout)["run"])
-            self.assertEqual(run.parent, project / ".tigerkit/retro")
-            self.assertTrue((run / "upstream").is_dir())
+            for is_git in (False, True):
+                with self.subTest(is_git=is_git):
+                    project = root / ("git-project" if is_git else "project")
+                    project.mkdir()
+                    if is_git:
+                        subprocess.run(["git", "init", "-q"], cwd=project, check=True)
+                    result = subprocess.run(
+                        [sys.executable, "-I", "-B", str(target / "scripts/retro_state.py"), "prepare",
+                         "--cwd", str(project), "--session", "test", "--upstream"],
+                        cwd=project, capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    run = Path(json.loads(result.stdout)["run"])
+                    self.assertEqual(run.parent, project / ".tigerkit/retro")
+                    self.assertTrue((run / "upstream").is_dir())
 
     def test_bundled_worktree_state_matches_its_source(self):
         relative = Path("scripts/worktree_state.py")

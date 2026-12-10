@@ -19,10 +19,46 @@
 1. `tk-tts`로 문장이나 장면별 한국어 WAV를 먼저 생성합니다. 사용할 발화와 음성 파일을 확인합니다.
 2. 실제 WAV 길이와 의도한 여백으로 장면 길이, 화면이 바뀌는 시점, 자막 시작·종료 시각을 정합니다. 장면 길이는 최소 1초로 두고 영상 프레임 단위로 올림합니다. 장면과 자막에 같은 시간표를 사용합니다.
 3. Explainroo 원고의 해당 장면은 내레이션 없이 두고, `min`에 계산한 장면 길이를 지정합니다. 화면 요소의 `at`에는 장면 시작부터 흐른 초를 지정합니다. `pace: 1`, `end: 0`을 지정하고 `targetSeconds`는 비워 둡니다. 렌더 후 장면 시작과 영상 길이가 시간표에 맞는지 확인합니다. [장면 길이](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/writing.md) · [화면 요소 시각](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)
-4. 렌더한 사본에서 오디오 트랙을 제거하고, [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)에 한국어 WAV, TTS 생성 기록과 시간표에 맞춘 자막을 전달합니다. 렌더의 음악이나 효과음을 살리려면 한국어 WAV와 먼저 섞어 최종 오디오 트랙 하나로 조립합니다. 첫 대사부터 자막이 보이는지, 장면이 바뀌는 시점과 마지막 음성이 맞는지 최종 MP4에서 확인합니다. WAV 길이가 바뀌면 시간표를 다시 계산합니다.
+4. 렌더의 음악과 효과음을 살리는 경우에는 한국어 낭독과 섞어 최종 WAV 하나를 만듭니다. 낭독 구간의 음악 볼륨을 낮춰 대사가 묻히지 않게 합니다(덕킹). 배경음이 없는 경우에는 시간표에 맞춘 낭독 WAV를 사용합니다.
+5. 렌더 사본에서 오디오 트랙을 제거한 뒤 `build_movie.py --audio <최종-WAV>`로 조립합니다. manifest의 `tts_receipts`에 생성 기록을 넣고 시간표에 맞춘 자막을 전달합니다. 음악이 마지막 발화 뒤에도 이어지면 타임라인과 같은 시점에서 시작해 마지막 발화에서 끝나는 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. 조립기는 이 WAV를 자막 범위 검사에 사용하고, `narration_reference_path`를 지정하는 경우에는 최종 믹스 검증에 사용합니다. 최종 MP4에서 첫 대사와 자막의 시작, 장면 전환과 마지막 발화의 동기를 확인합니다. WAV 길이가 바뀌면 시간표도 다시 계산합니다. [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)
 
 단어를 말하는 순간 화면을 바꿔야 하는 경우에는 해당 단어의 시각도 확인합니다. 한국어 지원을 추가하는 패치를 별도로 승인받았다면 고정 버전의 제작용 사본에 적용하고, 실제 한국어 발화와 자막이 화면 동작에 맞는지 짧은 장면으로 검증한 뒤 본편에 사용합니다.
 
+## 프로젝트 한글 글꼴
+
+시스템에 설치된 글꼴을 Explainroo 장면에 쓰려면 사용이 허용된 파일을 프로젝트 `assets/fonts/`에 복사합니다. `video.json`의 `fonts`에 프로젝트 기준 상대 경로를 넣습니다. 예를 들어 TigerKit의 Pretendard WOFF2를 `assets/fonts/pretendard-regular.woff2`에 복사했다면 다음 값을 기존 설정에 합칩니다.
+
+```json
+{
+  "theme": "korean-look.json",
+  "fonts": [{"family": "Pretendard", "src": "assets/fonts/pretendard-regular.woff2", "weight": 400}]
+}
+```
+
+아래 `korean-look.json`은 등록한 글꼴을 본문과 제목 역할에 지정합니다.
+
+```json
+{
+  "extends": "clean",
+  "fonts": {
+    "body": {"family": "Pretendard", "weight": 400},
+    "display": {"family": "Pretendard", "weight": 400}
+  }
+}
+```
+
+한글 문구가 있는 장면을 `still`로 렌더해 글리프와 줄바꿈을 확인합니다. 원본 프로젝트나 웹폰트를 외부에 공유하기 전에 글꼴 배포 조건을 확인합니다. [Explainroo 설정](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/settings.md#custom-looks) · [한글 글꼴 배포](../video/references/korean-fonts.md#영상과-글꼴-파일의-배포)
+
 ## 최종 출력
 
-선택한 장면·원고·편집 원본을 보존합니다. 렌더 MP4를 [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)으로 검사합니다. 영상에 자막이 이미 입혀졌다면 필수 합성 음성 고지만 추가합니다. 자막을 별도로 만들 때는 자막 없는 MP4에 native 자막을 표시하는 피드백 HTML과 libass hard 자막 MP4를 준비합니다. 시청에 사용할 실제 최종 MP4의 음성을 기준 WAV와 대조하고, 사용한 엔진·화자·타이밍과 검사 결과를 기록합니다. [채택 결정과 근거](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0029-motion-backend-explainroo.md)
+먼저 `ffprobe`로 렌더 MP4의 평균 프레임 속도(`avg_frame_rate`)와 명목 프레임 속도(`r_frame_rate`)를 읽습니다. 두 값이 모두 목표인 30fps라면 원본을 그대로 조립 사전 점검에 사용합니다. 두 값이 다르거나 목표 30fps와 다르면 새 사본을 30fps 고정 프레임 속도(CFR)로 만들고 다시 확인합니다. 다른 프레임 속도를 명시적으로 정한 작업은 그 값을 씁니다.
+
+```sh
+ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate,r_frame_rate -of json render.mp4
+ffmpeg -n -i render.mp4 -map 0:v:0 -map '0:a:0?' -vf fps=30 -c:v libx264 -pix_fmt yuv420p -c:a copy render-cfr.mp4
+ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate,r_frame_rate -of json render-cfr.mp4
+```
+
+위 예시는 원래 음원을 보존합니다. 한국어 낭독을 별도 WAV로 조립할 때는 위 제작 순서에 따라 조립 입력 사본의 오디오 트랙을 제거합니다. 조립 전 `build_movie.py --check-only`로 영상 길이와 타이밍을 다시 확인합니다.
+
+선택한 장면·원고·편집 원본을 보존합니다. 렌더 MP4를 [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)으로 검사합니다. 영상에 자막이 이미 입혀졌다면 필수 합성 음성 고지만 추가합니다. 자막을 별도로 만들 때는 자막 없는 MP4, 피드백 HTML과 libass로 자막을 입힌 MP4를 준비합니다. 기본 `overlay-rounded` 자막은 플레이어에 `--captions <hard.srt> --caption-style <hard-receipt.json>`를 전달해 입힌 자막과 같은 스타일 명세로 표시합니다. `band`나 `overlay`를 선택했거나 브라우저 자막 트랙이 필요하면 `--native-captions`를 사용합니다. 시청에 사용할 실제 최종 MP4의 음성을 기준 WAV와 대조하고, 사용한 엔진·화자·타이밍과 검사 결과를 기록합니다. [피드백 플레이어](studio.md) · [채택 결정과 근거](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0029-motion-backend-explainroo.md)

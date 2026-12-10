@@ -5,6 +5,7 @@ The HTML references the video by a relative path and never embeds it, so the pag
 
 Usage:
   python3 make_feedback_player.py --video <out.mp4> --captions <out.srt> [--output <out.player.html>] [--title <text>]
+  python3 make_feedback_player.py --video <out.nocap.mp4> --captions <out.srt> --caption-style <assembly-receipt.json> ...
   python3 make_feedback_player.py --selftest
 
 Exit codes: 0 written / selftest passed, 2 bad input (missing file, existing output, unparsable SRT, video not beside output).
@@ -15,6 +16,7 @@ from base64 import b64encode
 import importlib.util
 from pathlib import Path
 import hashlib
+from html import unescape
 import json
 import os
 import re
@@ -26,6 +28,10 @@ from urllib.parse import quote
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "feedback-player-template.html")
 TOKEN = "__FEEDBACK_PLAYER_DATA__"
 MAX_HTML_BYTES = 512 * 1024  # a transcript-only page; anything larger means media leaked in
+
+_style_spec = importlib.util.spec_from_file_location("player_caption_style", Path(__file__).with_name("caption_style.py"))
+style_module = importlib.util.module_from_spec(_style_spec)
+_style_spec.loader.exec_module(style_module)
 
 _TS = re.compile(r"(\d+):(\d{2}):(\d{2})[,.](\d{3})")
 
@@ -40,7 +46,7 @@ def _ms(stamp):
     return ((h * 60 + mi) * 60 + s) * 1000 + ms
 
 
-def parse_srt(text, preserve_lines=False):
+def parse_srt(text, preserve_lines=False, decode_text=False):
     """Return [{start_ms, end_ms, text}] in file order. Multi-line cue text is joined with a space."""
     separator = "\n" if preserve_lines else " "
     cues = []
@@ -59,7 +65,10 @@ def parse_srt(text, preserve_lines=False):
         start_ms, end_ms = _ms(start), _ms(end.split()[0])
         if end_ms < start_ms:
             raise ValueError(f"SRT cue ends before it starts: {lines[0]!r}")
-        cues.append({"start_ms": start_ms, "end_ms": end_ms, "text": separator.join(s.strip() for s in lines[1:])})
+        text = separator.join(line.strip() for line in lines[1:])
+        if decode_text:
+            text = re.sub(r"&(amp|lt|gt);", lambda match: unescape(match[0]), text)
+        cues.append({"start_ms": start_ms, "end_ms": end_ms, "text": text})
     if not cues:
         raise ValueError("SRT has no cues")
     return cues
@@ -94,7 +103,40 @@ def load_controls(root):
     return module, '<script>' + editor + '\n' + playback.read_text(encoding='utf-8') + '</script>'
 
 
-def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None, download='', native_captions=False):
+def check_caption_style(style):
+    """Validate the fields used by the browser before generating a player."""
+    if not isinstance(style, dict):
+        raise ValueError("caption style must be a JSON object")
+    font, video = style.get("font"), style.get("video")
+    if not isinstance(font, dict) or not isinstance(video, dict):
+        raise ValueError("caption style requires font and video objects")
+
+    def valid_number(value, minimum, maximum):
+        return (type(value) in (int, float) and minimum <= value <= maximum)
+
+    ratios = ("pad", "radius", "line_gap", "box_bottom", "box_top", "box_alpha")
+    tops = style.get("top_cues_ms")
+    if not (
+        style.get("version") == style_module.VERSION
+        and style.get("style") == "overlay-rounded"
+        and font.get("family") == style_module.FONT_NAME
+        and font.get("file") == style_module.FONT_FILE
+        and font.get("weight") == 400
+        and valid_number(font.get("em_per_size"), .5, 1.5)
+        and valid_number(style.get("size"), .0001, .5)
+        and all(valid_number(style.get(key), 0, 1) for key in ratios)
+        and all(isinstance(style.get(key), str) and re.fullmatch(r"[0-9A-Fa-f]{6}", style[key])
+                for key in ("box_color", "text_color"))
+        and all(type(video.get(key)) is int and 0 < video[key] <= 16384 for key in ("width", "height"))
+        and valid_number(style.get("wrap_width"), .0001, video["width"] / video["height"])
+        and isinstance(tops, list) and all(valid_number(value, 0, 24 * 60 * 60 * 1000) for value in tops)
+    ):
+        raise ValueError("invalid overlay-rounded caption style")
+    return style
+
+
+def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None, download='', native_captions=False,
+           overlay_style=None, caption_font=None):
     with open(TEMPLATE, encoding="utf-8") as f:
         html = f.read()
     if html.count(TOKEN) != 1 or html.count('__SHARED_HTML_CONTROLS__') != 1:
@@ -108,6 +150,7 @@ def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None
         "storage_key": video_rel + ":" + hashlib.sha256(key_src.encode("utf-8")).hexdigest()[:12],
         "cues": cues,
         "native_captions": native_captions,
+        "caption_style": overlay_style,
     }
     # "<" escaped so cue text such as "</script>" cannot close the data block
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
@@ -122,6 +165,14 @@ def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None
             f'{font}) format("woff2");font-weight:400}}'
             'video::cue{font-family:Pretendard,sans-serif;color:white;background:rgba(0,0,0,.7)}'
             '</style>'
+        )
+    if overlay_style:
+        assets = Path(__file__).resolve().parents[1] / 'assets'
+        license_text = (assets / 'pretendard-ofl.md').read_text(encoding='utf-8')
+        caption_style = (
+            f'<!--\n{license_text}\n--><style>'
+            f'@font-face{{font-family:"{style_module.FONT_NAME}";src:url(data:font/woff2;base64,'
+            f'{b64encode(caption_font).decode("ascii")}) format("woff2");font-weight:400}}</style>'
         )
     replacements = {'__SHARED_HTML_CONTROLS__': controls, TOKEN: payload,
                     '__VIDEO_DOWNLOAD__': download, '__NATIVE_CAPTION_STYLE__': caption_style}
@@ -157,6 +208,7 @@ def main(argv=None):
     ap.add_argument("--download-video", help="verified MP4 to download when playback uses a separate captionless copy")
     ap.add_argument("--captions")
     ap.add_argument("--native-captions", action="store_true", help="Show a toggleable native track on a video without burnt-in captions")
+    ap.add_argument("--caption-style", help="assembly receipt or overlay-rounded style JSON for captions on a captionless video")
     ap.add_argument("--poster", help="existing preview image beside or below the player; relative to video directory; no playback offset")
     ap.add_argument("--output", help="default: <video stem>.player.html beside the video")
     ap.add_argument("--title", help="default: video file stem")
@@ -169,8 +221,10 @@ def main(argv=None):
         return selftest()
     if not a.video or not a.writing_root:
         ap.error("--video and --writing-root are required")
-    if a.native_captions and not a.captions:
-        ap.error("--native-captions requires --captions")
+    if (a.native_captions or a.caption_style) and not a.captions:
+        ap.error("--native-captions and --caption-style require --captions")
+    if a.native_captions and a.caption_style:
+        ap.error("choose --native-captions or --caption-style, not both")
     try:
         video = safe_input(a.video, "--video")
         captions = safe_input(a.captions, "--captions") if a.captions else None
@@ -205,7 +259,16 @@ def main(argv=None):
         cues = []
         if captions:
             with open(captions, encoding="utf-8") as f:
-                cues = parse_srt(f.read(), preserve_lines=a.native_captions)
+                cues = parse_srt(f.read(), preserve_lines=a.native_captions or bool(a.caption_style),
+                                 decode_text=bool(a.caption_style))
+        overlay_style = caption_font = None
+        if a.caption_style:
+            with open(safe_input(a.caption_style, "--caption-style"), encoding="utf-8") as f:
+                style_data = json.load(f)
+            if isinstance(style_data, dict) and "caption_style_spec" in style_data:
+                style_data = style_data["caption_style_spec"]
+            overlay_style = check_caption_style(style_data)
+            caption_font = (Path(__file__).resolve().parents[1] / "assets/pretendard-regular.woff2").read_bytes()
         digest = hashlib.sha256()
         with open(video, 'rb') as stream:
             for block in iter(lambda: stream.read(1024 * 1024), b''): digest.update(block)
@@ -216,12 +279,13 @@ def main(argv=None):
             raise ValueError("--download-video must stay beside or below the player")
         download = shared.video_download(quote(download_rel, safe="/"), download_rel.rsplit("/", 1)[-1],
                                          "MP4 내려받기", 'id="downloadVideo" class="download"')
-        html = render(a.title or stem, video_rel, cues, digest.hexdigest()[:12], controls, poster_rel, download, a.native_captions)
+        html = render(a.title or stem, video_rel, cues, digest.hexdigest()[:12], controls, poster_rel, download, a.native_captions,
+                      overlay_style, caption_font)
         html = shared.assemble_delivery_shell(html, owner="tk-artifacts", theme=a.theme)
     except (ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
         return 2
-    font_budget = 1100 * 1024 if a.native_captions else 0
+    font_budget = 1100 * 1024 if a.native_captions or a.caption_style else 0
     if len(html.encode("utf-8")) > MAX_HTML_BYTES + font_budget:
         print("HTML is unexpectedly large; refusing to write", file=sys.stderr)
         return 2
@@ -252,6 +316,19 @@ def selftest():
     assert 'data:font/woff2;base64,' in native and 'SIL OPEN FONT LICENSE' in native
     assert '"native_captions": true' in native and '첫 줄\\n둘째 줄' in native
     assert 'data:font/woff2;base64,' not in html
+    decoded = parse_srt("1\n00:00:00,000 --> 00:00:01,000\nA &amp; B &lt; C &amp;lt; D", decode_text=True)
+    assert decoded[0]["text"] == "A & B < C &lt; D"
+    style = check_caption_style(style_module.spec(1920, 1080))
+    overlay = render("시험", "clean.mp4", parse_srt(srt, preserve_lines=True), overlay_style=style, caption_font=b"wOF2")
+    data = json.loads(re.search(r'<script id="fp-data" type="application/json">(.*?)</script>', overlay, re.S).group(1))
+    assert data["caption_style"]["size"] == style["size"] and not data["native_captions"] and 'base64,d09GMg==' in overlay
+    assert "video::cue" not in overlay and "capOverlay" in overlay and 'SIL OPEN FONT LICENSE' in overlay
+    for bad in ({**style, "box_color": "red;x"}, {**style, "font": {**style["font"], "family": "x\"}"}}, {**style, "size": float("nan")}):
+        try:
+            check_caption_style(bad)
+            raise AssertionError(f"accepted bad caption style: {bad}")
+        except ValueError:
+            pass
     assert TOKEN not in html and "</script> 포함" not in html and "\\u003c/script> 포함" in html
     data = json.loads(re.search(r'<script id="fp-data" type="application/json">(.*?)</script>', html, re.S).group(1))
     assert data["cues"][1]["text"] == "</script> 포함" and data["video"] == "a.mp4"

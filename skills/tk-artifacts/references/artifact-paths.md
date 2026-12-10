@@ -5,7 +5,7 @@
 
 ## tk-artifacts 통합 기본 경로
 
-최종 산출물은 제작할 때부터 `~/.tigerkit/artifacts/<type>/<slug>/` 한 곳에 묶음으로 저장합니다. [라이브러리 등록](library.md)은 같은 로컬 묶음에 등록 정보를 추가합니다. 종류는 explanations, documents, slides, motions, videos, audio, images, comics, atlases, whiteboards, data, comparisons, lab입니다. 단일 HTML도 묶음에 넣습니다. 모션 원본·피드백 플레이어·필요한 부속 파일은 같은 묶음에 두고 중간 렌더와 검증 캡처는 해당 작업의 tmp/evidence에 둡니다.
+최종 산출물은 제작할 때부터 `~/.tigerkit/artifacts/<type>/<slug>/` 한 곳에 묶음으로 저장합니다. [라이브러리 등록](library.md)은 같은 로컬 묶음에 등록 정보를 추가합니다. 종류는 explanations, documents, slides, motions, videos, audio, images, comics, atlases, whiteboards, data, comparisons, lab입니다. 단일 HTML도 묶음에 넣습니다. 모션은 최종 영상과 피드백 플레이어를 같은 묶음에 두고, 재렌더와 재조립에 필요한 프로젝트 및 입력을 `workspace/`에 보존합니다. 재생성 가능한 캐시와 미사용 시사본은 해당 작업의 tmp에, 검증 캡처는 evidence에 둡니다. [모션 전달](motion/workflow.md#전달)
 
 명시적 목적지와 상위 담당자의 검증 근거 경로는 보존합니다. 기존 자료는 승인 없이 이전하지 않습니다. 새 독립 산출물의 기본 경로에는 레거시 durableRoot 선택을 적용하지 않습니다. 기존 설정과 학습 공간은 보존합니다. 이전에 작업 디렉터리에 저장한 묶음은 등록을 요청받았을 때만 기존 복사 절차를 사용합니다. 작업 디렉터리의 권한이나 소유권을 확인할 수 없으면 차단 사유를 보고합니다. 임시 작업과 검증 근거는 각각 `<state-root>/tmp/tk-artifacts/<type>/<run-id>/`, `<state-root>/evidence/tk-artifacts/<type>/<run-id>/`를 사용합니다. 비공개 블라인드 키와 비밀, 조사 원장·인계·회고·실행 계획은 공개 산출물 목록에 포함하지 않습니다.
 
