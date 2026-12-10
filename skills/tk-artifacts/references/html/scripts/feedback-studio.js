@@ -96,7 +96,8 @@
   .fs-storage-warning{font-size:12px;color:var(--fs-danger);margin:0;padding:8px 12px;border-top:1px solid var(--fs-line)}
   .fs-root :is(.fs-float,.fs-marker){position:fixed;box-shadow:var(--fs-shadow)}
   .fs-root .fs-float{z-index:2147483000;font-size:12px}
-  .fs-root .fs-marker{display:grid;place-items:center;z-index:9;width:36px;height:36px;padding:0;color:var(--fs-accent)}
+  .fs-root .fs-marker{display:grid;place-items:center;z-index:9;width:36px;height:36px;padding:0;color:var(--fs-accent);opacity:.5}
+  .fs-root .fs-marker:is(:hover,:focus-visible,[data-pointer-near]){opacity:1}
   .fs-marker span{position:relative;width:16px;height:12px;border:1.5px solid currentColor;border-radius:4px}
   .fs-marker span::after{content:"";position:absolute;bottom:-4px;left:3px;width:5px;height:5px;border:solid currentColor;border-width:0 0 1.5px 1.5px;background:inherit;transform:skewY(-38deg);background-color:var(--fs-bg)}
   .fs-marker:hover span::after{background-color:var(--fs-accent-bg)}
@@ -105,8 +106,9 @@
   .fs-dialog .fs-where-line{font-size:12px;color:var(--fs-ink2);margin:2px 0 0}
   .fs-dialog textarea{font:inherit;color:var(--fs-ink);background:var(--fs-bg);border:1px solid var(--fs-line);border-radius:8px;padding:8px;min-height:90px;resize:vertical}
   .fs-dialog footer{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
-  .fs-toast{position:fixed;right:var(--fs-right);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2147483001;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - var(--fs-left) - var(--fs-right));background:var(--fs-bg);color:var(--fs-ink);padding:8px 14px;border:1px solid var(--fs-line-strong);border-radius:8px;box-shadow:var(--fs-shadow);opacity:0;translate:0 4px;transition:opacity 120ms,translate 120ms;pointer-events:none}
-  .fs-toast.fs-show{opacity:1;translate:0 0;transition-duration:150ms}
+  .fs-toast{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2147483001;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:max-content;max-width:min(420px,calc(100vw - 2 * max(var(--fs-left),var(--fs-right))));background:var(--fs-bg);color:var(--fs-ink);padding:8px 14px;border:1px solid var(--fs-line-strong);border-radius:8px;box-shadow:var(--fs-shadow);opacity:0;translate:-50% 4px;transition:opacity 120ms,translate 120ms,filter 120ms;pointer-events:none}
+  .fs-toast.fs-show{opacity:1;translate:-50% 0;transition-duration:150ms}
+  .fs-toast.fs-show[data-pointer-near]{opacity:.35;filter:blur(1.5px)}
   .fs-toast-icon{display:grid;place-items:center;flex:none}
   .fs-toast[data-kind="success"] .fs-toast-icon{color:light-dark(#157344,#74d994)}
   .fs-toast[data-kind="warning"] .fs-toast-icon{color:light-dark(#875700,#f3bc53)}
@@ -139,7 +141,8 @@
   .fs-count{position:absolute;right:-3px;top:-5px;display:inline-grid;place-items:center;box-sizing:border-box;min-width:18px;height:18px;padding:0 4px;background:#d92d20;color:#fff;border:1px solid var(--fs-bg);border-radius:12px;font-size:10px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
   .fs-reading-controls [data-ht-export-status]{position:absolute;right:52px;bottom:calc(100% + 8px);width:max-content;max-width:calc(100vw - 80px);padding:4px 8px;background:var(--fs-bg);border-radius:8px}
   .fs-root .fs-reading-drawer{inset:auto var(--fs-right) 64px auto;margin:0;max-width:none;padding:0;color:var(--fs-ink)}
-  .fs-reading-drawer::backdrop{background:transparent}
+  /* Make room for centered toasts where they can share the drawer’s horizontal space. */
+  @media screen and (max-width:1324px){.fs-reading-drawer{--fs-toast-lane:64px}}
   .fs-reading-drawer > header{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .fs-reading-drawer .fs-close{min-width:44px;min-height:44px;justify-self:end}
   .fs-reading-drawer .fs-add-btn{justify-self:start}
@@ -159,7 +162,7 @@
   }
   @media print{.fs-vwrap + img{display:block!important}
   .fs-root,.fs-dialog::backdrop,.fs-sec-btn,.fs-toast{display:none!important}}
-  @media (prefers-reduced-motion: reduce){.fs-toast,.fs-toast.fs-show{transition:none;translate:none}}`;
+  @media (prefers-reduced-motion: reduce){.fs-toast,.fs-toast.fs-show{transition:none;translate:-50% 0}}`;
   const style = document.createElement('style'); style.textContent = css; document.head.append(style);
   const root = deliveryShell || document.createElement('div');
   if (!deliveryShell) { root.className = 'fs-root interactive'; document.body.append(root); }
@@ -175,7 +178,7 @@
   };
   let toastTimer, toastClearTimer;
   function toast(msg, kind = 'success') {
-    const modal = document.activeElement?.closest('dialog[open]');
+    const modal = document.activeElement?.closest('dialog:modal');
     const feedbackModal = modal && (root.contains(modal) || (modal.matches('dialog.ask-dialog') && isArchify()));
     if (feedbackModal && status.parentElement !== modal) {
       modal.append(status);
@@ -307,7 +310,8 @@
   const list = drawer.querySelector('.fs-list');
   const markers = el('div', 'fs-markers');
   controls.append(trayBtn); root.append(markers, drawer, controls);
-  const closeButton = el('button', 'fs-close', '닫기');
+  const closeButton = dockButton('닫기', 'M18 6 6 18M6 6l12 12');
+  closeButton.classList.add('fs-close');
   let drawerOpener = trayBtn;
   function closeDrawer() {
     setDrawer(false);
@@ -376,7 +380,10 @@
     drawer.addEventListener('cancel', event => { event.preventDefault(); closeDrawer(); });
     trayBtn.addEventListener('click', () => {
       trayBtn.focus({preventScroll: true});
-      if (items.length) setDrawer(true);
+      if (drawer.open) {
+        setDrawer(false);
+        trayBtn.focus({ preventScroll: true });
+      } else if (items.length) setDrawer(true);
       else open({ id: '', label: '페이지 전체' });
     });
     drawer.querySelector('h2').after(closeButton, pageFeedbackButton(open));
@@ -482,10 +489,10 @@
       if (scroller !== document.body || event.defaultPrevented || event.isComposing ||
           event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
           (event.target !== document.body && event.target !== html && !dockButton)) return;
-      if (!['PageDown', 'PageUp', 'End', 'Home'].includes(event.key) || document.querySelector('dialog[open]')) return;
+      if (!['PageDown', 'PageUp', 'End', 'Home'].includes(event.key) || document.querySelector('dialog:modal')) return;
       event.preventDefault();
       await firstLayout;
-      if (readingScroller() !== scroller || document.querySelector('dialog[open]')) return;
+      if (readingScroller() !== scroller || document.querySelector('dialog:modal')) return;
       const page = Math.max(1, scroller.clientHeight - 40);
       let offset;
       switch (event.key) {
@@ -505,12 +512,13 @@
       const bottom = Math.max(innerHeight - controls.getBoundingClientRect().bottom, innerHeight - bounds.top + 8);
       controls.style.bottom = `${bottom}px`;
     }
-    const drawerBottom = innerHeight - controls.getBoundingClientRect().top + 8;
+    const dockClearance = innerHeight - controls.getBoundingClientRect().top + 8;
+    const toastLane = parseInt(getComputedStyle(drawer).getPropertyValue('--fs-toast-lane'), 10) || 0;
+    const drawerBottom = dockClearance + toastLane;
     drawer.style.bottom = `${drawerBottom}px`;
     drawer.style.maxHeight = `min(70vh,640px,${Math.max(0, innerHeight - drawerBottom - 64)}px)`;
-    const toastBoundary = status.parentElement.matches('dialog[open]') ? status.parentElement : drawer;
-    const toastTop = toastBoundary.getBoundingClientRect().top;
-    const toastBottom = toastTop > status.offsetHeight + 20 ? innerHeight - toastTop + 8 : drawerBottom;
+    const modalTop = status.parentElement.matches('dialog:modal') ? status.parentElement.getBoundingClientRect().top : 0;
+    const toastBottom = modalTop > status.offsetHeight + 20 ? innerHeight - modalTop + 8 : dockClearance;
     status.style.bottom = toastBottom + 'px';
   }
   let positionFrame;
@@ -539,17 +547,14 @@
     trayBtn.setAttribute('aria-expanded', String(open));
     if (open) {
       drawerOpener = opener;
-      if (readingPage && !drawer.open) {
-        drawer.showModal();
-        drawer.append(status);
-      }
-    } else if (status.parentElement === drawer) root.prepend(status);
+      if (readingPage && !drawer.open) drawer.show();
+    }
     updateTop();
     schedulePosition();
   }
   if (!readingPage) trayBtn.addEventListener('click', () => setDrawer(drawer.hidden));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !drawer.hidden && !document.querySelector('dialog[open]')) {
+    if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !drawer.hidden && !document.querySelector('dialog:modal')) {
       closeDrawer();
     }
   });
@@ -557,19 +562,43 @@
   const itemRows = new Map();
   const pinnedQuotes = [];
   let floatingQuote;
+  let pointer;
+  let proximityFrame;
+  function updateProximity() {
+    function near(element, distance) {
+      if (!pointer) return false;
+      const box = element.getBoundingClientRect();
+      const dx = Math.max(box.left - pointer.clientX, pointer.clientX - box.right, 0);
+      const dy = Math.max(box.top - pointer.clientY, pointer.clientY - box.bottom, 0);
+      return dx * dx + dy * dy <= distance * distance;
+    }
+    status.toggleAttribute('data-pointer-near', status.classList.contains('fs-show') && near(status, 24));
+    for (const { button } of pinnedQuotes) {
+      button.toggleAttribute('data-pointer-near', button.style.visibility !== 'hidden' && near(button, 40));
+    }
+  }
+  function scheduleProximity(event) {
+    pointer = event.type === 'pointermove' && event.pointerType === 'mouse' ? event : null;
+    cancelAnimationFrame(proximityFrame);
+    proximityFrame = requestAnimationFrame(updateProximity);
+  }
+  document.addEventListener('pointermove', scheduleProximity, { passive: true });
+  document.documentElement.addEventListener('pointerleave', scheduleProximity, { passive: true });
+  addEventListener('blur', scheduleProximity);
   let quoteFrame;
   function scheduleQuotes() {
     cancelAnimationFrame(quoteFrame);
     quoteFrame = requestAnimationFrame(positionQuotes);
   }
   function positionQuotes() {
-    if (!floatingQuote && !pinnedQuotes.length) return;
+    if (!floatingQuote && !pinnedQuotes.length) { updateProximity(); return; }
     const bounds = [];
     const viewportTop = quoteViewportTop();
     if (floatingQuote && !floatingQuote.button.hidden) {
       placeQuote(floatingQuote.button, floatingQuote.range, bounds, viewportTop);
     }
     for (const { button, range } of pinnedQuotes) placeQuote(button, range, bounds, viewportTop);
+    updateProximity();
   }
   function* quoteFragments(range) {
     const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT);
@@ -899,7 +928,7 @@
     document.addEventListener('selectionchange', () => {
       const range = selectedRange();
       quote = quoteText(getSelection()?.toString());
-      floating.hidden = !range || quote.length < 2 || !!document.querySelector('dialog[open]');
+      floating.hidden = !range || quote.length < 2 || !!document.querySelector('dialog:modal');
       floatingQuote = floating.hidden ? null : { button: floating, range: range.cloneRange() };
       scheduleQuotes();
     });

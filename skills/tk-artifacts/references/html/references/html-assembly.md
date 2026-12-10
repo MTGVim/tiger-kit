@@ -3,7 +3,7 @@
 
 [HTML 출력](html-output.md)에서 빌더 사용을 선택했을 때 읽습니다. 반복되는 문서 배치를 빠르게 조립할 때 사용합니다. 빌더는 50rem 폭의 본문 한 열과 우상단 플로팅 버튼을 기본으로 제공하고 `page.css`와 `page.js`를 인라인으로 포함합니다. 목차는 [문서 탐색 규격](html-output.md#document-navigation)을 따릅니다.
 
-UTF-8 Markdown 원고의 첫 줄은 `# 제목`, 절 제목은 `## 절 제목`으로 작성합니다. 대화형 HTML·CSS·JavaScript가 필요한 자리에 `[[figure:이름]]`을 적고 `<figures>/이름.html`에 검토한 조각을 둡니다. 신뢰한 로컬 조각만 사용합니다. 원고와 조각은 설치 패키지 밖의 승인된 위치에 보존합니다.
+UTF-8 Markdown 원고는 선택 YAML 속성 뒤에 `# 제목`을 두고, 절 제목은 `## 절 제목`으로 작성합니다. 대화형 HTML·CSS·JavaScript가 필요한 자리에 `[[figure:이름]]`을 적고 `<figures>/이름.html`에 검토한 조각을 둡니다. 신뢰한 로컬 조각만 사용합니다. 원고와 조각은 설치 패키지 밖의 승인된 위치에 보존합니다.
 
 ```bash
 python3 <tk-artifacts>/references/html/scripts/build_page.py <scratch>/manuscript.md <evidence>/report.html --figures <scratch>/figures
@@ -15,9 +15,29 @@ python3 <tk-artifacts>/references/html/scripts/build_page.py <scratch>/manuscrip
 - 독자가 요청했거나 핵심 판단에 필요 없는 부록은 `## 부록 ~~`로 접습니다. 목차에는 한 항목으로 표시합니다.
 - 막대에는 `caption:`으로 측정 대상, `unit:`으로 단위를 적습니다. 빌더는 0을 허용하고 음수·비유한 값·누락된 지표를 거부합니다. 비율처럼 기준이 정해졌다면 `max: 100`처럼 모든 값 이상인 양의 유한한 기준을 지정합니다. 생략하면 최댓값을 씁니다. 차트에는 축 이름과 선의 뜻을 글자로 적습니다.
 - 절 안의 부연이나 상세 근거는 `:::details 제목`으로 열고 `:::`으로 닫습니다. 접기 제목과 내부 문단·목록·표에는 본문과 같은 인라인 문법을 씁니다. 세부 제목은 `#### 제목`으로 작성합니다. 본문에서 지원하는 제목 수준은 H2–H4입니다.
-- 그림 조각은 `tk-figure-spacing` 래퍼의 위 24px, 아래 48px 간격을 사용합니다. 새 페이지에서는 `[[figure:이름]]`으로 그림을 본문 열에 맞춥니다. 비교 도해의 레이블이나 값이 기본 50rem에서 읽기 어려우면 `--page-width wide`를 지정해 문단·표·그림의 열을 함께 최대 74rem으로 넓힙니다. 기존 원고의 `[[figure-wide:이름]]`은 기존 배치를 유지하며, 넓은 문서 모드에서는 본문 열에 맞춥니다.
+- 그림 조각의 바깥 세로 간격은 래퍼에서 정합니다. 본문은 위 24px·아래 32px, 접힘 블록이나 콜아웃 안은 위 8px·아래 4px입니다. `check_page.py --browser`는 보고서의 연속 블록 사이가 40px를 넘으면 경고합니다. 새 페이지에서는 `[[figure:이름]]`으로 그림을 본문 열에 맞춥니다. 비교 도해의 레이블이나 값이 기본 50rem에서 읽기 어려우면 `--page-width wide`를 지정해 문단·표·그림의 열을 함께 최대 74rem으로 넓힙니다. 기존 원고의 `[[figure-wide:이름]]`은 넓은 그림 배치를 유지하며, 넓은 문서 모드에서는 본문 열에 맞춥니다.
 
 원본을 확인한 뒤 [공용 전달 절차](feedback-studio.md)를 적용합니다.
+
+## 제목 아래 속성과 결정 블록
+
+저장소, 기준 커밋, 확인일과 기획 문서를 표시할 때는 원고 맨 앞의 `---` 사이에 YAML 속성을 적습니다. 제목 아래에 라벨과 값이 두 열로 표시됩니다. 값에는 한 개의 스칼라와 Markdown 인라인 링크를 사용할 수 있습니다. 링크 라벨 안의 백틱 코드는 코드로 표시됩니다. 속성에는 PyYAML이 필요하며, 제목 아래의 기존 한 줄 부제와 함께 쓸 수 있습니다.
+
+```markdown
+---
+프론트: "[프론트 저장소](https://example.com/frontend)"
+확인일: 2026-12-10
+---
+# 진입 경로 검토
+```
+
+`:::decision` 안에 주제 한 문장, 첫 열을 A·B·C 순서로 표기한 선택지 표, A안 이름을 담은 추천을 차례로 씁니다. 표 바로 아래에 `저장을 추천합니다. 변경 이력을 보존할 수 있습니다.`처럼 쓰거나 `> 추천: A. 저장`으로 콜아웃을 엽니다. 콜아웃 아래에 `> - 필요한 권한을 확인하세요.`처럼 목록을 붙일 수 있습니다. 선택지 순서나 추천을 확인하지 못하면 빌더가 표준 오류에 경고를 남기고 HTML을 생성합니다.
+
+기본 `python3`에 PyYAML이 없고 승인된 로컬 uv 캐시에 설치본이 있으면 다음처럼 조립합니다.
+
+```bash
+uv run --offline --no-project --with PyYAML python -B <tk-artifacts>/references/html/scripts/build_page.py <scratch>/manuscript.md <evidence>/report.html
+```
 
 <a id="report-section-ids"></a>
 ## 절 링크와 목록 번호

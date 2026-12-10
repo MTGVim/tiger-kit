@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Regression tests for the report builder and report-shell checks."""
+import io
 import os
 import shutil
 import sys
@@ -130,6 +131,102 @@ class ReportPageTests(unittest.TestCase):
         self.assertIn('min-width:calc(4rem + 4rem + 8rem)', result)
         with self.assertRaises(ValueError):
             build_page.table(table.replace('4rem', 'url(https://example.invalid/)'))
+
+    def test_link_label_formats_code_without_creating_nested_links(self):
+        source = '[백엔드 `<ref[id]>` 및 **예시**](https://example.test?a=1&b=2)'
+        self.assertEqual(build_page.inline(source),
+                         '<a href="https://example.test?a=1&amp;b=2">백엔드 <code>&lt;ref[id]&gt;</code>'
+                         ' 및 <strong>예시</strong></a>')
+        nested = build_page.inline('[[안쪽](https://example.test/inner)](https://example.test/outer)')
+        self.assertEqual(nested.count('<a href='), 1)
+        self.assertNotIn('href="https://example.test/outer"', nested)
+        self.assertNotIn('<a ', build_page.inline('[코드](javascript:alert)'))
+        bold_code = '**앞 `a**b` 뒤**'
+        self.assertEqual(build_page.inline(bold_code), '<strong>앞 <code>a**b</code> 뒤</strong>')
+        self.assertEqual(build_page.inline(f'[{bold_code}](https://example.test)'),
+                         '<a href="https://example.test"><strong>앞 <code>a**b</code> 뒤</strong></a>')
+
+    def test_properties_preserve_literal_values_and_render_links_under_title(self):
+        manuscript = (
+            '---\n프론트: "[저장소](https://example.test/repo)"\n확인일: 2026-12-10\n'
+            '"<키>": "<script>alert(1)</script>"\n---\n\n'
+            '# 보고서\n기존 부제\n\n## 절\n본문'
+        )
+        page = build_page.build(manuscript, self.args)
+        self.assertIn('<header id="top"><h1>보고서</h1><p class="meta">기존 부제</p>'
+                      '<dl class="rp-properties"><dt>프론트</dt><dd><a href="https://example.test/repo">'
+                      '저장소</a></dd><dt>확인일</dt><dd>2026-12-10</dd>'
+                      '<dt>&lt;키&gt;</dt><dd>&lt;script&gt;alert(1)&lt;/script&gt;</dd></dl></header>', page)
+        self.assertEqual(check_page.static_check(page), [])
+        for invalid in (
+            '---\nfoo: !!python/object/apply:os.system ["exit 42"]\n---\n# 제목',
+            '---\n옵션: [두, 값]\n---\n# 제목',
+            '---\n옵션: 첫 값\n옵션: 둘째 값\n---\n# 제목',
+            '---\n옵션: 닫히지 않음\n# 제목',
+        ):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, 'YAML'):
+                build_page.build(invalid, self.args)
+        self.assertNotIn('<dl class="rp-properties">', build_page.build(self.manuscript, self.args))
+
+    def test_decision_warns_without_blocking_legacy_and_formats_recommendation(self):
+        decision = (
+            '# 보고서\n\n## 결정\n:::decision\n대상 저장 방식을 정합니다.\n\n'
+            '| 선택 | 설명 |\n| 4rem | * |\n| --- | --- |\n| A. 저장 | 보존 |\n| B. 삭제 | 정리 |\n\n'
+            '> 추천: A. 저장\n> 변경을 보존합니다.\n> - 확인 사항\n> - 필요 권한\n:::'
+        )
+        with patch('sys.stderr', new_callable=io.StringIO) as diagnostics:
+            page = build_page.build(decision, self.args)
+        self.assertEqual(diagnostics.getvalue(), '')
+        self.assertIn('<div class="callout"><p>추천: A. 저장</p><p>변경을 보존합니다.</p><ul>'
+                      '<li>확인 사항</li><li>필요 권한</li></ul></div>', page)
+        sentence = decision.split('> 추천:', 1)[0] + '저장을 추천합니다. 변경을 보존합니다.\n:::'
+        with patch('sys.stderr', new_callable=io.StringIO) as diagnostics:
+            build_page.build(sentence, self.args)
+        self.assertEqual(diagnostics.getvalue(), '')
+        for candidate, expected in (
+            (decision.replace('| A. 저장', '| C. 저장'), 'A부터 순서대로'),
+            (decision.replace('추천: A. 저장', '추천: B. 삭제'), 'A안의 이름과 추천 문장'),
+        ):
+            with self.subTest(expected=expected), patch('sys.stderr', new_callable=io.StringIO) as diagnostics:
+                self.assertIn('<div class="decision">', build_page.build(candidate, self.args))
+                self.assertIn(expected, diagnostics.getvalue())
+
+    def test_nested_figure_spacing_and_browser_gap_warning(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            if os.environ.get("REPORT_BROWSER_REQUIRED"):
+                self.fail("Playwright is required for report browser regression checks")
+            self.skipTest("Playwright is not installed")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / 'fixture.html').write_text('<figure class="fig" style="margin:24px 0 48px"><p>그림</p></figure>', encoding='utf-8')
+            manuscript = (
+                '# 문서\n\n## 자료\n:::details 참고\n첫 문단\n\n[[figure:fixture]]\n\n다음 문단\n:::'
+            )
+            with patch.object(build_page.Ctx, 'figures', path):
+                page_html = build_page.build(manuscript, self.args)
+        with sync_playwright() as playwright:
+            executable = next((shutil.which(binary) for binary in ('chromium', 'google-chrome', 'google-chrome-stable')
+                               if shutil.which(binary)), None)
+            browser = playwright.chromium.launch(headless=True, **(
+                {'executable_path': executable} if executable else {}))
+            try:
+                page = browser.new_page(viewport={'width': 375, 'height': 900})
+                page.set_content(page_html)
+                details = page.locator('details.rp-details')
+                self.assertIsNone(details.get_attribute('open'))
+                figure = page.locator('.tk-figure-spacing')
+                self.assertEqual(figure.evaluate('node => getComputedStyle(node).marginBlockEnd'), '4px')
+                self.assertEqual(figure.locator('figure').evaluate('node => getComputedStyle(node).marginBlockEnd'), '0px')
+                self.assertFalse(any('report block gap' in warning for warning in
+                                     page.evaluate(check_page.RUNTIME)['warnings']))
+                figure.evaluate("node => node.style.marginBlockEnd = '70px'")
+                self.assertIn('report block gap exceeds 40px: section-자료 (70px)',
+                              page.evaluate(check_page.RUNTIME)['warnings'])
+                self.assertIsNone(details.get_attribute('open'))
+            finally:
+                browser.close()
 
     def test_no_download_removes_controls_status_and_export(self):
         page = build_page.build(self.manuscript, self.args)

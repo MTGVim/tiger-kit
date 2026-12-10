@@ -280,6 +280,30 @@ RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
     if (fill === 'rgba(0, 0, 0, 0)' || fill === getComputedStyle(row).backgroundColor)
       errors.push('selected row and tag need distinct backgrounds: ' + tag.textContent.trim());
   }
+  if (document.documentElement.hasAttribute('data-tk-report')) {
+    const collapsed = [...document.querySelectorAll('main :is(.rp-details, .rp-fold):not([open])')];
+    // Include folded evidence while preserving the page state inspected by the other checks.
+    try {
+      for (const details of collapsed) details.open = true;
+      for (const container of document.querySelectorAll(
+        'main > section, main :is(.rp-details, .rp-fold, .decision, .callout, .note)'
+      )) {
+        let previous;
+        for (const child of container.children) {
+          if (!visible(child) || ['absolute', 'fixed'].includes(getComputedStyle(child).position)) continue;
+          const rect = child.getBoundingClientRect();
+          if (!rect.height || !rect.width) continue;
+          if (previous && rect.top - previous.bottom > 40) {
+            const label = container.closest('section')?.id || container.tagName.toLowerCase();
+            warnings.push('report block gap exceeds 40px: ' + label + ' (' + Math.round(rect.top - previous.bottom) + 'px)');
+          }
+          previous = rect;
+        }
+      }
+    } finally {
+      for (const details of collapsed) details.open = false;
+    }
+  }
   const title = document.querySelector('h1');
   if (scroller.scrollTop === 0 && title && title.getBoundingClientRect().top < 8) warnings.push('title top padding needs visual inspection');
   return {errors,warnings,checked,scrollY:scroller.scrollTop,width:innerWidth,height:innerHeight,background:getComputedStyle(document.body).backgroundColor};

@@ -5,7 +5,8 @@
                                            [--lang ko] [--toc-label 목차] [--allow-missing-figures] [--no-download]
 
 원고 문법
-  # 제목                      첫 줄. 바로 다음 비어 있지 않은 줄은 부제(날짜, 작성자 등)
+  --- … ---                 선택 YAML 속성. 제목 위에 한 줄씩 라벨: 값
+  # 제목                      속성 블록 다음 첫 줄. 이어지는 한 줄은 선택 부제
   ## 절 제목                  목차 항목이 된다. 제목 끝에 ` ~` 를 붙이면 조용한 절(한계, 부록)
   ## 절 제목 ~~               목차 항목 하나로 표시하며 본문을 접는 조용한 절(부록)
   ### 소제목                  소제목. 아래가 전부 `- 라벨: 내용` 줄이면 카드가 된다
@@ -17,7 +18,7 @@
                               머리글 다음에 | 4rem | * | 8rem |처럼 너비를 지정할 수 있다. 칸 안의 <br>은 줄바꿈
   - 항목 / 1. 항목            목록
   :::tiles                    `- 값 | 설명` 줄마다 숫자 타일
-  :::decision                 안의 표나 문단을 결정 블록으로 감싼다
+  :::decision                 주제 → A·B·C 순서의 선택지 표 → A 추천 문장
   :::details 제목             본문과 같은 Markdown을 쓰는 접힘 블록
   :::note                     조용한 노트
   :::bars                     caption: 지표와 unit: 단위를 먼저 적고 `- 라벨 | 숫자 | quiet(선택)`을 씁니다.
@@ -43,20 +44,32 @@ def asset(name):
 def esc(s): return html.escape(str(s), quote=True)
 
 
+INLINE_MARKUP = re.compile(
+    r'`(?P<code>[^`]+)`|\*\*(?P<strong>(?:`[^`]+`|[^*`])+)\*\*'
+    r'|\[(?P<label>(?:`[^`]+`|[^`\[\]\n])+)\]\((?P<href>https?://[^)<\s]+|#[\w-]+)\)'
+)
+
+
 def inline(s, *, cell_breaks=False):
-    # Code spans are protected before prose markup is applied.
-    output = []
-    for piece in re.split(r'(`[^`]+`)', s):
-        if len(piece) >= 2 and piece.startswith('`') and piece.endswith('`'):
-            output.append('<code>' + esc(piece[1:-1]) + '</code>')
-            continue
-        piece = esc(piece)
+    def prose(text):
+        escaped = esc(text)
         if cell_breaks:
-            piece = re.sub(r'&lt;br\s*/?&gt;', '<br>', piece, flags=re.I)
-        piece = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', piece)
-        piece = re.sub(r'\[([^\]]+)\]\((https?://[^)<\s]+|#[\w-]+)\)',
-                       r'<a href="\2">\1</a>', piece)
-        output.append(piece)
+            return re.sub(r'&lt;br\s*/?&gt;', '<br>', escaped, flags=re.I)
+        return escaped
+
+    output = []
+    end = 0
+    for match in INLINE_MARKUP.finditer(s):
+        output.append(prose(s[end:match.start()]))
+        if match['code'] is not None:
+            output.append('<code>' + esc(match['code']) + '</code>')
+        elif match['strong'] is not None:
+            output.append('<strong>' + inline(match['strong'], cell_breaks=cell_breaks) + '</strong>')
+        else:
+            label = inline(match['label'], cell_breaks=cell_breaks)
+            output.append(f'<a href="{esc(match["href"])}">{label}</a>')
+        end = match.end()
+    output.append(prose(s[end:]))
     return ''.join(output)
 
 
@@ -139,9 +152,13 @@ TABLE_WIDTH = re.compile(r'(?:[1-9][0-9]*(?:\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)(?:p
 TABLE_SEPARATOR = re.compile(r':?-{3,}:?')
 
 
-def table(b):
-    rows = [[c.strip() for c in line.strip().removeprefix('|').removesuffix('|').split('|')]
+def table_rows(b):
+    return [[c.strip() for c in line.strip().removeprefix('|').removesuffix('|').split('|')]
             for line in b.splitlines()]
+
+
+def table(b):
+    rows = table_rows(b)
     hdr, n = rows[0], len(rows[0])
     widths = []
     if len(rows) > 2 and not all(TABLE_SEPARATOR.fullmatch(c) for c in rows[1]):
@@ -296,6 +313,46 @@ def render_list(block):
     return ''.join(output)
 
 
+OPTION_LABEL = re.compile(r'([A-Z])(?:[.)·]?\s+(.+)|[.)·])?')
+
+
+def warn_decision(blocks):
+    """Keep rendering old decisions and report the two authoring checks."""
+    table_index = next((i for i, (kind, body) in enumerate(blocks)
+                        if kind == 'p' and body.startswith('|')), None)
+    topic = blocks[0][1].splitlines()[0] if blocks and blocks[0][1] else '(결정 블록)'
+    options = []
+    if table_index is not None:
+        rows = table_rows(blocks[table_index][1])
+        separator = 1 if len(rows) > 1 and all(TABLE_SEPARATOR.fullmatch(c) for c in rows[1]) else 2
+        options = rows[separator + 1:]
+    labels = [OPTION_LABEL.fullmatch(row[0].removeprefix('**').removesuffix('**')) for row in options]
+    if not labels or any(not label or label[1] != chr(ord('A') + i) for i, label in enumerate(labels)):
+        print(f'경고: 결정 선택지 첫 열을 A부터 순서대로 표기하세요. ({topic})', file=sys.stderr)
+    if not labels or not labels[0] or labels[0][1] != 'A':
+        return
+    name = labels[0][2] or (options[0][1] if len(options[0]) > 1 else '')
+    following = blocks[table_index + 1:table_index + 2]
+    recommendation = following[0][1].split('\n', 1)[0] if following and following[0][0] == 'p' else ''
+    recommendation = recommendation.removeprefix('> ').replace('**', '')
+    name = name.replace('**', '')
+    if not name or not re.match(
+        rf'(?:추천:\s*A[.)·]?\s+{re.escape(name)}(?:\s|[.!?]|$)|{re.escape(name)}(?:을|를)?\s*추천합니다[.!?])',
+        recommendation,
+    ):
+        print(f'경고: 결정 표 아래에 A안의 이름과 추천 문장을 적으세요. ({topic})', file=sys.stderr)
+
+
+def render_callout(block):
+    lines = re.sub(r'(?m)^> ?', '', block).splitlines()
+    list_start = next((i for i, line in enumerate(lines) if LIST_ITEM.fullmatch(line)), len(lines))
+    summary = lines[:list_start]
+    heading = [summary.pop(0)] if summary and re.match(r'^(?:\*\*)?추천:', summary[0]) else []
+    lead = ''.join(f'<p>{inline(line)}</p>' for line in [*heading, ' '.join(summary).strip()] if line)
+    rest = render(split_blocks('\n'.join(lines[list_start:]))) if list_start < len(lines) else ''
+    return f'<div class="callout">{lead}{rest}</div>'
+
+
 def render(blocks):
     o = []
     cards = []
@@ -331,11 +388,14 @@ def render(blocks):
         elif kind in ('h2', 'h3', 'h4'):
             o.append(f'<{kind} class="sub">{inline(b)}</{kind}>')
         elif kind in ('decision', 'note'):
-            o.append(f'<div class="{kind}">' + render(split_blocks(b)) + '</div>')
+            inner = split_blocks(b)
+            if kind == 'decision':
+                warn_decision(inner)
+            o.append(f'<div class="{kind}">' + render(inner) + '</div>')
         elif b.startswith('|'): o.append(table(b))
-        elif b.startswith('> '): o.append('<div class="callout"><p>' + inline(re.sub(r'(?m)^> ?', '', b).replace('\n', ' ')) + '</p></div>')
+        elif b.startswith('> '): o.append(render_callout(b))
         elif LIST_ITEM.fullmatch(b.partition("\n")[0]): o.append(render_list(b))
-        elif (m := re.fullmatch(r'\[\[figure(-wide)?:([\w-]+)\]\]', b)): o.append('<div class="tk-figure-spacing' + (' is-wide' if m.group(1) else '') + '" style="display:flow-root;margin-block:24px 48px">' + figure(m.group(2)) + '</div>')
+        elif (m := re.fullmatch(r'\[\[figure(-wide)?:([\w-]+)\]\]', b)): o.append('<div class="tk-figure-spacing' + (' is-wide' if m.group(1) else '') + '">' + figure(m.group(2)) + '</div>')
         else: o.append(f'<p>{inline(" ".join(b.splitlines()))}</p>')
     if cards:
         o.append('<div class="cards">' + ''.join(cards) + '</div>')
@@ -399,7 +459,41 @@ def section(i, title, body, ids):
     return sid, title, '\n'.join(o)
 
 
+def frontmatter(md):
+    if not md.startswith('---\n'):
+        return {}, md
+    _, _, content = md.partition('\n')
+    end = re.search(r'^---[ \t]*(?:\n|$)', content, re.M)
+    if end is None:
+        raise ValueError('YAML 속성 블록을 --- 줄로 닫아 주세요.')
+    try:
+        import yaml
+    except ImportError as error:
+        raise ValueError('YAML 속성 블록을 사용하려면 실행 환경에 PyYAML이 필요합니다.') from error
+    try:
+        node = yaml.compose(content[:end.start()], Loader=yaml.SafeLoader)
+    except yaml.YAMLError as error:
+        raise ValueError(f'잘못된 YAML 속성 블록: {error}') from error
+    manuscript = re.sub(r'^(?:[ \t]*\n)+', '', content[end.end():])
+    if node is None:
+        return {}, manuscript
+    if not isinstance(node, yaml.MappingNode) or node.tag != 'tag:yaml.org,2002:map':
+        raise ValueError('YAML 속성 블록에는 라벨: 값 쌍을 적어 주세요.')
+    metadata = {}
+    tags = {'tag:yaml.org,2002:' + tag for tag in ('str', 'int', 'float', 'bool', 'null', 'timestamp')}
+    for key, value in node.value:
+        if (not isinstance(key, yaml.ScalarNode) or key.tag != 'tag:yaml.org,2002:str'
+                or not key.value.strip() or not isinstance(value, yaml.ScalarNode) or value.tag not in tags):
+            raise ValueError('YAML 속성 라벨은 비어 있지 않은 문자열이어야 하며 각 값은 단일 값이어야 합니다.')
+        label = key.value.strip()
+        if label in metadata:
+            raise ValueError(f'중복 YAML 속성 라벨: {label}')
+        metadata[label] = value.value
+    return metadata, manuscript
+
+
 def build(md, a):
+    metadata, md = frontmatter(md)
     first, _, content = md.partition('\n')
     m = re.fullmatch(r'# (.+)', first)
     if not m or not m[1].strip():
@@ -417,7 +511,10 @@ def build(md, a):
         raise ValueError('보고서에 ## 절이 하나 이상 필요합니다. 결론 콜아웃은 첫 ## 절 안에 두세요.')
     if intro and (len(intro) != 1 or intro[0][0] != 'p' or '\n' in intro[0][1]):
         raise ValueError('제목 다음에는 부제 한 줄만 둘 수 있습니다. 결론 콜아웃(> 문단)과 본문은 첫 ## 절 안에 작성하세요.')
-    meta = intro[0][1].strip() if intro else ''
+    meta = f'<p class="meta">{esc(intro[0][1].strip())}</p>' if intro else ''
+    properties = ''.join(f'<dt>{esc(label)}</dt><dd>{inline(value)}</dd>' for label, value in metadata.items())
+    if properties:
+        meta += f'<dl class="rp-properties">{properties}</dl>'
     ids = set()
     for label, _ in sections:
         if fixed := FIXED_SECTION_ID.search(label):
@@ -459,7 +556,7 @@ def build(md, a):
 <div class="rp-tools" data-tk-report-controls><fieldset class="ht-theme-control" data-ht-theme-control hidden><legend class="ht-visually-hidden">테마</legend><div class="ht-theme-buttons"></div></fieldset>{download_controls}<nav class="toc" aria-label="{esc(a.toc_label)}"><details><summary data-tk-ui="button" data-tk-variant="icon" aria-label="{esc(a.toc_label)}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1 3h12M1 7h12M1 11h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></summary><ol>{toc}</ol></details></nav>
 </div>
 </div>
-<header id="top"><h1>{esc(title)}</h1>{f'<p class="meta">{esc(meta)}</p>' if meta else ''}</header>
+<header id="top"><h1>{esc(title)}</h1>{meta}</header>
 <main>
 {chr(10).join(h for _, _, h in secs)}
 </main>
