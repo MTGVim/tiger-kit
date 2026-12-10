@@ -1,0 +1,77 @@
+import ast
+from importlib.machinery import PathFinder
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+SKILLS = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(SKILLS / "tk-sync/scripts"))
+from skill_dependencies import fingerprint
+import sync
+
+
+def imported_modules(script):
+    for node in ast.walk(ast.parse(script.read_bytes(), filename=str(script))):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                yield alias.name.split(".")[0]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            yield node.module.split(".")[0]
+
+
+class InstalledScriptTests(unittest.TestCase):
+    def test_local_imports_resolve_inside_each_installed_scripts_directory(self):
+        local_modules = {script.stem for script in SKILLS.glob("tk-*/scripts/*.py")}
+        with tempfile.TemporaryDirectory() as temporary:
+            installed = Path(temporary).resolve()
+            for scripts in sorted(SKILLS.glob("tk-*/scripts")):
+                target = installed / scripts.parent.name / "scripts"
+                shutil.copytree(scripts, target, ignore=shutil.ignore_patterns("__pycache__"))
+                for script in sorted(target.glob("*.py")):
+                    for module in sorted(set(imported_modules(script)) & local_modules):
+                        with self.subTest(skill=scripts.parent.name, script=script.name, module=module):
+                            self.assertIsNotNone(PathFinder.find_spec(module, [str(target)]))
+
+    def test_installed_retro_prepares_run_with_isolated_python(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            installed, project = root / "installed", root / "project"
+            installed.mkdir()
+            project.mkdir()
+            source, target = SKILLS / "tk-retro", installed / "tk-retro"
+            sync.replace_tigerkit_copy(source, target, None, fingerprint(source))
+            result = subprocess.run(
+                [sys.executable, "-I", "-B", str(target / "scripts/retro_state.py"), "prepare",
+                 "--cwd", str(project), "--session", "test", "--upstream"],
+                cwd=project, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            run = Path(json.loads(result.stdout)["run"])
+            self.assertEqual(run.parent, project / ".tigerkit/retro")
+            self.assertTrue((run / "upstream").is_dir())
+
+    def test_bundled_worktree_state_matches_its_source(self):
+        relative = Path("scripts/worktree_state.py")
+        self.assertEqual((SKILLS / "tk-retro" / relative).read_bytes(),
+                         (SKILLS / "tk-ask-repo" / relative).read_bytes())
+
+    def test_missing_motion_graphics_is_not_an_install_candidate(self):
+        entries = {
+            "explainer-default": {"source": "Barty-Bart/motion-graphics", "sourceType": "github"},
+            "directing-stickman-videos": {
+                "source": "kaomei/stickman-video-director", "sourceType": "github",
+            },
+        }
+        with patch.object(sync, "HOSTS", {}):
+            candidates, _ = sync.missing_tracked_skills(entries, set(), {"codex": ["tk-artifacts"]})
+        self.assertEqual([candidate["name"] for candidate in candidates], ["directing-stickman-videos"])
+
+
+if __name__ == "__main__":
+    unittest.main()

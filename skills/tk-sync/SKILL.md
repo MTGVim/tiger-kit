@@ -77,7 +77,7 @@ metadata:
 <a id="external-production-setup"></a>
 ## 외부 제작 도구 설정
 
-motion-graphics와 baoyu-skills 등 외부 패키지 설치 요청은 [외부 제작 도구 기준](../tk-artifacts/references/external-production.md)을 따릅니다. TigerKit 내부 의존성 planner에 외부 패키지를 넣지 않습니다. 공식 호스트별 설치법, 출처, 버전, 대상과 범위를 확인한 뒤 별도 승인된 설치만 수행하고 실제 로딩 및 필요한 기능을 검증합니다. 설치 완료 후 원래 업무를 재개할 수 있도록 결과를 전달합니다.
+baoyu-skills와 Stickman Video Director 등 외부 패키지 설치 요청은 [외부 제작 도구 기준](../tk-artifacts/references/external-production.md)을 따릅니다. TigerKit 내부 의존성 planner에 외부 패키지를 넣지 않습니다. 공식 호스트별 설치법, 출처, 버전, 대상과 범위를 확인한 뒤 별도 승인된 설치만 수행하고 실제 로딩 및 필요한 기능을 검증합니다. 설치 완료 후 원래 업무를 재개할 수 있도록 결과를 전달합니다.
 
 <a id="user-guidance-install"></a>
 ## 사용자 레벨 공통 지침 설정

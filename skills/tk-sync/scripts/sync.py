@@ -26,8 +26,7 @@ HOSTS = {"claude-code": HOME/".claude/skills", "codex": HOME/".agents/skills",
          "hermes-agent": HOME/".hermes/skills"}
 SKILLS_AGENT_LABELS = {"claude-code": "Claude Code", "codex": "Codex", "hermes-agent": "Hermes Agent"}
 RETIRED_DOCTOR = "tk-doctor"
-PRODUCTION_SOURCES = {"jimliu/baoyu-skills", "barty-bart/motion-graphics",
-                      "kaomei/stickman-video-director"}
+PRODUCTION_SOURCES = {"jimliu/baoyu-skills", "kaomei/stickman-video-director"}
 
 def safe(p):
     for q in (p, *p.parents):

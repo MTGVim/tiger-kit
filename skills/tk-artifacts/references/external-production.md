@@ -11,8 +11,6 @@ Baoyu 제작 백엔드는 [목적별 목록](backend-selection.md#baoyu-선별-�
 
 MP4 자막이나 합성 음성 고지에 libass가 필요할 때, 설치된 tk-artifacts의 `references/video/scripts/build_movie.py --diagnose-ffmpeg`를 Python으로 실행합니다. `subtitles_filter: true`를 확인하고 출력된 실행 파일을 사용합니다. 이 도우미는 PATH의 FFmpeg에 필터가 없을 때 `brew --prefix ffmpeg-full`의 실행 파일에서 필터를 검증한 경우에만 그 경로를 반환합니다. 필요한 도구를 설치할 경우 아래 승인 절차를 따릅니다.
 
-HTML·Canvas 설명과 기존 영상 편집은 [Barty-Bart/motion-graphics](https://github.com/Barty-Bart/motion-graphics)(MIT)를 사용합니다. 설치된 스킬 디렉터리에서 `explainer-high-energy`, `explainer-engaging`, `explainer-default`, `motion-broll`, `object-separation`, `sound-effects` 중 선택한 스킬의 존재를 읽기 전용으로 확인합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 `npx skills add Barty-Bart/motion-graphics --skill <선택한-ID>`로 선택한 스킬을 준비합니다. 렌더 선행 조건인 Playwright Chromium과 `ffmpeg`도 확인합니다.
-
 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)를 선택한 모션은 설치된 `directing-stickman-videos`와 해당 Code Engine 스타일의 공식 실행 경로를 읽기 전용으로 확인합니다. 공개 스타일은 공식 목록에서 확인하고, Node.js·FFmpeg/FFprobe·해당 스타일의 렌더러·글꼴·음성·에셋 선행 조건을 대조합니다. 없으면 아래 정적 검토 및 승인 절차를 거쳐 공식 설치 명령 `npx skills add kaomei/stickman-video-director --skill directing-stickman-videos`를 안내합니다.
 
 1. 설치·업데이트할 외부 스킬·플러그인의 출처, 정확한 불변 revision과 패키지 경로를 확정합니다. 업데이트는 기존 기준도 확인합니다. 이 참조를 직접 읽은 호출자가 [외부 스냅샷 정적 검토](../../tk-skill-vet/references/workflow.md)를 적용해 실제 대상의 코드와 지침을 실행하지 않고 검토합니다.

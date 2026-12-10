@@ -4,6 +4,8 @@
 
 승인됨 · 2026-12-09
 
+motion-graphics 경로는 [ADR 0030](0030-retire-motion-graphics-backend.md)에서 철회했습니다.
+
 ## 결정
 
 설명 모션의 첫 후보로 Explainroo 공식 `v0.6.2`를 채택합니다. 영상 편집과 호환이 필요한 HTML·Canvas 설명에는 기존 motion-graphics 경로를 유지합니다. Stickman의 캐릭터 모션과 Open Artifacts Motion의 타임라인 편집 경로는 ADR 0025를 따릅니다. [ADR 0025](0025-motion-backend-selection.md) · [Explainroo 실행과 입력](../../skills/tk-artifacts/references/motion/explainroo.md)
