@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit global synchronization; never execute user extensions without --full."""
+"""Global synchronization and execution of explicitly approved backend hooks."""
 import argparse
 from functools import lru_cache
 from http.client import HTTPException
@@ -14,6 +14,8 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 from urllib import request
+
+import backend_updates
 
 HOME = Path.home()
 ROOT = Path(__file__).absolute().parent.parent
@@ -203,7 +205,7 @@ def check_cua_driver():
             "cua-driver status로 다시 확인하세요.")
 
 
-def pending_dependencies(selections, roots, *, staged_skills=None):
+def pending_dependencies(selections, roots, *, staged_skills=None, artifact_hosts=None, detected=None):
     candidates, unresolved = pending_gh_extensions(selections, staged_skills)
     if not shutil.which("cua-driver"):
         hosts = [host for host, ids in selections.items() if "tk-verify" in ids]
@@ -230,10 +232,10 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
                         candidates.append({"name": "cua-driver", "hosts": hosts, "reason": "tk-verify 데스크톱 검증 도구",
                                            "source": "https://cua.ai/docs/cua-driver/quickstart"})
     if not shutil.which("open-artifacts"):
-        hosts = [host for host, ids in selections.items() if "tk-artifacts" in ids]
-        if hosts:
-            candidates.append({"name": "open-artifacts", "hosts": hosts, "reason": "tk-artifacts CLI",
-                               "source": "@openartifactsai/cli"})
+        hosts = open_artifacts_hosts(selections) if artifact_hosts is None else artifact_hosts
+        for host in hosts:
+            candidates.append({"name": "open-artifacts", "hosts": [host], "reason": "tk-artifacts CLI",
+                               "source": "https://open-artifacts.ai/install/", "method": "host-plugin"})
 
     hosts = [host for host, ids in selections.items() if "tk-sfx" in ids]
     if hosts:
@@ -251,6 +253,12 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
                                    "recovery": "#earshot-install"})
             elif result.returncode or runtime["status"] not in ("verified", "missing"):
                 raise ValueError("Earshot 설치 기록 확인 실패")
+            elif runtime["status"] == "verified" and detected is not None:
+                runtime_env = runtime.get("runtime_env")
+                location = os.environ.get(runtime_env) if isinstance(runtime_env, str) else None
+                if location and Path(location).is_absolute():
+                    detected["earshot"] = {"path": location, "method": "venv",
+                                           "version": runtime.get("revision") or runtime.get("archive_sha256")}
             elif runtime["status"] == "missing":
                 candidates.append({"name": "earshot", "hosts": hosts, "reason": "tk-sfx 로컬 CPU 합성",
                                    **{key: runtime[key] for key in ("source", "revision", "archive_sha256",
@@ -290,6 +298,11 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
             unresolved.append({"name": name, "hosts": hosts,
                                "reason": "소유 스킬의 읽기 전용 모델 확인 실패"})
             continue
+        if model["status"] == "verified" and detected is not None:
+            location = model.get("lab_root") if name == "ace-step" else model.get("model_dir")
+            if isinstance(location, str) and Path(location).is_absolute():
+                detected[name] = {"path": location, "method": "lab" if name == "ace-step" else "model-cache",
+                                  "version": model.get("model_revision") or model.get("revision")}
         if model["status"] == "missing":
             candidates.append({"name": name, "hosts": hosts, "reason": f"{skill} 로컬 모델",
                                **{key: model[key] for key in ("revision", "model_revision", "model_bytes",
@@ -297,7 +310,8 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
     # The Agents collection can serve several hosts even without Codex settings.
     if roots.get("codex") == HOSTS["codex"]:
         for item in candidates + unresolved:
-            item["hosts"] = ["agents" if host == "codex" else host for host in item["hosts"]]
+            if item.get("method") != "host-plugin":
+                item["hosts"] = ["agents" if host == "codex" else host for host in item["hosts"]]
     return candidates, unresolved
 
 
@@ -665,6 +679,64 @@ def shared_skill_root(root, name):
     return None
 
 
+def dependency_hosts(selections, scope=None, *, staged_skills=None):
+    """Map installations to configured consumers without widening the copy plan."""
+    from install_user_guidance import HOST_CONFIG
+
+    config = {**HOST_CONFIG, "hermes-agent": ("HERMES_HOME", ".hermes")}
+    effective = {}
+    for host, root in HOSTS.items():
+        if scope and host != scope:
+            continue
+        variable, default = config[host]
+        profile = Path(os.environ.get(variable) or HOME / default)
+        if not profile.is_absolute() or not profile.is_dir():
+            continue
+        try:
+            safe(profile)
+            # Codex's shared collection is independent of CODEX_HOME.
+            host_root = root if host == "codex" else profile / "skills"
+            directory_owner = None
+            if host_root.is_symlink():
+                target = Path(os.path.abspath(host_root.parent / host_root.readlink()))
+                if target not in HOSTS.values() or target == host_root:
+                    continue
+                directory_owner = safe(target)
+                if not directory_owner.is_dir() or host_root.resolve(strict=True) != directory_owner:
+                    continue
+            else:
+                safe(host_root)
+
+            selected = set(selections.get(host, ())) if not directory_owner and host_root == root else set()
+            for owner, ids in selections.items():
+                owner_root = HOSTS[owner]
+                if directory_owner == owner_root:
+                    selected.update(ids)
+                elif not directory_owner and owner_root != host_root:
+                    selected.update(name for name in ids if shared_skill_root(host_root, name) == owner_root)
+            # A scoped host can have only shared links and therefore no physical copy plan.
+            if scope and staged_skills is not None and host_root.is_dir():
+                from skill_dependencies import fingerprint
+                for skill in sorted({skill for skill, _ in backend_updates.BACKENDS.values()}):
+                    if skill in selected:
+                        continue
+                    owner_root = directory_owner or shared_skill_root(host_root, skill)
+                    source = staged_skills / skill
+                    if owner_root and source.is_dir() and (owner_root / skill).is_dir() and fingerprint(
+                        owner_root / skill, ignore_python_cache=True
+                    ) == fingerprint(source):
+                        selected.add(skill)
+        except (OSError, RuntimeError, ValueError):
+            continue
+        if selected:
+            effective[host] = sorted(selected)
+    return effective
+
+
+def open_artifacts_hosts(selections):
+    return [host for host, ids in selections.items() if "tk-artifacts" in ids]
+
+
 def tigerkit_plan(graph, entries, staged_skills, force, hosts=None):
     from skill_dependencies import closure, fingerprint, git_tree_hash, previous_release, release_records, safe_path
 
@@ -970,7 +1042,7 @@ def public_version(value):
 
 def open_artifacts_version(cli):
     if cli is None:
-        raise ValueError("PATH에 open-artifacts가 없어요. 공식 @openartifactsai/cli를 설치하고 sync를 다시 실행하세요.")
+        raise ValueError("PATH에 open-artifacts가 없어요. 호스트의 공식 Open Artifacts 설치 경로를 확인하세요.")
     try:
         result = subprocess.run([cli, "--version"], cwd=HOME, stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5)
@@ -986,7 +1058,7 @@ def open_artifacts_version(cli):
     return version
 
 
-def open_artifacts_daemon_check(cli, cli_version):
+def open_artifacts_daemon_check(cli, cli_version, versions=None):
     try:
         result = subprocess.run([cli, "daemon", "status"], cwd=HOME,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -1012,6 +1084,8 @@ def open_artifacts_daemon_check(cli, cli_version):
             next_version = public_version(selected.get("version"))
     except (OSError, ValueError, AttributeError, RecursionError, subprocess.SubprocessError):
         pass
+    if versions is not None:
+        versions.update(daemon=version if status["running"] else None, selected=next_version)
     if not status["running"]:
         return f"데몬 정지, CLI {cli_version}, 다음 시작 {next_version or '미확인'}. 산출물 등록 시 시작합니다."
     activity = []
@@ -1025,7 +1099,7 @@ def open_artifacts_daemon_check(cli, cli_version):
     return f"데몬 {version} 실행 중, CLI {cli_version}, 다음 시작 {next_version or '미확인'}{availability}"
 
 
-def open_artifacts_cli_update(cli, current):
+def open_artifacts_cli_update(cli, current, *, compare_unmanaged=False, installation=None):
     package = "@openartifactsai/cli"
     npm = shutil.which("npm")
     if not npm:
@@ -1048,18 +1122,32 @@ def open_artifacts_cli_update(cli, current):
     root = Path(query("root", "-g"))
     if not root.is_absolute():
         raise ValueError("npm이 전역 설치 위치를 절대 경로로 반환하지 않았습니다.")
+    installed_cli = Path(cli).resolve()
     manifest_path = root / package / "package.json"
-    if Path(cli).resolve() != (manifest_path.parent / "scripts/open-artifacts.mjs").resolve():
-        return None, "실행 중인 CLI가 전역 npm 패키지의 실행 파일과 달라 조회를 건너뛰었습니다."
-    try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, RecursionError):
-        raise ValueError("설치된 npm 패키지의 정보를 읽을 수 없었습니다.") from None
-    if not isinstance(manifest, dict):
-        raise ValueError("설치된 npm 패키지 정보가 JSON 객체 형식이 아니었습니다.")
     current = current.removeprefix("v")
-    if manifest.get("name") != package or manifest.get("version") != current:
-        return None, "전역 npm 패키지의 이름이나 버전이 실행 파일과 달라 조회를 건너뛰었습니다."
+    method = "npm-global"
+    if installed_cli != (manifest_path.parent / "scripts/open-artifacts.mjs").resolve():
+        if not compare_unmanaged:
+            return None, "실행 중인 CLI가 전역 npm 패키지의 실행 파일과 달라 조회를 건너뛰었습니다."
+        candidate = installed_cli.parents[1] / "package.json" if len(installed_cli.parents) > 1 else None
+        method = "custom-or-bundled"
+        if (candidate and candidate.parent.name == "cli" and candidate.parent.parent.name == "@openartifactsai"
+                and installed_cli == candidate.parent / "scripts/open-artifacts.mjs"):
+            manifest_path = candidate
+            method = "npm-prefix"
+    if method != "custom-or-bundled":
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            raise ValueError("설치된 npm 패키지의 정보를 읽을 수 없었습니다.") from None
+        if not isinstance(manifest, dict):
+            raise ValueError("설치된 npm 패키지 정보가 JSON 객체 형식이 아니었습니다.")
+        if manifest.get("name") != package or manifest.get("version") != current:
+            return None, "npm 패키지의 이름이나 버전이 실행 파일과 달라 출처를 확인하지 못했습니다."
+    if installation is not None:
+        installation["method"] = method
+        if method != "custom-or-bundled":
+            installation["npm_root"] = str(manifest_path.parents[2])
     response = query("view", package, "dist-tags.latest", "--json", "--fetch-retries=0")
     try:
         latest = json.loads(response)
@@ -1074,10 +1162,11 @@ def open_artifacts_cli_update(cli, current):
     if installed_release >= tuple(map(int, latest.split("."))):
         return None, f"설치 버전 {current}입니다. npm에 더 새 안정판이 없습니다."
     return {"package": package, "current": current, "latest": latest, "cli": cli,
-            "npm": npm, "npm_root": str(root)}, ""
+            "npm": npm, "method": method,
+            "npm_root": str(manifest_path.parents[2]) if method != "custom-or-bundled" else None}, ""
 
 
-def open_artifacts_agents(cli, version, hosts):
+def open_artifacts_agents(cli, version, hosts, plugins=None):
     release = tuple(map(int, re.match(r"v?(\d+)\.(\d+)\.(\d+)", version).groups()))
     if release < (0, 25, 1):
         return "skip: 이 CLI 버전의 agents list JSON 계약 미지원"
@@ -1108,6 +1197,8 @@ def open_artifacts_agents(cli, version, hosts):
         if source is not None:
             sources.add(source)
         plugin_version = public_version(plugin.get("version"))
+        if plugins is not None:
+            plugins[host] = {"version": plugin_version, "state": state, "source": source}
         fields = [state]
         version_required = state in {"current", "outdated", "newer"}
         if plugin_version:
@@ -1118,6 +1209,8 @@ def open_artifacts_agents(cli, version, hosts):
         if state != "absent":
             fields.append(f"출처 {source or '미확인'}")
         warning |= state not in {"current", "absent", "newer"} or (state != "absent" and not source)
+        if state == "absent":
+            fields.append("공식 호스트 설치: https://open-artifacts.ai/install/")
         if state == "outdated" and isinstance(matches[0].get("actions"), list) and "update" in matches[0]["actions"]:
             fields.append(f"일반 터미널에서 open-artifacts agents update {app_id}")
         details.append(f"{host}: " + ", ".join(fields))
@@ -1125,6 +1218,22 @@ def open_artifacts_agents(cli, version, hosts):
         details.append("확인된 플러그인 출처가 서로 다름")
         warning = True
     return ("warning: " if warning else "") + " / ".join(details)
+
+
+def open_artifacts_comparison(cli_version, runtime, plugins):
+    selected = runtime.get("selected")
+    daemon = runtime.get("daemon")
+    known = [v for v in (selected, daemon, *(row["version"] for row in plugins.values())) if v]
+    if not known:
+        return "skip: CLI와 비교할 데몬 또는 플러그인 버전을 확인하지 못했습니다."
+    if all(v.removeprefix("v") == cli_version.removeprefix("v") for v in known):
+        return "skip: 확인한 Open Artifacts 구성 요소의 버전이 같습니다."
+    details = ", ".join(f"{host} {row['version'] or '미확인'}" for host, row in plugins.items())
+    runtime_label = f"데몬 {daemon or '정지 또는 미확인'}"
+    if selected:
+        runtime_label += f" (선택 런타임 {selected})"
+    return (f"warning: {runtime_label} · CLI {cli_version} · 플러그인 {details or '미확인'}"
+            " (agents list의 플러그인 상태는 CLI 기준)")
 
 
 def optional_inventory(argv, *keys, identity):
@@ -1156,6 +1265,21 @@ def optional_component(argv, keys, identity, matches, describe, absent):
         return describe(found[0]) if found else absent
     except ValueError as exc:
         return str(exc)
+
+
+def claude_open_artifacts_inventory():
+    rows = optional_inventory(["claude", "plugin", "list", "--json"], identity="id")
+    matches = [item for item in rows if item["id"] == "open-artifacts@open-artifacts" and item.get("scope") == "user"]
+    if not matches:
+        return {"state": "absent", "version": None, "source": "claude-marketplace"}
+    if len(matches) != 1:
+        raise ValueError("Claude Code의 사용자 범위 Open Artifacts 설치 기록이 여러 개 있습니다.")
+    plugin = matches[0]
+    location = plugin.get("installPath")
+    if not isinstance(location, str) or not Path(location).is_absolute() or not Path(location).is_dir():
+        raise ValueError("Claude Code의 Open Artifacts 설치 경로를 확인하지 못했습니다.")
+    return {"state": "installed" if plugin.get("enabled") is True else "disabled",
+            "version": public_version(plugin.get("version")), "source": "claude-marketplace", "path": location}
 
 
 def mcp_configuration(row):
@@ -1246,6 +1370,94 @@ def open_artifacts_integrations(host):
     return "플러그인, MCP, 훅 자동 조회 미지원. 해당 호스트의 공식 Open Artifacts README를 확인하세요."
 
 
+def observe_backend_commands(selections, entries=None, installed=None):
+    selected = {skill for ids in selections.values() for skill in ids}
+    observed, issues = {}, []
+    path = shutil.which("cua-driver") if "tk-verify" in selected else None
+    if path:
+        version = cua_cli_version(path)
+        if version:
+            observed["cua-driver"] = {"path": path, "resolved": str(Path(path).resolve()),
+                                      "method": "PATH executable", "version": version}
+    if "tk-artifacts" in selected:
+        try:
+            resolver = safe(ROOT.parent / "tk-artifacts/references/video/scripts/build_movie.py")
+            info = json.loads(subprocess.run(
+                [sys.executable, "-B", resolver, "--diagnose-ffmpeg"], cwd=HOME,
+                stdin=subprocess.DEVNULL, capture_output=True, timeout=10, text=True,
+            ).stdout)
+            ffmpeg = info["ffmpeg_path"]
+            version = subprocess.run([ffmpeg, "-version"], cwd=HOME, stdin=subprocess.DEVNULL,
+                                     capture_output=True, timeout=5, text=True, check=True).stdout.splitlines()[0]
+            observed["ffmpeg"] = {"path": ffmpeg, "resolved": str(Path(ffmpeg).resolve()),
+                                  "method": "explicit override" if os.environ.get("TIGERKIT_FFMPEG") else "assembler selection",
+                                  "version": version, "subtitles_filter": info["subtitles_filter"]}
+        except (OSError, ValueError, IndexError, KeyError, TypeError, subprocess.SubprocessError):
+            if shutil.which("ffmpeg") or os.environ.get("TIGERKIT_FFMPEG"):
+                issues.append({"name": "ffmpeg", "reason": "조립기가 선택한 FFmpeg의 경로와 버전을 확인하지 못했습니다."})
+        production = []
+        for name, hosts in sorted((installed or {}).items()):
+            entry = (entries or {}).get(name, {})
+            source = entry.get("source")
+            if not isinstance(source, str) or source.lower() not in PRODUCTION_SOURCES:
+                continue
+            for host in sorted(hosts & selections.keys()):
+                root = HOSTS[host]
+                paths = [str(root / folder) for folder in global_skill_names(name) if (root / folder).is_dir()]
+                if len(paths) == 1:
+                    production.append({"name": name, "path": paths[0], "host": host, "source": source,
+                                       "method": entry.get("installMode"), "version": entry.get("ref") or entry.get("commit")})
+        if production:
+            observed["production-skills"] = {"method": "Skills CLI", "installations": production}
+    owned = {"attach": "tk-pr-media", "stack": "tk-pr-open"}
+    gh = shutil.which("gh") if selected.intersection(owned.values()) else None
+    if gh:
+        try:
+            extensions = gh_extensions()
+        except (OSError, ValueError, subprocess.SubprocessError):
+            issues.append({"name": "gh", "reason": "GitHub CLI 확장의 설치 기록을 확인하지 못했습니다."})
+        else:
+            for name, owner in owned.items():
+                if owner in selected and name in extensions:
+                    observed["gh-" + name] = {"path": gh, "method": "gh extension", "version": extensions[name]}
+    return observed, issues
+
+
+def backend_plan(selections, detected):
+    try:
+        return backend_updates.plan(STATE, selections, detected)
+    except (OSError, ValueError) as exc:
+        return [], [], [{"name": "backends.d", "reason": str(exc)}]
+
+
+def save_backend_decision(kind, name, sha):
+    folder = backend_updates.private_path(STATE, directory=True)
+    if not backend_updates.SHA256.fullmatch(sha):
+        raise ValueError("백엔드 결정에는 정확한 SHA-256이 필요합니다.")
+    if kind == "approval":
+        if backend_updates.tool_id(name) is None:
+            raise ValueError("백엔드 스크립트 이름은 NN-도구ID 형식이어야 합니다.")
+        content = backend_updates.script_content(folder / "backends.d" / name)
+        if backend_updates.digest(content) != sha:
+            raise ValueError("확인한 스크립트와 승인 SHA-256이 다릅니다.")
+        path = folder / "backend-approvals.json"
+    else:
+        if name not in backend_updates.BACKENDS:
+            raise ValueError("알 수 없는 백엔드 도구 ID입니다.")
+        path = folder / "backend-draft-declines.json"
+    safe(folder).mkdir(parents=True, exist_ok=True, mode=0o700)
+    mutex = folder / ".backend-decision.lock"
+    with safe(mutex).open("x"):
+        try:
+            state = backend_updates.load_state(path)
+            state[name] = sha
+            atomic_json(path, state)
+        finally:
+            mutex.unlink()
+    print(json.dumps({"backend-decision": kind, "name": name, "sha256": sha}, ensure_ascii=False))
+    return 0
+
+
 def main():
     revision = bootstrap_sync(sys.argv[1:])
     if isinstance(revision, int):
@@ -1262,7 +1474,18 @@ def main():
     ap.add_argument("--agent", choices=HOSTS)
     ap.add_argument("--skill", nargs="+")
     ap.add_argument("--installed-root", type=Path)
+    decisions = ap.add_mutually_exclusive_group()
+    decisions.add_argument("--approve-backend-script", nargs=2, metavar=("FILENAME", "SHA256"))
+    decisions.add_argument("--decline-backend-draft", nargs=2, metavar=("TOOL", "FINGERPRINT"))
     args = ap.parse_args()
+    if args.approve_backend_script or args.decline_backend_draft:
+        if any((args.agent, args.full, args.dry_run, args.force, args.skill, args.installed_root)):
+            ap.error("a backend decision must be recorded separately from sync")
+        kind = "approval" if args.approve_backend_script else "decline"
+        try:
+            return save_backend_decision(kind, *(args.approve_backend_script or args.decline_backend_draft))
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
     graph = read_catalog(ROOT / "references/install-catalog.json")
     if args.skill or args.installed_root:
         if not (args.agent and args.skill and args.installed_root and args.dry_run) or args.full or args.force:
@@ -1298,6 +1521,7 @@ def main():
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"tigerkit failed: {exc}", file=sys.stderr)
             return 1
+        effective = dependency_hosts(selections, args.agent, staged_skills=staged_skills)
         selected = {item for ids in selections.values() for item in ids}
         print("선택된 호스트와 TigerKit 스킬:", json.dumps(selections, ensure_ascii=False))
         print("TigerKit revision과 복사 대상:", revision, json.dumps({a: sorted(v) for a, v in changes.items()}))
@@ -1309,13 +1533,30 @@ def main():
         for agent, detail in excluded_guidance(hosts, caller_collection):
             print(f"user-guidance:{agent}", detail)
         print("Codex 프로필: " + ("기존 설정을 확인하고 누락된 티어를 설치합니다" if "codex" in selections else "Codex 선택 없음"))
-        if "tk-artifacts" in selected:
-            print("Open Artifacts CLI:", shutil.which("open-artifacts") or "미설치")
+        artifact_targets = open_artifacts_hosts(effective)
+        versions = {}
+        if artifact_targets:
+            cli = shutil.which("open-artifacts")
+            if cli:
+                try:
+                    versions["cli"] = open_artifacts_version(cli)
+                    print("Open Artifacts:", open_artifacts_daemon_check(cli, versions["cli"], versions))
+                    plugins = versions["plugins"] = {}
+                    print("Open Artifacts 플러그인:", open_artifacts_agents(cli, versions["cli"], artifact_targets, plugins))
+                    print(open_artifacts_comparison(versions["cli"], versions, plugins))
+                except ValueError as exc:
+                    print("Open Artifacts 점검 미완료:", exc)
+            else:
+                print("Open Artifacts CLI: PATH에서 확인하지 못했습니다.")
         if "tk-verify" in selected:
             print("Cua Driver:", check_cua_driver())
         print("sync.d:", "실행 대상 확인 필요" if args.full else "선택하지 않음")
-        candidates, unresolved = pending_dependencies(selections, hosts, staged_skills=staged_skills)
-        print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
+        candidates, unresolved = pending_dependencies(selections, hosts, staged_skills=staged_skills,
+                                                       artifact_hosts=open_artifacts_hosts(effective))
+        hooks, _, hook_issues = backend_plan(effective, {})
+        print(json.dumps({"pending-install": candidates, "planned-backend-scripts": hooks,
+                          "unresolved": unresolved + hook_issues,
+                          "open-artifacts-versions": versions}, ensure_ascii=False))
         return 0
     safe(STATE).mkdir(parents=True, exist_ok=True, mode=0o700)
     history = safe(STATE/"sync-history.jsonl")
@@ -1325,6 +1566,8 @@ def main():
             detail = fn()
             status = "skipped" if detail and detail.startswith("skip:") else (
                 "warning" if detail and detail.startswith("warning:") else "success")
+        except subprocess.TimeoutExpired:
+            status, detail = "failed", "제한 시간 안에 동기화 단계를 마치지 못했습니다."
         except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
             status, detail = "failed", str(exc) if not isinstance(exc, subprocess.CalledProcessError) else "exit " + str(exc.returncode)
         row = {"at": datetime.now(timezone.utc).isoformat(), "stage": name, "status": status, "detail": detail or ""}
@@ -1344,8 +1587,9 @@ def main():
 
     pending = {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
     missing_skills, unresolved_skills = [], []
+    entries, installed = {}, {}
     def update_stage():
-        nonlocal missing_skills, unresolved_skills
+        nonlocal missing_skills, unresolved_skills, entries, installed
         entries = read_global_lock(global_lock_path())["skills"]
         if tigerkit_entry(entries.get(RETIRED_DOCTOR)):
             entries.pop(RETIRED_DOCTOR)
@@ -1380,8 +1624,10 @@ def main():
           if route_hosts else "skip: no verified tk-route selection")
     stage("route-mode:codex-profiles",
           lambda: codex_profiles("codex" in route_hosts and guidance_status.get("codex") == "success"))
-    artifact_hosts = [agent for agent, ids in selections.items() if "tk-artifacts" in ids]
+    effective = dependency_hosts(selections, args.agent, staged_skills=staged_skills)
+    artifact_hosts = open_artifacts_hosts(effective)
     cli = cli_version = cli_update = None
+    runtime, plugins, cli_installation = {}, {}, {}
 
     def check_cli():
         nonlocal cli, cli_version
@@ -1391,38 +1637,87 @@ def main():
         if cli is None:
             return "skip: Open Artifacts CLI 미설치. 설치 후보는 pending-install을 확인하세요."
         cli_version = open_artifacts_version(cli)
-        return f"open-artifacts {cli_version} ({', '.join(artifact_hosts)})"
+        cli_installation.update(path=cli, resolved=str(Path(cli).resolve()),
+                                method="custom-or-bundled", version=cli_version)
+        return f"open-artifacts {cli_version}; 확인 대상 호스트 {', '.join(artifact_hosts)}"
 
     def check_cli_update():
         nonlocal cli_update
         try:
-            cli_update, reason = open_artifacts_cli_update(cli, cli_version)
+            cli_update, reason = open_artifacts_cli_update(cli, cli_version, compare_unmanaged=True,
+                                                           installation=cli_installation)
         except ValueError as exc:
             return f"warning: Open Artifacts npm CLI 갱신 조회를 마치지 못했습니다. {exc}"
         except (OSError, RuntimeError):
             return "warning: Open Artifacts npm CLI 갱신 조회 중 설치 경로를 확인할 수 없었습니다."
         if cli_update:
-            return f"npm CLI 갱신 후보 {cli_update['current']} → {cli_update['latest']}"
+            return f"CLI 버전 비교 {cli_update['current']} → {cli_update['latest']} (npm 안정판 기준)"
         return f"skip: {reason}"
 
     stage("open-artifacts-check", check_cli)
-    if cli_version and args.agent is None:
+    if cli_version:
         stage("open-artifacts-cli-update", check_cli_update)
-    stage("open-artifacts-daemon", lambda: open_artifacts_daemon_check(cli, cli_version) if cli_version
+    stage("open-artifacts-daemon", lambda: open_artifacts_daemon_check(cli, cli_version, runtime) if cli_version
           else "skip: Open Artifacts CLI 확인을 완료한 동기화 대상이 없어요")
     if artifact_hosts:
-        integration_hosts = list(dict.fromkeys([*artifact_hosts, "orca"]))
-        stage("open-artifacts-agents", lambda: open_artifacts_agents(cli, cli_version, integration_hosts) if cli_version
+        integration_hosts = [*artifact_hosts]
+        if args.agent is None and shutil.which("orca"):
+            integration_hosts.append("orca")
+        stage("open-artifacts-agents", lambda: open_artifacts_agents(cli, cli_version, integration_hosts, plugins) if cli_version
               else "skip: Open Artifacts CLI 확인을 완료하지 못했어요")
+        if cli_version:
+            stage("open-artifacts-versions", lambda: open_artifacts_comparison(cli_version, runtime, plugins))
         for host in integration_hosts:
-            stage("open-artifacts-integrations:" + host, lambda host=host: open_artifacts_integrations(host))
+            if host in {"claude-code", "hermes-agent"} and host in plugins:
+                stage("open-artifacts-integrations:" + host,
+                      lambda host=host: f"agents list: {plugins[host]['state']}, 버전 {plugins[host]['version'] or '미확인'}")
+            else:
+                stage("open-artifacts-integrations:" + host, lambda host=host: open_artifacts_integrations(host))
+    detected, issues = observe_backend_commands(effective, entries, installed)
+    if "claude-code" in artifact_hosts and "claude-code" not in plugins and shutil.which("claude"):
+        def claude_fallback():
+            plugin = claude_open_artifacts_inventory()
+            plugins["claude-code"] = plugin
+            return f"Claude Code 플러그인 {plugin['state']}, 버전 {plugin['version'] or '미확인'} (호스트 목록)"
+        stage("open-artifacts-claude-inventory", claude_fallback)
+    if cli_installation:
+        detected["open-artifacts"] = {**cli_installation, "plugins": plugins}
+    elif plugins.get("claude-code", {}).get("path"):
+        detected["open-artifacts"] = {"method": "claude-marketplace", "plugins": plugins}
+    candidates, unresolved = pending_dependencies(selections, hosts, staged_skills=staged_skills,
+                                                   artifact_hosts=artifact_hosts, detected=detected)
+    hooks, drafts, hook_issues = backend_plan(effective, detected)
+    managed_tools = {hook["name"] for hook in hooks}
+    for hook in hooks:
+        stage("backend:" + hook["name"], lambda hook=hook: backend_updates.execute(hook, cwd=HOME))
     if args.full:
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
-            stage("user:" + path.name, lambda path=path: run_sync_extension(path))
-    candidates, unresolved = pending_dependencies(selections, hosts, staged_skills=staged_skills)
+            if backend_updates.tool_id(path.name) in managed_tools:
+                stage("user:" + path.name, lambda: "skip: 승인된 backends.d 스크립트로 처리했습니다.")
+            else:
+                stage("user:" + path.name, lambda path=path: run_sync_extension(path))
+    if "production-skills" in managed_tools:
+        pending["backend-managed-skill-updates"] = [row for row in pending["pending-update"]
+                                                    if (row.get("source") or "").lower() in PRODUCTION_SOURCES]
+        pending["pending-update"] = [row for row in pending["pending-update"]
+                                     if row not in pending["backend-managed-skill-updates"]]
     pending["pending-cli-update"] = [cli_update] if cli_update else []
+    if cli_update:
+        cli_update["backend-managed"] = "open-artifacts" in managed_tools
+    if cli_version or plugins:
+        pending["open-artifacts-versions"] = {"cli": cli_version, **runtime, "plugins": plugins}
+        for host, plugin in plugins.items():
+            if not cli_version:
+                if plugin["state"] != "absent":
+                    candidates = [row for row in candidates
+                                  if row["name"] != "open-artifacts" or row["hosts"] != [host]]
+            elif plugin["state"] == "absent":
+                candidates.append({"name": "open-artifacts-plugin", "hosts": [host],
+                                   "source": "https://open-artifacts.ai/install/", "method": "host-plugin"})
+    pending["pending-backend-drafts"] = drafts
     pending["pending-install"] = candidates + missing_skills
+    unresolved.extend(issues + hook_issues)
     pending["unresolved"].extend(unresolved + unresolved_skills)
     print(json.dumps({"revision": revision, **{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped","warning")}, **pending}, ensure_ascii=False))
     return int(any(r["status"]=="failed" for r in rows))

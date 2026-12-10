@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """결정용 보고서 빌더: Markdown 원고 하나를 오프라인 HTML 한 장으로 만든다.
 
-    build_page.py manuscript.md out.html [--figures DIR] [--css page.css] [--js page.js]
+    build_page.py manuscript.md out.html [--figures DIR] [--css page.css] [--extra-css figure.css] [--js page.js]
                                            [--lang ko] [--toc-label 목차] [--allow-missing-figures] [--no-download]
 
 원고 문법
@@ -363,6 +363,7 @@ def fields(txt):
 
 
 FIXED_SECTION_ID = re.compile(r'\s+\{#([^{}]*)\}$')
+VALID_SECTION_ID = re.compile(r'[A-Za-z][A-Za-z0-9_-]*|section-\w[\w-]*')
 
 
 def section(i, title, body, ids):
@@ -375,7 +376,7 @@ def section(i, title, body, ids):
     legacy = f's{i}'
     if fixed:
         sid = fixed[1]
-        if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]*', sid) or sid == 'top' or re.fullmatch(r's\d+(?:-h)?', sid):
+        if not VALID_SECTION_ID.fullmatch(sid) or sid == 'top' or re.fullmatch(r's\d+(?:-h)?', sid):
             raise ValueError(f'잘못되었거나 예약된 절 ID: {sid}')
     else:
         slug = re.sub(r'[^\w]+', '-', unicodedata.normalize('NFKC', title).casefold()).strip('-')
@@ -427,6 +428,8 @@ def build(md, a):
     secs = [section(i, label, body, ids) for i, (label, body) in enumerate(sections, 1)]
     toc = ''.join(f'<li><a href="#{s}">{esc(t)}</a></li>' for s, t, _ in secs)
     css = Path(a.css).read_text(encoding='utf-8')
+    if extra_css := getattr(a, 'extra_css', None):
+        css += '\n' + Path(extra_css).read_text(encoding='utf-8')
     font_assets = HERE.parents[1] / 'video/assets'
     font = b64encode((font_assets / 'pretendard-regular.woff2').read_bytes()).decode('ascii')
     font_license = (font_assets / 'pretendard-ofl.md').read_text(encoding='utf-8')
@@ -473,7 +476,9 @@ def build(md, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('manuscript'); ap.add_argument('output')
-    ap.add_argument('--figures'); ap.add_argument('--css', default=asset('page.css'))
+    ap.add_argument('--figures')
+    ap.add_argument('--css', default=asset('page.css'), help='replace the default page.css')
+    ap.add_argument('--extra-css', help='append CSS after the base stylesheet')
     ap.add_argument('--js', default=asset('page.js')); ap.add_argument('--lang', default='ko')
     ap.add_argument('--page-width', choices=('text', 'wide'), default='text')
     ap.add_argument('--toc-label', default='목차'); ap.add_argument('--allow-missing-figures', action='store_true')

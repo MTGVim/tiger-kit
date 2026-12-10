@@ -63,11 +63,11 @@
 
   // === STYLE: own tokens; follows html[data-theme] (archify, TigerKit pages) and falls back to the OS preference ===
   const css = `
-  .fs-root{--fs-bg:#ffffff;--fs-ink:#111318;--fs-ink2:#6a707c;--fs-line:#e5e7eb;--fs-line-strong:#d3d7dd;--fs-accent:#2457d6;--fs-accent-bg:#eaf0fd;--fs-danger:#c4321f;--fs-on-accent:#fff;
+  :is(.fs-root,.fs-toast){--fs-bg:#ffffff;--fs-ink:#111318;--fs-ink2:#6a707c;--fs-line:#e5e7eb;--fs-line-strong:#d3d7dd;--fs-accent:#2457d6;--fs-accent-bg:#eaf0fd;--fs-danger:#c4321f;--fs-on-accent:#fff;
     font:14px/1.5 var(--tk-font, sans-serif);color:var(--fs-ink)}
-  @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .fs-root{--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}}
-  html[data-theme="dark"] .fs-root{--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}
-  .fs-root{--fs-shadow:0 2px 6px rgb(0 0 0/.16),0 8px 24px rgb(0 0 0/.19);
+  @media (prefers-color-scheme: dark){html:not([data-theme="light"]) :is(.fs-root,.fs-toast){--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}}
+  html[data-theme="dark"] :is(.fs-root,.fs-toast){--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}
+  :is(.fs-root,.fs-toast){--fs-shadow:0 2px 6px rgb(0 0 0/.16),0 8px 24px rgb(0 0 0/.19);
     --fs-left:max(12px,env(safe-area-inset-left,0px));--fs-right:max(12px,env(safe-area-inset-right,0px))}
   .fs-root button:where(:not([data-tk-ui])){font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--fs-line-strong);background:var(--fs-bg);color:var(--fs-ink);padding:5px 10px}
   .fs-root button:where(:not([data-tk-ui])):hover{background:var(--fs-accent-bg);border-color:var(--fs-accent)}
@@ -105,8 +105,12 @@
   .fs-dialog .fs-where-line{font-size:12px;color:var(--fs-ink2);margin:2px 0 0}
   .fs-dialog textarea{font:inherit;color:var(--fs-ink);background:var(--fs-bg);border:1px solid var(--fs-line);border-radius:8px;padding:8px;min-height:90px;resize:vertical}
   .fs-dialog footer{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
-  .fs-toast{position:fixed;left:50%;transform:translateX(-50%);z-index:2147483001;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);background:var(--fs-bg);color:var(--fs-ink);padding:8px 14px;border:1px solid var(--fs-line-strong);border-radius:8px;box-shadow:var(--fs-shadow);opacity:0;transition:opacity .2s;pointer-events:none}
-  .fs-toast.fs-show{opacity:1}
+  .fs-toast{position:fixed;right:var(--fs-right);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2147483001;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - var(--fs-left) - var(--fs-right));background:var(--fs-bg);color:var(--fs-ink);padding:8px 14px;border:1px solid var(--fs-line-strong);border-radius:8px;box-shadow:var(--fs-shadow);opacity:0;translate:0 4px;transition:opacity 120ms,translate 120ms;pointer-events:none}
+  .fs-toast.fs-show{opacity:1;translate:0 0;transition-duration:150ms}
+  .fs-toast-icon{display:grid;place-items:center;flex:none}
+  .fs-toast[data-kind="success"] .fs-toast-icon{color:light-dark(#157344,#74d994)}
+  .fs-toast[data-kind="warning"] .fs-toast-icon{color:light-dark(#875700,#f3bc53)}
+  .fs-toast[data-kind="error"] .fs-toast-icon{color:var(--fs-danger)}
   .fs-actions{display:flex;flex-direction:column;gap:4px;align-self:start}
   .fs-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.fs-chip[aria-pressed="true"]{outline:2px solid var(--fs-accent)}
   /* video in place of an image: the image right after it stays for poster, print/export and no-JS */
@@ -154,19 +158,44 @@
     html.fs-reading-page body > .fs-root{--fs-left:calc(12px + env(safe-area-inset-left,0px));--fs-right:calc(12px + env(safe-area-inset-right,0px))}
   }
   @media print{.fs-vwrap + img{display:block!important}
-  .fs-root,.fs-dialog::backdrop,.fs-sec-btn{display:none!important}}
-  @media (prefers-reduced-motion: reduce){.fs-toast{transition:none}}`;
+  .fs-root,.fs-dialog::backdrop,.fs-sec-btn,.fs-toast{display:none!important}}
+  @media (prefers-reduced-motion: reduce){.fs-toast,.fs-toast.fs-show{transition:none;translate:none}}`;
   const style = document.createElement('style'); style.textContent = css; document.head.append(style);
   const root = deliveryShell || document.createElement('div');
   if (!deliveryShell) { root.className = 'fs-root interactive'; document.body.append(root); }
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const status = el('div', 'fs-toast'); status.setAttribute('role', 'status'); root.append(status);
-  function toast(msg) {
-    status.textContent = msg;
+  const status = el('div', 'fs-toast');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-atomic', 'true');
+  root.append(status);
+  const toastIcons = {
+    success: 'M20 6 9 17l-5-5',
+    warning: 'M12 3 2 21h20L12 3ZM12 9v5m0 3h.01',
+    error: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9 9l6 6m0-6-6 6',
+  };
+  let toastTimer, toastClearTimer;
+  function toast(msg, kind = 'success') {
+    const modal = document.activeElement?.closest('dialog[open]');
+    const feedbackModal = modal && (root.contains(modal) || (modal.matches('dialog.ask-dialog') && isArchify()));
+    if (feedbackModal && status.parentElement !== modal) {
+      modal.append(status);
+      modal.addEventListener('close', () => {
+        if (status.parentElement === modal) root.prepend(status);
+        schedulePosition();
+      }, { once: true });
+    }
+    const icon = el('span', 'fs-toast-icon');
+    icon.innerHTML = dockIcon(toastIcons[kind]);
+    status.dataset.kind = kind;
+    status.replaceChildren(icon, el('span', '', msg));
     status.classList.add('fs-show');
     schedulePosition();
-    clearTimeout(toast.h);
-    toast.h = setTimeout(() => { status.classList.remove('fs-show'); status.textContent = ''; }, 2200);
+    clearTimeout(toastTimer);
+    clearTimeout(toastClearTimer);
+    toastTimer = setTimeout(() => {
+      status.classList.remove('fs-show');
+      toastClearTimer = setTimeout(() => status.replaceChildren(), 120);
+    }, 2200);
   }
 
   // === ANCHORS: where a feedback item points. archify: its panels. generic: nearest ancestor with an id ===
@@ -479,7 +508,10 @@
     const drawerBottom = innerHeight - controls.getBoundingClientRect().top + 8;
     drawer.style.bottom = `${drawerBottom}px`;
     drawer.style.maxHeight = `min(70vh,640px,${Math.max(0, innerHeight - drawerBottom - 64)}px)`;
-    status.style.bottom = `${drawer.hidden ? drawerBottom : innerHeight - drawer.getBoundingClientRect().top + 8}px`;
+    const toastBoundary = status.parentElement.matches('dialog[open]') ? status.parentElement : drawer;
+    const toastTop = toastBoundary.getBoundingClientRect().top;
+    const toastBottom = toastTop > status.offsetHeight + 20 ? innerHeight - toastTop + 8 : drawerBottom;
+    status.style.bottom = toastBottom + 'px';
   }
   let positionFrame;
   function schedulePosition() {
@@ -739,7 +771,7 @@
           persist(); render();
           if (readingPage) itemRows.get(it)?.querySelector('.fs-edit').focus({preventScroll: true});
           toast('피드백을 수정했습니다.');
-        }, notify:toast}));
+        }, notify:msg => toast(msg, 'warning')}));
       actions.append(edit, del); li.append(cb, body, actions); list.append(li);
     });
     syncAll();
@@ -753,13 +785,14 @@
     items = []; persist(); render();
   });
   async function copyFeedback(sel) {
-    if (!sel.length) { toast('복사할 피드백을 선택하세요.'); return; }
-    toast((await copyText(asMessage(sel))) ? `피드백 ${sel.length}건을 복사했습니다.` : '복사하지 못했습니다. 브라우저 권한을 확인하세요.');
+    if (!sel.length) { toast('복사할 피드백을 선택하세요.', 'warning'); return; }
+    if (await copyText(asMessage(sel))) toast(`피드백 ${sel.length}건을 복사했습니다.`);
+    else toast('복사하지 못했습니다. 브라우저 권한을 확인하세요.', 'error');
   }
   drawer.querySelector('.fs-copy').addEventListener('click', () => copyFeedback(items.filter((x) => x.checked !== false)));
   function add(where, quote, text, anchor) {
     text = (text || '').trim();
-    if (!text) { toast('피드백 내용을 입력하세요.'); return false; }
+    if (!text) { toast('피드백 내용을 입력하세요.', 'warning'); return false; }
     items.push({ id_: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: where.id, label: where.label,
                  quote: quoteText(quote), anchor, text, checked: true, created_at: new Date().toISOString() });
     persist(); render(); toast(`피드백을 담았습니다. 지금 ${items.length}건입니다.`);

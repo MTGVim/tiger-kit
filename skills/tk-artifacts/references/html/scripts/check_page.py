@@ -21,6 +21,8 @@ from urllib.parse import urlsplit, unquote
 from html_controls import component_assets
 
 STUDIO_MARK = 'feedback-studio'
+REPORT_TOKENS = ('--text', '--panel')
+CSS_NON_CODE = re.compile('(?s)/\\*.*?\\*/|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'')
 
 
 class Document(HTMLParser):
@@ -38,6 +40,9 @@ class Document(HTMLParser):
         self.export = 0
         self.component_sheets = []
         self.component_css = None
+        self.built_report = False
+        self.report_sheets = []
+        self.report_css = None
 
     def handle_comment(self, data):
         if not self.inert and data.strip() == STUDIO_MARK:
@@ -51,8 +56,13 @@ class Document(HTMLParser):
             self.inert += 1
         if self.inert:
             return
-        if tag == 'style' and 'data-tk-components' in attrs:
-            self.component_css = []
+        if tag == 'html' and 'data-tk-report' in attrs:
+            self.built_report = True
+        if tag == 'style':
+            if 'data-tk-components' in attrs:
+                self.component_css = []
+            elif self.built_report:
+                self.report_css = []
         if 'data-ht-download' in attrs:
             self.download += 1
         if tag == 'h1':
@@ -78,10 +88,15 @@ class Document(HTMLParser):
         if tag == 'style' and self.component_css is not None:
             self.component_sheets.append(''.join(self.component_css))
             self.component_css = None
+        if tag == 'style' and self.report_css is not None:
+            self.report_sheets.append(''.join(self.report_css))
+            self.report_css = None
 
     def handle_data(self, data):
         if self.component_css is not None:
             self.component_css.append(data)
+        if self.report_css is not None:
+            self.report_css.append(data)
 
 
 def static_check(text, profile='report', require_studio=False):
@@ -94,6 +109,16 @@ def static_check(text, profile='report', require_studio=False):
             doc.errors.append('report profile expects build_page.py output (report shell missing; rebuild with build_page.py instead of adding a TOC by hand)')
         elif doc.toc != 1:
             doc.errors.append(f'report profile expects build_page.py output (one shell TOC); rebuild with build_page.py instead of adding a TOC by hand (found {doc.toc})')
+    if doc.built_report:
+        css = CSS_NON_CODE.sub(' ', '\n'.join(doc.report_sheets))
+        document_rules = [
+            declarations for selectors, declarations in re.findall(r'(?:^|(?<=[{}]))([^{}]+)\{([^{}]*)\}', css)
+            if any(selector.strip() in {':root', 'html', 'body', 'html[data-tk-report]', ':root[data-tk-report]'} for selector in selectors.split(','))
+        ]
+        for token in REPORT_TOKENS:
+            if not any(re.search(r'(?:^|;)\s*' + re.escape(token) + r'\s*:\s*[^\s;}]+', rule)
+                       for rule in document_rules):
+                doc.errors.append(f'report stylesheet is missing {token}; keep page.css or define it on :root, html or body')
     if profile == 'report' and doc.download and not doc.export:
         doc.errors.append('download button without embedded export; run package_html.py')
     if require_studio and doc.studio != 1:

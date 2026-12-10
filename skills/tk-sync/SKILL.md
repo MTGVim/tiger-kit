@@ -45,7 +45,7 @@ metadata:
 
 초기 프로젝트 설정을 별도로 요청받으면 기존 저장소 정책·설정 출처를 읽기 전용으로 확인하고 현재 담당자를 식별합니다. 프로젝트별 규칙은 그 출처에 유지하며 병렬 지침 저장소를 만들지 않습니다. 사람이 담당하는 provisioning이나 인증 단계에만 `tk-wizard`를 제안하고, 참조를 읽었다는 이유로 시작하지 않습니다. 필요한 담당 스킬이 설치되어 있지 않으면 조용히 설치하는 대신 새롭고 명시적인 선택 설치 계획을 작성합니다.
 
-- `/tk-sync`는 [전체 동기화](references/sync.md)를 읽고 번들 Python 스크립트로 TigerKit 스킬과 필수 TigerKit 의존성을 맞춥니다. 외부 도구·백엔드·모델은 상태와 필요한 조치를 보고합니다. `dry-run`은 변경 없이 실행 대상을 미리 보여 줍니다. 종료 후 `pending-cli-update`·`pending-update`·`pending-install`·`pending-add`·`pending-remove`·`unresolved`를 확인합니다. 기존 전역 스킬의 갱신은 확인한 기존 에이전트 범위에만 적용합니다. 누락된 설치 후보는 첫 선택을 `아니오`로 제시하고, 사용자가 선택한 항목만 준비합니다. `/tk-sync <스킬·도구>`는 아래 선택 설치 절차를 사용합니다. 자연어 요청도 같은 분기로 연결합니다.
+- `/tk-sync`는 [전체 동기화](references/sync.md)를 읽고 번들 Python 스크립트로 TigerKit 스킬과 필수 TigerKit 의존성을 맞춥니다. 외부 도구·백엔드·모델은 상태와 필요한 조치를 보고합니다. `dry-run`은 변경 없이 실행 대상을 미리 보여 줍니다. 종료 후 `pending-cli-update`·`pending-update`·`pending-install`·`pending-add`·`pending-remove`·`pending-backend-drafts`·`unresolved`를 확인합니다. 기존 백엔드의 갱신 초안과 승인된 자동 실행은 [백엔드 갱신](references/sync.md#백엔드-갱신)을 따릅니다. 기존 전역 스킬의 갱신은 확인한 기존 에이전트 범위에만 적용합니다. 누락된 설치 후보는 첫 선택을 `아니오`로 제시하고, 사용자가 선택한 항목만 준비합니다. `/tk-sync <스킬·도구>`는 아래 선택 설치 절차를 사용합니다. 자연어 요청도 같은 분기로 연결합니다.
 - 위임 모델·effort 조회·추천·설정은 `tk-route`가 담당합니다. 동기화는 `tk-route`가 설치된 경우에만 해당 호스트 프로필을 갱신합니다.
 - FFmpeg 자막 필터나 영상 고지 준비 상태를 묻는 요청은 [외부 제작 도구](../tk-artifacts/references/external-production.md)의 읽기 전용 진단을 실행하고, 필터를 확인한 FFmpeg 경로나 실패 이유를 보고합니다.
 - 외부 스킬·플러그인의 설치·갱신을 준비할 때 [정적 검토 기준](../tk-skill-vet/references/workflow.md)을 읽고 실제 대상의 snapshot을 검토합니다. 검토 범위 안의 설치 권고가 있을 때만 별도 설치 승인을 확인합니다. `Hold`·`Reject`는 근거와 필요한 조치를 보고합니다. 읽기 전용 독립 검토는 [tk-skill-vet](../tk-skill-vet/SKILL.md)에 맡깁니다.

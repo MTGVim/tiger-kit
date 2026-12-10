@@ -148,6 +148,40 @@ class ReportPageTests(unittest.TestCase):
         self.assertEqual(check_page.static_check(delivery, require_studio=True), [])
         self.assertTrue(check_page.static_check(delivery.replace(component_assets(), ''), require_studio=True))
 
+    def test_extra_css_follows_base_and_replacing_base_requires_tokens(self):
+        with tempfile.TemporaryDirectory() as directory:
+            css = Path(directory) / 'figure.css'
+            css.write_text('svg{color:var(--text);background:var(--panel)}', encoding='utf-8')
+            self.args.extra_css = css
+            default = build_page.build(self.manuscript, self.args)
+            self.assertLess(default.index('/* page.css:'), default.index('svg{color:var(--text)'))
+            self.assertEqual(check_page.static_check(default), [])
+            self.args.css, self.args.extra_css = css, None
+            css.write_text('svg{color:var(--text)} /* :root{--text:white;--panel:black} */ '
+                           'text::after{content:":root{--text:white;--panel:black}"} '
+                           '.illustration { --text: white; --panel: black }', encoding='utf-8')
+            replaced = build_page.build(self.manuscript, self.args)
+            self.assertNotIn('/* page.css:', replaced)
+            errors = check_page.static_check(replaced)
+            self.assertTrue(any('missing --text' in error for error in errors), errors)
+            self.assertTrue(any('missing --panel' in error for error in errors), errors)
+            css.write_text('html[data-tk-report]{--text:white;--panel:black}', encoding='utf-8')
+            complete = build_page.build(self.manuscript, self.args)
+            self.assertEqual(check_page.static_check(complete), [])
+
+    def test_generated_unicode_id_can_be_pinned_across_heading_changes(self):
+        old_page = build_page.build("# 보고서\n\n## 조사 근거\n내용", self.args)
+        new_page = build_page.build("# 수정한 보고서\n\n## 새 근거 {#section-조사-근거}\n내용", self.args)
+        for page in (old_page, new_page):
+            self.assertIn('<section id="section-조사-근거"', page)
+            self.assertIn('href="#section-조사-근거"', page)
+            self.assertEqual(check_page.static_check(page), [])
+        with self.assertRaisesRegex(ValueError, '중복 절 ID'):
+            build_page.build("# 보고서\n\n## A {#section-조사-근거}\n내용\n\n## B {#section-조사-근거-h}\n내용", self.args)
+        for invalid in ('section-값 입력', 's1-h', 'top'):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, '예약된 절 ID'):
+                build_page.build("# 보고서\n\n## A {#" + invalid + "}\n내용", self.args)
+
     def test_default_retains_download_control(self):
         self.args.no_download = False
         page = build_page.build(self.manuscript, self.args)

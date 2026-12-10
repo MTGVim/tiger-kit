@@ -18,7 +18,7 @@ TigerKit은 검증된 임시 checkout에서 일반 파일을 직접 복사합니
 
 ## 채팅 결과
 
-모든 호스트에서 채팅 결과 요약을 아래 예시처럼 하나의 `text` 코드 블록으로 전달합니다. 블록 안에는 제목이나 표 없이 상태와 항목을 줄 단위로 씁니다. 확인 질문과 선택지는 블록 아래에 둡니다.
+모든 호스트에서 채팅 결과 요약을 아래 예시처럼 하나의 `text` 코드 블록으로 전달합니다. 블록 안에는 제목이나 표 없이 상태와 항목을 줄 단위로 씁니다. 확인 질문과 선택지는 블록 아래에 둡니다. Open Artifacts 데몬, CLI와 플러그인의 버전이 다르면 호스트별 플러그인 버전을 포함해 한 줄로 비교합니다. `agents list`의 플러그인 상태는 CLI 버전 기준이라고 표시합니다.
 
 첫 줄에는 동기화 상태, 리비전, 실제 변경 여부와 사용자가 바로 할 일을 씁니다. 상태는 `동기화 계획`, `동기화 완료`, `동기화 일부 완료`, `동기화 실패` 중 실제 결과에 맞춰 표시합니다. 복사·지침 교체·규칙 변경이 확인된 항목만 `[갱신]`으로 표시합니다. 검증만 통과했으면 `[최신]`으로 표시합니다.
 
@@ -44,15 +44,27 @@ TigerKit은 검증된 임시 checkout에서 일반 파일을 직접 복사합니
 - 에이전트에서 Open Artifacts 도구를 직접 호출하려면 해당 에이전트가 지원하는 MCP 또는 플러그인 연동을 확인합니다.
 - Orca 탭에서 산출물을 열고 댓글을 에이전트에 전달하려면 [공식 Orca 플러그인 README](https://github.com/openartifactsai/open-artifacts-orca#readme)를 확인합니다.
 
-동기화 대상에 `tk-artifacts`가 있으면 `open-artifacts-integrations:<host>` 단계에서 선택 연동을 읽기 전용으로 조회합니다. Codex는 공식 플러그인 목록과 독립 MCP 목록을 조회합니다. 공식 플러그인이 있으면 설치본의 훅과 MCP 선언도 확인합니다. 훅 승인 상태는 Codex의 `/hooks`에서 확인합니다. [공식 Codex README](https://github.com/openartifactsai/open-artifacts-codex#readme)
+동기화 대상에 `tk-artifacts`가 있으면 `open-artifacts-integrations:<host>` 단계에서 선택 연동을 읽기 전용으로 조회합니다. 공유 스킬 디렉터리는 실제로 링크하는 호스트로 풀어 표시합니다. 설정 폴더가 확인된 호스트만 조회하며, 복사 대상은 기존 설치 계획을 따릅니다. Codex는 공식 플러그인 목록과 독립 MCP 목록을 조회합니다. 공식 플러그인이 있으면 설치본의 훅과 MCP 선언도 확인합니다. 훅 승인 상태는 Codex의 `/hooks`에서 확인합니다. [공식 Codex README](https://github.com/openartifactsai/open-artifacts-codex#readme)
 
 Orca는 현재 Mac 또는 로컬 호스트의 플러그인과 MCP 레지스트리를 조회합니다. 에이전트 훅은 해당 에이전트 환경에서 확인합니다. 그 외 호스트에서 자동 조회를 지원하지 않으면 [공식 호스트별 README](https://github.com/openartifactsai/open-artifacts/tree/main/plugins#readme)를 확인합니다.
 
-동일한 PATH 실행 파일이 0.25.1 이상이면 `open-artifacts-agents`에서 `open-artifacts agents list --json`을 최대 5초간 실행합니다. `apps[].plugin`이 확인한 상태, 버전과 출처를 기록합니다. 확인된 managed, directory, git, npm, copy 중 둘 이상이 관찰될 때 출처 차이를 표시합니다. CLI의 자체 설치 출처와 미확인 플러그인 출처는 집계에서 제외합니다. 구버전은 건너뜀, 명령 또는 JSON 조회 오류는 실패, 누락·오래된 플러그인 정보와 확인된 출처 차이는 경고로 기록합니다. 경고만으로 sync가 실패하지 않습니다.
+동일한 PATH 실행 파일이 0.25.1 이상이면 `open-artifacts-agents`에서 `open-artifacts agents list --json`을 최대 5초간 실행합니다. `apps[].plugin`이 확인한 상태, 버전과 출처를 기록합니다. 확인된 managed, directory, git, npm, copy 중 둘 이상이 관찰될 때 출처 차이를 표시합니다. CLI의 자체 설치 출처와 미확인 플러그인 출처는 집계에서 제외합니다. Claude Code에서 이 목록을 볼 수 없으면 `claude plugin list --json`의 사용자 범위 설치 기록을 보조 근거로 사용합니다. 구버전은 건너뜀, 명령 또는 JSON 조회 오류는 실패, 누락·오래된 플러그인 정보와 확인된 출처 차이는 경고로 기록합니다. 경고만으로 sync가 실패하지 않습니다.
 
-갱신 대상과 Open Artifacts의 호스트 ID가 확인되면 사용자가 일반 터미널에서 `open-artifacts agents update <host>`를 실행합니다. 도구가 외부 출처의 설치본 교체를 요구하고 사용자가 교체를 원할 때만 해당 명령에 `--replace`를 추가합니다. Orca에 플러그인 승인 대기가 표시되면 Orca에서 해당 플러그인을 확인하고 승인합니다.
+공유 데몬의 갱신 후보는 `open-artifacts runtime status --check`로 확인합니다. 실제 공유 런타임 갱신은 사용자가 일반 터미널에서 `open-artifacts runtime update`로 적용합니다. 플러그인 갱신 대상과 Open Artifacts의 호스트 ID가 확인되면 사용자가 일반 터미널에서 `open-artifacts agents update <host>`를 실행합니다. 도구가 외부 출처의 설치본 교체를 요구하고 사용자가 교체를 원할 때만 해당 명령에 `--replace`를 추가합니다. Orca에 플러그인 승인 대기가 표시되면 Orca에서 해당 플러그인을 확인하고 승인합니다.
 
 설치본 선언과 MCP 등록은 세션에서 훅이 발화하거나 MCP가 연결됐다는 근거와 구별합니다. 목록을 읽을 수 없으면 조회 불가로 기록합니다. 선택 연동의 상태는 참고용으로 기록합니다. 선택 연동 단계는 상태를 조회합니다.
+
+## 백엔드 갱신
+
+첫 설치는 `pending-install`로 승인받습니다. 승인된 반복 갱신 스크립트는 `~/.config/tiger-kit/backends.d/`의 `NN-도구ID` 일반 파일로 보관합니다. 소유 스킬이 동기화 대상이면 이름순으로 실행합니다. `--full`과 독립적으로 적용하며 `--dry-run`은 승인된 실행 목록만 출력합니다. `--agent`로 호스트를 제한하면 스크립트에 전달하는 `TIGERKIT_BACKEND_HOSTS`도 그 호스트만 포함합니다. 스크립트는 이 목록의 호스트에만 변경을 적용합니다.
+
+스크립트가 없는 기존 설치는 `pending-backend-drafts`에 도구 ID, 소유 스킬, 측정한 위치·방식·버전과 호스트, 설치 지침 및 지문을 표시합니다. Cua Driver, Open Artifacts, Earshot, ACE-Step, Supertonic, FFmpeg, `gh attach`, `gh stack`과 설치 기록을 확인한 외부 제작 스킬에 적용합니다. 승인한 백엔드 스크립트가 관리하는 외부 스킬의 갱신 비교는 `backend-managed-skill-updates`에 표시합니다. `pending-cli-update`에 `backend-managed: true`가 있으면 비교 결과만 보고합니다. 설치 형식이 확인되지 않으면 확인된 실행 파일과 버전을 보고하고 같은 설치를 재현할 갱신 명령을 추측하지 않습니다. 아래 절차로 처리합니다.
+
+1. 같은 도구의 `sync.d` 파일과 범용 갱신 스크립트를 먼저 확인합니다. 기존 백엔드 갱신을 옮길 경우 한 곳만 실행되게 조정합니다. `--full`에서도 승인된 백엔드 스크립트와 이름이 같은 도구의 `sync.d` 파일은 생략합니다.
+2. 후보마다 ‘갱신 스크립트 초안을 추가할까요?’라고 묻습니다. 첫 선택지는 **아니오 · 이번 실행에서 건너뜀**입니다. 거절하면 사용자가 선택한 후보의 도구 ID와 지문을 `python3 scripts/sync.py --decline-backend-draft <도구ID> <지문>`으로 기록합니다. 경로, 방식, 호스트 또는 버전 계열이 바뀌면 다시 제안할 수 있습니다.
+3. 초안을 선택하면 후보의 정본 설치 절차에서 확인한 출처 URL과 확인일을 주석에 남깁니다. 현행 설치에서 쓰는 절대 경로, OS와 호스트 범위, 필요한 경우 고정 리비전과 체크섬을 적용합니다. 스크립트는 현재 설치가 없으면 `skip:` 첫 줄과 종료 코드 0을 반환합니다. 실행한 갱신 명령이 실패하면 실제 종료 코드를 전달합니다. Open Artifacts처럼 일반 터미널에서 해야 하는 작업은 `manual:` 첫 줄에 확인된 명령을 표시합니다. 외부 도구가 에이전트 안에서 차단한 실행은 그대로 둡니다.
+4. 정확한 파일 내용과 저장 경로를 보여 주고 승인받은 뒤 저장하고 소유자 실행 권한을 줍니다. `python3 scripts/sync.py --approve-backend-script <파일이름> <SHA-256>`으로 검토한 바이트를 등록합니다. 내용이 바뀌면 현재 SHA-256을 다시 승인해야 합니다. 디렉터리와 파일은 사용자 소유이고 다른 계정이 쓰지 못해야 합니다.
+5. 자동 실행이 실패하거나 설치 경로와 방식이 초안에 기록한 값과 달라지면 정본 출처를 다시 확인하고 수정안을 제안합니다. 스크립트를 실행하지 않거나 다음 실행으로 미뤄도 버전 비교를 보고합니다. 버전 보고는 이번 실행에서 갱신 스크립트가 시작되기 전에 관찰한 값입니다.
 
 ## 사용자 확장 스크립트
 
@@ -93,7 +105,7 @@ exec shellcheck --version
 Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검증된 staged checkout의 `tk-verify` 선호 설정 도우미를 읽기 전용으로 실행해 판단합니다. 확인 도우미의 경로는 staged checkout에 고정하고, `--installed-root`는 설치 범위를 지정하는 데 사용합니다. staged 소유 스킬이나 도우미가 없거나 안전하게 열 수 없으면 `unresolved`에 `tk-verify` 확인 실패를 표시합니다. 읽기 전용 의존성 설치 계획은 설치된 카탈로그와 같은 배포판의 설치 명세 도우미로 만들 수 있습니다.
 
 - **Cua Driver**는 [공식 설치 안내](https://cua.ai/docs/cua-driver/quickstart)에서 현재 운영체제·아키텍처의 독립 설치 절차를 확인합니다. CLI 경로와 버전을 확인하고, 앱 접근 권한이나 에이전트 MCP 등록이 필요한 경우 별도 범위로 다룹니다.
-- **Open Artifacts CLI**는 npm 전역 범위로 `npm install -g @openartifactsai/cli`를 실행합니다. CLI 버전을 확인한 뒤 `open-artifacts daemon ensure`와 `open-artifacts daemon status`로 준비 상태를 확인합니다.
+- **Open Artifacts**는 [공식 호스트별 설치 안내](https://open-artifacts.ai/install/)를 우선합니다. Claude Code는 공식 플러그인 ZIP을 보관할 위치에 풀고 `claude plugin marketplace add <압축을 푼 경로>`, `claude plugin install open-artifacts@open-artifacts`를 사용합니다. 설치 후 `open-artifacts agents list --json`에서 해당 호스트 행을 확인합니다. Codex와 Hermes는 각각 공식 설치 페이지의 절차를 따릅니다. 독립 CLI가 필요한 경우 공식 npm 패키지를 전역에 설치하는 대체 경로로 `npm install -g @openartifactsai/cli`를 제안할 수 있습니다. 실행 파일이 전역 패키지와 다르면 해당 설치 방식을 보존하고, npm 안정판은 비교 기준으로 표시합니다. [공식 런타임과 갱신](https://open-artifacts.ai/docs/integrating/runtime/)
 - **제작 백엔드 스킬**은 [제작 도구 기준](../../tk-artifacts/references/external-production.md)에 따라 설치할 이름·출처·리비전과 에이전트·범위를 확인합니다. 전체 저장소 대신 승인된 스킬만 설치하고 설치 후 해당 호스트에서 로딩과 실행 준비 상태를 확인합니다.
 - **Supertonic 3 F2**는 `tk-tts`가 대상일 때 기존 모델 캐시의 고정 파일을 읽기 전용으로 확인합니다. 누락 시 설치 후보의 리비전·경로·모델 용량을 보여주고, [TTS 설치 절차](../../tk-artifacts/references/tts/references/installation.md)에 따라 의존성과 디스크 범위를 준비한 뒤 F2 모델을 내려받고 검증합니다.
 - **ACE-Step**은 `tk-music`이 대상인 Mac에서 기존 Lab을 확인합니다. 누락되면 [ACE-Step 다운로드와 설치](#ace-step-lab)를 기본으로 제안합니다. 사용자가 보관한 검증 사본을 복원하려는 경우 같은 절차에서 복원 범위를 확인합니다. 기존 파일 검증이 실패하면 미해결로 보고하고 같은 절차에서 보존과 복구 방법을 확인합니다. 선택한 영상 백엔드가 로컬 모델을 요구하면 해당 백엔드의 공식 절차로 모델과 설치 범위를 특정합니다.
@@ -106,11 +118,11 @@ Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검�
 <a id="open-artifacts-cli-update"></a>
 ### Open Artifacts npm CLI 갱신
 
-일반 동기화의 `pending-cli-update`는 PATH의 실행 파일과 전역 npm 패키지가 같은 설치본이고 안정판이 더 새 버전일 때만 출력합니다. 다른 설치 출처는 원래 방식을 유지합니다. 예행 실행에서는 변경 없이 보유 버전과 설치 범위만 확인합니다.
+일반 동기화의 `pending-cli-update`는 실제 실행 중인 CLI보다 공식 npm 패키지의 안정판이 새로울 때 표시합니다. 전역 npm, 확인된 사용자 지정 npm prefix와 그 밖의 설치를 구별합니다. 설치 관리자가 확인되지 않은 경우 기존 방식을 유지하고 버전 비교만 보고합니다. 예행 실행에서는 갱신을 실행하지 않습니다.
 
-후보가 있으면 현재 버전, 새 버전, 전역 설치 범위와 실행 중인 데몬을 그대로 둔다는 점을 같은 라운드에 보여 주고 갱신 여부를 묻습니다. 사용 중인 작업이 있으면 이번 실행에서 건너뛸 수 있습니다. (a)는 **아니오 · 이번 실행에서 건너뜀**입니다. 사용자가 갱신을 승인하면 npm 경로, 전역 설치 위치와 실행 파일, 설치 버전이 후보와 일치하는지 재확인합니다. 확인한 npm 실행 파일로 `npm install -g @openartifactsai/cli@<승인한 버전>`을 실행하고 동일한 PATH 실행 파일의 `--version`을 확인합니다. 대상이나 버전이 달라지면 바뀐 범위를 확인받습니다.
+후보가 있으면 현재 버전, 새 버전과 확인한 설치 범위를 보고합니다. 반복 갱신은 [백엔드 갱신](#백엔드-갱신) 절차를 따릅니다. npm 패키지가 확인된 경우에는 검토할 초안에 기존 npm과 전역 경로 또는 prefix, 승인할 버전, 같은 실행 파일의 갱신 후 확인 명령을 넣습니다. 기존과 다른 경로에 새 CLI를 설치하면 첫 설치 승인 범위를 적용합니다.
 
-웹의 런타임 업데이트는 공용 런타임을 갱신하고 유휴 상태나 다음 시작 시 데몬을 전환합니다. npm CLI 갱신의 범위는 전역 CLI 패키지입니다. CLI 갱신이나 버전 차이 확인만으로 데몬을 재시작하지 않습니다. [Open Artifacts 런타임 갱신](https://open-artifacts.ai/docs/integrating/runtime/#updates)
+공용 런타임은 갱신 뒤 유휴 상태나 다음 시작 시 데몬으로 전환됩니다. CLI 버전을 비교하거나 CLI 패키지만 갱신할 때는 데몬을 재시작하는 명령을 넣지 않습니다. [Open Artifacts 런타임 갱신](https://open-artifacts.ai/docs/integrating/runtime/#updates)
 
 <a id="supertonic-repair"></a>
 ### Supertonic 3 F2 복구
