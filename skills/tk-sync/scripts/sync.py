@@ -1030,32 +1030,52 @@ def open_artifacts_cli_update(cli, current):
     package = "@openartifactsai/cli"
     npm = shutil.which("npm")
     if not npm:
-        return None
+        return None, "PATH에서 npm을 찾지 못해 조회를 건너뛰었습니다."
 
     def query(*args):
-        return subprocess.run([npm, *args], cwd=HOME, stdin=subprocess.DEVNULL,
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                              text=True, timeout=8, check=True).stdout.strip()
+        try:
+            return subprocess.run([npm, *args], cwd=HOME, stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  text=True, timeout=8, check=True).stdout.strip()
+        except subprocess.TimeoutExpired:
+            raise ValueError(f'npm {args[0]} 명령이 8초 안에 응답하지 않았습니다.') from None
+        except subprocess.CalledProcessError as exc:
+            raise ValueError(f'npm {args[0]} 명령이 종료 코드 {exc.returncode}를 반환했습니다.') from None
+        except UnicodeDecodeError:
+            raise ValueError(f'npm {args[0]} 명령의 출력을 텍스트로 읽을 수 없었습니다.') from None
+        except OSError:
+            raise ValueError(f'npm {args[0]} 명령을 실행할 수 없었습니다.') from None
 
     root = Path(query("root", "-g"))
     if not root.is_absolute():
-        return None
+        raise ValueError("npm이 전역 설치 위치를 절대 경로로 반환하지 않았습니다.")
     manifest_path = root / package / "package.json"
     if Path(cli).resolve() != (manifest_path.parent / "scripts/open-artifacts.mjs").resolve():
-        return None
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        return None, "실행 중인 CLI가 전역 npm 패키지의 실행 파일과 달라 조회를 건너뛰었습니다."
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        raise ValueError("설치된 npm 패키지의 정보를 읽을 수 없었습니다.") from None
+    if not isinstance(manifest, dict):
+        raise ValueError("설치된 npm 패키지 정보가 JSON 객체 형식이 아니었습니다.")
     current = current.removeprefix("v")
     if manifest.get("name") != package or manifest.get("version") != current:
-        return None
-    latest = json.loads(query("view", package, "dist-tags.latest", "--json", "--fetch-retries=0"))
+        return None, "전역 npm 패키지의 이름이나 버전이 실행 파일과 달라 조회를 건너뛰었습니다."
+    response = query("view", package, "dist-tags.latest", "--json", "--fetch-retries=0")
+    try:
+        latest = json.loads(response)
+    except (ValueError, RecursionError):
+        raise ValueError("npm이 최신 버전을 JSON으로 반환하지 않았습니다.") from None
+    if isinstance(latest, list) and len(latest) == 1:
+        latest = latest[0]
     stable = r"[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}"
     if not isinstance(latest, str) or not re.fullmatch(stable, latest):
-        raise ValueError("Open Artifacts의 안정판 버전을 확인할 수 없어요")
+        raise ValueError("npm 응답에서 최신 안정판 버전 하나를 확인할 수 없었습니다.")
     installed_release = tuple(map(int, re.split(r"[-+]", current, maxsplit=1)[0].split(".")))
     if installed_release >= tuple(map(int, latest.split("."))):
-        return None
+        return None, f"설치 버전 {current}입니다. npm에 더 새 안정판이 없습니다."
     return {"package": package, "current": current, "latest": latest, "cli": cli,
-            "npm": npm, "npm_root": str(root)}
+            "npm": npm, "npm_root": str(root)}, ""
 
 
 def open_artifacts_agents(cli, version, hosts):
@@ -1377,12 +1397,14 @@ def main():
     def check_cli_update():
         nonlocal cli_update
         try:
-            cli_update = open_artifacts_cli_update(cli, cli_version)
-        except (OSError, ValueError, AttributeError, RecursionError, subprocess.SubprocessError):
-            return "warning: Open Artifacts npm CLI 갱신 가능 여부를 확인하지 못했어요."
+            cli_update, reason = open_artifacts_cli_update(cli, cli_version)
+        except ValueError as exc:
+            return f"warning: Open Artifacts npm CLI 갱신 조회를 마치지 못했습니다. {exc}"
+        except (OSError, RuntimeError):
+            return "warning: Open Artifacts npm CLI 갱신 조회 중 설치 경로를 확인할 수 없었습니다."
         if cli_update:
             return f"npm CLI 갱신 후보 {cli_update['current']} → {cli_update['latest']}"
-        return "skip: 확인된 npm CLI 갱신 후보가 없어요"
+        return f"skip: {reason}"
 
     stage("open-artifacts-check", check_cli)
     if cli_version and args.agent is None:

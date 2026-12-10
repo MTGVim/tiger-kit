@@ -91,20 +91,38 @@ class UserGuidanceInstallTests(unittest.TestCase):
             launcher.symlink_to(cli)
 
             def query(argv, **kwargs):
-                value = str(root) if argv[1:3] == ["root", "-g"] else json.dumps("0.26.2")
+                value = str(root) if argv[1:3] == ["root", "-g"] else json.dumps(latest)
                 return subprocess.CompletedProcess(argv, 0, stdout=value)
 
             with (
                 patch.object(sync.shutil, "which", return_value="/abs/npm"),
                 patch.object(sync.subprocess, "run", side_effect=query) as command,
             ):
-                candidate = sync.open_artifacts_cli_update(str(launcher), "0.25.2")
-                self.assertEqual((candidate["current"], candidate["latest"], candidate["npm_root"]),
-                                 ("0.25.2", "0.26.2", str(root)))
-                self.assertEqual([call.args[0][1] for call in command.call_args_list], ["root", "view"])
+                for latest in ("0.26.2", ["0.26.2"]):
+                    with self.subTest(latest=latest):
+                        command.reset_mock()
+                        candidate, reason = sync.open_artifacts_cli_update(str(launcher), "0.25.2")
+                        self.assertEqual((candidate["current"], candidate["latest"], reason),
+                                         ("0.25.2", "0.26.2", ""))
+                        self.assertEqual(candidate["npm_root"], str(root))
+                        self.assertEqual([call.args[0][1] for call in command.call_args_list], ["root", "view"])
+                for latest in ([], ["0.26.1", "0.26.2"], ["0.26.2-beta.1"]):
+                    with self.subTest(latest=latest):
+                        with self.assertRaisesRegex(ValueError, "최신 안정판 버전 하나"):
+                            sync.open_artifacts_cli_update(str(launcher), "0.25.2")
                 command.reset_mock()
-                self.assertIsNone(sync.open_artifacts_cli_update(str(root / "other-cli"), "0.25.2"))
+                candidate, reason = sync.open_artifacts_cli_update(str(root / "other-cli"), "0.25.2")
+                self.assertIsNone(candidate)
+                self.assertIn("실행 파일과 달라", reason)
                 command.assert_called_once()
+
+    def test_npm_lookup_timeout_identifies_the_command(self) -> None:
+        with (
+            patch.object(sync.shutil, "which", return_value="/abs/npm"),
+            patch.object(sync.subprocess, "run", side_effect=subprocess.TimeoutExpired(["npm", "root"], 8)),
+        ):
+            with self.assertRaisesRegex(ValueError, "npm root 명령이 8초"):
+                sync.open_artifacts_cli_update("/abs/open-artifacts", "0.25.2")
 
     def test_daemon_version_difference_reports_state_without_restart_advice(self) -> None:
         daemon = {"running": True, "version": "0.25.3", "sessions": [], "adapters": [{}]}
