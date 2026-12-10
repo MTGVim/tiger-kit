@@ -4,6 +4,7 @@
 import argparse
 from collections import Counter
 from decimal import Decimal, ROUND_HALF_UP
+from html import unescape
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -206,9 +207,11 @@ def figure(data):
                   f'{colored("span", "낮음", 0)} → {colored("span", "높음", 9)}</p>')
     if ranks:
         sorts.insert(0, ("rank", "결과 순위", sorted(ranks, key=ranks.get)))
-    download = runpy.run_path(str(WRITING/"scripts/html_controls.py"))["video_download"]
+    html_controls = runpy.run_path(str(WRITING/"scripts/html_controls.py"))
+    download = html_controls["video_download"]
     cards = []
     summary = []
+    results = []
     jump_icon = ('<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" '
                  'stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10m-4-4 4 4 4-4"/></svg>')
     for row in rows:
@@ -222,6 +225,7 @@ def figure(data):
         caption = text(row.get("label", identifier))
         values = row.get("metrics", {})
         cells = []
+        result_metrics = {}
         table_cells = []
         for metric, title in metrics.items():
             value = values.get(metric)
@@ -256,6 +260,7 @@ def figure(data):
                     shown = format(number, "f")
                 band = measured_bands[metric].get(number)
                 datum = f'<dd>{colored("span", shown, band)}</dd>'
+            result_metrics[metric] = unescape(shown)
             cells.append(f'<div><dt>{title}</dt>{datum}</div>')
             if metric not in grouped_metrics:
                 numbers = measures[metric]
@@ -264,6 +269,7 @@ def figure(data):
                     ratio = numbers[identifier] / control_value
             ratio_html = f'<small aria-label="대조군 대비 {ratio:.1f}배">×{ratio:.1f}</small>' if ratio is not None else ""
             table_cells.append(colored("td", f"<strong>{shown}</strong>" + ratio_html, band))
+        results.append({"id": identifier, "name": row["name"], "rank": rank, "metrics": result_metrics})
         rank_cell = ""
         if ranks:
             if rank is None:
@@ -299,7 +305,10 @@ def figure(data):
         state = {"sorts": [order for _, _, order in sorts], "ranks": list(ranks)}
         script = Path(__file__).with_name("open-comparison.js").read_text(encoding="utf-8")
         behavior = f'<script type="application/json">{json.dumps(state)}</script><script>{script}</script>'
-    return (CSS + f'<div {MARKER} data-tk-gallery>{controls}{legend}{table}'
+    result = {"metrics": {key: unescape(label) for key, label in metrics.items()},
+              "candidates": results, "baseline": baseline}
+    actions = html_controls["result_actions"]("comparison-results.json", result)
+    return (CSS + f'<div {MARKER} data-tk-gallery>{actions}{controls}{legend}{table}'
             f'<div class="tk-oc-grid">{"".join(cards)}</div>{behavior}</div>')
 
 

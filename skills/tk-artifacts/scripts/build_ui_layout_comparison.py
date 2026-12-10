@@ -4,6 +4,7 @@ import argparse
 import base64
 import json
 import math
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -69,10 +70,20 @@ def build(manifest, output, owner):
         encoded = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
         js = (WRITING / "assets/page.js").read_text() + "\nconst comparison = " + encoded + ";\n"
         (root / "page.css").write_text(css, encoding="utf-8")
+        controls = runpy.run_path(str(WRITING / "scripts/html_controls.py"))
+        public = {"title": data["title"], "scenes": [
+            {"label": scene["label"], "frames": [
+                {key: frame[key] for key in ("label", "width", "height", "regions", "estimated") if key in frame}
+                for frame in scene["frames"]]}
+            for scene in data["scenes"]]}
+        actions = controls["result_actions"]("layout-results.json", public)
         (root / "page.js").write_text(js + (assets / "ui-layout-comparison.js").read_text(), encoding="utf-8")
+        figure = "ui-layout-comparison.html"
+        (root / figure).write_text((assets / figure).read_text(encoding="utf-8").replace(
+            "<!-- layout-result-actions -->", actions), encoding="utf-8")
         source = root / "source.html"
         subprocess.run([sys.executable, str(WRITING / "scripts/build_page.py"), str(root / "page.md"), str(source),
-                        "--figures", str(assets), "--css", str(root / "page.css"), "--js", str(root / "page.js"),
+                        "--figures", str(root), "--css", str(root / "page.css"), "--js", str(root / "page.js"),
                         "--no-download"], check=True)
         subprocess.run([sys.executable, str(WRITING / "scripts/deliver_page.py"), str(source), str(output.resolve()),
                         "--source-path", str(manifest.resolve()), "--owner-skill", owner], check=True)

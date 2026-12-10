@@ -380,7 +380,7 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
         template = template.replace(footer, '')
         help_start = template.index('<main>') + len('<main>')
         help_end = template.index('<p id="status"')
-        help_text = template[help_start:help_end]
+        help_text = template[help_start:help_end].replace("@@RESULT_ACTIONS@@", "")
         navigation = '<div class="gallery-toolbar"><button id="co-winners" type="button" data-tk-ui="button">남은 후보 공동 1위</button></div>'
         management = (
             '<details class="versus-management"><summary><span class="versus-menu-icon" aria-hidden="true"></span>'
@@ -389,7 +389,7 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
             + toolbar + '<p id="versus-tools-status" role="status"></p>'
             + navigation + help_text + footer + '</div></details>'
         )
-        template = template[:help_start] + management + template[help_end:]
+        template = template[:help_start] + "@@RESULT_ACTIONS@@" + management + template[help_end:]
         template = template.replace('</style></head>', (PACKAGE / 'assets/versus.css').read_text(encoding='utf-8') + '\n</style></head>')
         template = template.replace('</header>', '</header><nav id="versus-stages" aria-label="비교 단계"></nav>', 1)
         template = template.replace('점수·메모·저장·결과 공개', '대결·저장·결과 보기').replace('결과 공개</span>', '결과 보기</span>').replace('평가 복사', '선택 복사').replace('평가 JSON', '선택 JSON')
@@ -409,7 +409,11 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
               "CSS": (WRITING / 'assets/html-theme.css').read_text(encoding='utf-8'),
               "THEME_JS": (WRITING / 'assets/html-theme.js').read_text(encoding='utf-8'),
               "APP_JS": (PACKAGE / ('assets/versus.js' if mode == 'versus' else 'assets/gallery.js')).read_text(encoding='utf-8')}
-    components = runpy.run_path(str(WRITING / 'scripts/html_controls.py'))['component_assets']()
+    controls = runpy.run_path(str(WRITING / 'scripts/html_controls.py'))
+    components = controls['component_assets']()
+    values["RESULT_ACTIONS"] = controls['result_actions'](
+        "blind-versus.json" if mode == "versus" else "blind-ratings.json")
+    values["RESULT_JS"] = controls["result_actions_script"]()
     raw = re.sub(r'@@([A-Z_]+)@@', lambda match: values[match[1]], template)
     return raw.replace('</head>', components + '</head>', 1)
 

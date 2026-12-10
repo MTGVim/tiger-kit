@@ -276,14 +276,9 @@
     tools.open = false;
     tools.querySelector('summary').focus({preventScroll:true});
   });
-  const selectionJSON = () => JSON.stringify({title:data.title,...state},null,2);
-  node('copy').addEventListener('click',async()=>{
-    try{await navigator.clipboard.writeText(selectionJSON());toolsStatus.textContent='선택 JSON을 복사했습니다. 대화에 붙여 넣어 주세요.';}
-    catch{toolsStatus.textContent='선택을 복사하지 못했습니다. 선택 JSON 내보내기를 사용해 주세요. 기존 기록은 유지됩니다.';}
-  });
-  node('export').addEventListener('click',()=>{
-    const url=URL.createObjectURL(new Blob([selectionJSON()],{type:'application/json'})), link=document.createElement('a');
-    link.href=url;link.download='blind-versus.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  document.addEventListener('DOMContentLoaded', () => {
+    window.bindTigerKitResultActions(document.querySelector('[data-tk-result-actions]'),
+      () => ({title:data.title,...state}));
   });
   const input=node('import-file');
   node('import').addEventListener('click',()=>input.click());

@@ -316,7 +316,7 @@
     if (reportLayout) {
       html.classList.add('fs-report-controls');
     }
-    if (deliveryShell && !reportLayout && !isArchify()) {
+    if (deliveryShell && !reportLayout && !document.querySelector('[data-tk-title-layout="inline"]') && !isArchify()) {
       let topbar = document.querySelector('[data-tk-topbar]');
       if (!topbar) {
         topbar = el('header', 'fs-topbar');

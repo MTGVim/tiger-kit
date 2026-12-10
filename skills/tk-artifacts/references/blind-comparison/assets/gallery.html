@@ -10,6 +10,7 @@
 .rating-controls select{display:block;width:min(100%,11rem)}
 .sample:has(select[data-score]) .rating-controls{padding:0;margin-top:16px;border:0}
 .sample:has(select[data-score]) .sample-text{line-height:1.7}
+.gallery-header{display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:1440px;margin:auto;padding:16px 32px 0}
 main {max-width:1440px;margin:auto;padding:24px 32px}
 .gallery-header .ht-theme-control,.gallery-header .ht-controls{margin-left:auto;min-height:48px}
 .gallery-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:20px}.sample-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
@@ -21,21 +22,21 @@ section{padding-block:24px;border-top:1px solid var(--line)}.sample{min-width:0;
 label{display:block}.rating-controls label{font-size:var(--font-small);color:var(--muted)}.rating-controls :is(select,textarea){margin-top:6px;font-size:var(--font-body)}textarea{display:block;width:100%;box-sizing:border-box;font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line-strong);border-radius:var(--radius-control);padding:10px 12px}
 select,button{font:inherit;min-height:40px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--panel);color:var(--text)}button{cursor:pointer}button:hover{background:var(--hover)}button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 #status{min-height:1.5em;overflow-wrap:anywhere;color:var(--muted)}.failure{font-weight:bold;color:var(--bad)}.summary-scroll{overflow:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:12px;border-bottom:1px solid var(--line)}th{font-size:var(--font-small);color:var(--muted)}summary{cursor:pointer}footer{padding-top:16px;color:var(--muted);font-size:var(--font-small)}
-@media(max-width:600px){main{padding:16px}.gallery-header .ht-theme-control{margin-left:auto}.sample{padding:20px}.sample img,.sample video{height:220px}}
+@media(max-width:600px){main{padding:16px}.gallery-header{padding-inline:16px}.gallery-header .ht-theme-control{margin-left:auto}.sample{padding:20px}.sample img,.sample video{height:220px}}
 .sample-heading{display:flex;align-items:center;justify-content:space-between;gap:4px}.sample-download{display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--accent)}.sample-download:focus-visible{outline-offset:-3px}
 </style></head>
-<body data-tk-ui="canvas"><header class="gallery-header" data-tk-topbar><h1 data-tk-slot="title">@@TITLE@@</h1><p data-tk-slot="meta">버전 @@VERSION@@ · 후보 @@COUNT@@개</p>
+<body data-tk-ui="canvas" data-tk-title-layout="inline"><header class="gallery-header"><h1 data-tk-slot="title">@@TITLE@@</h1><p data-tk-slot="meta">버전 @@VERSION@@ · 후보 @@COUNT@@개</p>
 <fieldset class="ht-theme-control" data-ht-theme-control hidden><legend class="ht-visually-hidden">테마</legend><div class="ht-theme-buttons">
 <label class="ht-theme-option" title="시스템"><input type="radio" name="ht-theme" value="system" aria-label="시스템"><span>◐<span class="ht-visually-hidden">시스템</span></span></label>
 <label class="ht-theme-option" title="밝게"><input type="radio" name="ht-theme" value="light" aria-label="밝게"><span>☀<span class="ht-visually-hidden">밝게</span></span></label>
 <label class="ht-theme-option" title="어둡게"><input type="radio" name="ht-theme" value="dark" aria-label="어둡게"><span>☾<span class="ht-visually-hidden">어둡게</span></span></label>
 </div></fieldset></header>
-<main><p>각 항목의 후보를 비교하고 1-5점과 메모를 남겨 주세요. 라벨은 항목마다 달라집니다.</p>
+<main>@@RESULT_ACTIONS@@<p>각 항목의 후보를 비교하고 1-5점과 메모를 남겨 주세요. 라벨은 항목마다 달라집니다.</p>
 <details><summary>비교용 사본에 적용한 가공</summary><ul>@@TRANSFORMS@@</ul></details>
 <p>원본은 보존했습니다. 이 파일은 화면의 이름을 가립니다. 소스 분석에 대한 비밀 보호를 제공하지 않습니다.</p>
-<div id="toolbar" class="gallery-toolbar" data-tk-ui="toolbar" hidden><button id="copy" type="button" data-tk-ui="button"><span aria-hidden="true" data-tk-icon="copy"></span>평가 복사</button><button id="export" type="button" data-tk-ui="button"><span aria-hidden="true" data-tk-icon="download"></span>평가 JSON 내보내기</button><button id="import" type="button" data-tk-ui="button"><span aria-hidden="true" data-tk-icon="upload"></span>평가 JSON 가져오기</button><input id="import-file" type="file" accept="application/json,.json" hidden><button id="reveal" type="button" data-tk-ui="button" data-tk-variant="primary" aria-pressed="false"><span aria-hidden="true" data-tk-icon="reveal"></span><span data-reveal-label>결과 공개</span></button></div>
+<div id="toolbar" class="gallery-toolbar" data-tk-ui="toolbar" hidden><button id="import" type="button" data-tk-ui="button"><span aria-hidden="true" data-tk-icon="upload"></span>평가 JSON 가져오기</button><input id="import-file" type="file" accept="application/json,.json" hidden><button id="reveal" type="button" data-tk-ui="button" data-tk-variant="primary" aria-pressed="false"><span aria-hidden="true" data-tk-icon="reveal"></span><span data-reveal-label>결과 공개</span></button></div>
 <p id="status" role="status" aria-live="polite"></p><noscript><p>비교 자료는 아래에서 볼 수 있습니다. 점수·메모·저장·결과 공개에는 JavaScript가 필요합니다.</p></noscript>
 <div id="summary" class="summary-scroll" hidden></div>@@SECTIONS@@
 <footer><p>브라우저의 로컬 저장소에 평가를 저장합니다. 파일 이동·브라우저 변경 전에 JSON으로 내보내 주세요. 저장이 차단되면 JSON 백업을 사용해 주세요.</p></footer></main>
 <script id="comparison-data" type="application/json">@@DATA@@</script>
-<script>const answerCode = "@@ANSWER@@";</script><script>@@THEME_JS@@</script><script>@@APP_JS@@</script></body></html>
+<script>const answerCode = "@@ANSWER@@";</script><script>@@THEME_JS@@</script>@@RESULT_JS@@<script>@@APP_JS@@</script></body></html>

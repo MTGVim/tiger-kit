@@ -97,20 +97,8 @@
   const ratingPayload = () => ({schema: 1, study: data.study, version: data.version, evaluator: state.evaluator, revealed: state.revealed,
       archive: state.entries,
       ratings: Array.from(current, ([key, card]) => ({item: card.item, candidate: card.candidate, fingerprint: card.fingerprint, ...cleanEntry(entry(key))}))});
-  document.getElementById('copy').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(ratingPayload(), null, 2));
-      status.textContent = '평가 JSON을 복사했습니다. 대화에 붙여 넣어 주세요.';
-    } catch {
-      status.textContent = '평가를 복사하지 못했습니다. 평가 JSON 내보내기를 사용해 주세요. 기존 평가는 유지됩니다.';
-    }
-  });
-  document.getElementById('export').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(ratingPayload(), null, 2)], {type: 'application/json'});
-    const url = URL.createObjectURL(blob); const a = document.createElement('a');
-    a.href = url; a.download = 'blind-ratings.json'; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    status.textContent = '현재 버전의 평가 JSON을 내보냈습니다.';
+  document.addEventListener('DOMContentLoaded', () => {
+    window.bindTigerKitResultActions(document.querySelector('[data-tk-result-actions]'), ratingPayload);
   });
   const input = document.getElementById('import-file');
   document.getElementById('import').addEventListener('click', () => input.click());

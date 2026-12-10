@@ -70,6 +70,23 @@ def video_download(url, filename, label, attributes=""):
             f'{DOWNLOAD_ICON}</a>')
 
 
+def result_actions(filename, payload=None):
+    """Expose one public payload through copy and download controls."""
+    data = "" if payload is None else ('<script type="application/json">'
+        + json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c") + '</script>')
+    return (f'<div data-tk-result-actions="{escape(filename, quote=True)}" data-tk-ui="toolbar">'
+            '<button type="button" data-result-copy data-tk-ui="button">결과 복사</button>'
+            '<button type="button" data-result-download data-tk-ui="button">결과 다운로드</button>'
+            '<p data-result-status role="status"></p>' + data + '</div>')
+
+
+def result_actions_script():
+    script = (WRITING / "assets/result-actions.js").read_text(encoding="utf-8")
+    if "</script" in script.lower():
+        raise ValueError("invalid result actions script")
+    return '<script data-tk-result-script>' + script + '</script>'
+
+
 def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra="", version_source=None, feedback=True):
     """Compose the common controls with a full content document before delivery."""
     parser = DeliveryShell(page)
@@ -97,6 +114,8 @@ def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra=
         raise ValueError("invalid shared delivery script")
     shell = (STUDIO_MARK if feedback else "") + base + shared_theme + controls + extra
     shell += "\n<script>\n" + "\n</script>\n<script>\n".join(shared_scripts) + "\n</script>\n"
+    if "data-tk-result-actions=" in page and "<script data-tk-result-script>" not in page:
+        shell += result_actions_script()
     start = parser.head_start or parser.body_start
     if start is None:
         raise ValueError("delivery content requires a head or body tag")

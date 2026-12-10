@@ -349,16 +349,29 @@ def page_link(item, page):
     return {"url": item["url"], "view_url": item["view_url"]}
 
 
+def oa_inventory():
+    page = oa_call("list", scope="all")
+    artifacts = list(page["artifacts"])
+    total = page.get("total", 0)
+    seen = set()
+    while cursor := page.get("next_cursor"):
+        if not isinstance(cursor, str) or cursor in seen:
+            raise ValueError("Open Artifacts returned an invalid inventory cursor")
+        seen.add(cursor)
+        page = oa_call("list", scope="all", cursor=cursor)
+        artifacts.extend(page["artifacts"])
+    if len(artifacts) < total:
+        raise ValueError("Open Artifacts returned an incomplete inventory")
+    return artifacts
+
+
 def register_page(root, folder, manifest, missing_primary, requested_assets):
     page_type = "open-artifacts://type/page"
     entry = (None if missing_primary else manifest.get("primary")) or manifest["entry"]
     # The official inventory maps the stable local folder to its OA ID, including on retry.
     key = hashlib.sha256(manifest["id"].encode()).hexdigest()
     page = safe(root / ".open-artifacts" / key)
-    inventory = oa_call("list", scope="all")
-    if inventory.get("total", 0) > len(inventory["artifacts"]):
-        raise ValueError("Open Artifacts returned an incomplete inventory")
-    matches = [item for item in inventory["artifacts"]
+    matches = [item for item in oa_inventory()
                if item.get("root") == str(page)]
     if len(matches) > 1 or (matches and matches[0].get("type") != "page"):
         raise ValueError("conflicting Open Artifacts registration")
