@@ -344,11 +344,11 @@ def excluded_guidance(selected, caller_collection):
         yield agent, f"skip: --agent 범위 밖. 별도 적용·확인: python3 -B {location} --apply --agent {agent}"
 
 
-def run_sync_extension(path):
+def run_sync_extension(path, *, details=True):
     if path.is_symlink() or not path.is_file() or not os.access(path, os.X_OK) or path.stat().st_uid != os.getuid():
         return "skip: not an owned executable regular file"
     result = subprocess.run([safe(path)], cwd=HOME, text=True, stdout=subprocess.PIPE, errors="replace")
-    if result.stdout:
+    if details and result.stdout:
         print(result.stdout, end="", flush=True)
     result.check_returncode()
     if result.stdout.startswith("skip:"):
@@ -576,12 +576,13 @@ def installed_global_skills(entries, agent=None):
     return installed, listed, unresolved
 
 
-def check_skill_updates(installed, entries):
+def check_skill_updates(installed, entries, *, details=True):
     if not installed:
         return {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
     result = subprocess.run(["skills","check","-g",*sorted(installed)], cwd=HOME, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
-    print(result.stdout, end="", flush=True)
+    if details:
+        print(result.stdout, end="", flush=True)
     clean = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", result.stdout)
     outdated = set(re.findall(r"(?m)^↑ (.+) has an update$", clean))
     counts = re.findall(r"(?m)^(\d+) skill\(s\) can be updated;", clean)
@@ -885,7 +886,7 @@ def replace_tigerkit_copy(source, target, before, after):
             shutil.rmtree(staging)
 
 
-def install_tigerkit(revision, staged_skills, lock_path, selections, changes, tracking):
+def install_tigerkit(revision, staged_skills, lock_path, selections, changes, tracking, copied):
     from skill_dependencies import check_installed, git_command
 
     if not selections:
@@ -928,6 +929,7 @@ def install_tigerkit(revision, staged_skills, lock_path, selections, changes, tr
             for agent, copies in changes.items():
                 for name, (before, after) in sorted(copies.items(), key=lambda item: item[1][0] is not None):
                     replace_tigerkit_copy(staged_skills / name, HOSTS[agent] / name, before, after)
+                    copied.setdefault(agent, {})[name] = (before, after)
             for agent, selected in selections.items():
                 root = HOSTS[agent]
                 check_installed(root, selected, staged_skills.parent, python_syntax=True,
@@ -1330,7 +1332,15 @@ def orca_plugin(row):
     return f"설치됨, {state}, {component_version(row)}"
 
 
+def integration_result(detail):
+    if any(reason in detail for reason in ("조회 실패", "PATH에서 조회 불가", "동일 식별자 중복")):
+        return "warning: " + detail
+    return detail
+
+
 def open_artifacts_integrations(host):
+    if host in ("codex", "orca") and shutil.which(host) is None:
+        return f"warning: {host} CLI를 PATH에서 찾지 못해 플러그인과 MCP 목록 조회를 건너뛰었습니다."
     if host == "codex":
         bundle = []
 
@@ -1355,7 +1365,8 @@ def open_artifacts_integrations(host):
             hook = bundled_mcp = "공식 플러그인 미설치"
         else:
             hook = bundled_mcp = plugin
-        return f"플러그인 {plugin} / 독립 MCP {mcp} / 플러그인 MCP {bundled_mcp} / 플러그인 훅 {hook}"
+        return integration_result(
+            f"플러그인 {plugin} / 독립 MCP {mcp} / 플러그인 MCP {bundled_mcp} / 플러그인 훅 {hook}")
     if host == "orca":
         plugin = optional_component(
             ["orca", "plugin", "list", "--environment", "local", "--json"], ("result", "plugins"),
@@ -1366,7 +1377,7 @@ def open_artifacts_integrations(host):
         mcp = optional_component(
             ["orca", "mcp", "list", "--environment", "local", "--json"], ("result", "servers"),
             "name", lambda row: row["name"] == "open-artifacts", mcp_configuration, "미등록")
-        return f"플러그인 {plugin} / MCP {mcp} / 훅은 에이전트 호스트에서 확인"
+        return integration_result(f"플러그인 {plugin} / MCP {mcp} / 훅은 에이전트 호스트에서 확인")
     return "플러그인, MCP, 훅 자동 조회 미지원. 해당 호스트의 공식 Open Artifacts README를 확인하세요."
 
 
@@ -1458,7 +1469,84 @@ def save_backend_decision(kind, name, sha):
     return 0
 
 
+def sync_parser():
+    ap = argparse.ArgumentParser(prog="tk-sync", description="TigerKit 설치 동기화 및 외부 도구 점검")
+    ap.add_argument("--full", action="store_true")
+    ap.add_argument("-f", "--force", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--agent", choices=HOSTS)
+    ap.add_argument("--skill", nargs="+")
+    ap.add_argument("--installed-root", type=Path)
+    ap.add_argument("--output", choices=("summary", "details"), default="details")
+    decisions = ap.add_mutually_exclusive_group()
+    decisions.add_argument("--approve-backend-script", nargs=2, metavar=("FILENAME", "SHA256"))
+    decisions.add_argument("--decline-backend-draft", nargs=2, metavar=("TOOL", "FINGERPRINT"))
+    return ap
+
+
+def print_summary(revision, package_changes, results, pending, *, dry_run=False):
+    failed = [row for row in results if row["status"] == "failed"]
+    completed_step = any(row["status"] == "success" and row["stage"].startswith(
+        ("tigerkit", "user-guidance:", "route-mode", "backend:", "user:")) for row in results)
+    if dry_run:
+        title = "동기화 계획"
+    elif failed:
+        title = "동기화 일부 완료" if completed_step or package_changes else "동기화 실패"
+    else:
+        title = "동기화 확인 완료"
+    print(f"{title} · {revision[:12]}")
+    installed = sum(before is None for copies in package_changes.values()
+                    for before, _ in copies.values())
+    updated = sum(before is not None for copies in package_changes.values()
+                  for before, _ in copies.values())
+    if installed or updated:
+        print(f"TigerKit 스킬 사본 설치 {installed}개, 갱신 {updated}개"
+              + (" 예정" if dry_run else ""))
+    elif not failed:
+        print("TigerKit 스킬 사본 복사 대상 없음" if dry_run else "TigerKit 스킬 사본 변경 없음")
+    if dry_run and pending.get("planned-sync-extensions"):
+        print("실제 실행에는 사용자 sync.d 스크립트가 포함됩니다.")
+    if dry_run and pending.get("planned-backend-scripts"):
+        print(f"실행할 승인된 백엔드 스크립트 {len(pending['planned-backend-scripts'])}개")
+    for row in results:
+        name, status, detail = (row[key] for key in ("stage", "status", "detail"))
+        relevant_change = status == "success" and (
+            name.startswith(("backend:", "user:"))
+            or (name.startswith("user-guidance:") and any(
+                line.startswith(("created:", "updated:", "would create:", "would update:"))
+                for line in detail.splitlines()))
+            or detail.startswith("위임 규칙 갱신")
+            or (name == "route-mode:codex-profiles" and re.search(r": (created|updated)(?:;|$)", detail)))
+        relevant_skip = (name == "skills-update" and status == "skipped" and "Skills CLI" in detail)
+        if status in ("failed", "warning") or relevant_change or relevant_skip:
+            label = "실패" if status == "failed" else "확인 필요" if status != "success" else "처리"
+            line = " ".join(detail.removeprefix("warning: ").removeprefix("skip: ").splitlines())
+            if name.startswith("user-guidance:"):
+                name = name.removeprefix("user-guidance:") + " 공통 지침"
+                for original, translated in (("created:", "생성"), ("updated:", "갱신"),
+                                             ("would create:", "생성 예정"), ("would update:", "갱신 예정")):
+                    line = line.replace(original, translated + " ·")
+            elif name.startswith("open-artifacts-integrations:"):
+                name = "Open Artifacts " + name.removeprefix("open-artifacts-integrations:") + " 연동"
+            print(f"- {name} {label} · {line}")
+    for key, label in (
+        ("pending-install", "설치 후보"), ("pending-update", "스킬 갱신 후보"),
+        ("pending-cli-update", "CLI 갱신 후보"), ("pending-add", "추가된 스킬"),
+        ("pending-remove", "삭제된 스킬"), ("pending-backend-drafts", "반복 갱신 설정 후보"),
+        ("unresolved", "추가 확인 항목"),
+    ):
+        items = pending.get(key, [])
+        if items:
+            names = ", ".join(dict.fromkeys(
+                str(item.get("name") or item.get("source") or item.get("package") or "상세 결과 참고")
+                for item in items))
+            print(f"- {label} {len(items)}건 · {names}")
+
+
 def main():
+    ap = sync_parser()
+    if any(flag in sys.argv[1:] for flag in ("--help", "-h")):
+        ap.parse_args()
     revision = bootstrap_sync(sys.argv[1:])
     if isinstance(revision, int):
         return revision
@@ -1467,17 +1555,13 @@ def main():
     from skill_dependencies import closure, read_catalog, trusted_source
 
     staged_skills = ROOT.parent.resolve(strict=True)
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--full", action="store_true")
-    ap.add_argument("-f", "--force", action="store_true")
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--agent", choices=HOSTS)
-    ap.add_argument("--skill", nargs="+")
-    ap.add_argument("--installed-root", type=Path)
-    decisions = ap.add_mutually_exclusive_group()
-    decisions.add_argument("--approve-backend-script", nargs=2, metavar=("FILENAME", "SHA256"))
-    decisions.add_argument("--decline-backend-draft", nargs=2, metavar=("TOOL", "FINGERPRINT"))
     args = ap.parse_args()
+    details = args.output == "details"
+
+    def report(*values):
+        if details:
+            print(*values)
+
     if args.approve_backend_script or args.decline_backend_draft:
         if any((args.agent, args.full, args.dry_run, args.force, args.skill, args.installed_root)):
             ap.error("a backend decision must be recorded separately from sync")
@@ -1523,41 +1607,51 @@ def main():
             return 1
         effective = dependency_hosts(selections, args.agent, staged_skills=staged_skills)
         selected = {item for ids in selections.values() for item in ids}
-        print("선택된 호스트와 TigerKit 스킬:", json.dumps(selections, ensure_ascii=False))
-        print("TigerKit revision과 복사 대상:", revision, json.dumps({a: sorted(v) for a, v in changes.items()}))
+        dry_results = []
         for agent in hosts:
             try:
-                print(f"user-guidance:{agent}", guidance(agent, apply=False))
+                detail = guidance(agent, apply=False)
+                status = "warning" if detail.startswith("warning:") else "success"
             except (OSError, ValueError) as exc:
-                print(f"user-guidance:{agent} failed", exc)
-        for agent, detail in excluded_guidance(hosts, caller_collection):
-            print(f"user-guidance:{agent}", detail)
-        print("Codex 프로필: " + ("기존 설정을 확인하고 누락된 티어를 설치합니다" if "codex" in selections else "Codex 선택 없음"))
+                detail, status = str(exc), "failed"
+            dry_results.append({"stage": f"user-guidance:{agent}", "status": status, "detail": detail})
         artifact_targets = open_artifacts_hosts(effective)
         versions = {}
+        if details:
+            print("선택된 호스트와 TigerKit 스킬:", json.dumps(selections, ensure_ascii=False))
+            print("TigerKit revision과 복사 대상:", revision, json.dumps({a: sorted(v) for a, v in changes.items()}))
+            for row in dry_results:
+                print(row["stage"], row["status"], row["detail"])
+            for agent, detail in excluded_guidance(hosts, caller_collection):
+                print(f"user-guidance:{agent}", detail)
+            print("Codex 프로필: " + ("기존 설정을 확인하고 누락된 티어를 설치합니다" if "codex" in selections else "Codex 선택 없음"))
         if artifact_targets:
             cli = shutil.which("open-artifacts")
             if cli:
                 try:
                     versions["cli"] = open_artifacts_version(cli)
-                    print("Open Artifacts:", open_artifacts_daemon_check(cli, versions["cli"], versions))
+                    report("Open Artifacts:", open_artifacts_daemon_check(cli, versions["cli"], versions))
                     plugins = versions["plugins"] = {}
-                    print("Open Artifacts 플러그인:", open_artifacts_agents(cli, versions["cli"], artifact_targets, plugins))
-                    print(open_artifacts_comparison(versions["cli"], versions, plugins))
+                    report("Open Artifacts 플러그인:", open_artifacts_agents(cli, versions["cli"], artifact_targets, plugins))
+                    report(open_artifacts_comparison(versions["cli"], versions, plugins))
                 except ValueError as exc:
-                    print("Open Artifacts 점검 미완료:", exc)
+                    report("Open Artifacts 점검 미완료:", exc)
+                    dry_results.append({"stage": "open-artifacts", "status": "warning", "detail": str(exc)})
             else:
-                print("Open Artifacts CLI: PATH에서 확인하지 못했습니다.")
+                report("Open Artifacts CLI: PATH에서 확인하지 못했습니다.")
         if "tk-verify" in selected:
-            print("Cua Driver:", check_cua_driver())
-        print("sync.d:", "실행 대상 확인 필요" if args.full else "선택하지 않음")
+            report("Cua Driver:", check_cua_driver())
+        report("sync.d:", "실행 대상 확인 필요" if args.full else "선택하지 않음")
         candidates, unresolved = pending_dependencies(selections, hosts, staged_skills=staged_skills,
                                                        artifact_hosts=open_artifacts_hosts(effective))
         hooks, _, hook_issues = backend_plan(effective, {})
-        print(json.dumps({"pending-install": candidates, "planned-backend-scripts": hooks,
-                          "unresolved": unresolved + hook_issues,
-                          "open-artifacts-versions": versions}, ensure_ascii=False))
-        return 0
+        pending = {"pending-install": candidates, "planned-backend-scripts": hooks,
+                   "unresolved": unresolved + hook_issues, "open-artifacts-versions": versions}
+        print_summary(revision, changes, dry_results, {**pending, "planned-sync-extensions": args.full},
+                      dry_run=True)
+        if details:
+            print(json.dumps(pending, ensure_ascii=False))
+        return int(any(row["status"] == "failed" for row in dry_results))
     safe(STATE).mkdir(parents=True, exist_ok=True, mode=0o700)
     history = safe(STATE/"sync-history.jsonl")
     rows = []
@@ -1574,13 +1668,15 @@ def main():
         rows.append(row)
         with safe(history).open("a", encoding="utf-8") as out:
             out.write(json.dumps(row, ensure_ascii=False)+"\n")
-        print(name, status, detail or "", flush=True)
+        if details:
+            print(name, status, detail or "", flush=True)
         return status
-    selections = {}
+    selections, package_changes = {}, {}
+
     def reinstall():
         nonlocal selections
         lock_path, planned, changes, tracking = plan()
-        detail = install_tigerkit(revision, staged_skills, lock_path, planned, changes, tracking)
+        detail = install_tigerkit(revision, staged_skills, lock_path, planned, changes, tracking, package_changes)
         selections = planned
         return detail
     tigerkit_status = stage("tigerkit", reinstall)
@@ -1598,7 +1694,7 @@ def main():
         if args.agent is None:
             missing_skills, missing_unresolved = missing_tracked_skills(entries, listed, selections)
             unresolved_skills.extend(missing_unresolved)
-        pending.update(check_skill_updates(installed, entries))
+        pending.update(check_skill_updates(installed, entries, details=details))
         if args.agent:
             pending["pending-remove"] = [row for row in pending["pending-remove"] if row["name"] in installed]
         pending["pending-update"] = [row for row in pending["pending-update"]
@@ -1689,14 +1785,14 @@ def main():
     hooks, drafts, hook_issues = backend_plan(effective, detected)
     managed_tools = {hook["name"] for hook in hooks}
     for hook in hooks:
-        stage("backend:" + hook["name"], lambda hook=hook: backend_updates.execute(hook, cwd=HOME))
+        stage("backend:" + hook["name"], lambda hook=hook: backend_updates.execute(hook, cwd=HOME, details=details))
     if args.full:
         folder = safe(STATE/"sync.d")
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
             if backend_updates.tool_id(path.name) in managed_tools:
                 stage("user:" + path.name, lambda: "skip: 승인된 backends.d 스크립트로 처리했습니다.")
             else:
-                stage("user:" + path.name, lambda path=path: run_sync_extension(path))
+                stage("user:" + path.name, lambda path=path: run_sync_extension(path, details=details))
     if "production-skills" in managed_tools:
         pending["backend-managed-skill-updates"] = [row for row in pending["pending-update"]
                                                     if (row.get("source") or "").lower() in PRODUCTION_SOURCES]
@@ -1719,7 +1815,11 @@ def main():
     pending["pending-install"] = candidates + missing_skills
     unresolved.extend(issues + hook_issues)
     pending["unresolved"].extend(unresolved + unresolved_skills)
-    print(json.dumps({"revision": revision, **{s:sum(r["status"]==s for r in rows) for s in ("success","failed","skipped","warning")}, **pending}, ensure_ascii=False))
+    print_summary(revision, package_changes, rows, pending)
+    if details:
+        counts = {status: sum(row["status"] == status for row in rows)
+                  for status in ("success", "failed", "skipped", "warning")}
+        print(json.dumps({"revision": revision, **counts, **pending}, ensure_ascii=False))
     return int(any(r["status"]=="failed" for r in rows))
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 name: tk-sync
 description: "[user/auto] TigerKit 및 에이전트 스킬의 동기화, 선택 설치·갱신과 사용자 공통 지침 배포를 담당합니다. 필요한 외부 도구·모델을 확인하고 승인된 조치까지 진행합니다."
 disable-model-invocation: false
-argument-hint: "[<스킬·도구>] [agent <호스트>] [dry-run] [full] [force]"
+argument-hint: "[<스킬·도구>|terminal] [agent <호스트>] [dry-run] [full] [force]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -15,10 +15,11 @@ metadata:
 ## 사용법
 
 ```text
-/tk-sync [<스킬·도구>] [agent <호스트>] [dry-run] [full] [force]
+/tk-sync [<스킬·도구>|terminal] [agent <호스트>] [dry-run] [full] [force]
 ```
 
 - `<스킬·도구>`를 지정하면 해당 대상의 설치 또는 갱신을 준비합니다. 생략하면 기존 TigerKit 설치와 사용자 공통 지침을 동기화합니다.
+- `terminal [dry-run]`은 [터미널 명령](references/sync.md#terminal-command)을 설정·이전·복구합니다. `agent`, `full`, `force`는 전체 sync에서 사용합니다.
 - `agent <호스트>`는 대상 없는 동기화를 `codex`, `claude-code`, `hermes-agent` 중 한 호스트로 제한합니다.
 - `dry-run`은 변경 없이 동기화 계획을 표시합니다.
 - `full`은 대상과 호스트를 생략한 동기화에서 사용자 소유 sync.d 파일 실행을 포함합니다.
@@ -27,6 +28,7 @@ metadata:
 ```text
 /tk-sync agent codex dry-run
 /tk-sync tk-verify
+/tk-sync terminal dry-run
 /tk-sync
 ```
 
@@ -45,6 +47,7 @@ metadata:
 
 초기 프로젝트 설정을 별도로 요청받으면 기존 저장소 정책·설정 출처를 읽기 전용으로 확인하고 현재 담당자를 식별합니다. 프로젝트별 규칙은 그 출처에 유지하며 병렬 지침 저장소를 만들지 않습니다. 사람이 담당하는 provisioning이나 인증 단계에만 `tk-wizard`를 제안하고, 참조를 읽었다는 이유로 시작하지 않습니다. 필요한 담당 스킬이 설치되어 있지 않으면 조용히 설치하는 대신 새롭고 명시적인 선택 설치 계획을 작성합니다.
 
+- `/tk-sync terminal`은 사용자가 실행할 `tk-sync` 명령과 독립 실행판을 점검하고 확인된 사용자 경로에 설치·이전·복구합니다. [터미널 명령](references/sync.md#terminal-command)의 변경 및 검증 범위를 적용합니다.
 - `/tk-sync`는 [전체 동기화](references/sync.md)를 읽고 번들 Python 스크립트로 TigerKit 스킬과 필수 TigerKit 의존성을 맞춥니다. 외부 도구·백엔드·모델은 상태와 필요한 조치를 보고합니다. `dry-run`은 변경 없이 실행 대상을 미리 보여 줍니다. 종료 후 `pending-cli-update`·`pending-update`·`pending-install`·`pending-add`·`pending-remove`·`pending-backend-drafts`·`unresolved`를 확인합니다. 기존 백엔드의 갱신 초안과 승인된 자동 실행은 [백엔드 갱신](references/sync.md#백엔드-갱신)을 따릅니다. 기존 전역 스킬의 갱신은 확인한 기존 에이전트 범위에만 적용합니다. 누락된 설치 후보는 첫 선택을 `아니오`로 제시하고, 사용자가 선택한 항목만 준비합니다. `/tk-sync <스킬·도구>`는 아래 선택 설치 절차를 사용합니다. 자연어 요청도 같은 분기로 연결합니다.
 - 위임 모델·effort 조회·추천·설정은 `tk-route`가 담당합니다. 동기화는 `tk-route`가 설치된 경우에만 해당 호스트 프로필을 갱신합니다.
 - FFmpeg 자막 필터나 영상 고지 준비 상태를 묻는 요청은 [외부 제작 도구](../tk-artifacts/references/external-production.md)의 읽기 전용 진단을 실행하고, 필터를 확인한 FFmpeg 경로나 실패 이유를 보고합니다.

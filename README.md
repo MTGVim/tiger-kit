@@ -10,7 +10,7 @@
 npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
 ```
 
-기존 설치를 갱신하려면 Claude Code·Hermes에서 `/tk-sync`, Codex에서 `$tk-sync`를 호출합니다. 특정 스킬의 설치·갱신은 `/tk-sync tk-verify`, 변경 전 확인은 `/tk-sync dry-run`을 사용합니다. 환경을 감사하려면 `/tk-groom`을 호출합니다. 이전 설치는 [전환 안내](MIGRATION.md#sync-handoff)를 참고합니다.
+기존 설치를 갱신하려면 Claude Code·Hermes에서 `/tk-sync`, Codex에서 `$tk-sync`를 호출합니다. 특정 스킬의 설치·갱신은 `/tk-sync tk-verify`, 변경 전 확인은 `/tk-sync dry-run`을 사용합니다. 터미널에서 직접 동기화하려면 `/tk-sync terminal`로 명령을 등록하고 `tk-sync --dry-run`으로 확인합니다. [터미널 명령 설치와 복구](skills/tk-sync/references/sync.md#terminal-command)를 참고하세요. 환경을 감사하려면 `/tk-groom`을 호출합니다. 이전 설치는 [전환 안내](MIGRATION.md#sync-handoff)를 참고합니다.
 
 ## 시작하기
 

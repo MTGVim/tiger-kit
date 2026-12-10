@@ -10,6 +10,7 @@ import re
 import signal
 import stat
 import subprocess
+import sys
 import tempfile
 
 
@@ -149,7 +150,7 @@ def plan(state, selections, observations):
     return sorted(runnable, key=lambda hook: hook["path"]), drafts, issues
 
 
-def execute(hook, *, cwd):
+def execute(hook, *, cwd, details=True):
     path = Path(hook["path"])
     lock = private_path(path.parent / (".running-" + hook["name"]))
     descriptor = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
@@ -163,10 +164,10 @@ def execute(hook, *, cwd):
         approved = load_state(path.parent.parent / "backend-approvals.json")
         if approved.get(path.name) != hook["sha256"]:
             raise ValueError("백엔드 스크립트의 승인이 실행 전에 바뀌었습니다.")
-        return execute_approved(hook, path, cwd)
+        return execute_approved(hook, path, cwd, details=details)
 
 
-def execute_approved(hook, path, cwd):
+def execute_approved(hook, path, cwd, *, details=True):
     content = script_content(path)
     if digest(content) != hook["sha256"]:
         raise ValueError("승인 뒤 백엔드 스크립트가 바뀌었습니다.")
@@ -189,12 +190,14 @@ def execute_approved(hook, path, cwd):
                 process.communicate()
                 raise
             result = subprocess.CompletedProcess([executable], process.returncode, output)
-    if result.stdout:
+    if details and result.stdout:
         print(result.stdout, end="", flush=True)
     result.check_returncode()
     first = result.stdout.splitlines()[:1]
     if first and first[0].startswith("skip:"):
         return "skip: backend hook reported no work"
     if first and first[0].startswith("manual:"):
+        if not details:
+            print(first[0], file=sys.stderr)
         return "warning: 일반 터미널에서 실행할 명령을 확인하세요."
     return "completed"

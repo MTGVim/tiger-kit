@@ -1,6 +1,8 @@
 import ast
+import hashlib
 from importlib.machinery import PathFinder
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -26,6 +28,53 @@ def imported_modules(script):
 
 
 class InstalledScriptTests(unittest.TestCase):
+    def test_terminal_install_repair_and_hash_bound_migration(self):
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temporary:
+            home = Path(temporary).resolve()
+            bin_dir = home / ".local/bin"
+            launcher = bin_dir / "tk-sync"
+            runtime = home / ".config/tiger-kit/terminal"
+            script = SKILLS / "tk-sync/scripts/install_terminal.py"
+            env = {**os.environ, "HOME": str(home),
+                   "PATH": os.pathsep.join((str(bin_dir), str(Path(sys.executable).parent), os.defpath))}
+
+            def setup(*args):
+                return subprocess.run([sys.executable, "-B", script, *args], env=env,
+                                      text=True, capture_output=True)
+
+            def check_launcher():
+                result = subprocess.run(["tk-sync", "--help"], env=env, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("--dry-run", result.stdout)
+
+            self.assertIn("설치 예정", setup().stdout)
+            self.assertFalse(bin_dir.exists())
+            installed = setup("--apply")
+            self.assertEqual(installed.returncode, 0, installed.stderr)
+            check_launcher()
+            self.assertIn("변경 없음", setup("--apply").stdout)
+            launcher.chmod(0o600)
+            self.assertIn("재설치 완료", setup("--apply").stdout)
+            check_launcher()
+
+            previous_wrapper = launcher.read_bytes()
+            engine, = runtime.glob("sync-*/scripts/sync.py")
+            engine.write_text("broken (")
+            self.assertIn("재설치 완료", setup("--apply").stdout)
+            self.assertNotEqual(launcher.read_bytes(), previous_wrapper)
+            check_launcher()
+
+            old = b"#!/bin/sh\nexit 42\n"
+            launcher.write_bytes(old)
+            approved = hashlib.sha256(old).hexdigest()
+            self.assertNotEqual(setup("--apply").returncode, 0)
+            self.assertEqual(launcher.read_bytes(), old)
+            self.assertNotEqual(setup("--apply", "--replace-sha256", "0" * 64).returncode, 0)
+            migrated = setup("--apply", "--replace-sha256", approved)
+            self.assertEqual(migrated.returncode, 0, migrated.stderr)
+            self.assertIn(old, [item.read_bytes() for item in runtime.glob("previous-*/tk-sync")])
+            check_launcher()
+
     def test_local_imports_resolve_inside_each_installed_scripts_directory(self):
         local_modules = {script.stem for script in SKILLS.glob("tk-*/scripts/*.py")}
         with tempfile.TemporaryDirectory() as temporary:
