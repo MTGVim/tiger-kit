@@ -349,6 +349,13 @@
         "tk-wizard": "6e9ede23f020bef523cf69eff8e1aef045973b9d5e5a60d022712ce64320e7e9",
         "tk-writing": "13526738213d423ed87feefdf7a3921fe2ede6c5757f842d55a2209d952b5a92"
       }
+    },
+    {
+      "revision": "ca33b9dd4e5a2cbfdbae37db9eb680203b0267b2",
+      "packages": [],
+      "fingerprints": {
+        "tk-artifacts": "78fc51cb3769f3d4699535cb5b463c2b3225659fb40d376f2731b32b6b9b21b9"
+      }
     }
   ],
   "replacements": {
