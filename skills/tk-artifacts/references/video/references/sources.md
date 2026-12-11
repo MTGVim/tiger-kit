@@ -105,3 +105,7 @@ Manim upstream `cef045011722d285692e3381d12d4d637da56e18`의 composer와 narrati
 ## 제거된 제작 경로
 
 Manim — 제거됨, 사유: 신규 제작에서 제외.
+
+## 설명 영상의 자막 표기 (2026-12-12)
+
+[Netflix 한국어 자막 지침](https://partnerhelp.netflixstudios.com/hc/en-us/articles/216001127-Korean-Timed-Text-Style-Guide)의 2025-07-07 판 I.9·I.12와 [NIST FIPS 180-4](https://doi.org/10.6028/NIST.FIPS.180-4)의 알고리즘 표기를 확인했습니다. Explainroo `v0.6.2`(`6b618b5117dd4a2c7df13900907da2726bec4c1b`)의 `docs writing`은 화면 표기와 발음을 한 문장 안에서 구별합니다. TigerKit은 이 구분을 기존 `caption`과 낭독 원고에 적용합니다. 유지(`keep`)는 한국어 수 표현의 문맥에 따른 선택입니다. 적응(`adapt`)은 화면·실습과 함께 읽는 수치 및 공식 명칭을 자막 원문에서 먼저 확인하고 실제 전달 자막과 대조하는 절차입니다. 제외(`omit`)는 배급사 전용 규격과 낭독형을 역변환하는 치환 목록입니다.
