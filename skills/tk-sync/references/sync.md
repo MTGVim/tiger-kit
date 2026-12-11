@@ -135,7 +135,7 @@ Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검�
 <a id="supertonic-repair"></a>
 ### Supertonic 3 F2 복구
 
-모델 캐시 검사에서 불일치하면 기존 snapshot을 보존합니다. 정확한 백업 경로와 새 기본 snapshot 경로를 보여 주고 승인을 받습니다. 기존 snapshot을 보관한 뒤 [TTS 설치 절차](../../tk-artifacts/references/tts/references/installation.md)에 따라 같은 revision의 F2 모델을 다시 내려받아 검증합니다. 이전에 F1도 사용했다면 같은 revision에 F1을 함께 복원하고 두 스타일을 검증합니다. 실패하면 기존 snapshot을 원래 경로에 복구합니다. 캐시 검사는 가상환경을 검사하지 않으므로, 복구 전에 가상환경도 따로 확인하고 런타임 문제는 승인된 범위에서 재구성합니다.
+모델 캐시 검사에서 불일치하면 기존 snapshot을 보존합니다. 정확한 백업 경로와 새 기본 snapshot 경로를 보여 주고 승인을 받습니다. 기존 snapshot을 보관한 뒤 [TTS 설치 절차](../../tk-artifacts/references/tts/references/installation.md)에 따라 같은 revision의 F2 모델을 다시 내려받아 검증합니다. 이전 snapshot에 사용하던 다른 지원 화자가 있으면 복구 승인 범위에 포함해 같은 revision에서 복원하고 각 스타일을 검증합니다. 실패하면 기존 snapshot을 원래 경로에 복구합니다. 캐시 검사는 가상환경을 검사하지 않으므로, 복구 전에 가상환경도 따로 확인하고 런타임 문제는 승인된 범위에서 재구성합니다.
 
 <a id="earshot-install"></a>
 ### Earshot 승인과 설치

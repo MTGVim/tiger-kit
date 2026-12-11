@@ -9,7 +9,8 @@ from pathlib import Path
 R=Path(__file__).resolve().parent
 
 ENGINE = 'supertonic3-onnx'
-SPEAKERS = ('F1', 'F2')
+MODEL = json.loads((R / 'supertonic3-files.json').read_text(encoding='utf-8'))
+SPEAKERS = tuple(Path(name).stem for name in MODEL['files'] if name.startswith('voice_styles/'))
 MODULES = ('onnxruntime', 'numpy', 'soundfile', 'cffi')
 RETIRED_ENGINES = ('qwen3-mlx-5bit', 'qwen3-mlx-8bit', 'qwen3-pytorch', 'ppaso-onnx')
 
@@ -37,12 +38,11 @@ def options(preferred=None, preferred_voice=None):
         raise ValueError(f'unsupported preferred TTS engine: {preferred}')
     if preferred_voice is not None and (preferred != ENGINE or preferred_voice not in SPEAKERS):
         raise ValueError('preferred voice is unsupported for the selected TTS engine')
-    data = json.loads((R / 'supertonic3-files.json').read_text(encoding='utf-8'))
     missing, python, probe_error = missing_modules()
     return [{
         'id': ENGINE,
-        'model': data['repository'],
-        'revision': data['revision'],
+        'model': MODEL['repository'],
+        'revision': MODEL['revision'],
         'device': 'CPU',
         'platform_supported': True,
         'missing_modules': missing,

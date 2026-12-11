@@ -11,6 +11,12 @@ Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기�
 
 제작을 승인받으면 `explainroo init <프로젝트-경로>`로 초기화합니다. 템플릿을 채택했다면 `--format <이름>`을 붙이고, 생성된 `format.md`와 예제의 장면 도우미를 활용합니다. 같은 기획안을 `script.md`, `scenes.js`, `video.json`에 옮겨 대사와 화면을 현재 영상에 맞게 작성합니다. `script.md`와 `scenes.js`의 장면 ID를 맞춥니다. 장면 ID를 바꾸면 `video.json`의 `cover`처럼 해당 ID를 참조하는 설정도 갱신합니다. `still`이나 `sheet`에서 핵심 장면의 화면을 합의한 연출과 대조합니다.
 
+## 3D 장면
+
+외부 라이브러리와 브라우저 렌더러가 필요한 장면은 승인된 의존성으로 대표 장면부터 시험합니다. 설치본에서 모듈 로딩, WebGL 컨텍스트와 실제 결과 프레임을 확인합니다. 시간에 따라 계산하는 물리 동작은 고정 간격으로 사전 계산하고 렌더 시각으로 결과를 조회해 같은 시각에 같은 프레임을 그립니다. [공식 Scene API](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)
+
+모양은 `still`로, 움직임은 `explainroo render <프로젝트> --from <시작-초> --to <끝-초> --quality fast --scale 0.5`로 먼저 확인합니다. 시사본을 작게 렌더했다면 확인이 필요한 글자·경계는 원래 크기로 다시 봅니다. 통과본에는 이 작업의 전체 검사와 렌더를 적용합니다. [공식 명령](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/commands.md)
+
 ## 녹음 입력과 한국어
 
 지원 언어의 제공 음성이나 tk-tts 검증 WAV를 프로젝트의 `assets/`에 두고 `video.json`에 다음 값을 지정합니다.
@@ -30,6 +36,8 @@ Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기�
 3. Explainroo 원고의 해당 장면은 내레이션 없이 두고, `min`에 계산한 장면 길이를 지정합니다. 화면 요소의 `at`에는 장면 시작부터 흐른 초를 지정합니다. `pace: 1`, `end: 0`을 지정하고 `targetSeconds`는 비워 둡니다. 렌더 후 장면 시작과 영상 길이가 시간표에 맞는지 확인합니다. [장면 길이](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/writing.md) · [화면 요소 시각](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)
 4. 렌더의 음악과 효과음을 살리는 경우에는 한국어 낭독과 섞어 최종 WAV 하나를 만듭니다. 낭독 구간의 음악 볼륨을 낮춰 대사가 묻히지 않게 합니다(덕킹). 배경음이 없는 경우에는 시간표에 맞춘 낭독 WAV를 사용합니다.
 5. 렌더 사본에서 오디오 트랙을 제거한 뒤 `build_movie.py --audio <최종-WAV>`로 조립합니다. manifest의 `tts_receipts`에 생성 기록을 넣고 시간표에 맞춘 자막을 전달합니다. 음악이 마지막 발화 뒤에도 이어지면 타임라인과 같은 시점에서 시작해 마지막 발화에서 끝나는 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. 조립기는 이 WAV를 자막 범위 검사에 사용하고, `narration_reference_path`를 지정하는 경우에는 최종 믹스 검증에 사용합니다. 최종 MP4에서 첫 대사와 자막의 시작, 장면 전환과 마지막 발화의 동기를 확인합니다. WAV 길이가 바뀌면 시간표도 다시 계산합니다. [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)
+
+여러 판을 만드는 경우 공통 대본과 화면 문구를 한 원본에서 읽고, 판마다 달라지는 문장과 장면만 각 제작 입력에 둡니다. 승인된 반영 범위 안의 판만 다시 렌더하고 검증합니다. 새 파일을 검증한 뒤 기존 전달 경로와 플레이어의 재생·다운로드 파일을 함께 갱신합니다. 같은 라이브러리 ID를 다시 등록할 때는 이미 승인한 범위에서 등록하고 저장된 제목과 프로젝트를 재사용합니다. [피드백 플레이어](studio.md) · [등록과 전달](../library.md#등록-및-전달)
 
 단어를 말하는 순간 화면을 바꿔야 하는 경우에는 해당 단어의 시각도 확인합니다. 한국어 지원을 추가하는 패치를 별도로 승인받았다면 고정 버전의 제작용 사본에 적용하고, 실제 한국어 발화와 자막이 화면 동작에 맞는지 짧은 장면으로 검증한 뒤 본편에 사용합니다.
 
@@ -60,6 +68,10 @@ Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기�
 
 ## 최종 출력
 
+`video.json`에서 `"watermark": false`를 기본으로 설정합니다. 도구 워터마크는 요청받았을 때만 켜며, 필요한 합성 음성 고지는 별도로 유지합니다. 전달 전에 MP4 크기를 확인합니다. 분당 약 10MB를 넘거나 전달 채널의 한도가 더 낮으면 [설명 영상의 용량 선택](../video/references/assembly.md#설명-영상의-용량-선택)을 참고해 공유용 사본을 준비하고 원본을 보존합니다.
+
+최종 렌더에서 인접 프레임의 밝기가 급변했다가 되돌아오는 구간을 찾아 한 프레임짜리 번쩍임을 확인합니다. 예를 들어 FFmpeg의 `signalstats`로 프레임별 밝기 통계를 비교하고, 후보는 전후 프레임에서 의도한 컷 전환과 대조합니다. 불투명도 전환이 원인으로 확인되면 문제 구간을 수정하고 해당 프레임을 다시 검사합니다.
+
 먼저 `ffprobe`로 렌더 MP4의 평균 프레임 속도(`avg_frame_rate`)와 명목 프레임 속도(`r_frame_rate`)를 읽습니다. 두 값이 모두 목표인 30fps라면 원본을 그대로 조립 사전 점검에 사용합니다. 두 값이 다르거나 목표 30fps와 다르면 새 사본을 30fps 고정 프레임 속도(CFR)로 만들고 다시 확인합니다. 다른 프레임 속도를 명시적으로 정한 작업은 그 값을 씁니다.
 
 ```sh
@@ -71,3 +83,9 @@ ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate,r_frame
 위 예시는 원래 음원을 보존합니다. 한국어 낭독을 별도 WAV로 조립할 때는 위 제작 순서에 따라 조립 입력 사본의 오디오 트랙을 제거합니다. 조립 전 `build_movie.py --check-only`로 영상 길이와 타이밍을 다시 확인합니다.
 
 선택한 장면·원고·편집 원본을 보존합니다. 렌더 MP4를 [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)으로 검사합니다. 영상에 자막이 이미 입혀졌다면 필수 합성 음성 고지만 추가합니다. 자막을 별도로 만들 때는 자막 없는 MP4, 피드백 HTML과 libass로 자막을 입힌 MP4를 준비합니다. 기본 `overlay-rounded` 자막은 플레이어에 `--captions <hard.srt> --caption-style <hard-receipt.json>`를 전달해 입힌 자막과 같은 스타일 명세로 표시합니다. `band`나 `overlay`를 선택했거나 브라우저 자막 트랙이 필요하면 `--native-captions`를 사용합니다. 시청에 사용할 실제 최종 MP4의 음성을 기준 WAV와 대조하고, 사용한 엔진·화자·타이밍과 검사 결과를 기록합니다. [피드백 플레이어](studio.md) · [채택 결정과 근거](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0029-motion-backend-explainroo.md)
+
+## 트러블슈팅
+
+Explainroo 0.6.2 기준입니다. 한국어 프로젝트 설정을 거부하면 [녹음 입력과 한국어](#녹음-입력과-한국어)의 별도 조립 경로를 사용합니다. 도구 워터마크가 남으면 프로젝트 설정을 확인하고 필요하면 렌더 명령에 `--no-watermark`를 명시합니다. 2026-12-11에 설치본의 렌더 도움말에서 플래그를 확인했습니다. [공식 명령](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/commands.md)
+
+3D 프로젝트의 코드 검사가 이전보다 오래 걸리면 먼저 같은 프로젝트의 최근 검사 시간과 진행 출력을 확인합니다. 2026-12-11 제작 회고에는 약 4분이 걸린 검사가 있었습니다. 해당 장면을 먼저 확인할 때는 [3D 장면](#3d-장면)의 구간 렌더를 사용합니다. `check --step`은 검사 표본 간격을 바꾸므로 중간 점검에 적용할 때는 표본 범위를 기록합니다. 최종 검사는 합의한 검증 기준을 적용합니다.

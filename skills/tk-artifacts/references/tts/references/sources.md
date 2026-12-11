@@ -40,4 +40,6 @@ TigerKit `e672abcc0fedc8b91766266c8117a21496f02cbe`에서 ppaso의 핵심 의존
 
 ## 산출물의 Supertonic 3 기본 화자
 
+2026-12-11에 같은 revision의 [M1–M5 스타일](https://huggingface.co/supertone-oss-archive/supertonic-3/tree/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles)을 확인했습니다. 각 바이트를 공개 blob 크기와 Git OID에 대조하고 SHA-256을 manifest에 고정했습니다. 스타일 파일의 출처 확인과 발음·음질 확인은 별개입니다.
+
 [공식 모델 revision](https://huggingface.co/supertone-oss-archive/supertonic-3/tree/aafc6e32416a594460b32413efc49d7fe4ce6d46)과 [공식 코드 revision](https://github.com/supertone-oss-archive/supertonic/tree/1e9799e964ea4c0dad7cde993b65c3c813a7b373)을 유지합니다. 위 청취 평가와 사용자 결정에 따라 tk-tts의 산출물 기본값에 F2를 적용합니다. 모델·런타임 pin과 adapter 직접 호출의 F1 기본값을 유지하고 자동 다운로드와 자동 대체는 도입하지 않습니다.

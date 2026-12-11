@@ -15,7 +15,7 @@
 | `format` | `auto`, `gif`, `mp4` | `auto` |
 | `narration` | boolean | `false` |
 | `ttsEngine` | `supertonic3-onnx` | `supertonic3-onnx` |
-| `voice` | Supertonic 3: `F1`, `F2` | `F2` |
+| `voice` | Supertonic 3: `F1`, `F2`, `M1`–`M5` | `F2` |
 | `captions` | `none`, `band`, `overlay`, `overlay-rounded` | 관찰 캡처·카드는 `band`, 설명 모션은 `overlay-rounded` |
 | `emphasis` | `in-slide`, `zoom`, `none` | 작성한 슬라이드에는 `in-slide`를, 선택한 캡처 강조 영역에는 `zoom`을 사용합니다. |
 | `callouts` | boolean | `false` |
@@ -28,7 +28,7 @@
 안전한 대체값과 현재 실행의 명시적 답변을 사용합니다. 관련 없는 설정의
 우선순위를 바꾸지 않습니다. 저장된 퇴역 엔진 `qwen3-mlx-5bit`, `qwen3-mlx-8bit`, `qwen3-pytorch`, `ppaso-onnx`와 저장된 퇴역 화자 `serena`, `sohee`는 형식 오류 검사 전에 해당 값만 건너뜁니다. 같은 계층의 엔진이 퇴역했으면 그 계층의 화자도 함께 건너뜁니다. 두 필드에 하위 계층의 유효한 값이나 표의 기본값을 적용하고, 자막과 테마 등 나머지 설정은 그대로 해석합니다. 기존 설정 파일은 보존합니다. 이번 요청에서 퇴역한 엔진이나 화자를 명시했다면 지원 종료를 알리고 해당 합성을 중단합니다.
 
-`ttsEngine`은 `list_options.py`의 정확한 `id`로 검증합니다. `voice`는 Supertonic 3 경로에서 적용합니다. 화자만 저장되어 있으면 같은 엔진을 선택한 것으로 해석하지 않습니다. 그 밖의 지원 경로를 명시적으로 선택했다면 저장된 화자 선호를 적용하지 않았음을 알립니다. 새 TTS가 필요한 산출물에는 명시적 선택과 유효한 저장값을 우선 적용하고 누락된 값에는 표의 기본값을 사용합니다. 직접적인 영상 요청은 `enabled`가 false여도 이번 실행에서 미디어를 선택한 것으로 봅니다.
+`ttsEngine`은 `list_options.py`의 정확한 `id`로 검증합니다. `voice`는 Supertonic 3 경로에서 적용합니다. 화자만 저장되어 있으면 같은 엔진을 선택한 것으로 해석하지 않습니다. 그 밖의 지원 경로를 명시적으로 선택했다면 저장된 화자 선호를 적용하지 않았음을 알립니다. 새 TTS가 필요한 산출물에는 명시적 선택과 유효한 저장값을 우선 적용하고 누락된 화자는 [화자 결정](tts/workflow.md)을 따르고, 그 밖에 누락된 값에는 표의 기본값을 사용합니다. 직접적인 영상 요청은 `enabled`가 false여도 이번 실행에서 미디어를 선택한 것으로 봅니다.
 어떤 선호 설정도 설치, 캡처 변경이나 발행 권한을 부여하지 않습니다.
 
 <a id="one-choice-round-before-production"></a>

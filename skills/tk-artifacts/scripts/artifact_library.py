@@ -559,7 +559,13 @@ def register(root, args):
             raise ValueError("manifest identity mismatch")
     else:
         previous = {}
-    m = {"id":args.id,"type":args.id.split("/")[0],"title":args.title,"project":args.project,"entry":args.entry,"thumbnail":args.thumbnail,"studio":args.studio,"exports":args.export,"tags":args.tag,"created":previous.get("created",now()),"updated":now(),"revision":uuid.uuid4().hex}
+    title = args.title if args.title is not None else previous.get("title")
+    if not isinstance(title, str) or not title:
+        raise ValueError("--title is required for a new artifact or an existing manifest without a title")
+    project = args.project if args.project is not None else previous.get("project", "")
+    if not isinstance(project, str):
+        raise ValueError("existing project is invalid; provide --project explicitly")
+    m = {"id":args.id,"type":args.id.split("/")[0],"title":title,"project":project,"entry":args.entry,"thumbnail":args.thumbnail,"studio":args.studio,"exports":args.export,"tags":args.tag,"created":previous.get("created",now()),"updated":now(),"revision":uuid.uuid4().hex}
     if m["type"] == "explanations":
         m["review_status"] = review_status
         if review_status == "unverifiable":
@@ -725,8 +731,10 @@ def main():
     capture = sub.add_parser("capture-source")
     capture.add_argument("--cwd", required=True, type=Path)
     r=sub.add_parser("register")
-    r.add_argument("--id",required=True);r.add_argument("--title",required=True)
-    r.add_argument("--project",default="");r.add_argument("--entry",required=True)
+    r.add_argument("--id", required=True)
+    r.add_argument("--title", help="required for new artifacts; defaults to the saved title on re-registration")
+    r.add_argument("--project", help="defaults to the saved project on re-registration")
+    r.add_argument("--entry", required=True)
     r.add_argument("--thumbnail",default="");r.add_argument("--studio",default="")
     r.add_argument("--primary")
     r.add_argument("--source")

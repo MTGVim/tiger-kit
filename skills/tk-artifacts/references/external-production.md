@@ -1,6 +1,13 @@
 <a id="external-production-tools"></a>
 ## 외부 제작 도구
 
+<a id="production-capabilities"></a>
+### 제작 전 기능 확인
+
+선택한 백엔드의 현재 명령 도움말과 공식 문서 목차에서 제작안에 필요한 기능을 대조합니다. 내레이션·자막·음향·부분 렌더·검사·변형 출력·패키징 중 해당 기능은 기본 도구로 처리할지 별도로 구현할지 제작안에 적습니다. 별도 구현 전에 같은 기능이 있는지 다시 확인하고, 공식 작업 순서와 다르게 진행할 때는 이유를 남깁니다.
+
+화면이나 소리를 뚜렷하게 개선할 MIT 또는 Apache 라이브러리가 있으면 제작안에 이름, 출처, 라이선스와 쓰는 이유를 적고 사용 여부를 함께 확인합니다. 다운로드와 설치는 정확한 대상과 범위를 승인받아 진행합니다.
+
 Baoyu 제작 백엔드는 [목적별 목록](backend-selection.md#baoyu-선별-채택)의 7개 스킬을 선별 관리합니다. 현재 호스트의 설치와 실제 실행 기능을 읽기 전용으로 확인하고 [공식 문서](https://github.com/JimLiu/baoyu-skills)를 따릅니다. 필요한 개별 스킬만 `npx skills add JimLiu/baoyu-skills --skill <선택한-ID>` 형태로 설치 대상으로 제시하며 실제 설치기 지원 문법과 호스트·범위를 확인합니다. 전체 7개를 준비하는 승인된 요청에는 아래 ID를 선택합니다. 전체 저장소나 나머지 스킬을 자동 설치하지 않습니다.
 
 `baoyu-infographic`, `baoyu-xhs-images`, `baoyu-comic`, `baoyu-article-illustrator`, `baoyu-cover-image`, `baoyu-slide-deck`, `baoyu-diagram`.

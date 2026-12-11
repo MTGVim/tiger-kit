@@ -33,7 +33,7 @@ def digest(path: Path) -> str:
 def safe_directory(root: Path) -> Path:
     root = root.absolute()
     if root.resolve() != root or not root.is_dir():
-        raise ValueError("model directory must be a regular nonsymlink directory")
+        raise ValueError("model directory must exist at a normalized absolute path without symlinks")
     return root
 
 

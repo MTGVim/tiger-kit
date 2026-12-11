@@ -15,7 +15,8 @@ import sys
 
 import tts_common as common
 
-VOICE_STYLES = {'F1': 'voice_styles/F1.json', 'F2': 'voice_styles/F2.json'}
+VOICE_STYLES = {voice: f'voice_styles/{voice}.json'
+                for voice in ('F1', 'F2', 'M1', 'M2', 'M3', 'M4', 'M5')}
 
 
 def manifest():

@@ -4,6 +4,8 @@ Open Artifacts 적재는 사용자 요청 또는 라이브러리 고유 타입�
 
 ## 등록 및 전달
 
+제작안에서 등록할 라이브러리와 등록 범위를 명시합니다. 후속 판과 부속 산출물이 예상되면 같은 작업에서 이들까지 포함할지 제안하고, 확인한 대상에 기존 승인을 재사용합니다. 외부 공유는 해당 대상과 별도의 승인 범위를 확인합니다.
+
 `explanations` 묶음은 독립 리뷰를 통과하면 `--review-status pass`를 전달합니다. 리뷰를 마치지 못했거나 생략을 승인받았으면 `--review-status unverifiable --review-reason "사유"`로 구체적인 차단 사유 또는 승인된 생략을 기록합니다. 수정 후에는 최종 파일에 여전히 적용되는 근거를 재사용하고 변경되었거나 근거가 없는 승인 범위를 확인합니다.
 
 [경로 계약](artifact-paths.md)에 따라 새 묶음을 확보하고 실제 결과를 검증한 뒤, 해당 묶음의 파일만 등록합니다. 명시적 외부 목적지와 저장소 검증 근거는 임의 복사하거나 이동하지 않습니다. 설치된 tk-artifacts의 scripts/artifact_library.py를 절대 경로로 실행합니다.
@@ -16,7 +18,7 @@ python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id video
 
 새 묶음과 기존 홈 묶음은 `--from-dir`을 생략하고 해당 묶음의 ID로 등록합니다. 예전 작업 디렉터리에 둔 묶음을 등록할 때만 `--from-dir`에 절대 경로를 전달합니다. 이 호환 경로는 명시한 파일을 상대 경로 그대로 복사합니다. 같은 ID로 재시도할 때는 내용이 일치해야 하며, 바뀐 외부 묶음은 새 ID로 등록합니다.
 
-명령의 ID와 파일명은 예시입니다. 묶음 ID는 유형/안전한 slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 `--tag`를 반복합니다. 묶음의 `artifact.json`은 원본 관리의 정본입니다. 등록은 기존 ID와 생성일을 보존합니다.
+명령의 ID와 파일명은 예시입니다. 묶음 ID는 유형/안전한 slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 `--tag`를 반복합니다. 묶음의 `artifact.json`은 원본 관리의 정본입니다. 등록은 기존 ID와 생성일을 보존합니다. 최초 등록에는 `--title`이 필요합니다. 같은 ID를 다시 등록할 때 `--title`이나 `--project`를 생략하면 기존 manifest 값이 적용됩니다. 프로젝트를 비우려면 `--project ""`를 전달합니다.
 
 기본 등록은 설치된 `open-artifacts artifact`의 `list`와 로컬 `publish`를 사용합니다. 확인한 계약은 Open Artifacts 0.25.0의 기본 `page` 타입입니다. 같은 로컬 묶음 ID의 전용 폴더를 공식 목록에서 찾아 기존 OA ID를 재사용합니다. 기존 묶음은 이 명령으로 다시 등록할 때만 Page에 반영합니다. [공식 Page](https://open-artifacts.ai/docs/types/page/) · [공식 도구](https://open-artifacts.ai/docs/integrating/tools/)
 
