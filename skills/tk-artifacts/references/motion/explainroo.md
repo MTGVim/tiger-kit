@@ -5,9 +5,11 @@
 <a id="built-in-guides"></a>
 ## 기본 형식과 장면 가이드
 
-기획에서는 확인한 설치본의 `formats`로 후보를 찾고 `formats <이름>`으로 해당 가이드를 읽습니다. 예를 들어 `vertical-short`의 도입과 편집 속도, `narrated-explainer`의 설명 순서처럼 시청자가 실제로 겪을 차이를 설명합니다. `docs pictures`에서 장면 배치와 카메라 동작을 확인하고, 세부 움직임이나 전환을 제안할 때는 `docs scene-api`에서 구현 가능 여부를 확인합니다.
+기획에서는 확인한 설치본의 `formats`로 후보를 찾고 `formats <이름>`으로 해당 가이드를 읽습니다. 현재 영상에 맞는 구성과 장면 기법을 골라 기획안에 적용합니다. 예를 들어 `vertical-short`의 첫 1초에 영상의 질문을 어떤 화면으로 드러낼지, `narrated-explainer`에서 어떤 사례를 어떤 순서로 보여 줄지 제안합니다. 템플릿을 고르기 전이나 맞는 템플릿이 없을 때도 `docs pictures`의 장면 배치와 카메라 가이드를 활용합니다. 구체적인 동작과 전환은 필요에 따라 `docs scene-api`에서 확인합니다. [공식 형식](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/formats.md) · [공식 장면 가이드](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/pictures.md)
 
-템플릿을 채택해 제작을 승인받으면 `explainroo init <프로젝트-경로> --format <이름>`으로 초기화하고, 생성된 `format.md`와 예제 장면을 출발점으로 씁니다. 예제의 대사와 화면을 요청에 맞게 다시 쓰고, 비율·길이·자막·연출은 사용자가 합의한 값을 적용합니다. [공식 형식](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/formats.md) · [공식 장면 가이드](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/pictures.md)
+Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기법을 합의한 기획안과 함께 전달합니다. 플롯, 화면 방향, 길이·비율, 내레이션·화자와 자막에는 사용자 요청과 합의를 템플릿 및 Explainroo 스킬 기본값보다 우선 적용합니다. 세부 타이밍과 배치 등 맡긴 판단은 그 기획안 안에서 구체화합니다. 구현 제한으로 합의한 내용이 달라져야 한다면 [영상 기획 합의](workflow.md#video-planning-frontier)에서 영향받는 결정만 다시 확인합니다.
+
+제작을 승인받으면 `explainroo init <프로젝트-경로>`로 초기화합니다. 템플릿을 채택했다면 `--format <이름>`을 붙이고, 생성된 `format.md`와 예제의 장면 도우미를 활용합니다. 같은 기획안을 `script.md`, `scenes.js`, `video.json`에 옮겨 대사와 화면을 현재 영상에 맞게 작성합니다. `script.md`와 `scenes.js`의 장면 ID를 맞춥니다. 장면 ID를 바꾸면 `video.json`의 `cover`처럼 해당 ID를 참조하는 설정도 갱신합니다. `still`이나 `sheet`에서 핵심 장면의 화면을 합의한 연출과 대조합니다.
 
 ## 녹음 입력과 한국어
 
