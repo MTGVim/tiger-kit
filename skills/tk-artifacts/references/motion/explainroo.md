@@ -1,21 +1,26 @@
 # Explainroo 설명 모션
 
-설명 모션의 첫 후보는 공식 Explainroo `v0.6.2`입니다. 설치본의 실제 진입점과 버전을 확인한 뒤 `check`, `still` 또는 `sheet`, `render`, `verify`를 해당 버전의 제작 지침에 따라 사용합니다. 이 버전의 고정 commit은 `6b618b5117dd4a2c7df13900907da2726bec4c1b`입니다. 필요한 런타임과 설치 승인은 [외부 제작 도구](../external-production.md)를 따릅니다. [공식 스킬](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/skills/explainroo/SKILL.md)
+설명 모션의 첫 후보는 공식 Explainroo `v0.6.2`입니다. 이 버전의 고정 commit은 `6b618b5117dd4a2c7df13900907da2726bec4c1b`입니다. 필요한 런타임과 설치 승인은 [외부 제작 도구](../external-production.md)를 따릅니다. [공식 스킬](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/skills/explainroo/SKILL.md)
 
 <a id="built-in-guides"></a>
 ## 기본 형식과 장면 가이드
 
-기획에서는 확인한 설치본의 `formats`로 후보를 찾고 `formats <이름>`으로 해당 가이드를 읽습니다. 현재 영상에 맞는 구성과 장면 기법을 골라 기획안에 적용합니다. 예를 들어 `vertical-short`의 첫 1초에 영상의 질문을 어떤 화면으로 드러낼지, `narrated-explainer`에서 어떤 사례를 어떤 순서로 보여 줄지 제안합니다. 템플릿을 고르기 전이나 맞는 템플릿이 없을 때도 `docs pictures`의 장면 배치와 카메라 가이드를 활용합니다. 구체적인 동작과 전환은 필요에 따라 `docs scene-api`에서 확인합니다. [공식 형식](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/formats.md) · [공식 장면 가이드](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/pictures.md)
+기획 전에 실제 사용할 설치본에서 `--version`과 `docs`를 실행해 필요한 기능과 지원 조건을 확인합니다. `formats`로 가능한 형식을 찾고 후보의 `formats <이름>`을 읽습니다. `docs pictures`와 `docs scene-api`에서 장면과 동작에 필요한 절을 골라 읽습니다. 이 결과로 대표 장면을 구성합니다. 예를 들어 `vertical-short`에서는 첫 화면에 질문을 드러내고, `narrated-explainer`에서는 한 사례를 어떤 순서로 보여 줄지 정합니다. 시청 결과가 달라지는 선택만 [영상 기획 합의](workflow.md#video-planning-frontier)에 올립니다. [공식 형식](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/formats.md) · [공식 장면 가이드](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/pictures.md)
 
 Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기법을 합의한 기획안과 함께 전달합니다. 플롯, 화면 방향, 길이·비율, 내레이션·화자와 자막에는 사용자 요청과 합의를 템플릿 및 Explainroo 스킬 기본값보다 우선 적용합니다. 세부 타이밍과 배치 등 맡긴 판단은 그 기획안 안에서 구체화합니다. 구현 제한으로 합의한 내용이 달라져야 한다면 [영상 기획 합의](workflow.md#video-planning-frontier)에서 영향받는 결정만 다시 확인합니다.
 
 제작을 승인받으면 `explainroo init <프로젝트-경로>`로 초기화합니다. 템플릿을 채택했다면 `--format <이름>`을 붙이고, 생성된 `format.md`와 예제의 장면 도우미를 활용합니다. 같은 기획안을 `script.md`, `scenes.js`, `video.json`에 옮겨 대사와 화면을 현재 영상에 맞게 작성합니다. `script.md`와 `scenes.js`의 장면 ID를 맞춥니다. 장면 ID를 바꾸면 `video.json`의 `cover`처럼 해당 ID를 참조하는 설정도 갱신합니다. `still`이나 `sheet`에서 핵심 장면의 화면을 합의한 연출과 대조합니다.
 
+<a id="scene-authoring-and-preview"></a>
+## 장면 작성과 미리보기
+
+텍스트, 화살표와 강조는 `s.text`, `s.arrow`, `s.annotate` 같은 기본 요소를 우선 검토합니다. 두 목록을 비교할 때는 한 화면에서 함께 읽게 하고, 비교할 값에는 표시를 붙입니다. 한 영역을 가까이 보여 줘야 할 때는 `s.focus`와 실제 카메라 구도를 확인합니다. 사용자 정의 그림은 `s.draw`를 사용하고, 레이아웃 확인이 필요한 그림에는 `box`를 지정합니다. `check`는 그림 내부의 글자를 개별 요소로 검사할 수 없으므로 해당 프레임을 직접 봅니다. [공식 Scene API](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)
+
+프로젝트 `check`로 장면의 배치와 타이밍을 검사하고 `still` 또는 `sheet`로 핵심 장면을 확인합니다. 움직임은 `render <프로젝트> --from <시작-초> --to <끝-초> --quality fast --scale 0.5`로 먼저 볼 수 있습니다. 작은 시사본에서 확인하기 어려운 글자와 경계는 원래 크기로 다시 봅니다. 모션 블러가 연출에 포함되면 최종 렌더에 `--quality final`을 적용합니다. [공식 명령](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/commands.md)
+
 ## 3D 장면
 
 외부 라이브러리와 브라우저 렌더러가 필요한 장면은 승인된 의존성으로 대표 장면부터 시험합니다. 설치본에서 모듈 로딩, WebGL 컨텍스트와 실제 결과 프레임을 확인합니다. 시간에 따라 계산하는 물리 동작은 고정 간격으로 사전 계산하고 렌더 시각으로 결과를 조회해 같은 시각에 같은 프레임을 그립니다. [공식 Scene API](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)
-
-모양은 `still`로, 움직임은 `explainroo render <프로젝트> --from <시작-초> --to <끝-초> --quality fast --scale 0.5`로 먼저 확인합니다. 시사본을 작게 렌더했다면 확인이 필요한 글자·경계는 원래 크기로 다시 봅니다. 통과본에는 이 작업의 전체 검사와 렌더를 적용합니다. [공식 명령](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/commands.md)
 
 ## 녹음 입력과 한국어
 
@@ -35,7 +40,7 @@ Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기�
 2. 실제 WAV 길이와 의도한 여백으로 장면 길이, 화면이 바뀌는 시점, 자막 시작·종료 시각을 정합니다. 장면 길이는 최소 1초로 두고 영상 프레임 단위로 올림합니다. 장면과 자막에 같은 시간표를 사용합니다.
 3. Explainroo 원고의 해당 장면은 내레이션 없이 두고, `min`에 계산한 장면 길이를 지정합니다. 화면 요소의 `at`에는 장면 시작부터 흐른 초를 지정합니다. `pace: 1`, `end: 0`을 지정하고 `targetSeconds`는 비워 둡니다. 렌더 후 장면 시작과 영상 길이가 시간표에 맞는지 확인합니다. [장면 길이](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/writing.md) · [화면 요소 시각](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)
 4. 렌더의 음악과 효과음을 살리는 경우에는 한국어 낭독과 섞어 최종 WAV 하나를 만듭니다. 낭독 구간의 음악 볼륨을 낮춰 대사가 묻히지 않게 합니다(덕킹). 배경음이 없는 경우에는 시간표에 맞춘 낭독 WAV를 사용합니다.
-5. 렌더 사본에서 오디오 트랙을 제거한 뒤 `build_movie.py --audio <최종-WAV>`로 조립합니다. manifest의 `tts_receipts`에 생성 기록을 넣고 시간표에 맞춘 자막을 전달합니다. 음악이 마지막 발화 뒤에도 이어지면 타임라인과 같은 시점에서 시작해 마지막 발화에서 끝나는 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. 조립기는 이 WAV를 자막 범위 검사에 사용하고, `narration_reference_path`를 지정하는 경우에는 최종 믹스 검증에 사용합니다. 최종 MP4에서 첫 대사와 자막의 시작, 장면 전환과 마지막 발화의 동기를 확인합니다. WAV 길이가 바뀌면 시간표도 다시 계산합니다. [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)
+5. 렌더 사본에서 오디오 트랙을 제거한 뒤 `build_movie.py --audio <최종-WAV>`로 조립합니다. manifest의 `tts_receipts`에 생성 기록을 넣고, [자막 원문과 발음용 원고 분리](../video/references/narration.md#caption-and-speech-text)에 따라 표시용 자막을 전달합니다. 음악이 마지막 발화 뒤에도 이어지면 타임라인과 같은 시점에서 시작해 마지막 발화에서 끝나는 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. 조립기는 이 WAV를 자막 범위 검사에 사용하고, `narration_reference_path`를 지정하는 경우에는 최종 믹스 검증에 사용합니다. 최종 MP4에서 첫 대사와 자막의 시작, 장면 전환과 마지막 발화의 동기를 확인합니다. WAV 길이가 바뀌면 시간표도 다시 계산합니다. [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)
 
 여러 판을 만드는 경우 공통 대본과 화면 문구를 한 원본에서 읽고, 판마다 달라지는 문장과 장면만 각 제작 입력에 둡니다. 승인된 반영 범위 안의 판만 다시 렌더하고 검증합니다. 새 파일을 검증한 뒤 기존 전달 경로와 플레이어의 재생·다운로드 파일을 함께 갱신합니다. 같은 라이브러리 ID를 다시 등록할 때는 이미 승인한 범위에서 등록하고 저장된 제목과 프로젝트를 재사용합니다. [피드백 플레이어](studio.md) · [등록과 전달](../library.md#등록-및-전달)
 
@@ -84,8 +89,12 @@ ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate,r_frame
 
 선택한 장면·원고·편집 원본을 보존합니다. 렌더 MP4를 [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)으로 검사합니다. 영상에 자막이 이미 입혀졌다면 필수 합성 음성 고지만 추가합니다. 자막을 별도로 만들 때는 자막 없는 MP4, 피드백 HTML과 libass로 자막을 입힌 MP4를 준비합니다. 기본 `overlay-rounded` 자막은 플레이어에 `--captions <hard.srt> --caption-style <hard-receipt.json>`를 전달해 입힌 자막과 같은 스타일 명세로 표시합니다. `band`나 `overlay`를 선택했거나 브라우저 자막 트랙이 필요하면 `--native-captions`를 사용합니다. 시청에 사용할 실제 최종 MP4의 음성을 기준 WAV와 대조하고, 사용한 엔진·화자·타이밍과 검사 결과를 기록합니다. [피드백 플레이어](studio.md) · [채택 결정과 근거](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0029-motion-backend-explainroo.md)
 
+자막과 음성을 조립한 **실제 전달 MP4**에 `verify <최종.mp4> --view-width <시청-폭-px> --json`을 실행합니다. 검은 화면·정지·무음·음량·글자 크기 결과를 확인합니다. 종료 코드가 성공이어도 경고와 알림(`hint`)을 실제 영상과 대조하고, 퀴즈처럼 의도한 쉼은 검사 근거에 남깁니다. `v0.6.2`는 파일 검사의 `--language ko`도 거부합니다. 한국어 MP4에는 `--script` 없이 영상·음향 검사만 적용하고, 실제 발음은 [청취 확인](../video/references/narration.md#speech-rate-check)으로 검증합니다. [공식 파일 검사](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/commands.md)
+
+제품 화면 녹화가 필요하면 `record`와 `s.recording()`을 검토하고 [실제 화면 캡처 절차](../video/workflow.md#plan-and-collect)를 적용합니다. 플랫폼별 결과가 필요하면 해당 크기와 `package` 지원을 확인합니다. 한국어처럼 별도 조립하는 경우에는 검증한 최종 MP4로 패키지를 구성하고, 그 영상에 맞는 자막·표지를 확인합니다. 외부 발행은 해당 승인을 따릅니다. [공식 녹화·패키징 명령](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/commands.md)
+
 ## 트러블슈팅
 
 Explainroo 0.6.2 기준입니다. 한국어 프로젝트 설정을 거부하면 [녹음 입력과 한국어](#녹음-입력과-한국어)의 별도 조립 경로를 사용합니다. 도구 워터마크가 남으면 프로젝트 설정을 확인하고 필요하면 렌더 명령에 `--no-watermark`를 명시합니다. 2026-12-11에 설치본의 렌더 도움말에서 플래그를 확인했습니다. [공식 명령](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/commands.md)
 
-3D 프로젝트의 코드 검사가 이전보다 오래 걸리면 먼저 같은 프로젝트의 최근 검사 시간과 진행 출력을 확인합니다. 2026-12-11 제작 회고에는 약 4분이 걸린 검사가 있었습니다. 해당 장면을 먼저 확인할 때는 [3D 장면](#3d-장면)의 구간 렌더를 사용합니다. `check --step`은 검사 표본 간격을 바꾸므로 중간 점검에 적용할 때는 표본 범위를 기록합니다. 최종 검사는 합의한 검증 기준을 적용합니다.
+3D 프로젝트의 코드 검사가 이전보다 오래 걸리면 먼저 같은 프로젝트의 최근 검사 시간과 진행 출력을 확인합니다. 2026-12-11 제작 회고에는 약 4분이 걸린 검사가 있었습니다. 해당 장면을 먼저 확인할 때는 [장면 작성과 미리보기](#scene-authoring-and-preview)의 구간 렌더를 사용합니다. `check --step`은 검사 표본 간격을 바꾸므로 중간 점검에 적용할 때는 표본 범위를 기록합니다. 최종 검사는 합의한 검증 기준을 적용합니다.
