@@ -137,7 +137,7 @@ def plan(state, selections, observations):
                 continue
             runnable.append({"name": tool, "hosts": hosts, "path": str(path), "sha256": expected})
             continue
-        if not observed:
+        if tool == "ace-step" or not observed:
             continue
         # Include platform and install locations; a newer candidate alone should not reopen a declined draft.
         identity = {"platform": platform.system(), "architecture": platform.machine(),

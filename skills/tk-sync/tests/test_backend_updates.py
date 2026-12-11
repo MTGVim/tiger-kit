@@ -35,6 +35,22 @@ class BackendUpdateTests(unittest.TestCase):
         observed["path"] = "/new/prefix/open-artifacts"
         self.assertEqual(len(hooks.plan(self.state, self.selected, self.detected)[1]), 1)
 
+    def test_ace_step_has_no_new_draft_but_preserves_approved_hook(self):
+        selected = {"codex": ["tk-music"]}
+        detected = {"ace-step": {"path": "/models/ace-step", "method": "lab", "version": "model-revision"}}
+        self.assertEqual(hooks.plan(self.state, selected, detected), ([], [], []))
+
+        folder = self.state / "backends.d"
+        folder.mkdir()
+        script = folder / "40-ace-step"
+        script.write_text("#!/bin/sh\nexit 0\n")
+        script.chmod(0o700)
+        with patch.object(sync, "STATE", self.state), patch("sys.stdout", new_callable=io.StringIO):
+            sync.save_backend_decision("approval", script.name, hooks.digest(script.read_bytes()))
+        runnable, drafts, issues = hooks.plan(self.state, selected, detected)
+        self.assertEqual([item["name"] for item in runnable], ["ace-step"])
+        self.assertFalse(drafts or issues)
+
     def test_hook_requires_current_digest_and_selected_skill(self):
         folder = self.state / "backends.d"
         folder.mkdir()
