@@ -2,6 +2,13 @@
 
 설명 모션의 첫 후보는 공식 Explainroo `v0.6.2`입니다. 설치본의 실제 진입점과 버전을 확인한 뒤 `check`, `still` 또는 `sheet`, `render`, `verify`를 해당 버전의 제작 지침에 따라 사용합니다. 이 버전의 고정 commit은 `6b618b5117dd4a2c7df13900907da2726bec4c1b`입니다. 필요한 런타임과 설치 승인은 [외부 제작 도구](../external-production.md)를 따릅니다. [공식 스킬](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/skills/explainroo/SKILL.md)
 
+<a id="built-in-guides"></a>
+## 기본 형식과 장면 가이드
+
+기획에서는 확인한 설치본의 `formats`로 후보를 찾고 `formats <이름>`으로 해당 가이드를 읽습니다. 예를 들어 `vertical-short`의 도입과 편집 속도, `narrated-explainer`의 설명 순서처럼 시청자가 실제로 겪을 차이를 설명합니다. `docs pictures`에서 장면 배치와 카메라 동작을 확인하고, 세부 움직임이나 전환을 제안할 때는 `docs scene-api`에서 구현 가능 여부를 확인합니다.
+
+템플릿을 채택해 제작을 승인받으면 `explainroo init <프로젝트-경로> --format <이름>`으로 초기화하고, 생성된 `format.md`와 예제 장면을 출발점으로 씁니다. 예제의 대사와 화면을 요청에 맞게 다시 쓰고, 비율·길이·자막·연출은 사용자가 합의한 값을 적용합니다. [공식 형식](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/formats.md) · [공식 장면 가이드](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/pictures.md)
+
 ## 녹음 입력과 한국어
 
 지원 언어의 제공 음성이나 tk-tts 검증 WAV를 프로젝트의 `assets/`에 두고 `video.json`에 다음 값을 지정합니다.
