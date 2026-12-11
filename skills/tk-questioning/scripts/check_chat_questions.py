@@ -7,8 +7,13 @@ from pathlib import Path
 
 QUESTION = re.compile(r'^❓\s+\*\*Q(\d+)\s*·')
 OPTION = re.compile(r'(?<!\w)-\s*\([a-z]\)\s+')
-CHOICE = re.compile(r'^\s*-\s*\(([a-z])\)\s+')
+CHOICE = re.compile(r'^\s*-\s*\(([a-z])\)\s+\S')
 RECOMMEND = re.compile(r'^➡️')
+RECOMMEND_FIRST = re.compile(r'^➡️\s+\(a\)(?:\s|$)')
+APPROVAL_CHOICES = (
+    re.compile(r'^-\s*\(a\)\s+승인(?:\s+·\s+\S.*)?$'),
+    re.compile(r'^-\s*\(b\)\s+보류$'),
+)
 ANSWER = re.compile(r'^\s*답\s*[:：]\s*(.*)$')
 QUESTION_MARKER = re.compile(r'^❓')
 EXPLICIT_ANSWER_REF = re.compile(r'(?<!\w)Q(\d+)([A-Za-z]?)(?![A-Za-z0-9])')
@@ -51,12 +56,31 @@ def visible_lines(text):
             yield line
 
 
+def check_question_block(lines, start):
+    options = [line.strip() for line in lines if CHOICE.match(line)]
+    approval = any('승인' in line for line in lines
+                   if not (CHOICE.match(line) or RECOMMEND.match(line.strip()) or ANSWER.match(line)))
+    if approval and (len(options) != len(APPROVAL_CHOICES) or
+                     not all(pattern.fullmatch(option) for pattern, option in zip(APPROVAL_CHOICES, options))):
+        yield start, '승인 질문에는 (a) 승인과 (b) 보류를 순서대로 제시하세요'
+    if options:
+        for number, line in enumerate(lines, start):
+            line = line.strip()
+            if RECOMMEND.match(line) and (CHOICE.match(options[0]).group(1) != 'a' or
+                                          not RECOMMEND_FIRST.match(line)):
+                yield number, '추천 선택지는 맨 위 (a)에 두고 추천은 ➡️ (a)로 시작하세요'
+
+
 def check(text, require_question=False):
     lines = list(visible_lines(text))
     issues = []
     question_lines = [i for i, line in enumerate(lines) if QUESTION.match(line.strip())]
     if require_question and not question_lines:
         issues.append((1, '코드 블록 밖에 실제 Q 번호 질문이 없습니다'))
+    markers = [i for i, line in enumerate(lines) if QUESTION_MARKER.match(line.strip())]
+    for start, end in zip(markers, markers[1:] + [len(lines)]):
+        if QUESTION.match(lines[start].strip()):
+            issues.extend(check_question_block(lines[start:end], start + 1))
     choices = {}
     current_question = None
     for len_seen, line in enumerate(lines, 1):
@@ -112,12 +136,27 @@ def check(text, require_question=False):
     return issues
 
 def selftest():
-    good = ('❓ **Q1 · 첫 질문**\n질문\n- (a) 선택\n- (b) 다른 선택\n\n➡️ 추천\n'
-            '\n---\n\n❓ **Q2 · 승인 질문**\n승인하시겠습니까?\n\n➡️ 승인 권고\n'
-            '\n답: 1a 2 또는 승인으로 답해 주세요.\n')
+    good = ('❓ **Q1 · 첫 질문**\n질문\n- (a) 선택\n- (b) 다른 선택\n\n➡️ (a) 추천\n'
+            '\n---\n\n❓ **Q2 · 다음 결정**\n어떤 연도인가요?\n'
+            '\n답: 1a 2 또는 연도로 답해 주세요.\n')
+    approval = ('❓ **Q1 · 로컬 작업 승인**\n이 범위로 진행할까요?\n'
+                '- (a) 승인 · 문서와 검사기 수정\n- (b) 보류\n\n➡️ (a) 추천\n')
     assert not check(good)
-    assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 승인'))
-    assert not check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1b 2'))
+    assert not check(approval)
+    assert not check(approval.replace(' · 문서와 검사기 수정', ''))
+    assert check(approval.replace('- (a) 승인 · 문서와 검사기 수정\n- (b) 보류\n', ''))
+    assert check(approval.replace('- (b) 보류', '- (b) 취소'))
+    assert check(approval.replace('- (b) 보류', '- (b) 보류\n- (c) 기타'))
+    assert check(approval.replace('- (a) 승인 · 문서와 검사기 수정\n- (b) 보류', '- (b) 승인\n- (a) 보류'))
+    assert check('❓ **Q1 · 진행 여부**\n이 변경을 승인하시겠습니까?\n')
+    assert check(good.replace('➡️ (a) 추천', '➡️ (b) 추천'))
+    assert check(good.replace('➡️ (a) 추천', '➡️ 추천'))
+    assert check(good.replace('- (a) 선택\n- (b) 다른 선택', '- (b) 다른 선택\n- (a) 선택'))
+    assert check(good.replace('- (a) 선택', '- (c) 선택'))
+    assert check(good.replace('- (a) 선택', '- (a)    '))
+    assert not check(good.replace('\n➡️ (a) 추천\n', ''))
+    assert check(good.replace('답: 1a 2 또는 연도로 답해 주세요.', '답: 연도'))
+    assert not check(good.replace('답: 1a 2 또는 연도로 답해 주세요.', '답: 1b 2'))
     assert check(good.replace('\n\n---\n\n', '\n\n'))
     assert check(good.split('\n답:')[0])
     assert check(good + '\n질문 뒤에 덧붙인 문장\n')
@@ -125,18 +164,18 @@ def selftest():
     assert check(good.replace('- (a) 선택\n- (b) 다른 선택', '- (a) 선택 - (b) 다른 선택'))
     assert check(good.replace('- (b) 다른 선택\n\n➡️', '- (b) 다른 선택\n➡️'))
     assert check(good.replace('❓ **Q1 · 첫 질문**', '❓ **Q1 · 첫 질문** ➡️ 추천'))
-    assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 2a처럼 주세요.'))
-    assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1c 2'))
-    assert check(good.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 3a'))
-    assert not check(good.replace('1a 2 또는 승인으로 답해 주세요.', '1a, Q2는 의견을 적어 주세요.'))
+    assert check(good.replace('답: 1a 2 또는 연도로 답해 주세요.', '답: 1a 2a처럼 주세요.'))
+    assert check(good.replace('답: 1a 2 또는 연도로 답해 주세요.', '답: 1c 2'))
+    assert check(good.replace('답: 1a 2 또는 연도로 답해 주세요.', '답: 1a 3a'))
+    assert not check(good.replace('1a 2 또는 연도로 답해 주세요.', '1a, Q2는 의견을 적어 주세요.'))
     for reply in ('1a, Q2는 2026 출시 여부를 적어 주세요.',
                   '1a, Q2는 비교할 연도 2026, 2027 중 하나를 적어 주세요.',
                   '1b; 2 2026 기획 여부를 적어 주세요.',
                   '1a 2 2026 기획 여부를 적어 주세요.'):
-        assert not check(good.replace('1a 2 또는 승인으로 답해 주세요.', reply)), reply
+        assert not check(good.replace('1a 2 또는 연도로 답해 주세요.', reply)), reply
     for reply in ('Q99', '1a Q99', '1a Q2 Q2', '1a 1b Q2', '1a 2 2', '1a Q2a', 'Q1 Q2', '1a',
                   '1a, Q2는 2026 출시 여부와 Q99의 답을 적어 주세요.'):
-        assert check(good.replace('1a 2 또는 승인으로 답해 주세요.', reply)), reply
+        assert check(good.replace('1a 2 또는 연도로 답해 주세요.', reply)), reply
     year_question = (good.split('\n답:')[0] + '\n\n---\n\n❓ **Q2026 · 출시 연도**\n'
                      '몇 년인가요?\n\n답: 1a, Q2는 비교할 연도 2026, 2027 중 하나를 적어 주세요.\n')
     assert any('Q2026 항목이 없습니다' in message for _, message in check(year_question))
@@ -145,12 +184,13 @@ def selftest():
     free = '❓ **Q1 · 주제**\n무엇을 다룰까요?\n\n---\n\n❓ **Q2 · 독자**\n누가 읽을까요?\n'
     assert not check(free)
     assert not check(free + '\n답: Q1은 주제, Q2는 독자를 알려 주세요.\n')
-    with_two_choices = good.replace('승인하시겠습니까?\n\n➡️', '승인하시겠습니까?\n- (a) 승인\n- (b) 보류\n\n➡️')
-    assert not check(with_two_choices.replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 2b처럼 주세요.'))
-    assert check(good.replace('❓ **Q2 · 승인 질문**', '❓ 승인 질문'))
-    assert check(good.replace('❓ **Q2 · 승인 질문**', '❓ **Q1 · 승인 질문**'))
+    with_two_choices = good.split('\n---\n')[0] + '\n---\n\n' + approval.replace('Q1', 'Q2') + '\n답: 1a, 2a\n'
+    assert not check(with_two_choices)
+    assert not check(with_two_choices.replace('1a, 2a', '1a, 2b'))
+    assert check(with_two_choices.replace('1a, 2a', '1a, Q2 승인'))
+    assert check(good.replace('❓ **Q2 · 다음 결정**', '❓ 다음 결정'))
+    assert check(good.replace('❓ **Q2 · 다음 결정**', '❓ **Q1 · 다음 결정**'))
     assert check(good.replace('- (b) 다른 선택', '- (a) 다른 선택'))
-    assert check(with_two_choices.replace('- (a) 승인\n- (b) 보류', '- 승인\n- 보류').replace('답: 1a 2 또는 승인으로 답해 주세요.', '답: 1a 2a'))
     single = good.split('\n---\n')[0]
     for fence in ('\x60\x60\x60', '~~~', '\x60\x60\x60\x60'):
         quoted = fence + 'text\n' + single + '\n' + fence + '\n\n'
