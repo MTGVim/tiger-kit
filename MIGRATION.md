@@ -440,3 +440,5 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 채팅 설명은 tk-writing을 사용합니다. 기존 tk-explain 설치는 같은 호스트 범위에서 갱신하며, 명시 호출의 출력은 HTML 설명으로 바뀝니다. `/tk-video`는 새 영상 제작 진입점입니다. 옛 조립용 동명 사본은 등록된 지문과 출처가 일치할 때만 새 패키지로 갱신하며 은퇴 도우미로 옮기지 않습니다. 기존 선택에 없으면 `/tk-sync tk-video`로 추가합니다.
 
 등록·조회는 계속 tk-artifacts를 사용합니다. 기존 묶음 ID·Page ID와 경로는 보존합니다. 도감은 tk-explain에서 제작합니다. `/tk-artifacts --playground`는 `/tk-explain playground`로 옮겼습니다.
+
+기존에 승인된 Supertonic 유지보수 스크립트가 이전 명령 경로를 사용해도 기존 승인 기록은 유지합니다. 이전 실행 파일은 같은 설치 컬렉션의 tk-tts에서 새 명령을 확인하고 인자를 전달합니다. 신규 유지보수에는 tk-tts의 경로를 사용합니다.

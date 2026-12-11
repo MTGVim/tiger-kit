@@ -110,6 +110,26 @@ class InstalledScriptTests(unittest.TestCase):
                     self.assertEqual(run.parent, project / ".tigerkit/retro")
                     self.assertTrue((run / "upstream").is_dir())
 
+    def test_legacy_supertonic_hook_uses_the_installed_tts_owner(self):
+        relative = Path("references/tts/scripts/supertonic3.py")
+        with tempfile.TemporaryDirectory() as temporary:
+            collection = Path(temporary).resolve()
+            wrapper = collection / "tk-artifacts" / relative
+            wrapper.parent.mkdir(parents=True)
+            shutil.copyfile(SKILLS / "tk-artifacts" / relative, wrapper)
+            owner = collection / "tk-tts"
+            shutil.copytree(SKILLS / "tk-tts", owner)
+            args = [sys.executable, "-B", str(wrapper), "--help"]
+
+            called = subprocess.run(args, capture_output=True, text=True)
+            self.assertEqual(called.returncode, 0, called.stderr)
+            self.assertIn("--verify", called.stdout)
+
+            (owner / "SKILL.md").write_text("---\nname: wrong-owner\n---\n", encoding="utf-8")
+            refused = subprocess.run(args, capture_output=True, text=True)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn("owner is not tk-tts", refused.stderr)
+
     def test_bundled_worktree_state_matches_its_source(self):
         relative = Path("scripts/worktree_state.py")
         self.assertEqual((SKILLS / "tk-retro" / relative).read_bytes(),

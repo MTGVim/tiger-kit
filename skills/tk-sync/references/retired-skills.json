@@ -356,6 +356,14 @@
       "fingerprints": {
         "tk-artifacts": "78fc51cb3769f3d4699535cb5b463c2b3225659fb40d376f2731b32b6b9b21b9"
       }
+    },
+    {
+      "revision": "f65c92513afbd0f3eab3d345c5021c58ce2c4df2",
+      "packages": [],
+      "fingerprints": {
+        "tk-artifacts": "f6a8807bc00db5290843b5432565f13d970432ff199f770b57f97cc3989cd157",
+        "tk-sync": "049d45a20d2e977e01c05b6b23cb68f52899509a0ddaccdc5b55694ea6285588"
+      }
     }
   ],
   "replacements": {
