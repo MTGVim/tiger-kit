@@ -194,8 +194,10 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 <a id="artifact-paths"></a>
 ## 산출물 경로
 
-이 스킬은 산출물을 만들지 않습니다. 조사용 bare clone을 만들기 전에 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽고 worktree에 귀속된 실행 소유 경로를 사용합니다. 소유 스킬 누락·안전한 목적지 부재는 clone 분기만 차단합니다. 조사 원칙에서 허용한 fetch·조사 전용 bare clone의 Git 메타데이터 외에는 이번 호출을 위한 임시 파일·보고서를 쓰지 않고 대화로 결과를 반환합니다. 이 예외로 일반 checkout 생성이나 사용자 파일 변경을 허용하지 않습니다. 실행 소유 clone만 정리하며 무관한 기존 clone은 보존합니다.
+이 스킬은 산출물을 만들지 않습니다. 조사용 bare clone을 만들기 전에 [산출물 경로](references/output-paths.md)를 읽고 worktree에 귀속된 실행 소유 경로를 사용합니다. 소유 스킬 누락·안전한 목적지 부재는 clone 분기만 차단합니다. 조사 원칙에서 허용한 fetch·조사 전용 bare clone의 Git 메타데이터 외에는 이번 호출을 위한 임시 파일·보고서를 쓰지 않고 대화로 결과를 반환합니다. 이 예외로 일반 checkout 생성이나 사용자 파일 변경을 허용하지 않습니다. 실행 소유 clone만 정리하며 무관한 기존 clone은 보존합니다.
 
 ## worktree 상태와 이전
 
 worktree 상태 경로와 잠금은 [worktree 상태 경로](references/repository/references/worktree-state.md)를 따릅니다. 이전·정리·복원을 명시적으로 요청받았으면 이 절차의 미리보기에서 정확한 원본, 목적지와 승인 범위를 확인한 뒤 해당 도우미를 실행합니다. 코드 탐색에서는 상태를 읽는 데 필요한 범위만 사용합니다.
+
+PR, 브랜치, 커밋 범위나 worktree의 변경을 설명할 때는 [변경 근거](references/change-evidence.md)에서 대상과 양쪽 후보를 고정하고 관련 실행 경로를 추적합니다. 확인한 동작·설계 기록·추론을 구분합니다. [출처](references/change-provenance.md)

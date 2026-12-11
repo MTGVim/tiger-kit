@@ -34,7 +34,7 @@ TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow ru
 
 ## 실행·승인 경계
 
-- `tk-brainstorm`은 아이디어·목표·방향·대안 탐색과 합의를 대화로 소유합니다. 제품 설계와 독립 UI·로직 시제품도 같은 흐름에서 다룹니다. 배치·크기·가림의 판단에는 `tk-develop`에서도 쓰는 [UI 배치 비교](skills/tk-artifacts/references/ui-layout-comparison.md)를 사용합니다. 설계 및 시제품 승인과 제품 구현 권한은 구분합니다.
+- `tk-brainstorm`은 아이디어·목표·방향·대안 탐색과 합의를 대화로 소유합니다. 제품 설계와 독립 UI·로직 시제품도 같은 흐름에서 다룹니다. 배치·크기·가림의 판단에는 `tk-develop`에서도 쓰는 [UI 배치 비교](skills/tk-brainstorm/references/ui-layout-comparison.md)를 사용합니다. 설계 및 시제품 승인과 제품 구현 권한은 구분합니다.
 - `tk-develop`은 오류 원인만 묻는 읽기 전용 진단과 대화형 구현 준비, 승인된 격리 로컬 구현·검증·commit을 담당합니다. 독립 `tk-debug`는 흡수하고 진단 절차는 `tk-develop/references/debug.md`에서 조건부로 읽습니다. 장기 목표의 방향 논의는 `tk-brainstorm`에서 [공통 전략 기준](skills/tk-brainstorm/references/project-planning/strategy-planning.md)을 필요할 때 읽습니다. 구현에 필요한 미결 결정은 기존 근거와 승인 범위를 유지해 같은 작업에서 구체화합니다. `direct/no-Seed | Ready Seed direct | SDD | handoff`는 실제 작업 구조에 맞게 선택합니다. `direct/no-Seed`에서는 SDD 상세 문서를 읽지 않습니다.
 - Ready Seed는 실제 지속 맥락이 필요할 때만 상태 루트의 `SEED.md`에 만듭니다. 이전 checkout의 Seed는 읽기 전용 호환용이며, identity·충돌·승인 전 보존은 [공통 Seed 경로 계약](skills/tk-develop/references/seed-files.md)을 따릅니다. 같은 checkout의 모든 Seed writer는 공통 worktree write lock과 Seed lock을 최종 재확인부터 쓰기 결과 확인까지 유지합니다. lock 지원이나 writer 협조를 입증할 수 없으면 쓰기를 `Blocked`로 멈춥니다. `direct/no-Seed`와 진단 전용 분기는 홈과 레거시 위치의 Seed 경로와 Seed lock에 접근하지 않습니다. 최종 승인 전 기존 Ready Seed를 보존합니다. 대화 없이 목표·근거·범위·확정 결정·AC/검증·함정·실행 방향을 복원할 수 있어야 하며, transcript·progress ledger·secret store로 쓰지 않습니다.
 - SDD 행동 정본은 엔지니어링 공통 참조에 둡니다. 실제 자식 기능은 현재 호스트에서 확인합니다. 업무 실행 중 provider/model/effort routing, durable worker cursor, 세션 상태 파일을 제품에 추가하지 않습니다.
@@ -45,10 +45,10 @@ TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow ru
 
 ## 산출물과 비밀
 
-- 기존 목표 장부와 폐기된 실행 기록은 [과거 목표와 실행 기록](skills/tk-artifacts/references/artifact-paths.md#goal-state)에 따라 원래 위치에 보존합니다. 기존 파일은 새 실행 권한을 부여하지 않습니다.
+- 기존 목표 장부와 폐기된 실행 기록은 [과거 목표와 실행 기록](skills/tk-ask-repo/references/output-paths.md#goal-state)에 따라 원래 위치에 보존합니다. 기존 파일은 새 실행 권한을 부여하지 않습니다.
 - 저장소 귀속 임시 실행 파일과 검증 근거는 [공통 worktree 상태 경로](skills/tk-ask-repo/references/repository/references/worktree-state.md)의 `tmp/<skill>/<run-id>/`와 `evidence/<skill>/<run-id>/`에 둡니다. 설명과 조사는 소유 스킬 정책과 사용자 지정 목적지를 따릅니다.
 - 쓰기 전에 설치된 tk-ask-repo의 resolver로 절대 경로와 소유권을 확인하고 공통 worktree write lock을 적용합니다. 이전 저장소 내부 자료와 ignore 규칙의 보존·정리는 공통 상태 경로의 이전 절차를 따릅니다.
-- 비밀은 chat·Seed·logs·receipt·Git에 넣지 않습니다. 환경변수나 인증 설정을 조회하기 전에는 [비밀 보호 조회 기준](skills/tk-artifacts/references/artifact-paths.md#secret-safe-inspection)을 적용합니다. 보호 입력은 상태 루트의 `secret-input/` 아래 디렉터리 `0700`, 파일 `0600`으로 둡니다. 값 수집·감시·소비·정리는 `tk-artifacts`의 입력/인증 정본을 따릅니다.
+- 비밀은 chat·Seed·logs·receipt·Git에 넣지 않습니다. 환경변수나 인증 설정을 조회하기 전에는 [비밀 보호 조회 기준](skills/tk-wizard/references/protected-input.md#secret-safe-inspection)을 적용합니다. 보호 입력은 상태 루트의 `secret-input/` 아래 디렉터리 `0700`, 파일 `0600`으로 둡니다. 값 수집·감시·소비·정리는 `tk-artifacts`의 입력/인증 정본을 따릅니다.
 - 승인된 비운영 앱 인증 입력은 같은 작업·worktree·앱·환경·계정에 묶어 보존할 수 있습니다. 보존은 로그인·주입·갱신 권한이 아닙니다. 만료/거부된 access 값을 사용하지 않고 지원된 복구 경로를 확인합니다. 일회성 비밀의 소비 후 삭제와 잔여 확인은 유지합니다.
 - 사용자 입력 파일은 필요한 키와 빈 문자열을 담은 UTF-8 일반 `input.json` 객체로 준비합니다. 값을 명령줄에 넣거나 편집기·GUI를 자동으로 열지 않습니다. 사용자 대기 전 실행 소유 자원을 정리하고 해당 소유 스킬의 최종 경로 안내/재개 계약을 따릅니다.
 - 외부 도구 자체 캐시와 격리 단위 검증 데이터는 해당 도구의 임시 공간을 사용할 수 있습니다. 실행 소유권이 확인된 자원만 정리하며 다른 worktree·사용자 파일·인증 입력을 임의 삭제하지 않습니다.

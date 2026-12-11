@@ -2,6 +2,7 @@
   "version": 1,
   "requires": [
     "tk-artifacts",
+    "tk-ask-repo",
     "tk-questioning",
     "tk-writing"
   ]

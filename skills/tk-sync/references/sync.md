@@ -106,7 +106,7 @@ exec shellcheck --version
 
 ## 누락 도구와 모델 선택
 
-스크립트는 필요한 설정을 `pending-install`에 담습니다. 전체 sync에서는 설치본을 확인한 전역 스킬의 갱신 가능 여부를 조회합니다. 전역 설치 기록만 남은 스킬도 누락으로 표시합니다. `tk-artifacts`가 대상이면 기존 Baoyu와 Stickman Video Director 설치 기록과 실제 스킬 파일도 대조합니다. 누락된 스킬의 기존 에이전트를 입증할 수 있으면 기존 범위를 제시합니다. 설치 기록에 에이전트가 없으면 전역 범위만 확인된 후보로 표시하고, 에이전트를 먼저 정한 뒤 설치를 묻습니다. TigerKit 스킬은 [대상 지정 sync](../SKILL.md#procedure), 외부 스킬은 [제작 도구 기준](../../tk-artifacts/references/external-production.md)으로 확인합니다. 새 백엔드나 영상 모델은 사용자가 대상을 지정했을 때 [제작 도구 기준](../../tk-artifacts/references/external-production.md)에서 이름과 설치 가능성을 확인합니다. 선택 기록이나 대상 지정 없이 외부 저장소의 전체 목록을 설치 후보로 올리지 않습니다.
+스크립트는 필요한 설정을 `pending-install`에 담습니다. 전체 sync에서는 설치본을 확인한 전역 스킬의 갱신 가능 여부를 조회합니다. 전역 설치 기록만 남은 스킬도 누락으로 표시합니다. `tk-image-gen` 또는 `tk-video`가 대상이면 기존 Baoyu와 Stickman Video Director 설치 기록과 실제 스킬 파일도 대조합니다. 누락된 스킬의 기존 에이전트를 입증할 수 있으면 기존 범위를 제시합니다. 설치 기록에 에이전트가 없으면 전역 범위만 확인된 후보로 표시하고, 에이전트를 먼저 정한 뒤 설치를 묻습니다. TigerKit 스킬은 [대상 지정 sync](../SKILL.md#procedure), 외부 스킬은 [제작 도구 기준](external-production.md)으로 확인합니다. 새 백엔드나 영상 모델은 사용자가 대상을 지정했을 때 [제작 도구 기준](external-production.md)에서 이름과 설치 가능성을 확인합니다. 선택 기록이나 대상 지정 없이 외부 저장소의 전체 목록을 설치 후보로 올리지 않습니다.
 
 대상 지정 sync에서는 설치 계획의 `closure`와 `installed_root`를 `python3 scripts/sync.py --dry-run --agent <에이전트> --installed-root <절대 설치 경로> --skill <closure의 스킬 ID들>`에 전달합니다. 선택한 설치 경로에서 동기화 스크립트를 호출하면 검증된 임시 checkout의 도우미로 사용자 모델 캐시와 ACE-Step Lab을 읽기 전용으로 확인합니다. 다른 범위에서 확인하면 모델 상태를 미해결로 표시합니다. 확인된 후보는 아래 공통 선택 절차에 넘깁니다.
 
@@ -114,8 +114,8 @@ Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검�
 
 - **Cua Driver**는 [공식 설치 안내](https://cua.ai/docs/cua-driver/quickstart)에서 현재 운영체제·아키텍처의 독립 설치 절차를 확인합니다. CLI 경로와 버전을 확인하고, 앱 접근 권한이나 에이전트 MCP 등록이 필요한 경우 별도 범위로 다룹니다.
 - **Open Artifacts**는 [공식 호스트별 설치 안내](https://open-artifacts.ai/install/)를 우선합니다. Claude Code는 공식 플러그인 ZIP을 보관할 위치에 풀고 `claude plugin marketplace add <압축을 푼 경로>`, `claude plugin install open-artifacts@open-artifacts`를 사용합니다. 설치 후 `open-artifacts agents list --json`에서 해당 호스트 행을 확인합니다. Codex와 Hermes는 각각 공식 설치 페이지의 절차를 따릅니다. 독립 CLI가 필요한 경우 공식 npm 패키지를 전역에 설치하는 대체 경로로 `npm install -g @openartifactsai/cli`를 제안할 수 있습니다. 실행 파일이 전역 패키지와 다르면 해당 설치 방식을 보존하고, npm 안정판은 비교 기준으로 표시합니다. [공식 런타임과 갱신](https://open-artifacts.ai/docs/integrating/runtime/)
-- **제작 백엔드 스킬**은 [제작 도구 기준](../../tk-artifacts/references/external-production.md)에 따라 설치할 이름·출처·리비전과 에이전트·범위를 확인합니다. 전체 저장소 대신 승인된 스킬만 설치하고 설치 후 해당 호스트에서 로딩과 실행 준비 상태를 확인합니다.
-- **Supertonic 3 F2**는 `tk-tts`가 대상일 때 기존 모델 캐시의 고정 파일을 읽기 전용으로 확인합니다. 누락 시 설치 후보의 리비전·경로·모델 용량을 보여주고, [TTS 설치 절차](../../tk-artifacts/references/tts/references/installation.md)에 따라 의존성과 디스크 범위를 준비한 뒤 F2 모델을 내려받고 검증합니다.
+- **제작 백엔드 스킬**은 [제작 도구 기준](external-production.md)에 따라 설치할 이름·출처·리비전과 에이전트·범위를 확인합니다. 전체 저장소 대신 승인된 스킬만 설치하고 설치 후 해당 호스트에서 로딩과 실행 준비 상태를 확인합니다.
+- **Supertonic 3 F2**는 `tk-tts`가 대상일 때 기존 모델 캐시의 고정 파일을 읽기 전용으로 확인합니다. 누락 시 설치 후보의 리비전·경로·모델 용량을 보여주고, [TTS 설치 절차](../../tk-tts/references/tts/references/installation.md)에 따라 의존성과 디스크 범위를 준비한 뒤 F2 모델을 내려받고 검증합니다.
 - **ACE-Step**은 `tk-music`이 대상인 Mac에서 기존 Lab을 확인합니다. 누락되면 [ACE-Step 다운로드와 설치](#ace-step-lab)를 기본으로 제안합니다. 사용자가 보관한 검증 사본을 복원하려는 경우 같은 절차에서 복원 범위를 확인합니다. 기존 파일 검증이 실패하면 미해결로 보고하고 같은 절차에서 보존과 복구 방법을 확인합니다. 선택한 영상 백엔드가 로컬 모델을 요구하면 해당 백엔드의 공식 절차로 모델과 설치 범위를 특정합니다.
 - **Earshot**은 `tk-sfx`가 대상일 때 `TIGERKIT_EARSHOT_VENV`에 지정한 가상환경의 소스 설치 기록을 실행 없이 확인합니다. 미지정이면 고정 revision과 SHA-256을 설치 후보에 표시합니다. 기존 경로나 출처 확인에 실패하면 원인을 밝히고 같은 절차에서 복구안을 제안합니다. 설치를 제안할 때 [Earshot 승인과 설치](#earshot-install)에서 가상환경 경로와 환경 변수 등록 방식도 함께 확정합니다.
 
@@ -135,7 +135,7 @@ Cua Driver 후보는 전체 sync와 대상 지정 미리보기 모두에서 검�
 <a id="supertonic-repair"></a>
 ### Supertonic 3 F2 복구
 
-모델 캐시 검사에서 불일치하면 기존 snapshot을 보존합니다. 정확한 백업 경로와 새 기본 snapshot 경로를 보여 주고 승인을 받습니다. 기존 snapshot을 보관한 뒤 [TTS 설치 절차](../../tk-artifacts/references/tts/references/installation.md)에 따라 같은 revision의 F2 모델을 다시 내려받아 검증합니다. 이전 snapshot에 사용하던 다른 지원 화자가 있으면 복구 승인 범위에 포함해 같은 revision에서 복원하고 각 스타일을 검증합니다. 실패하면 기존 snapshot을 원래 경로에 복구합니다. 캐시 검사는 가상환경을 검사하지 않으므로, 복구 전에 가상환경도 따로 확인하고 런타임 문제는 승인된 범위에서 재구성합니다.
+모델 캐시 검사에서 불일치하면 기존 snapshot을 보존합니다. 정확한 백업 경로와 새 기본 snapshot 경로를 보여 주고 승인을 받습니다. 기존 snapshot을 보관한 뒤 [TTS 설치 절차](../../tk-tts/references/tts/references/installation.md)에 따라 같은 revision의 F2 모델을 다시 내려받아 검증합니다. 이전 snapshot에 사용하던 다른 지원 화자가 있으면 복구 승인 범위에 포함해 같은 revision에서 복원하고 각 스타일을 검증합니다. 실패하면 기존 snapshot을 원래 경로에 복구합니다. 캐시 검사는 가상환경을 검사하지 않으므로, 복구 전에 가상환경도 따로 확인하고 런타임 문제는 승인된 범위에서 재구성합니다.
 
 <a id="earshot-install"></a>
 ### Earshot 승인과 설치
@@ -189,7 +189,7 @@ Hugging Face의 [커밋별 다운로드](https://huggingface.co/docs/huggingface
 
 ## 전역 스킬 갱신과 신규·삭제 후보
 
-`skills check -g <설치 확인된 이름…>`는 설치본을 변경하지 않고 갱신 가능 여부를 조회합니다. 설치기가 자동으로 배치할 에이전트를 고르는 대신, tk-sync는 `pending-update`에 표시된 각 스킬의 기존 에이전트와 lock의 출처·리비전·설치 방식을 확인하고 해당 범위만 지정해 갱신합니다. 별칭은 기존 이름과 출처 패키지의 스킬 이름을 각각 보존합니다. 외부 스킬은 [기존 정적 검토와 승인 절차](../../tk-artifacts/references/external-production.md)를 적용합니다. 설치 범위를 확인할 수 없으면 미해결로 보고합니다. 스크립트만 실행하면 갱신 후보를 출력하고, tk-sync가 정확한 범위에서 갱신과 검증을 이어갑니다.
+`skills check -g <설치 확인된 이름…>`는 설치본을 변경하지 않고 갱신 가능 여부를 조회합니다. 설치기가 자동으로 배치할 에이전트를 고르는 대신, tk-sync는 `pending-update`에 표시된 각 스킬의 기존 에이전트와 lock의 출처·리비전·설치 방식을 확인하고 해당 범위만 지정해 갱신합니다. 별칭은 기존 이름과 출처 패키지의 스킬 이름을 각각 보존합니다. 외부 스킬은 [기존 정적 검토와 승인 절차](external-production.md)를 적용합니다. 설치 범위를 확인할 수 없으면 미해결로 보고합니다. 스크립트만 실행하면 갱신 후보를 출력하고, tk-sync가 정확한 범위에서 갱신과 검증을 이어갑니다.
 
 Skills CLI가 목록에 `status`를 제공하는 경우 `tracked`를 기존 추적 상태로 사용합니다. 이 필드가 없는 CLI는 전역 lock과 실제 설치 경로를 대조합니다. GitHub lock의 `skillFolderHash`가 기록된 커밋 SHA와 같으면 GitHub에서 해당 커밋의 루트 트리 SHA를 조회해 대조합니다. 트리 SHA가 이미 기록돼 있으면 바로 설치본과 대조합니다. 루트 트리는 공개 GitHub API에서 조회합니다. 인증이 필요한 저장소 등에서 조회할 수 없으면 기존 설치본과 lock을 보존합니다. 목록에 여러 호스트가 묶여 있으면 각 호스트의 공유 링크나 동일한 복사본을 확인합니다. 설치 파일·출처·호스트를 확인할 수 없거나 목록과 파일이 일치하지 않으면 `unresolved`에 남깁니다. 설치 기록만 남았고 기본 설치 경로에도 파일이 없을 때 누락 후보로 분류합니다.
 

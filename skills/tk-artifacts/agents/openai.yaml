@@ -1,4 +1,4 @@
 interface:
-  short_description: "[user/auto] 독립 문서와 자료를 제작하고 결과를 검증합니다. 저장소가 관리하는 README·AGENTS·docs는 tk-docs가 담당합니다."
+  short_description: "완성된 파일을 Open Artifacts Page에 등록하고 조회합니다."
 policy:
   allow_implicit_invocation: true

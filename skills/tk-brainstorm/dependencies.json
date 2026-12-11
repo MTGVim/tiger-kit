@@ -1,8 +1,9 @@
 {
   "version": 1,
   "requires": [
-    "tk-artifacts",
+    "tk-ask-repo",
     "tk-audit",
+    "tk-explain",
     "tk-questioning",
     "tk-research",
     "tk-verify",

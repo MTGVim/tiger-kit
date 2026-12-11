@@ -17,7 +17,7 @@
 
 - 사용자 소유 결정이나 누락된 승인에 대한 질문 직전에는 [질문 라운드](../../../tk-questioning/references/questions.md)를 읽습니다. 이미 답한 결정을 반복하지 않고, 독립적인 현재 `frontier` 질문에 근거 있는 추천을 붙입니다.
 - 완료 보고나 비교 결과를 전달하기 전에는 [대화 전달](../../../tk-writing/references/delivery.md)을 읽습니다.
-- 캡처, 격리된 프로토타입이나 파일을 만들기 전에는 [산출물 경로](../../../tk-artifacts/references/artifact-paths.md)를 읽고 실행 소유·경로 안전 경계를 확인합니다. 기본 결과는 채팅이며 영구 작업 원장이나 신규 상태 저장소를 만들지 않습니다.
+- 캡처, 격리된 프로토타입이나 파일을 만들기 전에는 [산출물 경로](../../../tk-ask-repo/references/output-paths.md)를 읽고 실행 소유·경로 안전 경계를 확인합니다. 기본 결과는 채팅이며 영구 작업 원장이나 신규 상태 저장소를 만들지 않습니다.
 - 실제 화면의 UI 문구·경로를 사실로 주장해야 한다면 현재 설치된 [UI 근거](../../../tk-verify/references/ui-evidence/references/ui-evidence.md)를 찾고 읽습니다. 사용할 수 없다면 확인 수준을 명시합니다.
 
 <a id="entry-and-boundaries"></a>

@@ -120,6 +120,70 @@ class VideoPageVerificationTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(verified["page_verification"]["status"], "pass")
 
+    def test_registration_uses_prepared_html_without_html_authoring_package(self):
+        ident = "explanations/plain"
+        folder = self.root / ident
+        folder.mkdir(parents=True)
+        payload = b"<html><title>Ready</title><main>Hello</main></html>"
+        (folder / "entry.html").write_bytes(payload)
+        with patch.object(library, "HTML_CONTROLS", self.root / "absent.py"):
+            status, result = self.cli("register", "--id", ident, "--title", "Ready",
+                                      "--entry", "entry.html", "--export", "entry.html",
+                                      "--review-status", "pass")
+
+        self.assertEqual(status, 0)
+        self.assertEqual(result["open_artifacts"]["view_url"], self.url)
+        page = Path(self.items[-1]["root"])
+        manifest = json.loads(Path(result["manifest"]).read_text())
+        self.assertEqual((page / ("files-" + manifest["revision"]) / "entry.html").read_bytes(), payload)
+
+    def test_direct_video_can_use_native_controls_without_html_authoring_package(self):
+        with patch.object(library, "HTML_CONTROLS", self.root / "absent.py"):
+            result = self.register()
+
+        page = Path(self.items[-1]["root"])
+        self.assertIn("<video controls src=", (page / "index.html").read_text())
+        self.assertEqual(result["page_verification"]["status"], "pending")
+
+    def test_registration_reports_publish_error_when_legacy_shell_is_invalid(self):
+        ident = "explanations/publish-error"
+        folder = self.root / ident
+        folder.mkdir(parents=True)
+        source = folder / "entry.html"
+        source.write_text("<html>Ready</html>")
+        with patch.object(library, "delivery_components", side_effect=ValueError("invalid shell")), \
+             patch.object(self, "oa_call", side_effect=ValueError("registration unavailable")):
+            status, result = self.cli("register", "--id", ident, "--title", "Ready",
+                                      "--entry", "entry.html", "--export", "entry.html",
+                                      "--review-status", "pass")
+
+        self.assertEqual(status, 0)
+        self.assertEqual(result["open_artifacts_error"], "registration unavailable")
+        self.assertEqual(result["entry"], str(source))
+        self.assertTrue(Path(result["manifest"]).is_file())
+        self.assertTrue(Path(result["index"]).is_file())
+
+    def test_registration_preserves_publish_error_if_index_assembly_also_fails(self):
+        ident = "explanations/index-failure"
+        folder = self.root / ident
+        folder.mkdir(parents=True)
+        source = folder / "entry.html"
+        source.write_text("<html>Ready</html>")
+        def invalid_shell(*args, **kwargs):
+            raise ValueError("missing shell asset")
+
+        with patch.object(library, "delivery_components", return_value={"assemble_delivery_shell": invalid_shell}), \
+             patch.object(self, "oa_call", side_effect=ValueError("registration unavailable")):
+            status, result = self.cli("register", "--id", ident, "--title", "Ready",
+                                      "--entry", "entry.html", "--export", "entry.html",
+                                      "--review-status", "pass")
+
+        self.assertEqual(status, 0)
+        self.assertEqual(result["open_artifacts_error"], "registration unavailable")
+        self.assertEqual(result["local_index_error"], "missing shell asset")
+        self.assertEqual(result["entry"], str(source))
+        self.assertTrue(Path(result["manifest"]).is_file())
+
     def test_nonvideo_registration_keeps_its_existing_result(self):
         result = self.register("images/sample", "sample.png")
         self.assertEqual(result["open_artifacts"]["view_url"], self.url)

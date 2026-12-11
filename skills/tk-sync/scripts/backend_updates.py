@@ -20,11 +20,11 @@ BACKENDS = {
     "open-artifacts": ("tk-artifacts", "tk-sync/references/sync.md#누락-도구와-모델-선택"),
     "earshot": ("tk-sfx", "tk-sync/references/sync.md#earshot-install"),
     "ace-step": ("tk-music", "tk-sync/references/sync.md#ace-step-lab"),
-    "supertonic3": ("tk-tts", "tk-artifacts/references/tts/references/installation.md"),
-    "ffmpeg": ("tk-artifacts", "tk-artifacts/references/external-production.md"),
+    "supertonic3": ("tk-tts", "tk-tts/references/tts/references/installation.md"),
+    "ffmpeg": ("tk-video", "tk-video/references/external-production.md"),
     "gh-attach": ("tk-pr-media", "tk-pr-media/references/gh-attach.md"),
     "gh-stack": ("tk-pr-open", "tk-pr-open/references/split-to-stack.md#도구-출처"),
-    "production-skills": ("tk-artifacts", "tk-artifacts/references/external-production.md"),
+    "production-skills": ("tk-image-gen", "tk-sync/references/external-production.md"),
 }
 SCRIPT_NAME = re.compile(r"[0-9]{2}-([a-z][a-z0-9-]*)")
 SHA256 = re.compile(r"[a-f0-9]{64}")
@@ -117,9 +117,12 @@ def plan(state, selections, observations):
     declined = load_state(state / "backend-draft-declines.json")
     runnable, drafts, issues = [], [], []
     for tool, (skill, guide) in BACKENDS.items():
-        hosts = sorted(host for host, ids in selections.items() if skill in ids)
+        owners = {skill, "tk-video"} if tool == "production-skills" else {skill}
+        hosts = sorted(host for host, ids in selections.items() if owners.intersection(ids))
         if not hosts:
             continue
+        if tool == "production-skills" and not any(skill in selections[host] for host in hosts):
+            skill = "tk-video"
         observed = observations.get(tool)
         paths = scripts.get(tool, [])
         if len(paths) > 1:

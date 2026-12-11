@@ -1,8 +1,8 @@
 ---
 name: tk-explain
-description: "[user/auto] 개념·상황·코드 변경의 배경, 원리와 영향을 채팅 텍스트로 설명합니다. 이해 실패를 짚어 다시 설명하거나 학습자의 실제 답변에 맞춰 이어서 가르칠 때 사용합니다."
+description: "[user/auto] 개념·원리·코드·시스템·변경을 시각적 또는 대화형 HTML 설명 자료로 제작합니다. 지식 도감도 포함하며 채팅 설명은 tk-writing이 맡습니다."
 disable-model-invocation: false
-argument-hint: "[<설명하거나 다시 다룰 내용>]"
+argument-hint: "<HTML 설명 주제> | playground"
 metadata:
   tigerkit:
     kind: hybrid
@@ -15,46 +15,33 @@ metadata:
 ## 사용법
 
 ```text
-/tk-explain [<설명하거나 다시 다룰 내용>]
+/tk-explain <HTML 설명 주제> | playground
 ```
+
+- `playground` · 설치된 디자인 시스템 예시를 엽니다.
 
 ```text
-/tk-explain Git rebase가 커밋을 어떻게 다시 적용하는지 설명해 줘
-/tk-explain 이 변경이 기존 사용자 데이터에 주는 영향을 설명해 줘
+/tk-explain 블록체인의 작동 원리를 설명해 줘
+/tk-explain playground
 ```
 
-채팅에서 설명합니다. 독립 설명 자료 제작은 tk-artifacts가 담당합니다.
+<!-- tigerkit:universal-authoring-gate -->
+## 공통 저작 품질 관문
 
-# 개념과 변경 설명
+이 스킬에서 질문·메시지·설명·보고서·Markdown·HTML·대본·자막·문서·스킬 본문 등 사람이 읽는 텍스트를 **새로 작성하거나 의미·표현을 수정하기 전에**, 설치된 글쓰기 공통 참조의 [모든 저작의 공통 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 이번 작업에서 읽고 적용합니다. 최종 산출물을 인계하기 전에 같은 기준으로 원고를 검사하고 문제를 수정합니다. 현재 작업에서 읽은 기준을 재사용하고 기존 작성·검증·승인 절차 안에서 적용합니다. 코드·명령·식별자·기계 판독 형식·인용과 고정 문구는 보호하며, 변경·전송·발행은 원래 승인된 범위에서만 수행합니다. 작성 작업을 수행할 때만 이 기준을 추가로 읽습니다.
+<!-- /tigerkit:universal-authoring-gate -->
 
-개념이나 변경을 이해하는 데 필요한 결론, 배경, 원리와 사례를 현재 대화에서 연결합니다. 독자가 지정한 언어를 우선하고, 별도 요청이 없으면 현재 대화의 언어를 사용합니다. 단순 저장소 위치·값 조회는 `tk-ask-repo`가 담당합니다.
+# HTML 설명 제작
 
-## 설명과 후속 수업
+명시 호출 또는 HTML 설명을 원한다는 요청에서 시작합니다. 주제·독자·확인된 근거·목적지를 재사용하고 [설명 제작과 정확성](references/explanation/workflow.md)을 적용합니다. 이미 선택한 HTML을 다시 묻지 않습니다. 저장소 동작의 조사에는 [변경 근거](../tk-ask-repo/references/change-evidence.md)를, 표현에는 [시각 문법](references/html/references/visual-grammar.md)을 사용합니다.
 
-1. 명시 호출에 설명 대상이 없으면 이전 결정과 현재 대화로 확인합니다. 질문이 남으면 [공통 질문 정본](../tk-questioning/references/questions.md)을 질문 직전에 읽고 대상만 확인합니다.
-2. PR, 브랜치, 커밋이나 worktree에는 `change` 기준을, 나머지에는 `concept` 기준을 적용합니다. [근거](references/evidence.md)와 [문서 목적](../tk-writing/references/diataxis.md)을 읽습니다. 대상과 버전, 전후 차이, 출처, 관찰·추론·예시를 구별합니다. 이 작업에서 산문을 작성하기 전에 [공통 저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 읽습니다.
-3. 결론을 먼저 말하고 이전에 공유한 배경을 재사용합니다. 결정을 설명할 때는 도입에서 지금 정할 대상을 직접 쓰고, 누가 질문했는지는 출처가 필요할 때 밝힙니다. 상대의 제안은 내용과 제안 이유를 결론 가까이에서 설명합니다. 이유를 추론했다면 추론임을 밝히고 확인할 질문을 붙입니다. 이해 실패 신호나 실제 학습자 답변을 받으면 [후속 설명](references/follow-up.md)을 읽습니다. 설명과 정확성 검토는 채팅 텍스트로 끝냅니다.
+<a id="production-approval"></a>
+## 제작과 검증 계획 승인
 
-   선택지를 설명하기 전에 각 값이나 필드를 한쪽에서 결정하는지, 보내는 쪽과 받는 쪽의 합의로 정하는지 확인합니다. 제안할 수 있는 선택지와 최종 결정권을 구별해 질문한 쪽에서 제안할 수 있는 안도 다룹니다. 상대 설계를 추론한 내용에 결정이 달려 있으면 항목을 만들기 전에 상대에게 보낼 확인 질문 한 줄을 사용자에게 제안합니다. 먼저 항목의 초안이 필요하면 해당 항목에 `상대 설계 확인 전`을 표시합니다.
-4. 이해 실패가 두 번 연속이면 이해가 끊긴 지점에 맞는 자료 하나와 도움이 되는 이유를 짧게 제안합니다. 질문이 필요한 경우에는 [후속 설명의 질문 계약](references/follow-up.md)을 적용합니다. 사용자가 수락하면 아래 기준으로 인계합니다.
+제작 전 독자가 이해할 관계, 대표 표현, 결과·Page 등록 범위, 확인할 화면·동작과 독립 리뷰 여부를 보여 주고 [공통 질문 기준](../tk-questioning/references/questions.md)에 따라 승인을 받습니다. 같은 범위의 기존 승인은 재사용합니다. 승인된 독립 리뷰는 최신 전달본에서 수행합니다.
 
-5. 설명 대상이 흐름·순서·구조·시간 변화라서 그림이나 모션이 채팅보다 낫다면, 첫 답 끝에 자료로 볼지 한 줄로 제안합니다. 선택지 라벨에는 백엔드를 표시합니다(예: 문서 [HTML] / 모션 [Explainroo]). 설명 전에 형식을 묻지 않으며, 사용자가 처음부터 형식을 지정하면 묻지 않고 tk-artifacts에 인계합니다.
+직접 작성과 공용 빌더는 모두 [HTML 출력](references/html/references/html-output.md)의 오프라인·접근성·Feedback Studio 및 반응형 검사 기준을 따릅니다. 새 그림이 필요할 때만 tk-image-gen의 승인된 경로를 적용합니다. 마지막에 [tk-artifacts](../tk-artifacts/references/library.md)로 실제 HTML과 부속 파일을 `page`에 등록합니다. 등록한 리비전을 열어 원본과 동일한 콘텐츠, 상호작용과 공개 부속 경로를 확인한 뒤 Page 경로를 전달합니다. 등록이나 확인이 막히면 보존한 로컬 파일과 실패 이유를 전달합니다.
 
-<a id="explanation-delivery"></a>
-## 설명을 파일로 남기는 요청
+## Playground 열람
 
-처음부터 파일 작업을 요청했거나 설명 뒤에 파일 반영을 요청하면 결과물의 소유자를 확인합니다.
-
-- 직전 설명을 독립 문서로 남겨 달라는 요청은 근거·내용과 지정된 형식을 인계해 [`tk-artifacts`의 설명 자료 분기](../tk-artifacts/references/explanation/workflow.md)에 인계합니다. 같은 작업에서 확정했거나 사용자가 지목한 페이지만 형식 선례로 사용합니다. 채팅만 요청하거나 제작을 취소하면 파일을 만들지 않습니다.
-- README.md·AGENTS.md·docs처럼 저장소가 계속 관리할 문서에 반영하는 작업은 `tk-docs`를 안내합니다. 대상 경로와 확인한 근거를 함께 전달하고, 문서 쓰기는 해당 담당자의 승인 절차를 따릅니다. 이미 승인된 구현에 필요한 문서 갱신은 `tk-develop` 등 기존 구현 담당자가 계속 맡습니다.
-- 별도로 읽거나 공유할 독립 설명 파일·시각 자료 제작을 요청하거나 위임받으면 [tk-artifacts](../tk-artifacts/SKILL.md)에 학습 목표, 근거, 이해가 끊긴 지점, 확정 형식·제약과 위임 범위를 전달합니다.
-
-현재 스킬과 같은 컬렉션의 참조를 읽습니다. 필수 참조를 찾을 수 없거나 소유자가 다르면 해당 분기를 중단하고 `tk-sync`를 안내합니다.
-
-## 정확성 검토
-
-`change` 및 명시적 리뷰 요청에는 독립 검토를 적용합니다. 검토자에게 정확한 최종 텍스트, 확인한 출처와 독자 제약을 제공하고 [검토 기준](references/review-rubric.md)과 [위임과 독립 평가](../tk-delegation/references/delegation.md)의 해당 분기를 따릅니다. 리뷰 발견 사항을 수정한 뒤 정확한 최종 텍스트를 다시 확인합니다. 필수 독립 검토를 실행할 수 없으면 해당 검사를 `Unverifiable`로 기록합니다.
-
-정확한 버전의 직접 근거로 모든 주장을 대조할 수 있는 좁은 동작 설명은 작성자가 확인할 수 있습니다. 새로운 추론·권고·복잡한 인과나 여러 경계의 영향, 보안·권한·영속 데이터·호환성 판단, 근거 충돌, 명시적인 리뷰 요청이나 더 엄격한 기준이 있으면 독립 검토를 적용합니다. 실제 확인과 그 한계를 밝힙니다.
-
-[설명과 수업의 출처](references/teaching-provenance.md)와 [변경 설명의 출처](references/change-provenance.md), [라이선스](LICENSE.txt)를 보존합니다.
+`playground` 단독 호출은 [설치된 Playground](references/design-system-playground.html)를 읽기 전용으로 엽니다. 호스트에 열람 기능이 없으면 확인한 절대 경로를 전달합니다.

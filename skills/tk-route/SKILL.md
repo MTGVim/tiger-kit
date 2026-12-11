@@ -37,7 +37,7 @@ argument-hint: "[recommend | set <inherit|light|standard|top> | unset | map rese
 
 사용자 호출은 **`tk-route`**입니다. `tk-route`는 사용자 모델 대응표와 현재 worktree의 위임 티어 정책을 관리합니다. 기본 능력 티어는 `light`, `standard`, `top`이며 `tier-light`, `tier-standard`, `tier-top` 이름을 유지합니다. 메인 세션 모델이나 자동 라우터는 변경하지 않습니다.
 
-실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-delegation/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. [선정 원칙](references/selection.md)을 조회와 분석 전에 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-artifacts/references/artifact-paths.md)을 확인합니다.
+실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-delegation/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. [선정 원칙](references/selection.md)을 조회와 분석 전에 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-ask-repo/references/output-paths.md)을 확인합니다.
 
 ## worktree 위임 정책
 

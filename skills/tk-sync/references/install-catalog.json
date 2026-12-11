@@ -2,34 +2,18 @@
   "packages": {
     "tk-adhd": {
       "requires": [
-        "tk-artifacts",
         "tk-questioning",
         "tk-writing"
       ]
     },
     "tk-artifacts": {
       "requires": [
-        "tk-ask-repo",
-        "tk-brainstorm",
-        "tk-delegation",
-        "tk-develop",
-        "tk-explain",
-        "tk-handoff",
-        "tk-image-gen",
-        "tk-music",
-        "tk-pr-media",
         "tk-questioning",
-        "tk-sfx",
-        "tk-skill-vet",
-        "tk-tts",
-        "tk-verify",
-        "tk-wizard",
         "tk-writing"
       ]
     },
     "tk-ask-repo": {
       "requires": [
-        "tk-artifacts",
         "tk-questioning",
         "tk-verify",
         "tk-writing"
@@ -37,7 +21,6 @@
     },
     "tk-audit": {
       "requires": [
-        "tk-artifacts",
         "tk-ask-repo",
         "tk-brainstorm",
         "tk-handoff",
@@ -50,8 +33,9 @@
     },
     "tk-brainstorm": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-audit",
+        "tk-explain",
         "tk-questioning",
         "tk-research",
         "tk-verify",
@@ -60,7 +44,7 @@
     },
     "tk-compound": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-questioning",
         "tk-writing"
       ]
@@ -74,7 +58,6 @@
     },
     "tk-develop": {
       "requires": [
-        "tk-artifacts",
         "tk-ask-repo",
         "tk-brainstorm",
         "tk-delegation",
@@ -89,7 +72,7 @@
     },
     "tk-docs": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-questioning",
         "tk-writing"
       ]
@@ -97,21 +80,22 @@
     "tk-explain": {
       "requires": [
         "tk-artifacts",
+        "tk-ask-repo",
         "tk-delegation",
-        "tk-handoff",
         "tk-questioning",
+        "tk-verify",
         "tk-writing"
       ]
     },
     "tk-groom": {
       "requires": [
+        "tk-ask-repo",
         "tk-questioning",
         "tk-writing"
       ]
     },
     "tk-handoff": {
       "requires": [
-        "tk-artifacts",
         "tk-ask-repo",
         "tk-develop",
         "tk-questioning",
@@ -123,12 +107,12 @@
       "requires": [
         "tk-artifacts",
         "tk-questioning",
+        "tk-wizard",
         "tk-writing"
       ]
     },
     "tk-inquiry": {
       "requires": [
-        "tk-artifacts",
         "tk-ask-repo",
         "tk-questioning",
         "tk-writing"
@@ -136,7 +120,7 @@
     },
     "tk-merge-conflict": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-questioning",
         "tk-writing"
       ]
@@ -144,13 +128,14 @@
     "tk-music": {
       "requires": [
         "tk-artifacts",
+        "tk-ask-repo",
         "tk-questioning",
         "tk-writing"
       ]
     },
     "tk-pr-media": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-pr-open",
         "tk-questioning",
         "tk-verify",
@@ -159,7 +144,6 @@
     },
     "tk-pr-open": {
       "requires": [
-        "tk-artifacts",
         "tk-ask-repo",
         "tk-questioning",
         "tk-verify",
@@ -168,7 +152,7 @@
     },
     "tk-pr-rebase": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-develop",
         "tk-questioning",
         "tk-writing"
@@ -176,7 +160,6 @@
     },
     "tk-pr-respond": {
       "requires": [
-        "tk-artifacts",
         "tk-ask-repo",
         "tk-develop",
         "tk-handoff",
@@ -190,7 +173,7 @@
     },
     "tk-pr-sweep": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-develop",
         "tk-pr-open",
         "tk-pr-rebase",
@@ -201,7 +184,8 @@
     },
     "tk-qa-sheet": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
+        "tk-explain",
         "tk-questioning",
         "tk-verify",
         "tk-writing"
@@ -209,7 +193,6 @@
     },
     "tk-questioning": {
       "requires": [
-        "tk-artifacts",
         "tk-writing"
       ]
     },
@@ -222,19 +205,19 @@
         "tk-explain",
         "tk-handoff",
         "tk-questioning",
+        "tk-skill-vet",
         "tk-writing"
       ]
     },
     "tk-retro": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-questioning",
         "tk-writing"
       ]
     },
     "tk-review": {
       "requires": [
-        "tk-artifacts",
         "tk-ask-repo",
         "tk-delegation",
         "tk-develop",
@@ -246,14 +229,13 @@
     },
     "tk-rewrite": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-questioning",
         "tk-writing"
       ]
     },
     "tk-route": {
       "requires": [
-        "tk-artifacts",
         "tk-ask-repo",
         "tk-delegation",
         "tk-questioning",
@@ -262,7 +244,7 @@
     },
     "tk-scaffold": {
       "requires": [
-        "tk-artifacts",
+        "tk-ask-repo",
         "tk-brainstorm",
         "tk-develop",
         "tk-docs",
@@ -276,6 +258,7 @@
     "tk-sfx": {
       "requires": [
         "tk-artifacts",
+        "tk-ask-repo",
         "tk-writing"
       ]
     },
@@ -299,21 +282,32 @@
     "tk-tts": {
       "requires": [
         "tk-artifacts",
+        "tk-ask-repo",
         "tk-writing"
       ]
     },
     "tk-verify": {
       "requires": [
-        "tk-artifacts",
         "tk-ask-repo",
         "tk-questioning",
         "tk-wizard",
         "tk-writing"
       ]
     },
-    "tk-wizard": {
+    "tk-video": {
       "requires": [
         "tk-artifacts",
+        "tk-ask-repo",
+        "tk-delegation",
+        "tk-explain",
+        "tk-questioning",
+        "tk-tts",
+        "tk-verify",
+        "tk-writing"
+      ]
+    },
+    "tk-wizard": {
+      "requires": [
         "tk-ask-repo",
         "tk-questioning",
         "tk-verify",

@@ -1,21 +1,7 @@
 {
   "version": 1,
   "requires": [
-    "tk-ask-repo",
-    "tk-brainstorm",
-    "tk-delegation",
-    "tk-develop",
-    "tk-explain",
-    "tk-handoff",
-    "tk-image-gen",
-    "tk-music",
-    "tk-pr-media",
     "tk-questioning",
-    "tk-sfx",
-    "tk-skill-vet",
-    "tk-tts",
-    "tk-verify",
-    "tk-wizard",
     "tk-writing"
   ]
 }

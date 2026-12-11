@@ -3,6 +3,7 @@
   "requires": [
     "tk-artifacts",
     "tk-questioning",
+    "tk-wizard",
     "tk-writing"
   ]
 }

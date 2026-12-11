@@ -31,7 +31,7 @@
   모호하거나 비교 조건이 다르면 `Unverifiable`입니다.
 - 현재 worktree와 실행 경로를 확인합니다. 상태 루트나 실행 경로가 이미 있으면 소유권·nonsymlink
   경계를 검사하고, 아직 없으면 검증한 worktree에서 §2의 절차로 준비합니다. 경로 확인이나 기존
-  경로의 검사에 실패하면 쓰기를 보류하고 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)로 전환합니다.
+  경로의 검사에 실패하면 쓰기를 보류하고 [산출물 경로](../../../../tk-ask-repo/references/output-paths.md)로 전환합니다.
 
 ## 2. 캡처 이전: 가림 선언이 먼저입니다
 

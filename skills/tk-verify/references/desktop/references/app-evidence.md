@@ -1,7 +1,7 @@
 <a id="native-app-evidence"></a>
 # native 앱 근거
 
-캡처, 근거 쓰기 또는 실행한 단계의 반환 전에 읽습니다. [공통 검증 계약](../../verification/references/verification.md)과 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)를 적용합니다. native 근거는 URL/DOM이 아니라 창에 연결됩니다. 실행 소유 근거는 `<state-root>/evidence/tk-app-verify/<run-id>/` 아래에 저장하고, 해당할 때 `baseline/`, `after/` 및 불변 `failed-<attempt>/` 캡처를 둡니다. 필수적인 범위 한정 `README.md`가 유일한 Markdown AC/근거 색인이며 수명 주기 장부가 아닙니다. 표현 형식과 인계 전 점검은 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)을 따릅니다. 첫 캡처 전에 README 첫 줄에 실제 민감 영역 또는 근거 있는 `none`을 기록하고 다음 캡처 전에 해당 화면과 대조합니다.
+캡처, 근거 쓰기 또는 실행한 단계의 반환 전에 읽습니다. [공통 검증 계약](../../verification/references/verification.md)과 [산출물 경로](../../../../tk-ask-repo/references/output-paths.md)를 적용합니다. native 근거는 URL/DOM이 아니라 창에 연결됩니다. 실행 소유 근거는 `<state-root>/evidence/tk-app-verify/<run-id>/` 아래에 저장하고, 해당할 때 `baseline/`, `after/` 및 불변 `failed-<attempt>/` 캡처를 둡니다. 필수적인 범위 한정 `README.md`가 유일한 Markdown AC/근거 색인이며 수명 주기 장부가 아닙니다. 표현 형식과 인계 전 점검은 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)을 따릅니다. 첫 캡처 전에 README 첫 줄에 실제 민감 영역 또는 근거 있는 `none`을 기록하고 다음 캡처 전에 해당 화면과 대조합니다.
 
 <a id="capture-and-annotations"></a>
 ## 캡처와 주석
@@ -43,9 +43,9 @@
 <a id="optional-video-handoff"></a>
 ## 선택적 동영상 인계
 
-요청되거나 승인된 동영상에 한해서만, 선택한 native 제공자가 지원하는 경우 실제 timestamp가 있는 발행에 안전한 프레임을 수집합니다. 인계에는 app/창/build 식별 정보, 배율과 캡처 원점을 유지합니다. 소유한 `mode: evidence` manifest(`frames`에 절대 `path`와 `timestamp_ms`, 추가로 `end_ms`를 포함)를 tk-artifacts 영상 모듈에 전달합니다. 다른 패키지의 script 경로를 호출하지 않습니다.
+요청되거나 승인된 동영상에 한해서만, 선택한 native 제공자가 지원하는 경우 실제 timestamp가 있는 발행에 안전한 프레임을 수집합니다. 인계에는 app/창/build 식별 정보, 배율과 캡처 원점을 유지합니다. 소유한 `mode: evidence` manifest(`frames`에 절대 `path`와 `timestamp_ms`, 추가로 `end_ms`를 포함)를 tk-video에 전달합니다. 다른 패키지의 script 경로를 호출하지 않습니다.
 실제 캡처, 입력, 권한, 테스트 데이터와 자원 수명 주기는 검증 담당자가 계속 담당합니다.
 Screen Recording 권한이 없거나 녹화가 지원되지 않으면 미디어를 생략하고 독립적으로 뒷받침된 앱 판정을 유지합니다. 같은 제약이 필수 screenshot도 막는다면 해당 시각적 기준은 검증되지 않은 상태로 남습니다. native 시각 기준은 실제 native 캡처로만 입증합니다.
 이 요청은 자동 설치, 권한 변경이나 발행으로 이어지지 않습니다.
 
-편집형 데모는 위 원본 manifest를 보존하고 [영상 모듈](../../../../tk-artifacts/references/video/workflow.md)에 Motion 제작을 인계합니다. 원본 영상이 확보되면 실제 파일과 시간 정보를 함께 전달하며, 프레임만 확보한 경우 연속 녹화로 주장하지 않습니다. 편집 영상은 원본 근거의 판정이나 timestamp를 바꾸지 않습니다.
+편집형 데모는 위 원본 manifest를 보존하고 [영상 모듈](../../../../tk-video/references/video/workflow.md)에 Motion 제작을 인계합니다. 원본 영상이 확보되면 실제 파일과 시간 정보를 함께 전달하며, 프레임만 확보한 경우 연속 녹화로 주장하지 않습니다. 편집 영상은 원본 근거의 판정이나 timestamp를 바꾸지 않습니다.

@@ -118,7 +118,7 @@ def validate_cli_usage(package, name, metadata, body, requires):
 
     resources = {
         'tk-writing': 'references/cli-arguments.md',
-        'tk-artifacts': 'references/design-system-playground.html',
+        'tk-explain': 'references/design-system-playground.html',
     }
     if name in resources:
         path = safe_path(package, package / resources[name])

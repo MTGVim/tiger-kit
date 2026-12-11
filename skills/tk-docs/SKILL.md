@@ -38,7 +38,7 @@ metadata:
 - 저장소 문서 작성이나 구조 정리, 트러블슈팅 기록에는 [프로젝트 문서 관리](references/project-documentation.md)를 읽습니다.
 - 용어집, 맥락 분리 또는 지속적 결정을 다룰 때는 [저장소 용어와 지속적 결정](references/domain-and-decisions.md)을 읽습니다. 문서 요청에 포함된 해당 항목에만 적용합니다.
 - 구현에 수반되는 문서 변경은 승인된 구현 담당자(`tk-develop` 등)가 기존 절차에서 처리합니다. 현재 문서를 읽기 전용으로 감사하는 요청은 `tk-audit`가 맡습니다. 여러 완료 PR에서 반복 문제를 분석하는 `tk-compound`는 제안까지 담당하며, 승인된 기록은 문서 또는 해당 구현 담당자가 작성합니다.
-- 채팅 설명은 `tk-explain`이, 독립 파일·시각 자료 제작은 `tk-artifacts`가 맡습니다.
+- 채팅 설명은 `tk-writing`을 적용합니다. 설명 HTML은 `tk-explain`, 설명 영상은 `tk-video`가 맡습니다.
 
 <a id="shared-references"></a>
 ## 공통 참조
@@ -74,7 +74,7 @@ metadata:
 저장소 문서·용어집·ADR은 프로젝트가 Git으로 추적할 경로에 둡니다. 임시 증거·원시 로그·비밀·세션 장부와 사용자 메모리는 각각의 기존 담당 경로에 둡니다.
 
 승인된 산출물 쓰기, checkout·전송 또는 임시 입력 사용 전에
-[산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽습니다. 저장소 임시 파일에는 안전한 소유
+[산출물 경로](../tk-ask-repo/references/output-paths.md)를 읽습니다. 저장소 임시 파일에는 안전한 소유
 nonsymlink 경계를 확인합니다. 검사 실패는 해당 파일 분기를 중단합니다.
 명시적인 최종 목적지와 소유자별 기본값을 보존합니다. 미리 채운 입력은 완료된 입력이 아닙니다.
 정리는 cwd 상대 경로나 glob 대신 기록된 리터럴 형태의 해석된 절대 실행 소유 경로만 대상으로 합니다.

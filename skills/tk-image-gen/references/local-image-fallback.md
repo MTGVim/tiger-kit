@@ -63,7 +63,7 @@ python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" \
 - [Comfy-Org/MOSS-Image@2929efe3cdd506c0a430bcfca70a9a8d805cc095](https://huggingface.co/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095): SFT·text encoder·VAE의 경로와 파일 메타데이터를 `keep`합니다. [공식 workflow@79b02f4a79e233c07ec4923e39f40be27448549d](https://github.com/Comfy-Org/workflow_templates/blob/79b02f4a79e233c07ec4923e39f40be27448549d/templates/image_moss_image_t2i.json)는 조합 확인 출처이며 설치된 runtime과의 호환성 보증은 아닙니다.
 - [akhaliq/MOSS-Image-SFT-4-steps@2ded95c37a029360245926fe72e475e30039bbfb](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps/tree/2ded95c37a029360245926fe72e475e30039bbfb): Euler-native LoRA·4-step/CFG1 계약을 `adapt`합니다. 공식 SFT 본체와 커뮤니티 증류 LoRA를 구분하고 속도·텍스트 정확성 홍보를 보장으로 가져오지 않습니다.
 - [ComfyUI@eee59185ff4f43ae2d9ad122b245619d27d9daad](https://github.com/Comfy-Org/ComfyUI/tree/eee59185ff4f43ae2d9ad122b245619d27d9daad): 공식 런타임/설치 확인 출처입니다. 사용자 환경의 호환 revision과 플랫폼 의존성은 개별 설치 계획에서 확정합니다.
-- `tk-artifacts/references/tts/references/installation.md`의 읽기 전용 조사·별도 설치 승인·파일 고정·전용 환경·캐시 재사용·실제 생성 검사 패턴을 `adapt`합니다. TTS 런타임이나 전역 설정을 import하지 않습니다.
+- `tk-tts/references/tts/references/installation.md`의 읽기 전용 조사·별도 설치 승인·파일 고정·전용 환경·캐시 재사용·실제 생성 검사 패턴을 `adapt`합니다. TTS 런타임이나 전역 설정을 import하지 않습니다.
 - `tk-retro`로 확인한 로컬 비교에서는 원생 한글 오류가 의미를 바꾸기도 했고, 정확한 원고를 별도 조판하면 그림과 문자 검수를 분리할 수 있었습니다. 이 관찰은 사용자 요청으로 `adapt`한 폴백 계약이며 모든 장치/주제의 품질 우월성을 입증하지 않습니다. 자동 모델 전환·무승인 설치·생성된 그림 속 문자 덧칠은 `omit`합니다.
 
 🤖 본 가이드는 AI가 작성했습니다.

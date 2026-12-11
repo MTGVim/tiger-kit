@@ -122,14 +122,14 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 자동 삭제·이동·덮어쓰지 않습니다. 이 저장소의 로컬 변경만으로 사용자 설치본이 갱신되지는 않습니다.
 
 모든 공통 기준을 한 번에 읽지 않습니다. 기존 분기에 도달했을 때 요청한 참조만 읽습니다.
-공통 HTML 테마, 전달 셸과 빌드·패키징·캡처 도우미는 [tk-artifacts](skills/tk-artifacts/references/html/)에
+공통 HTML 테마, 전달 셸과 빌드·패키징·캡처 도우미는 [tk-explain의 HTML 출력](skills/tk-explain/references/html/references/html-output.md)에
 있습니다. 글쓰기 기준과 검사기는 [tk-writing](skills/tk-writing/SKILL.md), 앱·브라우저 공통
 `verify_preferences.py`와 `providers.json`은 [tk-verify](skills/tk-verify/references/verification/)에
 있습니다. 기존 명령·자동화는 같은 설치 컬렉션에서 확인한 실제 소유 경로로 갱신합니다. 공유 도우미의 출력·
 임시 파일·승인·정리 책임은 호출한 업무에 남고 설치 패키지 안에 결과를 쓰지 않습니다.
 
 공통 빌더의 기본 reader 출력은 유지합니다. HTML을 직접 작성하거나 빌더를 사용한 뒤 같은
-[전달 절차](skills/tk-artifacts/references/html/references/html-output.md)를 따릅니다.
+[전달 절차](skills/tk-explain/references/html/references/html-output.md)를 따릅니다.
 프로젝트별 정책은 기존 `tigerkit.config.json`과 `.tigerkit/repository.json`을 재사용하며 새 범용 상태
 저장소나 전역 실행기를 만들지 않습니다. 한 LICENSE 안의 byte-identical 완전 MIT notice만 중복을 줄이고
 고유 완전 고지·저작권·attribution은 보존합니다. 독립 배포 패키지 사이의 필요한 LICENSE 반복은 유지합니다.
@@ -168,8 +168,8 @@ npx skills remove tk-pr-image --global --agent claude-code codex hermes-agent
 
 `tk-explain-diff`와 `tk-teach`를 제거했습니다. PR·브랜치·커밋 범위 설명은
 `tk-explain`의 `change` 모드, 실제 답변을 바탕으로 한 다음 수업은 `follow-up` 경로를 사용합니다.
-현재 채팅 설명은 [tk-explain](skills/tk-explain/SKILL.md), 독립 설명 HTML 제작은
-[tk-artifacts](skills/tk-artifacts/SKILL.md)를 사용합니다. QA 시트·블라인드 갤러리·시제품·시각 질문은
+현재 채팅 설명은 [tk-writing](skills/tk-writing/SKILL.md), 독립 설명 HTML 제작은
+[tk-explain](skills/tk-explain/SKILL.md)을 사용합니다. QA 시트·블라인드 갤러리·시제품·시각 질문은
 별도 인터페이스를 유지합니다. 기존 학습 자료와 학습 공간은 원래 위치에 보존합니다.
 
 
@@ -421,7 +421,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## UI 배치 비교 통합
 
-설계 결정과 독립 UI·로직 시제품은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)을 선택합니다. 구현을 진행 중이면 [tk-develop](skills/tk-develop/SKILL.md)이 같은 작업에서 결정을 이어받습니다. 두 작업에서 쓰는 [UI 배치 비교](skills/tk-artifacts/references/ui-layout-comparison.md)는 tk-artifacts와 함께 설치됩니다.
+설계 결정과 독립 UI·로직 시제품은 [tk-brainstorm](skills/tk-brainstorm/SKILL.md)을 선택합니다. 구현을 진행 중이면 [tk-develop](skills/tk-develop/SKILL.md)이 같은 작업에서 결정을 이어받습니다. 두 작업에서 쓰는 [UI 배치 비교](skills/tk-brainstorm/references/ui-layout-comparison.md)는 tk-brainstorm과 함께 설치됩니다.
 
 새 설치에는 `tk-design`을 포함하지 않습니다. 기존 설치는 먼저 `tk-brainstorm`·`tk-develop`의 최신 closure와 설치본을 대조한 뒤, 기존 보관 절차에서 `--skill tk-design --replacement tk-brainstorm tk-develop --preview`로 보관 후보를 확인합니다. 정확한 사본 지문과 별도 승인으로 확인된 사본만 옮깁니다. 기존 설계·시제품 경로는 유지합니다.
 
@@ -433,4 +433,10 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 독립 `tk-lab` 호출을 제거했습니다. 기존 비교는 아래 담당 스킬에서 이어갑니다.
 
-제작 비교는 tk-artifacts에 기존 Gallery 경로와 요청을 전달합니다. 예를 들어 “이 제작 비교에서 A 채택만 기록해 주세요”라고 요청합니다. 갤러리 없는 기술 비교는 tk-research에 기존 Markdown 경로와 요청을 전달합니다. 예를 들어 “이 기술 비교에서 B 보류만 기록해 주세요”라고 요청합니다. 두 스킬은 [비교 실험 기록](skills/tk-artifacts/references/comparison-records.md)을 사용합니다. 기존 Lab 경로와 Gallery 주소를 사용합니다. 전역 설치본은 자동으로 삭제되지 않습니다. [ADR 0026](docs/adr/0026-retire-tk-lab.md)을 참고합니다.
+제작 비교는 tk-research에 기존 Gallery 경로와 요청을 전달합니다. 예를 들어 “이 제작 비교에서 A 채택만 기록해 주세요”라고 요청합니다. 갤러리 없는 기술 비교는 tk-research에 기존 Markdown 경로와 요청을 전달합니다. 예를 들어 “이 기술 비교에서 B 보류만 기록해 주세요”라고 요청합니다. 두 스킬은 [비교 실험 기록](skills/tk-research/references/comparison-records.md)을 사용합니다. 기존 Lab 경로와 Gallery 주소를 사용합니다. 전역 설치본은 자동으로 삭제되지 않습니다. [ADR 0026](docs/adr/0026-retire-tk-lab.md)을 참고합니다.
+
+## 설명·영상 제작과 Page 등록 분리
+
+채팅 설명은 tk-writing을 사용합니다. 기존 tk-explain 설치는 같은 호스트 범위에서 갱신하며, 명시 호출의 출력은 HTML 설명으로 바뀝니다. `/tk-video`는 새 영상 제작 진입점입니다. 옛 조립용 동명 사본은 등록된 지문과 출처가 일치할 때만 새 패키지로 갱신하며 은퇴 도우미로 옮기지 않습니다. 기존 선택에 없으면 `/tk-sync tk-video`로 추가합니다.
+
+등록·조회는 계속 tk-artifacts를 사용합니다. 기존 묶음 ID·Page ID와 경로는 보존합니다. 도감은 tk-explain에서 제작합니다. `/tk-artifacts --playground`는 `/tk-explain playground`로 옮겼습니다.

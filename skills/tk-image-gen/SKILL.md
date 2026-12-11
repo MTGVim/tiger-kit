@@ -1,6 +1,6 @@
 ---
 name: tk-image-gen
-description: "[user/auto] 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다."
+description: "[user/auto] 이미지·만화·카드뉴스 제작과 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다."
 disable-model-invocation: false
 argument-hint: "<이미지 생성 또는 편집 요청>"
 metadata:
@@ -31,9 +31,13 @@ metadata:
 
 1. 실제 호스트의 도구 설명·스키마와 현재 설치된 생성 도구를 확인합니다. 사용자가 지정한 백엔드, 유효한 저장 선호, 요구 기능을 지원하는 네이티브 도구 순으로 검토합니다. 모델명만으로 호출 가능성을 추정하지 않습니다.
 2. 네이티브 경로가 없거나 부적합하면 공식 [baoyu-image-gen](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-image-gen)의 실제 설치본과 공식 문서를 확인합니다. 설치된 SKILL.md의 실제 호출 계약을 따릅니다. Codex CLI, 클라우드 API, OpenAI 호환 로컬 이미지 API는 지원되는 프로바이더와 실제 endpoint·모델·입출력 기능이 확인된 경우에만 후보로 사용합니다. 새 API 클라이언트나 상주 서버를 구현하지 않습니다.
-3. 새 설치·다운로드·인증·비용·외부 전송은 [외부 제작 도구](../tk-artifacts/references/external-production.md) 및 [비밀 보호](../tk-artifacts/references/artifact-paths.md#secret-safe-inspection)의 경계를 따릅니다. 선택이 위임되었으면 승인 범위 내에서 진행하고 실패 시 몰래 다른 모델로 변경하지 않습니다.
+3. 새 설치·다운로드·인증·비용·외부 전송은 [외부 제작 도구](references/external-production.md) 및 [비밀 보호](../tk-wizard/references/protected-input.md#secret-safe-inspection)의 경계를 따릅니다. 선택이 위임되었으면 승인 범위 내에서 진행하고 실패 시 몰래 다른 모델로 변경하지 않습니다.
    - 요청에 맞는 경로가 없으면 [로컬 이미지 폴백](references/local-image-fallback.md)을 읽고 기존 선택과 승인을 적용합니다. 로컬 텍스트→이미지 폴백은 MOSS 4-step v2.0입니다. 승인된 Apple Silicon 구성에서는 [MOSS 실행기](scripts/generate_moss.py)로 `sd-cli`를 직접 실행합니다. 명시적으로 선택한 다른 백엔드는 해당 경로의 기존 계약을 따릅니다. 사용 선택, 환경과 기능 확인, 설치 계획 및 프롬프트 인계는 공통 참조를 따릅니다.
 4. 실제 호출 전 입력 기능 및 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 확인합니다. 생성 파일을 디코딩하고 실제 픽셀·크기·비율·요청 요소·편집 제약을 검사합니다. 프롬프트만 만들었거나 파일을 확인하지 못했다면 이미지 생성 완료로 보고하지 않습니다.
 5. 실제 파일 경로, 선택된 백엔드·모델(확인 가능한 경우), 검증 결과와 차단·미검증 범위를 반환합니다. 부모의 제작·발행 책임은 유지합니다.
 
 질문 전에는 [질문 정본](../tk-questioning/references/questions.md)을, 저작에는 [저작 관문](../tk-writing/references/authoring-gate.md)을 적용합니다.
+
+## 편집물 제작
+
+콘티와 연속 페이지를 포함한 만화 의뢰에는 [만화 제작](references/comic/workflow.md)을, 삽화·인포그래픽·카드뉴스·이미지 슬라이드에는 [이미지 제작](references/image/workflow.md)과 [백엔드 선택](references/backend-selection.md)을 적용합니다. 상위 스킬이 정한 형식과 승인 범위를 재사용합니다. 픽셀 생성만 위임받았으면 상위 스킬이 콘티·조판을 맡습니다. 별도 승인된 외부 설치는 [tk-sync](../tk-sync/references/external-production.md)로 이어갑니다.

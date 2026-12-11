@@ -17,11 +17,15 @@ RETIREMENT_FONT_DIGESTS = {
         'fad853f7f47c6c8b103171e7193fa095708cdcd70850a71d93aa5379e8a61d63',
     'tk-artifacts/references/video/assets/pretendard/pretendard-regular.otf':
         '3ffbacde6ab8411f1d2db54bb9b1f0b3ee2a738932033722cf0388c06aed1c93',
+    'tk-explain/references/html/assets/pretendard-regular.woff2':
+        'fad853f7f47c6c8b103171e7193fa095708cdcd70850a71d93aa5379e8a61d63',
+    'tk-video/references/video/assets/pretendard/pretendard-regular.otf':
+        '3ffbacde6ab8411f1d2db54bb9b1f0b3ee2a738932033722cf0388c06aed1c93',
 }
 
 
 MANIFEST_HELPER = Path(__file__).resolve().parents[2] / 'tk-skill-vet/scripts/skill_manifest.py'
-MANIFEST_HELPER_SHA256 = '50d6f6844f5a5f7d2210502cb2e1f9d1c88fc4099698fcc97d60ba4416413b7a'
+MANIFEST_HELPER_SHA256 = '4c84b8d1b05055feba2441b5569b39e5773c37e7bd02735a8928d6c61765ed14'
 
 
 def load_manifest_helper():

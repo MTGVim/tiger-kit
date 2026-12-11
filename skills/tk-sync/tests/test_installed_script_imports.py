@@ -123,7 +123,9 @@ class InstalledScriptTests(unittest.TestCase):
             },
         }
         with patch.object(sync, "HOSTS", {}):
-            candidates, _ = sync.missing_tracked_skills(entries, set(), {"codex": ["tk-artifacts"]})
+            registry_only, _ = sync.missing_tracked_skills(entries, set(), {"codex": ["tk-artifacts"]})
+            candidates, _ = sync.missing_tracked_skills(entries, set(), {"codex": ["tk-video"]})
+        self.assertEqual(registry_only, [])
         self.assertEqual([candidate["name"] for candidate in candidates], ["directing-stickman-videos"])
 
 

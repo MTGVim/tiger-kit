@@ -25,7 +25,7 @@ from urllib.parse import quote, unquote, urlsplit
 ROOT = Path.home() / ".tigerkit" / "artifacts"
 TEMPLATE = Path(__file__).with_name("library.html")
 ARTIFACTS = Path(__file__).resolve().parents[1]
-HTML_CONTROLS = ARTIFACTS / "references/html/scripts/html_controls.py"
+HTML_CONTROLS = ARTIFACTS.parent / "tk-explain/references/html/scripts/html_controls.py"
 HTML_TYPES = {".html", ".htm"}
 VIDEO_TYPES = {".mp4", ".webm", ".m4v", ".mov"}
 KINDS = {"explanations","documents","slides","motions","videos","audio","images","comics","atlases","whiteboards","data","comparisons","lab"}
@@ -52,18 +52,18 @@ def regular(p):
 
 def validate_writing_owner():
     identity = regular(safe(ARTIFACTS / "scripts/check_skill_identity.py"))
-    owner = ARTIFACTS / "SKILL.md"
+    owner = ARTIFACTS.parent / "tk-explain/SKILL.md"
     if importlib.util.find_spec("yaml") is not None:
-        runpy.run_path(str(identity))["check_identity"](owner, "tk-artifacts")
+        runpy.run_path(str(identity))["check_identity"](owner, "tk-explain")
         return
     uv = shutil.which("uv")
     if not uv:
-        raise ValueError("tk-artifacts HTML owner verification requires an existing PyYAML environment; use tk-artifacts")
+        raise ValueError("tk-explain HTML owner verification requires an existing PyYAML environment; use tk-explain")
     check = (
         "import runpy, sys\n"
         "from pathlib import Path\n"
         "try:\n"
-        "    runpy.run_path(sys.argv[1])['check_identity'](Path(sys.argv[2]), 'tk-artifacts')\n"
+        "    runpy.run_path(sys.argv[1])['check_identity'](Path(sys.argv[2]), 'tk-explain')\n"
         "except ValueError as error:\n"
         "    raise SystemExit(str(error)) from None\n"
     )
@@ -73,26 +73,22 @@ def validate_writing_owner():
         capture_output=True, text=True, timeout=15,
     )
     if result.returncode:
-        raise ValueError(f"tk-artifacts owner verification failed: {result.stderr.strip()}")
+        raise ValueError(f"tk-explain owner verification failed: {result.stderr.strip()}")
 
 def delivery_components():
     validate_writing_owner()
     return runpy.run_path(str(regular(safe(HTML_CONTROLS))))
 
 
-def validate_delivery_entries(source, manifest, *, inherited_primary=False):
-    html_names = {name for name in (manifest["entry"], manifest.get("primary"), manifest["studio"])
-                  if name and Path(name).suffix.lower() in HTML_TYPES}
-    if not html_names:
-        return
-    is_assembled = delivery_components()["has_delivery_shell"]
-    for name in sorted(html_names):
-        path = within(source, name)
-        if (inherited_primary and name == manifest.get("primary") and name != manifest["entry"]
-                and not path.exists()):
-            continue
-        if not is_assembled(regular(path).read_text(encoding="utf-8")):
-            raise ValueError(f"HTML entry requires the TigerKit delivery shell: {name}; build it with add_feedback_studio.py")
+def legacy_delivery_components():
+    if not HTML_CONTROLS.is_file():
+        return None
+    try:
+        return delivery_components()
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        # Registration recovery must still expose the local bundle if the
+        # optional legacy shell is unavailable or its owner fails verification.
+        return None
 
 
 def private_dir(p):
@@ -208,7 +204,10 @@ def inventory(root, trash=False):
 
 def library_page(data):
     page = TEMPLATE.read_text(encoding="utf-8").replace("__LIBRARY_DATA__", data)
-    return delivery_components()["assemble_delivery_shell"](
+    controls = legacy_delivery_components()
+    if controls is None:
+        return page
+    return controls["assemble_delivery_shell"](
         page, owner="tk-artifacts", version_source=TEMPLATE.read_text(encoding="utf-8")
     )
 
@@ -434,19 +433,20 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
                 tag = "img"
         elif manifest["type"] == "audio" and suffix in {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus"}:
             tag = "audio"
-        controls = delivery_components() if suffix not in HTML_TYPES else None
+        controls = legacy_delivery_components() if tag else None
         if tag:
             style = '<style>video,img{display:block;max-width:100%;max-height:85vh}audio{max-width:100%}.tk-audio-player{margin:24px auto}</style>'
             if tag != "img":
                 audio_player = " data-tk-audio-player" if tag == "audio" else ""
-                body = (f'<{tag}{audio_player} data-media-src="{href}" preload="none" playsinline '
+                media = f'data-media-src="{href}"' if controls else f'controls src="{href}"'
+                body = (f'<{tag}{audio_player} {media} preload="none" playsinline '
                         f'aria-label="{title}"></{tag}>')
             else:
                 body = f'<img src="{href}" alt="{title}">'
-            if tag == "video":
+            if tag == "video" and controls:
                 body += '<p>' + controls["video_download"](href, Path(entry).name, "원본 영상 다운로드") + '</p>'
             for original in manifest["exports"]:
-                if tag == "video" and original == entry:
+                if tag == "video" and controls and original == entry:
                     continue
                 body += f'<p><a download href="{version}/{quote(original)}">{escape(original)} 다운로드</a></p>'
         else:
@@ -584,9 +584,6 @@ def register(root, args):
     requested_assets = [] if args.page_asset == [""] else args.page_asset
     if "open_artifacts" not in m and requested_assets is not None:
         m["page_assets"] = requested_assets
-    validate_delivery_entries(source_folder or folder, m, inherited_primary=args.primary is None and source_folder is None)
-    # Verify that the local fallback can be rendered before changing the bundle.
-    library_page('{"items":[],"warnings":[]}')
     selected_files = m if requested_assets is None else dict(m, page_assets=requested_assets)
     copied = source_folder is not None and copy_for_registration(root, folder, source_folder, selected_files)
     if copied:
@@ -624,7 +621,10 @@ def register(root, args):
             result["page_verification"] = m["page_verification"]
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
         result["open_artifacts_error"] = str(error)
-        result.update(rebuild(root))
+        try:
+            result.update(rebuild(root))
+        except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as index_error:
+            result["local_index_error"] = str(index_error)
     return result
 
 def record_page_verification(root, args):

@@ -10,7 +10,7 @@
 
 ## 결정
 
-`tk-lab` 패키지와 활성 설치 항목을 제거합니다. [비교 실험 기록](../../skills/tk-artifacts/references/comparison-records.md)에 비교 조건, 실행과 실패, 사용자 채택과 보류, 저장된 기록에서 재개하는 절차를 둡니다. 제작 비교는 `tk-artifacts`의 오픈 테스트와 등록 절차를 사용합니다. 갤러리 없는 기술 비교는 `tk-research`에서 같은 참조를 찾을 수 있습니다.
+`tk-lab` 패키지와 활성 설치 항목을 제거합니다. [비교 실험 기록](../../skills/tk-research/references/comparison-records.md)에 비교 조건, 실행과 실패, 사용자 채택과 보류, 저장된 기록에서 재개하는 절차를 둡니다. 제작 비교는 `tk-artifacts`의 오픈 테스트와 등록 절차를 사용합니다. 갤러리 없는 기술 비교는 `tk-research`에서 같은 참조를 찾을 수 있습니다.
 
 ## 호환성
 

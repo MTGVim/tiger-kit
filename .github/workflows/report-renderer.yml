@@ -22,7 +22,7 @@ jobs:
           python -m pip install playwright
           python -m playwright install chromium
       - name: Run report regression checks and zoom screenshots
-        run: python -m unittest discover -s skills/tk-artifacts/references/html/scripts -p 'test_report_page.py' -v
+        run: python -m unittest discover -s skills/tk-explain/references/html/scripts -p 'test_report_page.py' -v
         env:
           REPORT_BROWSER_REQUIRED: "1"
       - uses: actions/upload-artifact@v4

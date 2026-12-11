@@ -24,13 +24,15 @@ npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex 
 | 기능 개발, 수정 또는 리팩터링 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 오류 원인 조사와 수정 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 프로젝트 아이디어·목표·방향과 일반 계획 검토 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
-| UI 배치 비교 및 제품 설계 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) · [UI 배치 비교](skills/tk-artifacts/references/ui-layout-comparison.md) |
+| UI 배치 비교 및 제품 설계 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) · [UI 배치 비교](skills/tk-brainstorm/references/ui-layout-comparison.md) |
 | 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
-| 제작 결과 비교, 갤러리 갱신 또는 “이 제작 비교에서 A 채택만 기록해 주세요” | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
+| 제작 결과 비교, 갤러리 갱신 또는 “이 제작 비교에서 A 채택만 기록해 주세요” | [tk-research](skills/tk-research/SKILL.md) |
 | 갤러리 없는 기술 비교 재개 또는 “이 기술 비교에서 B 보류만 기록해 주세요” | [tk-research](skills/tk-research/SKILL.md) |
-| 코드·개념의 배경과 원리 설명 | [tk-explain](skills/tk-explain/SKILL.md) |
-| 독립 파일·그림·페이지·영상·음원 제작 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
+| 코드·개념의 채팅 설명 | [tk-writing](skills/tk-writing/SKILL.md) |
+| 설명 HTML·지식 도감 | [tk-explain](skills/tk-explain/SKILL.md) |
+| 설명 영상·모션·데모 | [tk-video](skills/tk-video/SKILL.md) |
+| 완성한 자료의 Page 등록·조회 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
 | 새 배경음악·보컬곡 생성과 WAV 검증 | [tk-music](skills/tk-music/SKILL.md) |
 | 새 효과음·폴리·환경음과 효과음 세트 생성 | [tk-sfx](skills/tk-sfx/SKILL.md) |
 | 웹·데스크톱 앱 확인 | [tk-verify](skills/tk-verify/SKILL.md) |
@@ -109,13 +111,14 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 이해·연구·학습
 
-개념·상황·코드 변경 설명과 실제 답변에 맞춘 후속 수업은 `tk-explain`을 사용합니다. 일반 질문에는 필요한 배경과 근거, 한계를 대화로 설명합니다. 파일 제작을 요청하거나 위임하면 tk-artifacts를 사용합니다.
+채팅 설명과 답변에 맞춘 후속 설명은 `tk-writing`의 공통 기준을 사용합니다. 저장소 변경은 `tk-ask-repo`에서 비교 기준과 실제 동작을 확인합니다.
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
-| [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | 개념·코드 변경의 원리를 텍스트로 설명하고 실제 답변에 맞춰 후속 수업을 진행합니다. |
-| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 문서, 인포그래픽·카드뉴스·그림·만화·슬라이드·영상·음원과 지식 도감을 제작하고, 제작 도구의 오픈 테스트와 블라인드 비교를 지원합니다. |
+| [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
+| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Explainroo 설명 영상·모션·데모를 제작해 MP4와 전달용 HTML을 등록합니다. |
+| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신과 전달을 맡습니다. |
 | [tk-music](skills/tk-music/SKILL.md) | `hybrid` | 승인된 ACE-Step 로컬 실행기로 새 배경음악과 보컬곡을 합성하고 WAV 및 실행기·모델을 검증합니다. |
 | [tk-sfx](skills/tk-sfx/SKILL.md) | `hybrid` | 전용 가상환경의 Earshot으로 효과음·폴리·반복 환경음·기본 세트를 CPU에서 만들고 WAV를 검증합니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거를 조사하고 접근법을 비교합니다. |
@@ -155,9 +158,9 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 콘텐츠 제작
 
-[tk-artifacts](skills/tk-artifacts/SKILL.md)로 다음 콘텐츠를 제작할 수 있습니다.
+다음 콘텐츠는 목적에 맞는 제작 스킬을 사용합니다.
 
-`/tk-artifacts --playground` 또는 `$tk-artifacts --playground`로 설치본의 [Design System Playground](skills/tk-artifacts/references/design-system-playground.html)를 엽니다. 이 페이지에서 공용 HTML 컴포넌트와 전달 동작을 확인할 수 있습니다. 이전 `template` 호출은 새 명령을 안내합니다.
+`/tk-explain playground` 또는 `$tk-explain playground`로 설치본의 [Design System Playground](skills/tk-explain/references/design-system-playground.html)를 엽니다. 이 페이지에서 공용 HTML 컴포넌트와 전달 동작을 확인할 수 있습니다. 이전 `--playground`와 `template` 호출은 새 명령을 안내합니다.
 
 | 형식 | 제작 예시 |
 | --- | --- |
@@ -169,7 +172,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | 모션·영상 | 작동 원리 설명, 캐릭터 애니메이션, 데모 |
 | 음성·문서·도감 | 내레이션, HTML 문서, 지식 도감 |
 
-제작 목적과 필요한 편집성에 따라 코드 기반 렌더링 또는 이미지 생성 도구를 선택합니다. [제작 백엔드 목록](skills/tk-artifacts/references/backend-selection.md)을 참고하세요.
+제작 목적과 필요한 편집성에 따라 코드 기반 렌더링 또는 이미지 생성 도구를 선택합니다. [제작 백엔드 목록](skills/tk-video/references/backend-selection.md)을 참고하세요.
 
 ## 참고
 

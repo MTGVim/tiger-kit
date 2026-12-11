@@ -267,7 +267,7 @@ def pending_dependencies(selections, roots, *, staged_skills=None, artifact_host
             unresolved.append({"name": "earshot", "hosts": hosts, "reason": f"Earshot 설치 확인 실패 ({exc})"})
 
     for skill, name, owner, script, flags in (
-        ("tk-tts", "supertonic3", "tk-artifacts", "references/tts/scripts/supertonic3.py",
+        ("tk-tts", "supertonic3", "tk-tts", "references/tts/scripts/supertonic3.py",
          ("--cache-status", "--voice", "F2")),
         ("tk-music", "ace-step", "tk-music", "scripts/generate.py", ("--check-runtime",)),
     ):
@@ -603,7 +603,7 @@ def check_skill_updates(installed, entries, *, details=True):
 
 
 def missing_tracked_skills(entries, listed, selections):
-    production_hosts = [host for host, ids in selections.items() if "tk-artifacts" in ids]
+    production_hosts = [host for host, ids in selections.items() if {"tk-video", "tk-image-gen"} & set(ids)]
     candidates, unresolved = [], []
     for name in sorted(entries.keys() - listed):
         if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]*", name)
@@ -1390,9 +1390,9 @@ def observe_backend_commands(selections, entries=None, installed=None):
         if version:
             observed["cua-driver"] = {"path": path, "resolved": str(Path(path).resolve()),
                                       "method": "PATH executable", "version": version}
-    if "tk-artifacts" in selected:
+    if "tk-video" in selected:
         try:
-            resolver = safe(ROOT.parent / "tk-artifacts/references/video/scripts/build_movie.py")
+            resolver = safe(ROOT.parent / "tk-video/references/video/scripts/build_movie.py")
             info = json.loads(subprocess.run(
                 [sys.executable, "-B", resolver, "--diagnose-ffmpeg"], cwd=HOME,
                 stdin=subprocess.DEVNULL, capture_output=True, timeout=10, text=True,
@@ -1406,6 +1406,7 @@ def observe_backend_commands(selections, entries=None, installed=None):
         except (OSError, ValueError, IndexError, KeyError, TypeError, subprocess.SubprocessError):
             if shutil.which("ffmpeg") or os.environ.get("TIGERKIT_FFMPEG"):
                 issues.append({"name": "ffmpeg", "reason": "조립기가 선택한 FFmpeg의 경로와 버전을 확인하지 못했습니다."})
+    if {"tk-video", "tk-image-gen"} & selected:
         production = []
         for name, hosts in sorted((installed or {}).items()):
             entry = (entries or {}).get(name, {})

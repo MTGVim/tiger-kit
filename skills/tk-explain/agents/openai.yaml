@@ -1,3 +1,4 @@
 interface:
-  short_description: "개념과 변경의 원리를 채팅에서 설명합니다."
-  default_prompt: "$tk-explain을 사용해 이 주제의 배경과 실제 동작을 채팅에서 쉽게 설명해 주세요."
+  short_description: "시각·대화형 HTML 설명을 제작하고 등록합니다."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,4 @@
+interface:
+  short_description: "기획한 영상과 전달용 HTML을 제작하고 등록합니다."
+policy:
+  allow_implicit_invocation: true

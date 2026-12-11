@@ -4,7 +4,7 @@
 최종 판정 분기의 런타임 근거를 저장하거나 실행한 검증 단계를 반환하기 전에 읽습니다.
 명시적 접근성 감사의 범위·완료·발견 반환은 [접근성 결함 탐색](accessibility-audit.md)을 따릅니다.
 
-첫 근거를 쓰기 전에 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)에 따라 현재 worktree의 상태 루트와 실행 소유 경로를 확인합니다. 경로를 안전하게 확인할 수 없으면 파일 쓰기를 보류하고 `Unverifiable`을 반환합니다.
+첫 근거를 쓰기 전에 [산출물 경로](../../../../tk-ask-repo/references/output-paths.md)에 따라 현재 worktree의 상태 루트와 실행 소유 경로를 확인합니다. 경로를 안전하게 확인할 수 없으면 파일 쓰기를 보류하고 `Unverifiable`을 반환합니다.
 
 바이너리 근거는 이번 실행이 소유한 `<state-root>/evidence/tk-browser-verify/<run-id>/`에 저장할 수 있습니다. 변경 전 기준 비교에는
 `baseline/`, `after/`와 변경 불가능한 `failed-<attempt>/` 하위 디렉터리를 사용합니다. **첫 스크린샷 전에** 실행 소유

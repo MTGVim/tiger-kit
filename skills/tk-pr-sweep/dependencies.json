@@ -1,7 +1,7 @@
 {
   "version": 1,
   "requires": [
-    "tk-artifacts",
+    "tk-ask-repo",
     "tk-develop",
     "tk-pr-open",
     "tk-pr-rebase",

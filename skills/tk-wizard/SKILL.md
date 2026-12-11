@@ -121,18 +121,18 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 
 `secret`을 `echo`하거나 `chat`, Markdown, `log`, `eval`에 저장하지 않습니다.
 일회성 비밀에는 숨김 입력을 사용합니다. 암호를 포함하여 명시적으로 승인된 개발/QA 애플리케이션 자격 증명은
-재사용하거나 정리하기 전에 [worktree 로컬 인증](../tk-artifacts/references/authentication.md)을 읽고, 범위가 지정된 보호 파일만 사용합니다.
+재사용하거나 정리하기 전에 [worktree 로컬 인증](references/authentication.md)을 읽고, 범위가 지정된 보호 파일만 사용합니다.
 보존은 새로운 로그인이나 자동 비밀 입력을 승인하지 않습니다.
 
 사용자에게 OTP, `password`, `token`, `session` `value`나 `recovery` `code`를 대화에 붙여 넣으라고 하지 않습니다.
 작업에 필요하지 않으면 비밀이 아닌 `identifier` 값도 보존하지 않습니다.
 
 worktree에 귀속되는 입력 파일을 사용할 때는 공통 resolver로 현재 worktree 경계를 확인합니다.
-생성하거나 소비하기 전에 [산출물 경로](../tk-artifacts/references/artifact-paths.md)의 사용자 편집 입력 분기를 읽습니다.
+생성하거나 소비하기 전에 [산출물 경로](../tk-ask-repo/references/output-paths.md)의 사용자 편집 입력 분기를 읽습니다.
 상위 작업이 이미 입력 파일을 만들고 보여 주었다면, 정해진 소유자, 수명 주기와 대상 결합을 유지하며 그 정확한 경로를 재사용합니다.
 두 번째 wizard 파일을 만들지 않습니다.
 이 경계가 없거나 충돌하거나 다른 작업/worktree, 애플리케이션, 검증된 origin, 환경 또는 계정/역할에 속하면 상위 작업이 해결할 때까지 재사용, 덮어쓰기와 삭제를 보류합니다.
-새 비밀 입력이 필요하면 파일 전달을 지원하는 호스트 비밀 입력 도구를 먼저 사용합니다. [호스트 비밀 입력 계약](../tk-artifacts/references/artifact-paths.md#host-secret-input)에 따라 반환 파일을 받아 값을 출력하지 않고 JSON·필수 필드·해당하는 만료 조건을 검증합니다. 상위 작업이 지정한 보호 파일이 있으면 그 경로를 유지하고 기존 입력 갱신 계약을 적용합니다. 새 wizard 소유 입력은 `<state-root>/secret-input/tk-wizard-<run-id>/input.json`에 `0600`으로 원자적으로 저장합니다. 이어서 승인된 소비 및 정리 절차를 적용합니다.
+새 비밀 입력이 필요하면 파일 전달을 지원하는 호스트 비밀 입력 도구를 먼저 사용합니다. [호스트 비밀 입력 계약](references/protected-input.md#host-secret-input)에 따라 반환 파일을 받아 값을 출력하지 않고 JSON·필수 필드·해당하는 만료 조건을 검증합니다. 상위 작업이 지정한 보호 파일이 있으면 그 경로를 유지하고 기존 입력 갱신 계약을 적용합니다. 새 wizard 소유 입력은 `<state-root>/secret-input/tk-wizard-<run-id>/input.json`에 `0600`으로 원자적으로 저장합니다. 이어서 승인된 소비 및 정리 절차를 적용합니다.
 
 파일 전달을 지원하는 전용 도구가 없을 때는 아래의 파일 인계와 감시를 사용합니다. 새 wizard 소유 입력은 디렉터리 모드 `0700`, 파일 모드 `0600`으로 `<state-root>/secret-input/tk-wizard-<run-id>/input.json`을 만들고,
 `{"token": ""}` 같은 일반 JSON 객체나 정확히 필요한 자격 증명 필드로 초기화합니다.
@@ -153,7 +153,7 @@ worktree에 귀속되는 입력 파일을 사용할 때는 공통 resolver로 �
 작업이 활성 상태인 동안 만료된 대기 시간을 갱신합니다. 런타임이 더 이상 기다릴 수 없을 때만 실행 소유 입력 경로를 보존하고 감시 재개 방법을 설명합니다.
 
 입력 방식에 관계없이 소비한 일회성 비밀 입력과 실행 디렉터리는 성공, 실패나 예외 시 소유자의 정리 권한 안에서만 즉시 제거하고 잔여물이 없는지 검증합니다.
-개발/QA 암호를 포함하여 승인되고 범위가 지정된 애플리케이션 인증은 [worktree 로컬 인증](../tk-artifacts/references/authentication.md)에 따라 보호 파일을 보존합니다.
+개발/QA 암호를 포함하여 승인되고 범위가 지정된 애플리케이션 인증은 [worktree 로컬 인증](references/authentication.md)에 따라 보호 파일을 보존합니다.
 단계 완료, 실패, 중단과 접근 만료는 보호된 재사용 인증 파일을 삭제하는 조건이 아닙니다.
 실제 운영 자격 증명, OTP, 복구 코드와 승인 범위 밖의 암호는 계속 일회성 입력으로 취급합니다.
 
@@ -195,7 +195,7 @@ worktree에 귀속되는 입력 파일을 사용할 때는 공통 resolver로 �
 <a id="artifact-paths"></a>
 ## 산출물 경로
 
-승인된 산출물 쓰기, checkout·전송 또는 임시 입력 소비 전에 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽습니다.
+승인된 산출물 쓰기, checkout·전송 또는 임시 입력 소비 전에 [산출물 경로](../tk-ask-repo/references/output-paths.md)를 읽습니다.
 소유권과 nonsymlink 경계를 확인한 worktree 상태 경로를 사용합니다. 검사에 실패하면 해당 파일 분기를 중단합니다.
 명시적 최종 목적지와 담당자별 기본값을 보존합니다. 미리 채운 입력은 완료한 입력이 아닙니다.
 정리 대상은 기록된 리터럴 해석 완료 절대 실행 소유 경로뿐이며, cwd 상대 경로나 glob은 사용하지 않습니다.

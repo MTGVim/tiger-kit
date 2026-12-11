@@ -14,7 +14,7 @@ motion-graphics 경로는 [ADR 0030](0030-retire-motion-graphics-backend.md)에�
 
 ## 결정
 
-외부 기본 경로는 설명 모션과 영상 편집에 Barty-Bart motion-graphics, 캐릭터 애니메이션에 Stickman Video Director를 사용합니다. 편집 가능한 타임라인은 제작 목적에 따라 Open Artifacts Motion을 검토합니다. 제작 경로와 피드백 도구의 렌더러 독립성은 ADR 0020을 따릅니다. [제작 백엔드 선택](../../skills/tk-artifacts/references/backend-selection.md#모션영상) · [ADR 0020](0020-keep-studio-renderer-independent.md)
+외부 기본 경로는 설명 모션과 영상 편집에 Barty-Bart motion-graphics, 캐릭터 애니메이션에 Stickman Video Director를 사용합니다. 편집 가능한 타임라인은 제작 목적에 따라 Open Artifacts Motion을 검토합니다. 제작 경로와 피드백 도구의 렌더러 독립성은 ADR 0020을 따릅니다. [제작 백엔드 선택](../../skills/tk-video/references/backend-selection.md#모션영상) · [ADR 0020](0020-keep-studio-renderer-independent.md)
 
 ## 재검토 조건
 

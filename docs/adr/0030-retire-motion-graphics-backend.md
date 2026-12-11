@@ -13,7 +13,7 @@
 2026-12-10 사용자 결정에 따라 Barty-Bart/motion-graphics를 기본 제작 및 설치 후보에서 뺍니다. 대상은 `explainer-default`, `explainer-engaging`, `explainer-high-energy`, `motion-broll`, `object-separation`, `sound-effects`입니다.
 
 - 설명 모션은 [Explainroo](0029-motion-backend-explainroo.md)를 사용합니다.
-- 캐릭터 모션은 Stickman Video Director Code Engine, 타임라인 편집은 Open Artifacts Motion을 사용합니다. [제작 백엔드 선택](../../skills/tk-artifacts/references/backend-selection.md#모션영상)
+- 캐릭터 모션은 Stickman Video Director Code Engine, 타임라인 편집은 Open Artifacts Motion을 사용합니다. [제작 백엔드 선택](../../skills/tk-video/references/backend-selection.md#모션영상)
 - 효과음은 [tk-sfx](../../skills/tk-sfx/SKILL.md)로 만듭니다.
 - 기존 영상의 B-roll 합성과 피사체 분리는 대체 경로 없이 지원 범위에서 뺍니다.
 

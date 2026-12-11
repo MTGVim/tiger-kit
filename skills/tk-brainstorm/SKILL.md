@@ -107,13 +107,13 @@ metadata:
 <a id="visual-questions"></a>
 ## 시각 및 제품 설계
 
-신규 UI나 구조·상호작용 대안은 [UI 패턴 기준](references/ui-pattern.md)을 읽습니다. 배치·크기·가림 또는 화면에서 보이는 깊이·각도가 결정을 바꾸면 [UI 배치 비교](../tk-artifacts/references/ui-layout-comparison.md)를, 실제 조작·상태 전이·로직 실행이 선택을 바꾸면 [시제품 계약](../tk-artifacts/references/prototyping.md)을 적용합니다. 공간 대안을 질문할 때는 [시각 질문](../tk-questioning/references/visual-questions.md) 계약을 유지합니다.
+신규 UI나 구조·상호작용 대안은 [UI 패턴 기준](references/ui-pattern.md)을 읽습니다. 배치·크기·가림 또는 화면에서 보이는 깊이·각도가 결정을 바꾸면 [UI 배치 비교](references/ui-layout-comparison.md)를, 실제 조작·상태 전이·로직 실행이 선택을 바꾸면 [시제품 계약](references/prototyping.md)을 적용합니다. 공간 대안을 질문할 때는 [시각 질문](../tk-questioning/references/visual-questions.md) 계약을 유지합니다.
 
-레퍼런스를 바탕으로 UI 개선안을 제안하는 그레이박스에는 첫 비교부터 실제 원본, 현재 제품(As-Is), 적용 후보(To-Be)를 함께 제시합니다. 레퍼런스에 맞추기로 한 위치·크기·간격은 [레퍼런스 규격 적용과 후보 검사](../tk-artifacts/references/ui-layout-comparison.md#reference-geometry-check)에 따라 To-Be의 입력으로 사용하고, 실제 표시값을 대조한 뒤 전달합니다.
+레퍼런스를 바탕으로 UI 개선안을 제안하는 그레이박스에는 첫 비교부터 실제 원본, 현재 제품(As-Is), 적용 후보(To-Be)를 함께 제시합니다. 레퍼런스에 맞추기로 한 위치·크기·간격은 [레퍼런스 규격 적용과 후보 검사](references/ui-layout-comparison.md#reference-geometry-check)에 따라 To-Be의 입력으로 사용하고, 실제 표시값을 대조한 뒤 전달합니다.
 
-사용자가 각도·두께·간격 같은 값을 직접 골라야 하는 시각 비교는 [사용자가 직접 조정하는 비교](../tk-artifacts/references/ui-layout-comparison.md#interactive-comparison)를 적용합니다.
+사용자가 각도·두께·간격 같은 값을 직접 골라야 하는 시각 비교는 [사용자가 직접 조정하는 비교](references/ui-layout-comparison.md#interactive-comparison)를 적용합니다.
 
-그레이박스 비교에서 To-Be 배치에 합의하면 [합의된 배치의 디자인 요건](../tk-artifacts/references/ui-layout-comparison.md#agreed-layout-requirements)을 기본 결과에 포함해 이후 구현 검증에서 사용할 수 있게 합니다.
+그레이박스 비교에서 To-Be 배치에 합의하면 [합의된 배치의 디자인 요건](references/ui-layout-comparison.md#agreed-layout-requirements)을 기본 결과에 포함해 이후 구현 검증에서 사용할 수 있게 합니다.
 
 제품 설계에는 [설계 속성 정본](references/design-attributes.md)에서 관련 속성과 관찰 가능한 인수 기준만 선택합니다. 설계 문서를 명시적으로 요청받거나 승인받으면 worktree 상태 경로 `<state-root>/designs/<slug>/SPEC.md`에 근거·결정·상태·인수 기준을 기록합니다. 기존 시각 명세를 사용하고 새 시각 언어가 필요할 때만 같은 경로의 `DESIGN.md`를 씁니다. 독립 시제품은 `<state-root>/prototypes/<slug>/`에 두며 설계 합의와 제품 구현 권한은 각각 확인합니다.
 
@@ -165,6 +165,6 @@ TigerKit에서는 필수 하위 에이전트 런타임 가정, `grill-me`와
 ## 산출물 경로
 
 승인된 산출물 쓰기, 체크아웃·전송이나 임시 입력 소비 전에
-[산출물 경로](../tk-artifacts/references/artifact-paths.md)를 읽습니다. 저장소 임시 파일은 소유권과 nonsymlink 경계를 확인한 worktree 상태 경로에 둡니다. 검사에 실패하면 해당 파일 분기를 중단합니다. 명시된
+[산출물 경로](../tk-ask-repo/references/output-paths.md)를 읽습니다. 저장소 임시 파일은 소유권과 nonsymlink 경계를 확인한 worktree 상태 경로에 둡니다. 검사에 실패하면 해당 파일 분기를 중단합니다. 명시된
 최종 목적지와 담당 스킬별 기본값을 보존합니다. 미리 채운 입력은 완료된 입력이 아닙니다.
 정리는 경로 해석이 완료되어 기록된 실행 소유 절대 경로 문자열만 그대로 대상으로 삼습니다. 현재 작업 디렉터리 기준 상대 경로나 glob은 대상으로 삼지 않습니다.

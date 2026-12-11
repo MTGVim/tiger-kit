@@ -50,7 +50,7 @@ metadata:
 - `/tk-sync terminal`은 사용자가 실행할 `tk-sync` 명령과 독립 실행판을 점검하고 확인된 사용자 경로에 설치·이전·복구합니다. [터미널 명령](references/sync.md#terminal-command)의 변경 및 검증 범위를 적용합니다.
 - `/tk-sync`는 [전체 동기화](references/sync.md)를 읽고 번들 Python 스크립트로 TigerKit 스킬과 필수 TigerKit 의존성을 맞춥니다. 외부 도구·백엔드·모델은 상태와 필요한 조치를 보고합니다. `dry-run`은 변경 없이 실행 대상을 미리 보여 줍니다. 종료 후 `pending-cli-update`·`pending-update`·`pending-install`·`pending-add`·`pending-remove`·`pending-backend-drafts`·`unresolved`를 확인합니다. 기존 백엔드의 갱신 초안과 등록 직후 첫 실행은 [백엔드 갱신](references/sync.md#백엔드-갱신)을 따릅니다. `tk-music`이 대상인 Mac에서 ACE-Step이 설치돼 있으면 [ACE-Step 모델 갱신](references/sync.md#ace-step-model-updates)을 확인합니다. 기존 전역 스킬의 갱신은 확인한 기존 에이전트 범위에만 적용합니다. 누락된 설치 후보는 첫 선택을 `아니오`로 제시하고, 사용자가 선택한 항목만 준비합니다. `/tk-sync <스킬·도구>`는 아래 선택 설치 절차를 사용합니다. 자연어 요청도 같은 분기로 연결합니다.
 - 위임 모델·effort 조회·추천·설정은 `tk-route`가 담당합니다. 동기화는 `tk-route`가 설치된 경우에만 해당 호스트 프로필을 갱신합니다.
-- FFmpeg 자막 필터나 영상 고지 준비 상태를 묻는 요청은 [외부 제작 도구](../tk-artifacts/references/external-production.md)의 읽기 전용 진단을 실행하고, 필터를 확인한 FFmpeg 경로나 실패 이유를 보고합니다.
+- FFmpeg 자막 필터나 영상 고지 준비 상태를 묻는 요청은 [외부 제작 도구](../tk-video/references/external-production.md)의 읽기 전용 진단을 실행하고, 필터를 확인한 FFmpeg 경로나 실패 이유를 보고합니다.
 - 외부 스킬·플러그인의 설치·갱신을 준비할 때 [정적 검토 기준](../tk-skill-vet/references/workflow.md)을 읽고 실제 대상의 snapshot을 검토합니다. 검토 범위 안의 설치 권고가 있을 때만 별도 설치 승인을 확인합니다. `Hold`·`Reject`는 근거와 필요한 조치를 보고합니다. 읽기 전용 독립 검토는 [tk-skill-vet](../tk-skill-vet/SKILL.md)에 맡깁니다.
 
 <a id="quick-start"></a>
@@ -82,7 +82,7 @@ metadata:
 <a id="external-production-setup"></a>
 ## 외부 제작 도구 설정
 
-baoyu-skills와 Stickman Video Director 등 외부 패키지 설치 요청은 [외부 제작 도구 기준](../tk-artifacts/references/external-production.md)을 따릅니다. TigerKit 내부 의존성 planner에 외부 패키지를 넣지 않습니다. 공식 호스트별 설치법, 출처, 버전, 대상과 범위를 확인한 뒤 별도 승인된 설치만 수행하고 실제 로딩 및 필요한 기능을 검증합니다. 설치 완료 후 원래 업무를 재개할 수 있도록 결과를 전달합니다.
+baoyu-skills와 Stickman Video Director 등 외부 패키지 설치 요청은 [외부 제작 도구 기준](references/external-production.md)을 따릅니다. TigerKit 내부 의존성 planner에 외부 패키지를 넣지 않습니다. 공식 호스트별 설치법, 출처, 버전, 대상과 범위를 확인한 뒤 별도 승인된 설치만 수행하고 실제 로딩 및 필요한 기능을 검증합니다. 설치 완료 후 원래 업무를 재개할 수 있도록 결과를 전달합니다.
 
 <a id="user-guidance-install"></a>
 ## 사용자 레벨 공통 지침 설정

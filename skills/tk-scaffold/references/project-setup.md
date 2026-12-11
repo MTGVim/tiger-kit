@@ -6,4 +6,4 @@
 
 제품 기능 변경이나 대규모 코드 전환은 [구현 준비](../../tk-develop/SKILL.md)에 기존 검증 기준과 선택 이유를 전달합니다. 실제 설치한 의존성은 기존 패키지 관리자와 lockfile에 유지합니다. [프로젝트 문서 기준](../../tk-docs/references/project-documentation.md)으로 시작 방법, 작업 지침 및 필요한 탐색 경로를 기존 README·AGENTS.md·docs에서 구성합니다. 전문 도구를 도입하면 [프로젝트별 에이전트 환경](agent-setup.md)에 따른 정확한 역할과 경로를 함께 반영합니다.
 
-임시 증거·격리 작업·인증 파일이 필요하면 [산출물 경계](../../tk-artifacts/references/artifact-paths.md)를 따릅니다.
+임시 증거·격리 작업·인증 파일이 필요하면 [산출물 경계](../../tk-ask-repo/references/output-paths.md)를 따릅니다.
