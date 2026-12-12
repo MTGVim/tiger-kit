@@ -1,4 +1,5 @@
 """Exercise the package boundary with disposable Git fixtures, without loading a skill."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -89,6 +90,47 @@ class PackageCache(unittest.TestCase):
         file.symlink_to(self.root / 'outside')
         self.invoke(ok=False)
         self.assertFalse(self.key.exists())
+
+    def test_links_pin_trees_and_cleanup_preserves_live_references(self):
+        def link_in(project):
+            path = self.root / project / '.agents/skills' / self.skill
+            path.parent.mkdir(parents=True)
+            return path
+
+        def command(tree, *options, ok=True):
+            result = subprocess.run([sys.executable, TOOL, '--cache', self.cache, '--skill', self.skill,
+                                     '--tree', tree, *options], text=True, capture_output=True)
+            self.assertEqual(result.returncode == 0, ok, result.stderr)
+            return json.loads(result.stdout) if ok else None
+
+        first = link_in('first')
+        second = link_in('second')
+        command(self.tree, '--source', self.source, '--link', first)
+        command(self.tree, '--link', second)
+        self.assertEqual(first.resolve(), self.key)
+        self.assertEqual(second.resolve(), self.key)
+        (self.source / 'SKILL.md').write_text('new version')
+        repo = self.root / 'repo'
+        subprocess.run(['git', '-C', repo, 'add', 'skills'], check=True)
+        root_tree = subprocess.check_output(['git', '-C', repo, 'write-tree'], text=True).strip()
+        new = subprocess.check_output(['git', '-C', repo, 'rev-parse', f'{root_tree}:skills/{self.skill}'],
+                                      text=True).strip()
+        result = command(new, '--source', self.source, '--link', second, '--replace-tree', self.tree, '--cleanup')
+        self.assertEqual(first.resolve(), self.key)
+        self.assertEqual(second.resolve().name, new)
+        self.assertEqual(result['cleanup_candidates'], [])
+
+        first.unlink()
+        candidate, = command(new, '--cleanup')['cleanup_candidates']
+        self.assertEqual(candidate['tree'], self.tree)
+        self.assertGreater(candidate['bytes'], 0)
+        first.symlink_to(self.key, target_is_directory=True)
+        command(new, '--prune', self.tree, '--approval', candidate['approval'], ok=False)
+        self.assertTrue(self.key.is_dir())
+        first.unlink()
+        command(new, '--prune', self.tree, '--approval', candidate['approval'])
+        self.assertFalse(self.key.exists())
+        self.assertTrue(second.is_dir())
 
 
 if __name__ == '__main__':

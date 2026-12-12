@@ -17,9 +17,10 @@ BEGIN = b"# BEGIN TigerKit tk-sync alias\n"
 END = b"# END TigerKit tk-sync alias\n"
 
 
-def alias_line(launcher):
+def alias_lines(launcher, command_name):
     command = shlex.join([sys.executable, "-B", str(launcher), "--pretty"])
-    return f"alias tk-sync={shlex.quote(command)}"
+    names = ("tk-update", "tk-sync") if command_name == "tk-update" else ("tk-sync",)
+    return "\n".join(f"alias {name}={shlex.quote(command)}" for name in names)
 
 
 def user_path(path):
@@ -47,12 +48,12 @@ def existing(path):
     return path.read_bytes(), stat.S_IMODE(info.st_mode)
 
 
-def plan(rc, launcher, shell):
+def plan(rc, launcher, shell, command_name):
     before, mode = existing(rc)
     runner, _ = existing(launcher)
     if runner is None:
         raise ValueError(f"설치되어 있는 tk-sync 실행 파일을 지정하세요. {launcher}")
-    content = BEGIN + (alias_line(launcher) + "\n").encode() + END
+    content = BEGIN + (alias_lines(launcher, command_name) + "\n").encode() + END
     data = before or b""
     matches = tuple(re.finditer(rb"(?m)^" + re.escape(BEGIN) + rb".*?^" + re.escape(END), data, re.S))
     if data.count(BEGIN) != len(matches) or data.count(END) != len(matches) or len(matches) > 1:
@@ -72,11 +73,12 @@ def plan(rc, launcher, shell):
 def install(args):
     rc = user_path(args.rc)
     launcher = user_path(args.launcher)
-    if not launcher.is_file() or launcher.name != "sync.py":
+    expected = {"tk-sync": "sync.py", "tk-update": "update.py"}[args.command]
+    if not launcher.is_file() or launcher.name != expected:
         raise ValueError(f"설치되어 있는 tk-sync 실행 파일을 지정하세요. {launcher}")
-    before, mode, proposed, approval = plan(rc, launcher, args.shell)
+    before, mode, proposed, approval = plan(rc, launcher, args.shell, args.command)
     if not args.apply:
-        print(f"대상 {rc}\n{alias_line(launcher)}\n"
+        print(f"대상 {rc}\n{alias_lines(launcher, args.command)}\n"
               f"기존 파일 {'백업 후 변경' if before is not None else '없음'}\n승인 지문 {approval}")
         return
     if args.apply != approval:
@@ -93,7 +95,7 @@ def install(args):
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:
             raise ValueError("셸 설정 잠금 파일을 확인할 수 없습니다.")
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if plan(rc, launcher, args.shell) != (before, mode, proposed, approval):
+        if plan(rc, launcher, args.shell, args.command) != (before, mode, proposed, approval):
             raise ValueError("셸 설정이 미리보기 이후 바뀌었습니다. 다시 미리보세요.")
         with tempfile.NamedTemporaryFile(dir=rc.parent, prefix=f".{rc.name}.tk-sync-", delete=False) as staged:
             path = Path(staged.name)
@@ -118,7 +120,7 @@ def install(args):
                     with (backup_dir / "mode").open("x") as stream:
                         print(f"{mode:04o}", file=stream)
                     print(f"백업 {backup}", flush=True)
-                if plan(rc, launcher, args.shell) != (before, mode, proposed, approval):
+                if plan(rc, launcher, args.shell, args.command) != (before, mode, proposed, approval):
                     raise ValueError("백업 중 셸 설정 또는 실행 파일이 바뀌었습니다. 다시 미리보세요.")
                 path.chmod(mode)
                 path.replace(rc)
@@ -132,6 +134,7 @@ def main():
     parser.add_argument("--shell", choices=("bash", "zsh"), required=True)
     parser.add_argument("--rc", type=Path, required=True)
     parser.add_argument("--launcher", type=Path, required=True)
+    parser.add_argument("--command", choices=("tk-sync", "tk-update"), default="tk-sync")
     parser.add_argument("--apply", metavar="APPROVAL")
     try:
         install(parser.parse_args())

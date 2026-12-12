@@ -153,7 +153,7 @@ class CloneFreeSync(unittest.TestCase):
         (source / "scripts").mkdir(parents=True)
         shutil.copytree(ROOT / "scripts/tk_sync", source / "scripts/tk_sync",
                         ignore=shutil.ignore_patterns("tests", "__pycache__"))
-        for name in ("tk-sync", "tk-questioning", "tk-writing", "tk-skill-vet"):
+        for name in ("tk-sync", "tk-update", "tk-questioning", "tk-writing", "tk-skill-vet"):
             shutil.copytree(ROOT / "skills" / name, source / "skills" / name,
                             ignore=shutil.ignore_patterns("__pycache__"))
         if os.name == "nt":
@@ -172,6 +172,8 @@ class CloneFreeSync(unittest.TestCase):
         return source
 
     def sync(self, source, *args):
+        if self.launcher.name == "sync.py" and "--full" in args and "--legacy-backends" not in args:
+            args = ("--legacy-backends", *args)
         return subprocess.run([sys.executable, "-B", "-c", RUNNER, str(source), str(self.events),
                                str(self.launcher), *args], env=self.env, cwd=self.home, text=True,
                               encoding="utf-8", capture_output=True)
@@ -289,7 +291,7 @@ class CloneFreeSync(unittest.TestCase):
         pretty = self.sync(source, "--pretty", "--full")
         self.assertEqual(pretty.returncode, 0, pretty.stderr)
         args = shlex.split(pretty.stdout.splitlines()[-1])[3:]
-        self.assertEqual(args[:2], ["--pretty", "--full"])
+        self.assertEqual(args[:3], ["--pretty", "--legacy-backends", "--full"])
         (lock.parent / (lock.name + ".lock")).touch()
         blocked = self.sync(source, *args)
         self.assertNotEqual(blocked.returncode, 0)
@@ -344,6 +346,29 @@ class CloneFreeSync(unittest.TestCase):
         self.assertEqual(applied.returncode, 0, applied.stderr)
         self.assertTrue((collection / "tk-sync/scripts/sync.py").is_file())
         self.assertIn("동기화 확인 완료", applied.stdout)
+
+    def test_update_entry_uses_the_first_party_plan_and_installs_its_dependencies(self):
+        source = self.fixture()
+        runtime = self.home / "runtime"
+        for name in ("tk-sync", "tk-update"):
+            shutil.copytree(source / "skills" / name, runtime / name)
+        self.launcher = runtime / "tk-update/scripts/update.py"
+        project = self.home / "project"
+        project.mkdir()
+        options = ("--agent", "codex", "--skill", "tk-update", "--scope", "project",
+                   "--target", str(project))
+        preview = self.sync(source, *options, "--dry-run")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        plan = json.loads(preview.stdout)
+        self.assertIn("tk-sync", plan["closure"])
+        self.assertIn("tk-skill-vet", plan["closure"])
+        applied = self.sync(source, *options, "--apply", "--revision", plan["revision"],
+                            "--approval", plan["approval"])
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertTrue((project / ".agents/skills/tk-update/scripts/update.py").is_file())
+        general = self.sync(source, "--dry-run", "--agent", "codex")
+        self.assertEqual(general.returncode, 0, general.stderr)
+        self.assertIn("pending-retirement", json.loads(general.stdout.splitlines()[-1]))
 
     @unittest.skipUnless(shutil.which("zsh"), "zsh required")
     def test_alias_backs_up_original_bytes_and_refuses_stale_approval(self):

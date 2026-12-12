@@ -12,6 +12,8 @@ metadata:
 
 ## 사용법
 
+TigerKit 스킬과 공통 설정의 설치·갱신에는 [`/tk-update`](../tk-update/SKILL.md)를 사용합니다. 기존 `/tk-sync` 요청도 같은 흐름으로 처리합니다. 아래 절차는 이전 실행 파일과 승인된 유지보수 설정의 호환 설명입니다.
+
 ```text
 /tk-sync [<갱신 또는 스킬 설치 요청> | alias]
 ```

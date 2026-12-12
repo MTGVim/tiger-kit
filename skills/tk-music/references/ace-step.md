@@ -1,6 +1,8 @@
 <a id="ace-step-lab"></a>
 # ACE-Step Lab 준비와 복구
 
+[외부 도구 준비와 기록](../../tk-skill-vet/references/external-tools.md)에 따라 쓸 수 있는 ACE-Step 설치를 재사용하고 확인한 설치 정보를 기록합니다. 새 버전은 별도 점검 요청에서 확인합니다.
+
 `tk-music`에서 제작에 필요한 시점에 승인된 설치와 검증을 맡습니다. Lab에는 Metal용 `ace-lm`과 `ace-synth`, 2B Turbo Q4_K_M GGUF와 플래너·텍스트 인코더·VAE용 GGUF, 모델 링크, 오프라인 sandbox 프로필이 들어갑니다. [배포 파일 목록](../scripts/ace-step-files.json)이 파일별 상대 경로와 SHA-256, ACE-Step·GGML·모델 revision을 고정합니다.
 
 경로가 이미 사용 중이거나 검사에 실패하면 원인을 확인합니다. 복원 또는 재설치 전에, 교체할 ACE-Step 파일·하위 경로와 로컬 해시 기록을 확인합니다. 공유 `lab`에 함께 있는 자료는 제자리에 둡니다. 정확한 백업 경로를 승인받아 해당 항목을 먼저 보관하고, 작업이 실패하면 승인된 백업에서 원래 경로를 복구합니다.

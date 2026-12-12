@@ -138,6 +138,7 @@
         "tk-artifacts",
         "tk-ask-repo",
         "tk-questioning",
+        "tk-skill-vet",
         "tk-writing"
       ]
     },
@@ -271,6 +272,7 @@
         "tk-artifacts",
         "tk-ask-repo",
         "tk-questioning",
+        "tk-skill-vet",
         "tk-writing"
       ]
     },
@@ -286,11 +288,18 @@
         "tk-writing"
       ]
     },
+    "tk-update": {
+      "requires": [
+        "tk-skill-vet",
+        "tk-sync"
+      ]
+    },
     "tk-tts": {
       "requires": [
         "tk-artifacts",
         "tk-ask-repo",
         "tk-questioning",
+        "tk-skill-vet",
         "tk-writing"
       ]
     },
@@ -298,6 +307,7 @@
       "requires": [
         "tk-ask-repo",
         "tk-questioning",
+        "tk-skill-vet",
         "tk-wizard",
         "tk-writing"
       ]

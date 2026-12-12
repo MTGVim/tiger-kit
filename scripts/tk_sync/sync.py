@@ -677,7 +677,7 @@ def shared_skill_root(root, name):
     return None
 
 
-def dependency_hosts(selections, scope=None, *, staged_skills=None):
+def dependency_hosts(selections, scope=None, *, staged_skills=None, only_skill=None):
     """Map installations to configured consumers without widening the copy plan."""
     from install_user_guidance import HOST_CONFIG
 
@@ -715,7 +715,8 @@ def dependency_hosts(selections, scope=None, *, staged_skills=None):
             # A scoped host can have only shared links and therefore no physical copy plan.
             if scope and staged_skills is not None and host_root.is_dir():
                 from skill_dependencies import fingerprint
-                for skill in sorted(set(backend_updates.BACKENDS.values())):
+                skills = (only_skill,) if only_skill else sorted(set(backend_updates.BACKENDS.values()))
+                for skill in skills:
                     if skill in selected:
                         continue
                     owner_root = directory_owner or shared_skill_root(host_root, skill)
@@ -906,6 +907,8 @@ def tigerkit_plan(graph, entries, staged_skills, force, hosts=None, *, requested
                     raise ValueError(f"{agent}/{name}: untracked copy differs from trusted versions; preserve it")
         if not selected:
             continue
+        if requested is None and "tk-sync" in selected and "tk-update" in graph:
+            selected.add("tk-update")
         override = {"claude-code": "CLAUDE_CONFIG_DIR", "hermes-agent": "HERMES_HOME"}.get(agent)
         if not project and override and os.environ.get(override) and Path(os.environ[override]) != root.parent:
             raise ValueError(f"{agent}: {override} changes the global collection; reconcile the host separately")
@@ -1287,11 +1290,11 @@ def gh_extension_source(name, reference, installed):
     return repo, None
 
 
-def backend_plan(selections):
+def backend_plan(selections, only=None):
     if os.name == "nt":
         return [], []
     try:
-        return backend_updates.plan(STATE, selections)
+        return backend_updates.plan(STATE, selections, only=only)
     except (OSError, ValueError) as exc:
         return [], [{"name": "backends.d", "reason": str(exc)}]
 
@@ -1329,6 +1332,8 @@ def save_backend_decision(kind, name, sha):
 def sync_parser():
     ap = argparse.ArgumentParser(prog="tk-sync", description="TigerKit 설치와 동기화")
     ap.add_argument("--full", action="store_true")
+    ap.add_argument("--tigerkit-only", action="store_true", default=True, help=argparse.SUPPRESS)
+    ap.add_argument("--legacy-backends", dest="tigerkit_only", action="store_false", help=argparse.SUPPRESS)
     ap.add_argument("-f", "--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--agent", choices=HOSTS)
@@ -1412,6 +1417,8 @@ def print_apply_command(args, revision, approval):
     launcher = globals().get("_SYNC_LAUNCHER")
     command = [sys.executable, "-B", str(launcher)] if launcher else ["tk-sync"]
     options = ["--pretty"]
+    if not args.tigerkit_only:
+        options.append("--legacy-backends")
     if args.agent:
         options.extend(("--agent", args.agent))
     if args.full:
@@ -1519,6 +1526,9 @@ def main():
     if args.revision is not None and not re.fullmatch(r"[0-9a-f]{40}", args.revision):
         ap.error("--revision requires a full SHA-1")
     if args.approve_backend_script or args.decline_backend_draft:
+        if args.tigerkit_only and (args.decline_backend_draft or
+                backend_updates.tool_id(args.approve_backend_script[0]) != "open-artifacts"):
+            ap.error("외부 도구는 해당 도구를 맡은 스킬에서 갱신합니다.")
         if any((args.agent, args.full, args.dry_run, args.force, args.skill, args.installed_root,
                 args.apply, args.scope, args.target, args.revision, args.approval)):
             ap.error("a backend decision must be recorded separately from sync")
@@ -1540,7 +1550,7 @@ def main():
     elif args.approval is not None and (args.dry_run or args.revision is None
                                         or not backend_updates.SHA256.fullmatch(args.approval)):
         ap.error("general --approval requires a plan SHA-256 and --revision without --dry-run")
-    elif args.agent and args.full:
+    elif args.agent and args.full and not args.tigerkit_only:
         ap.error("--full requires all-host sync; use --agent without --full")
     if args.revision is not None and args.revision != revision:
         print(f"tigerkit failed: preview revision {args.revision} differs from current {revision}; preview again",
@@ -1591,14 +1601,15 @@ def main():
     def plan():
         lock_path = global_lock_path()
         entries = read_global_lock(lock_path)["skills"]
-        selections, changes, tracking = tigerkit_plan(graph, entries, staged_skills, args.force, hosts)
+        requested = graph.keys() if args.tigerkit_only and args.full else None
+        selections, changes, tracking = tigerkit_plan(graph, entries, staged_skills, args.force, hosts,
+                                                      requested=requested)
         return lock_path, selections, changes, tracking
 
     def approved_actions(selected):
-        effective = dependency_hosts(selected, args.agent, staged_skills=staged_skills)
-        hooks, issues = backend_plan(effective)
+        hooks, issues = planned_backends(selected)
         extensions = []
-        if args.full:
+        if args.full and not args.tigerkit_only:
             managed_tools = {hook["name"] for hook in hooks}
             for path in sync_extension_paths():
                 reason = None
@@ -1617,9 +1628,16 @@ def main():
         return {"guidance": {agent: guidance_state(agent) for agent in hosts},
                 "hooks": hooks, "issues": issues, "extensions": extensions, "route": routes}
 
+    def planned_backends(selected):
+        only = "open-artifacts" if args.tigerkit_only else None
+        effective = dependency_hosts(selected, args.agent, staged_skills=staged_skills,
+                                     only_skill=backend_updates.BACKENDS[only] if only else None)
+        return backend_plan(effective, only=only)
+
     def plan_approval(planned, actions):
         path, selected, changes, tracking = planned
-        evidence = [revision, args.agent, args.force, args.full, str(path), selected, changes, tracking, actions]
+        evidence = [revision, args.agent, args.force, args.full, args.tigerkit_only,
+                    str(path), selected, changes, tracking, actions]
         return hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest()
 
     def verify_approval(planned):
@@ -1665,11 +1683,31 @@ def main():
         hooks, issues = actions["hooks"], actions["issues"]
         dry_results.extend({"stage": "backend:" + issue["name"], "status": "warning", "detail": issue["reason"]}
                            for issue in issues)
+        if args.tigerkit_only and args.agent:
+            root = hosts[args.agent]
+            linked = {shared_skill_root(root, path.parent.name) for path in root.glob("tk-*/SKILL.md")}
+            owners = [agent for agent, candidate in HOSTS.items() if candidate in linked]
+            if owners:
+                commands = ", ".join(f"tk-update --agent {agent}" for agent in owners)
+                dry_results.append({"stage": "공유 스킬", "status": "warning",
+                                    "detail": f"연결된 스킬은 사본을 소유한 호스트에서 갱신합니다. {commands}"})
         pending = {"planned-backend-scripts": hooks, "unresolved": issues}
-        if args.full:
+        if args.tigerkit_only:
+            from skill_dependencies import previous_release
+            retired = previous_release()["replacements"]
+            entries = read_global_lock(planned[0])["skills"]
+            pending["pending-retirement"] = [
+                {"name": name, "agents": [agent for agent, root in hosts.items()
+                                           if (root / name / "SKILL.md").is_file()]}
+                for name in sorted(retired.keys() & entries.keys())
+                if tigerkit_entry(entries[name]) and any(
+                    (root / name / "SKILL.md").is_file() for root in hosts.values())
+            ]
+        if args.full and not args.tigerkit_only:
             pending["sync-extensions"] = [{key: value for key, value in row.items() if key != "sha256"}
                                           for row in actions["extensions"]]
-        print_summary(revision, changes, dry_results, {**pending, "planned-sync-extensions": args.full},
+        print_summary(revision, changes, dry_results,
+                      {**pending, "planned-sync-extensions": args.full and not args.tigerkit_only},
                       dry_run=True, pretty=pretty)
         approval = plan_approval(planned, actions)
         failed = any(row["status"] == "failed" for row in dry_results)
@@ -1687,12 +1725,18 @@ def main():
                                 if (digest is not None) == exists]
                     if profiles:
                         print(f"- Codex 프로필 {label} 후보 · {', '.join(profiles)}")
+            if args.tigerkit_only:
+                for candidate in pending["pending-retirement"]:
+                    print(f"- 폐기 스킬 보관 후보 · {candidate['name']} ({', '.join(candidate['agents'])})")
+                print("외부 도구의 갱신 후보는 /tk-update third-party로 요청할 수 있습니다.")
             if not failed:
                 print_apply_command(args, revision, approval)
         elif details:
             print(json.dumps({**pending, "revision": revision, "approval": approval}, ensure_ascii=False))
         else:
             print(f"- 계획 지문 · {approval}")
+        if args.tigerkit_only and args.output == "summary":
+            print("외부 스킬과 실행 도구는 사용할 때 담당 스킬에서 확인합니다.")
         return int(failed)
     approved = None
     if args.approval is not None:
@@ -1757,7 +1801,7 @@ def main():
             return "warning: 전역 설치 확인이 필요한 스킬이 있습니다"
         return "전역 설치 기록 확인" if installed else "skip: 갱신할 전역 설치본이 없습니다"
 
-    if args.full:
+    if args.full and not args.tigerkit_only:
         if tigerkit_status == "failed":
             stage("skills-update", lambda: "skip: TigerKit 설치 검증 실패로 갱신 후보를 계산하지 않았어요")
         else:
@@ -1794,17 +1838,16 @@ def main():
     stage("route-mode:codex-profiles", lambda: apply_route(
         lambda: codex_profiles("codex" in route_hosts and guidance_status.get("codex") == "success",
                               expected=approved["route"] if approved is not None else None)))
-    if approved is None:
-        effective = dependency_hosts(selections, args.agent, staged_skills=staged_skills)
-        hooks, hook_issues = backend_plan(effective)
-    else:
+    if approved is not None:
         hooks, hook_issues = approved["hooks"], approved["issues"]
+    else:
+        hooks, hook_issues = planned_backends(selections)
     managed_tools = {hook["name"] for hook in hooks}
     for hook in hooks:
         stage("backend:" + hook["name"], lambda hook=hook: backend_updates.execute(hook, cwd=HOME, details=details))
     for issue in hook_issues:
         stage("backend:" + issue["name"], lambda issue=issue: "warning: " + issue["reason"])
-    if args.full and approved is not None:
+    if args.full and not args.tigerkit_only and approved is not None:
         for row in approved["extensions"]:
             path = Path(row["path"])
             if row["run"]:
@@ -1812,7 +1855,7 @@ def main():
                       lambda: run_sync_extension(path, details=details, expected=row["sha256"]))
             else:
                 stage("user:" + path.name, lambda: "skip: " + row["reason"])
-    elif args.full:
+    elif args.full and not args.tigerkit_only:
         for path in sync_extension_paths():
             if duplicate_sync_extension(path, managed_tools):
                 stage("user:" + path.name, lambda: "skip: 승인된 backends.d 스크립트로 처리했습니다.")
@@ -1820,6 +1863,8 @@ def main():
                 stage("user:" + path.name, lambda path=path: run_sync_extension(path, details=details))
     pending["unresolved"].extend(hook_issues)
     print_summary(revision, package_changes, rows, pending)
+    if pretty and args.tigerkit_only:
+        print("외부 도구의 갱신 후보는 /tk-update third-party로 요청할 수 있습니다.")
     if details:
         counts = {status: sum(row["status"] == status for row in rows)
                   for status in ("success", "failed", "skipped", "warning")}

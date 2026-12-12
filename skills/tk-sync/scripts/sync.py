@@ -204,6 +204,11 @@ class Source:
 
 def main():
     if any(arg in {"--help", "-h"} for arg in sys.argv[1:]):
+        if "_UPDATE_LAUNCHER" in globals():
+            print("사용법: tk-update [--agent <호스트>] [--full] [--pretty | --output details]")
+            print("선택 설치: --skill <ID...> --scope <global|project> --dry-run")
+            print("승인한 갱신: --revision <SHA> --approval <지문> (선택 설치는 --apply 추가)")
+            return 0
         print("사용법: python3 -B scripts/sync.py [--dry-run] [--agent <호스트>] [--pretty | --output details]")
         print("선택 설치: --skill <ID...> --scope <global|project> --dry-run")
         print("승인한 동기화: --revision <미리보기 SHA> --approval <지문> (선택 설치는 --apply 추가)")
@@ -221,7 +226,8 @@ def main():
             sys.path.insert(0, str(entry.parent))
             sys.dont_write_bytecode = True
             runpy.run_path(str(entry), run_name="__main__",
-                           init_globals={"_REMOTE_SOURCE": source, "_SYNC_LAUNCHER": Path(__file__).resolve()})
+                           init_globals={"_REMOTE_SOURCE": source,
+                                         "_SYNC_LAUNCHER": globals().get("_UPDATE_LAUNCHER", Path(__file__).resolve())})
     except (OSError, ValueError, KeyError, TypeError, HTTPException) as error:
         print(f"tk-sync 준비 실패: {error}", file=sys.stderr)
         return 1

@@ -3,6 +3,7 @@
   "requires": [
     "tk-ask-repo",
     "tk-questioning",
+    "tk-skill-vet",
     "tk-wizard",
     "tk-writing"
   ]

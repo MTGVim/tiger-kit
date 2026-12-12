@@ -33,6 +33,7 @@ class BackendUpdateTests(unittest.TestCase):
         runnable, issues = hooks.plan(self.state, selected)
         self.assertEqual([item["name"] for item in runnable], ["ace-step"])
         self.assertFalse(issues)
+        self.assertEqual(hooks.plan(self.state, selected, only="open-artifacts"), ([], []))
 
     def test_hook_requires_current_digest_and_selected_skill(self):
         folder = self.state / "backends.d"
@@ -48,6 +49,7 @@ class BackendUpdateTests(unittest.TestCase):
             sync.save_backend_decision("approval", script.name, sha)
         runnable, issues = hooks.plan(self.state, self.selected)
         self.assertFalse(issues)
+        self.assertEqual(hooks.plan(self.state, self.selected, only="open-artifacts"), (runnable, []))
         self.assertFalse((self.state / "marker").exists())
         self.assertFalse(hooks.plan(self.state, {"codex": ["tk-writing"]})[0])
         self.assertEqual(hooks.execute(runnable[0], cwd=self.state), "completed")
@@ -105,7 +107,7 @@ class BackendUpdateTests(unittest.TestCase):
             for flags, expected in [
                 (["--dry-run", "--full"], set()), ([], {"backend"}), (["--full"], {"backend", "generic"}),
             ]:
-                with self.subTest(flags=flags), patch.object(sys, "argv", ["sync.py", *flags]), \
+                with self.subTest(flags=flags), patch.object(sys, "argv", ["sync.py", "--legacy-backends", *flags]), \
                      patch("sys.stdout", new_callable=io.StringIO) as stdout:
                     for marker in markers.values():
                         (self.state / marker).unlink(missing_ok=True)
