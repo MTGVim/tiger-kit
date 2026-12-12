@@ -119,10 +119,10 @@
   .cue-row.active .ts { color: var(--accent); font-weight: 600; }
   .cue-row .badge { font-size: 11px; color: var(--accent); align-self: center; }
   /* overlay captions: laid out in video pixels from caption_style.py, then scaled to the shown video */
-  #capOverlay { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; overflow: hidden; }
+  #capOverlay { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; overflow: hidden; -webkit-text-size-adjust: none; text-size-adjust: none; }
   #capOverlay > div { position: absolute; }
   #capOverlay[data-bottom] > div { translate: 0 var(--caption-controls-shift, 0px); }
-  #capOverlay .cap-line { white-space: pre; color: #fff; }
+  #capOverlay .cap-line { white-space: pre; color: #fff; font-variant-numeric: normal; letter-spacing: normal; word-spacing: normal; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   @media (max-width: 640px) {
     .speed { flex-wrap: wrap; flex: 0 1 auto; min-width: 0; }
@@ -263,25 +263,33 @@ __SHARED_HTML_CONTROLS__
                left: m.actualBoundingBoxLeft, ascent: m.actualBoundingBoxAscent, fontAscent: m.fontBoundingBoxAscent, fontDescent: m.fontBoundingBoxDescent }; };
     function wrap(cue) {
       const text = cue.text;
-      // Use the measured ASS split when available. Python offsets count code points.
-      if (modern && STYLE.breaks) {
-        const at = STYLE.breaks[cue.start_ms], chars = Array.from(text.trim());
-        if (!at && !text.includes('\n')) return [text.trim()];
-        if (at && at < chars.length) return [chars.slice(0, at).join(''), chars.slice(at).join('').trimStart()];
+      const limit = Math.min(STYLE.wrap_width * H, 2 * Math.min(centerX, W - centerX) - 2 * pad);
+      // Reuse the encoded line breaks only when they fit the browser's font metrics too.
+      const at = modern ? STYLE.breaks?.[cue.start_ms] : undefined;
+      const chars = Array.from(text.trim());
+      const paragraphs = text.replace(/\r/g, '').split('\n').map(line => line.trim()).filter(Boolean);
+      if (at && at < chars.length && paragraphs.length === 1) {
+        const split = [chars.slice(0, at).join('').trimEnd(), chars.slice(at).join('').trimStart()];
+        if (split.every(line => line && ink(line).w <= limit)) return split;
       }
-      // Older receipts and standalone styles need browser measurements.
-      const lines = [], limit = STYLE.wrap_width * H;
-      for (const paragraph of text.replace(/\r/g, ' ').split('\n')) {
-        let rest = paragraph.trim();
-        while (rest) {
+      const lines = [];
+      for (const paragraph of paragraphs) {
+        let rest = Array.from(paragraph);
+        while (rest.length) {
           let high = Math.min(rest.length, Math.max(1, Math.floor(8000 / size)));
-          if (ink(rest.slice(0, high)).w > limit) {
+          const prefix = (n) => rest.slice(0, n).join('').trimEnd();
+          if (ink(prefix(high)).w > limit) {
             let low = 0;
-            while (low + 1 < high) { const mid = (low + high) >> 1; if (ink(rest.slice(0, mid).trimEnd()).w <= limit) low = mid; else high = mid; }
+            while (low + 1 < high) { const mid = (low + high) >> 1; if (ink(prefix(mid)).w <= limit) low = mid; else high = mid; }
             high = Math.max(1, low);
           }
-          if (high < rest.length) { const space = rest.lastIndexOf(' ', high); if (space > high * .5) high = space; }
-          lines.push(rest.slice(0, high).trimEnd()); rest = rest.slice(high).trimStart();
+          if (high < rest.length) {
+            const boundary = rest.slice(0, high + 1).lastIndexOf(' ');
+            if (boundary > high * .5) high = boundary;
+          }
+          lines.push(prefix(high));
+          rest = Array.from(rest.slice(high).join('').trimStart());
+
         }
       }
       return lines;
@@ -337,8 +345,8 @@ __SHARED_HTML_CONTROLS__
       overlay.style.left = (v.left - wrapBox.left + (v.width - W * scale) / 2) + 'px';
       overlay.style.top = (v.top - wrapBox.top + (v.height - H * scale) / 2) + 'px';
       overlay.style.transform = `scale(${scale})`;
-      // On compact players, keep bottom captions above the browser’s playback controls.
-      const clearance = video.controls && H * scale < 300 ? 60 / scale : 0;
+      // Reserve room for browser controls without moving captions into the scene on phones.
+      const clearance = video.controls && H * scale < 300 ? Math.min(60 / scale, .12 * H) : 0;
       const shift = Math.max(0, clearance - (1 - STYLE.box_bottom) * H);
       overlay.style.setProperty('--caption-controls-shift', `-${shift}px`);
     }

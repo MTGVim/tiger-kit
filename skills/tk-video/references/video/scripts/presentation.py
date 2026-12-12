@@ -417,17 +417,18 @@ def caption_events(captions, style, metrics, width, height, size, plans, calls, 
         start,stop = rendered_interval(row)
         if start < previous_end: raise ValueError("overlay captions must be ordered and nonoverlapping")
         previous_end = stop
-        if not row["text"].strip(): continue
-        block = metrics.wrap(style_module.caption_body(row["text"]), size, g["wrap_width"])
+        body = style_module.caption_body(row["text"])
+        if not body: continue
+        block = metrics.wrap(body, size, g["wrap_width"])
         lines = block["lines"]
         if len(lines) > 2:
             raise ValueError(f"caption at {start}ms exceeds two lines; split at a spoken phrase boundary")
         # Warn instead of inventing new timecodes or clipping a long name.
-        units = max(sum(2 if unicodedata.east_asian_width(c) in "WF" else 1
-                        for c in line["text"]) for line in lines)
+        units = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1
+                    for c in " ".join(body.split()))
         if units > 2 * g["recommended_chars"] or len(lines) > 1:
-            warnings.append(f"caption at {start}ms: {len(lines)} lines, longest {units / 2:g} full-width characters; "
-                            f"prefer one spoken phrase per cue (up to {g['recommended_chars']} for Korean)")
+            warnings.append(f"caption at {start}ms: {len(lines)} lines, {units / 2:g} full-width characters in the cue; "
+                            f"review for separate timed phrases (Korean target: {g['recommended_chars']} per cue)")
         w = block["width"] + 2 * g["pad"]
         h = max(size, block["height"]) + 2 * g["pad_y"]
         if h > height*.4: raise ValueError("overlay caption is too tall; split its text or reduce caption size")
