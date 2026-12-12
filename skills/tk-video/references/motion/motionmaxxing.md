@@ -1,6 +1,6 @@
 # Motionmaxxing으로 2D·3D 영상 만들기
 
-[제작 준비](../external-production.md)를 마친 뒤 실제 프로젝트의 `motionmaxxing/SKILL.md`를 읽습니다. 아래 명령은 제작 작업공간에서 실행합니다. `SKILL`은 해당 설치본의 절대 경로입니다. 새 프로젝트에만 템플릿을 복사합니다.
+[제작 준비](../external-production.md)를 마친 뒤 현재 호스트가 사용자 전역에서 로드한 `motionmaxxing/SKILL.md`를 읽습니다. 아래 명령은 제작 작업공간에서 실행합니다. `SKILL`은 해당 설치본의 절대 경로입니다. 새 프로젝트에만 템플릿을 복사합니다.
 
 ```bash
 mkdir film

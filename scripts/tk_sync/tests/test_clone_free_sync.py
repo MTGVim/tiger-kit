@@ -347,12 +347,8 @@ class CloneFreeSync(unittest.TestCase):
         self.assertTrue((collection / "tk-sync/scripts/sync.py").is_file())
         self.assertIn("동기화 확인 완료", applied.stdout)
 
-    def test_update_entry_uses_the_first_party_plan_and_installs_its_dependencies(self):
+    def test_compatibility_installer_can_install_the_shell_update_package(self):
         source = self.fixture()
-        runtime = self.home / "runtime"
-        for name in ("tk-sync", "tk-update"):
-            shutil.copytree(source / "skills" / name, runtime / name)
-        self.launcher = runtime / "tk-update/scripts/update.py"
         project = self.home / "project"
         project.mkdir()
         options = ("--agent", "codex", "--skill", "tk-update", "--scope", "project",
@@ -361,11 +357,11 @@ class CloneFreeSync(unittest.TestCase):
         self.assertEqual(preview.returncode, 0, preview.stderr)
         plan = json.loads(preview.stdout)
         self.assertIn("tk-sync", plan["closure"])
-        self.assertIn("tk-skill-vet", plan["closure"])
+        self.assertIn("tk-questioning", plan["closure"])
         applied = self.sync(source, *options, "--apply", "--revision", plan["revision"],
                             "--approval", plan["approval"])
         self.assertEqual(applied.returncode, 0, applied.stderr)
-        self.assertTrue((project / ".agents/skills/tk-update/scripts/update.py").is_file())
+        self.assertTrue((project / ".agents/skills/tk-update/scripts/tk-update.sh").is_file())
         general = self.sync(source, "--dry-run", "--agent", "codex")
         self.assertEqual(general.returncode, 0, general.stderr)
         self.assertIn("pending-retirement", json.loads(general.stdout.splitlines()[-1]))

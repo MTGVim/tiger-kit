@@ -29,7 +29,7 @@ metadata:
 
 검증할 대상, 빌드·환경과 기준, 현재 승인된 동작을 확인합니다. 요청이나 부모의 인계에서 확인한 사실과 승인을 재사용합니다.
 
-검증 도구가 빠져 있으면 [외부 도구 준비와 기록](../tk-skill-vet/references/external-tools.md)에 따라 설치 가능한 범위와 현재 가능한 대안을 확인합니다.
+검증 도구가 빠져 있으면 [외부 도구 준비](../tk-skill-vet/references/external-tools.md)에 따라 설치 가능한 범위와 현재 가능한 대안을 확인합니다.
 
 - URL·DOM·네트워크·웹 렌더링은 [브라우저 검증](references/browser/workflow.md)을 읽습니다. 기본 제공자는 Playwright CLI이며 headless로 확인합니다.
 - 실제 창·메뉴·네이티브 대화상자와 접근성 상호작용은 [데스크톱 검증](references/desktop/workflow.md)을 읽습니다. Electron의 웹 렌더링과 네이티브 창을 모두 확인해야 하면 기준별 모듈을 선택합니다.

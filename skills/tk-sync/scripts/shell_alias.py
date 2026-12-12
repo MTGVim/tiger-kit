@@ -18,7 +18,8 @@ END = b"# END TigerKit tk-sync alias\n"
 
 
 def alias_lines(launcher, command_name):
-    command = shlex.join([sys.executable, "-B", str(launcher), "--pretty"])
+    argv = ["bash", str(launcher)] if launcher.suffix == ".sh" else [sys.executable, "-B", str(launcher), "--pretty"]
+    command = shlex.join(argv)
     names = ("tk-update", "tk-sync") if command_name == "tk-update" else ("tk-sync",)
     return "\n".join(f"alias {name}={shlex.quote(command)}" for name in names)
 
@@ -73,8 +74,8 @@ def plan(rc, launcher, shell, command_name):
 def install(args):
     rc = user_path(args.rc)
     launcher = user_path(args.launcher)
-    expected = {"tk-sync": "sync.py", "tk-update": "update.py"}[args.command]
-    if not launcher.is_file() or launcher.name != expected:
+    expected = {"tk-sync": {"sync.py"}, "tk-update": {"tk-update.sh", "update.py"}}[args.command]
+    if not launcher.is_file() or launcher.name not in expected:
         raise ValueError(f"설치되어 있는 tk-sync 실행 파일을 지정하세요. {launcher}")
     before, mode, proposed, approval = plan(rc, launcher, args.shell, args.command)
     if not args.apply:

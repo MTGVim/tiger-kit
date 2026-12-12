@@ -87,14 +87,12 @@ def digest(content):
     return hashlib.sha256(content).hexdigest()
 
 
-def plan(state, selections, only=None):
+def plan(state, selections):
     folder = state / "backends.d"
     scripts = scripts_in(folder)
     approved = load_state(state / "backend-approvals.json")
     runnable, issues = [], []
     for tool, paths in scripts.items():
-        if only is not None and tool != only:
-            continue
         hosts = sorted(host for host, ids in selections.items() if BACKENDS[tool] in ids)
         if not hosts:
             continue

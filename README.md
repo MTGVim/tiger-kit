@@ -9,10 +9,10 @@
 TigerKit 스킬을 Codex, Claude Code, Hermes Agent에 전역 설치합니다. 사용하는 에이전트만 설치하려면 `-a` 뒤에 해당 이름만 남깁니다.
 
 ```bash
-npx skills@1.10.1 add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*'
+npx skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*'
 ```
 
-새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 설치한 TigerKit 스킬, 공통 지침과 위임 설정의 갱신을 확인합니다. 외부 도구의 갱신 후보가 궁금하면 `/tk-update third-party`로 요청할 수 있습니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
+새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit과 설치된 전역 스킬을 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. 한 호스트에만 적용하려면 [호스트를 지정한 갱신](skills/tk-sync/SKILL.md#동기화)을 사용합니다. Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
 
 ## 시작하기
 
@@ -63,7 +63,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 사용자 공통 한국어 지침
 
-`/tk-update`에서 변경할 사용자 지침을 확인하고 승인한 관리 영역을 갱신합니다. Claude Code는 사용자 `CLAUDE.md`의 관리 영역에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 영역에서 정본 내용을 읽습니다. [호스트별 지침과 복구](scripts/tk_sync/usage.md#user-guidance)
+공통 사용자 지침은 설치된 `tk-sync/scripts/sync.py`로 변경을 확인하고 승인한 관리 영역을 갱신합니다. Claude Code는 사용자 `CLAUDE.md`의 관리 영역에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 영역에서 정본 내용을 읽습니다. [호스트별 지침과 복구](scripts/tk_sync/usage.md#user-guidance)
 
 ### 세션 인수인계
 
@@ -135,7 +135,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
-| [tk-update](skills/tk-update/SKILL.md) | `hybrid` | TigerKit 스킬과 공통 지침을 설치하고 갱신합니다. |
+| [tk-update](skills/tk-update/SKILL.md) | `hybrid` | TigerKit 스킬을 설치·갱신하고, 선택하면 사용자 도구도 갱신합니다. |
 | [tk-groom](skills/tk-groom/SKILL.md) | `hybrid` | 기존 스킬·규칙·메모리·훅·플러그인·런타임을 점검합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
 

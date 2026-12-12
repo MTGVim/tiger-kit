@@ -269,7 +269,7 @@ def excluded_guidance(selected):
     for agent, (variable, default) in config.items():
         if agent in selected or not Path(os.environ.get(variable) or HOME / default).is_dir():
             continue
-        yield agent, f"skip: --agent 범위 밖. 별도 적용·확인: tk-sync --agent {agent}"
+        yield agent, f"skip: --agent 범위 밖. 별도 적용·확인: {sync_preview_command(agent)}"
 
 
 def eligible_sync_extension(path):
@@ -677,7 +677,7 @@ def shared_skill_root(root, name):
     return None
 
 
-def dependency_hosts(selections, scope=None, *, staged_skills=None, only_skill=None):
+def dependency_hosts(selections, scope=None, *, staged_skills=None):
     """Map installations to configured consumers without widening the copy plan."""
     from install_user_guidance import HOST_CONFIG
 
@@ -715,7 +715,7 @@ def dependency_hosts(selections, scope=None, *, staged_skills=None, only_skill=N
             # A scoped host can have only shared links and therefore no physical copy plan.
             if scope and staged_skills is not None and host_root.is_dir():
                 from skill_dependencies import fingerprint
-                skills = (only_skill,) if only_skill else sorted(set(backend_updates.BACKENDS.values()))
+                skills = sorted(set(backend_updates.BACKENDS.values()))
                 for skill in skills:
                     if skill in selected:
                         continue
@@ -1290,11 +1290,11 @@ def gh_extension_source(name, reference, installed):
     return repo, None
 
 
-def backend_plan(selections, only=None):
+def backend_plan(selections):
     if os.name == "nt":
         return [], []
     try:
-        return backend_updates.plan(STATE, selections, only=only)
+        return backend_updates.plan(STATE, selections)
     except (OSError, ValueError) as exc:
         return [], [{"name": "backends.d", "reason": str(exc)}]
 
@@ -1413,9 +1413,20 @@ def print_summary(revision, package_changes, results, pending, *, dry_run=False,
             print(f"- {label} {len(items)}건 · {names}")
 
 
+def sync_command():
+    launcher = globals().get("_SYNC_LAUNCHER", __file__)
+    return [sys.executable, "-B", str(launcher)]
+
+
+def sync_preview_command(agent):
+    command = [*sync_command(), "--agent", agent, "--pretty", "--dry-run"]
+    if os.name == "nt":
+        return "& " + " ".join("'" + value.replace("'", "''") + "'" for value in command)
+    return shlex.join(command)
+
+
 def print_apply_command(args, revision, approval):
-    launcher = globals().get("_SYNC_LAUNCHER")
-    command = [sys.executable, "-B", str(launcher)] if launcher else ["tk-sync"]
+    command = sync_command()
     options = ["--pretty"]
     if not args.tigerkit_only:
         options.append("--legacy-backends")
@@ -1526,9 +1537,8 @@ def main():
     if args.revision is not None and not re.fullmatch(r"[0-9a-f]{40}", args.revision):
         ap.error("--revision requires a full SHA-1")
     if args.approve_backend_script or args.decline_backend_draft:
-        if args.tigerkit_only and (args.decline_backend_draft or
-                backend_updates.tool_id(args.approve_backend_script[0]) != "open-artifacts"):
-            ap.error("외부 도구는 해당 도구를 맡은 스킬에서 갱신합니다.")
+        if args.tigerkit_only:
+            ap.error("기존 백엔드 스크립트에는 --legacy-backends가 필요합니다.")
         if any((args.agent, args.full, args.dry_run, args.force, args.skill, args.installed_root,
                 args.apply, args.scope, args.target, args.revision, args.approval)):
             ap.error("a backend decision must be recorded separately from sync")
@@ -1629,10 +1639,10 @@ def main():
                 "hooks": hooks, "issues": issues, "extensions": extensions, "route": routes}
 
     def planned_backends(selected):
-        only = "open-artifacts" if args.tigerkit_only else None
-        effective = dependency_hosts(selected, args.agent, staged_skills=staged_skills,
-                                     only_skill=backend_updates.BACKENDS[only] if only else None)
-        return backend_plan(effective, only=only)
+        if args.tigerkit_only:
+            return [], []
+        effective = dependency_hosts(selected, args.agent, staged_skills=staged_skills)
+        return backend_plan(effective)
 
     def plan_approval(planned, actions):
         path, selected, changes, tracking = planned
@@ -1688,7 +1698,7 @@ def main():
             linked = {shared_skill_root(root, path.parent.name) for path in root.glob("tk-*/SKILL.md")}
             owners = [agent for agent, candidate in HOSTS.items() if candidate in linked]
             if owners:
-                commands = ", ".join(f"tk-update --agent {agent}" for agent in owners)
+                commands = ", ".join(sync_preview_command(agent) for agent in owners)
                 dry_results.append({"stage": "공유 스킬", "status": "warning",
                                     "detail": f"연결된 스킬은 사본을 소유한 호스트에서 갱신합니다. {commands}"})
         pending = {"planned-backend-scripts": hooks, "unresolved": issues}
@@ -1728,7 +1738,7 @@ def main():
             if args.tigerkit_only:
                 for candidate in pending["pending-retirement"]:
                     print(f"- 폐기 스킬 보관 후보 · {candidate['name']} ({', '.join(candidate['agents'])})")
-                print("외부 도구의 갱신 후보는 /tk-update third-party로 요청할 수 있습니다.")
+                print("전역 도구의 갱신은 tk-update --full로 실행할 수 있습니다.")
             if not failed:
                 print_apply_command(args, revision, approval)
         elif details:
@@ -1864,7 +1874,7 @@ def main():
     pending["unresolved"].extend(hook_issues)
     print_summary(revision, package_changes, rows, pending)
     if pretty and args.tigerkit_only:
-        print("외부 도구의 갱신 후보는 /tk-update third-party로 요청할 수 있습니다.")
+        print("전역 도구의 갱신은 tk-update --full로 실행할 수 있습니다.")
     if details:
         counts = {status: sum(row["status"] == status for row in rows)
                   for status in ("success", "failed", "skipped", "warning")}

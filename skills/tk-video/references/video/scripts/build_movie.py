@@ -213,28 +213,101 @@ def srt_time(ms: float) -> str:
     return f"{value // 3600000:02}:{value // 60000 % 60:02}:{value // 1000 % 60:02},{value % 1000:03}"
 
 
+# Motionmaxxing provider checks plus the video assembly and caption paths.
+VIDEO_FILTERS = frozenset({
+    "drawtext", "subtitles", "loudnorm", "sidechaincompress", "freezedetect", "ebur128", "tile",
+    "scale", "fps", "pad", "concat", "overlay", "apad", "palettegen", "paletteuse",
+    "split", "bbox", "volumedetect", "color", "format", "zoompan", "aresample", "select", "metadata",
+    "silencedetect", "aformat", "asetnsamples", "astats", "ametadata", "atrim", "asetpts", "afade",
+    "amix", "adelay", "volume", "alimiter",
+})
+VIDEO_ENCODERS = frozenset({"libx264", "aac", "gif", "png", "mov_text", "pcm_s16le", "libmp3lame"})
+
+
+def ffmpeg_names(executable: str, option: str) -> set[str]:
+    result = subprocess.run([executable, "-hide_banner", option], capture_output=True, text=True,
+                            check=True, timeout=15)
+    return {parts[1] for line in result.stdout.splitlines()
+            if len(parts := line.split()) > 1 and re.fullmatch(r"[.A-Z]{2,6}", parts[0])}
+
+
 def subtitle_filter(ffmpeg: str = "ffmpeg") -> bool:
-    result = subprocess.run([ffmpeg, "-hide_banner", "-filters"], capture_output=True, text=True, check=True)
-    return any(len(parts := line.split()) > 1 and parts[1] == "subtitles" for line in result.stdout.splitlines())
+    return "subtitles" in ffmpeg_names(ffmpeg, "-filters")
+
+
+def ffmpeg_candidates(override: str | None):
+    selected = override or os.environ.get("TIGERKIT_FFMPEG")
+    if selected:
+        if executable := shutil.which(selected):
+            yield executable
+        return
+    seen = set()
+    for directory in os.get_exec_path():
+        executable = shutil.which("ffmpeg", path=directory)
+        if executable and executable not in seen:
+            seen.add(executable)
+            yield executable
+    if brew := shutil.which("brew"):
+        try:
+            result = subprocess.run([brew, "--prefix", "ffmpeg-full"], capture_output=True, text=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            return
+        candidate = Path(result.stdout.strip()) / "bin/ffmpeg"
+        if result.returncode == 0 and candidate.is_absolute() and str(candidate) not in seen:
+            if executable := shutil.which(str(candidate)):
+                yield executable
+
+
+def paired_ffprobe(ffmpeg: str) -> str | None:
+    sibling = Path(ffmpeg).parent / ("ffprobe.exe" if os.name == "nt" else "ffprobe")
+    return shutil.which(str(sibling.absolute())) or shutil.which("ffprobe")
 
 
 def media_tools(override: str | None, captions: bool) -> tuple[str, str, bool]:
-    selected = override or os.environ.get("TIGERKIT_FFMPEG")
-    ffmpeg = shutil.which(selected or "ffmpeg")
-    if not ffmpeg:
-        raise ValueError("installed ffmpeg is required; nothing was downloaded")
-    burn = captions and subtitle_filter(ffmpeg)
-    if captions and not burn and not selected and shutil.which("brew"):
-        prefix = subprocess.run(["brew", "--prefix", "ffmpeg-full"], capture_output=True, text=True)
-        candidate = Path(prefix.stdout.strip()) / "bin/ffmpeg"
-        if prefix.returncode == 0 and candidate.is_absolute() and candidate.is_file() and os.access(candidate, os.X_OK):
-            if subtitle_filter(str(candidate)):
-                ffmpeg, burn = str(candidate), True
-    sibling = Path(ffmpeg).parent / "ffprobe"
-    ffprobe = str(sibling) if sibling.is_file() and os.access(sibling, os.X_OK) else shutil.which("ffprobe")
-    if not ffprobe:
-        raise ValueError("installed ffprobe is required; nothing was downloaded")
-    return ffmpeg, ffprobe, bool(burn)
+    fallback = None
+    probe_error = None
+    for ffmpeg in ffmpeg_candidates(override):
+        ffprobe = paired_ffprobe(ffmpeg)
+        if not ffprobe:
+            continue
+        try:
+            burn = captions and subtitle_filter(ffmpeg)
+        except (OSError, subprocess.SubprocessError) as error:
+            probe_error = error
+            continue
+        if burn or not captions:
+            return ffmpeg, ffprobe, burn
+        if fallback is None:
+            fallback = ffmpeg, ffprobe, False
+    if fallback is not None:
+        return fallback
+    if probe_error is not None:
+        raise probe_error
+    raise ValueError("could not locate an executable FFmpeg/FFprobe pair in the configured paths")
+
+
+def diagnose_media_tools(override: str | None) -> dict:
+    candidates = []
+    for ffmpeg in ffmpeg_candidates(override):
+        ffprobe = paired_ffprobe(ffmpeg)
+        try:
+            filters = VIDEO_FILTERS - ffmpeg_names(ffmpeg, "-filters")
+            encoders = VIDEO_ENCODERS - ffmpeg_names(ffmpeg, "-encoders")
+            if ffprobe:
+                subprocess.run([ffprobe, "-version"], capture_output=True, check=True, timeout=15)
+        except (OSError, subprocess.SubprocessError) as error:
+            candidates.append({"ffmpeg_path": ffmpeg, "ffprobe_path": ffprobe,
+                               "status": "unverified", "error": type(error).__name__})
+            continue
+        status = "ready" if ffprobe and not filters and not encoders else "incomplete"
+        candidates.append({"ffmpeg_path": ffmpeg, "ffprobe_path": ffprobe,
+                           "subtitles_filter": "subtitles" not in filters, "status": status,
+                           "missing_filters": sorted(filters), "missing_encoders": sorted(encoders)})
+        if status == "ready":
+            return {**candidates[-1], "candidates": candidates}
+    result = (next((item for item in candidates if item["status"] == "incomplete"), candidates[0])
+              if candidates else {"status": "unverified", "reason": "not found in configured paths"})
+    return {**result, "candidates": candidates}
 
 
 def diagnostic(exc: subprocess.CalledProcessError) -> str:
@@ -863,7 +936,7 @@ def main() -> int:
     parser.add_argument("--crf", type=int, help="MP4 H.264 quality, 0-51 (default 18); lower values retain more detail and may increase size")
     parser.add_argument("--caption-size", type=float, help="Nominal hard-caption size in pixels (overlay: 52 at 1920x1080, 68 at 1080x1920; band: 5%% of final height)")
     parser.add_argument("--check-only", action="store_true", help="Validate media tools, timing, fonts and overlay geometry without movie encoding")
-    parser.add_argument("--diagnose-ffmpeg", action="store_true", help="Check the installed FFmpeg/FFprobe and subtitles filter without installing")
+    parser.add_argument("--diagnose-ffmpeg", action="store_true", help="Check the installed FFmpeg/FFprobe and video capabilities without installing")
     args = parser.parse_args()
     if args.diagnose_ffmpeg:
         if any(value is not None for value in (args.manifest, args.output, args.audio, args.fps, args.crf, args.caption_size)) or args.check_only:
@@ -872,9 +945,9 @@ def main() -> int:
         parser.error("--manifest and --output are required for assembly")
     try:
         if args.diagnose_ffmpeg:
-            ffmpeg, ffprobe, available = media_tools(args.ffmpeg, True)
-            print(json.dumps({"ffmpeg_path": ffmpeg, "ffprobe_path": ffprobe, "subtitles_filter": available}))
-            return 0 if available else 2
+            result = diagnose_media_tools(args.ffmpeg)
+            print(json.dumps(result))
+            return 0 if result["status"] == "ready" else 2
         result = build(args.manifest, args.output, args.audio, args.ffmpeg, args.fps, args.crf, args.caption_size, args.check_only)
         print(json.dumps(result, ensure_ascii=False))
         return 2 if result["media_status"] == "blocked" else 1 if result["media_status"] == "failed" else 0

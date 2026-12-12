@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# TigerKit and workstation updates. Run from a terminal or the tk-update skill.
+set -u
+
+full=false
+force=false
+dry_run=false
+for arg in "$@"; do
+    case "$arg" in
+        --full) full=true ;;
+        -f|--force) force=true ;;
+        --dry-run) dry_run=true ;;
+        --pretty) ;; # Previous aliases may still pass this display flag.
+        -h|--help)
+            printf '%s\n' '사용법: tk-update [-f|--force] [--full] [--dry-run]' \
+                '  기본: TigerKit과 설치된 전역 스킬 갱신' \
+                '  --full: 설치된 패키지 관리자와 사용자 sync.d 스크립트도 실행'
+            exit 0 ;;
+        *) printf '알 수 없는 옵션: %s\n' "$arg" >&2; exit 2 ;;
+    esac
+done
+
+failed=()
+step=0
+run_step() {
+    local label=$1 status
+    shift
+    step=$((step + 1))
+    printf '\n[%d] %s\n' "$step" "$label"
+    if "$dry_run"; then
+        printf '  실행 예정:'
+        printf ' %q' "$@"
+        printf '\n'
+    elif "$@"; then
+        printf '  완료: %s\n' "$label"
+    else
+        status=$?
+        failed+=("$label ($status)")
+        printf '  실패: %s (종료 코드 %d)\n' "$label" "$status" >&2
+    fi
+}
+
+skip_step() {
+    printf '  건너뜀: %s\n' "$1"
+}
+
+update_brew() {
+    brew update && brew upgrade --no-ask
+}
+
+update_tigerkit() {
+    npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y || return $?
+    if [[ -n "$revision" ]]; then
+        mkdir -p "${stamp%/*}" && printf '%s\n' "$revision" > "$stamp" || \
+            printf '  다음 실행을 위한 리비전 기록을 저장하지 못했습니다.\n' >&2
+    fi
+}
+
+stamp="${XDG_CACHE_HOME:-$HOME/.cache}/tk-sync-sha-hermes-agent"
+revision=''
+cached=''
+if command -v git >/dev/null 2>&1; then
+    remote=$(git ls-remote https://github.com/MTGVim/tiger-kit refs/heads/main 2>/dev/null)
+    revision=${remote%%[[:space:]]*}
+fi
+if [[ -f "$stamp" ]]; then
+    IFS= read -r cached < "$stamp" || :
+fi
+if command -v npx >/dev/null 2>&1; then
+    if [[ -n "$revision" && "$revision" == "$cached" ]] && ! "$force"; then
+        skip_step "TigerKit 이미 ${revision:0:12}"
+    else
+        if "$dry_run"; then
+            run_step 'TigerKit 스킬' npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y
+        else
+            run_step 'TigerKit 스킬' update_tigerkit
+        fi
+    fi
+    run_step '전역 스킬' npx -y skills update -g
+else
+    failed+=('TigerKit·전역 스킬 (npx 미설치)')
+fi
+
+if "$full"; then
+    if command -v bun >/dev/null 2>&1; then run_step 'Bun' bun upgrade; fi
+    if command -v brew >/dev/null 2>&1; then
+        if "$dry_run"; then
+            run_step 'Homebrew 목록' brew update
+            run_step 'Homebrew 패키지' brew upgrade --no-ask
+        else
+            run_step 'Homebrew' update_brew
+        fi
+    fi
+    if command -v gh >/dev/null 2>&1; then run_step 'GitHub CLI 확장' gh extension upgrade --all; fi
+    if command -v rustup >/dev/null 2>&1; then run_step 'Rust' rustup update; fi
+    if command -v npm >/dev/null 2>&1; then run_step '전역 npm 패키지' npm update -g; fi
+
+    extensions="$HOME/.config/tiger-kit/sync.d"
+    if [[ -d "$extensions" && -O "$extensions" && ! -L "$extensions" ]]; then
+        export LC_COLLATE=C
+        for extension in "$extensions"/*; do
+            [[ -e "$extension" || -L "$extension" ]] || continue
+            if [[ -f "$extension" && -x "$extension" && -O "$extension" && ! -L "$extension" ]]; then
+                run_step "사용자 갱신: ${extension##*/}" "$extension"
+            else
+                skip_step "사용자 실행 파일 확인 필요: ${extension##*/}"
+            fi
+        done
+    fi
+fi
+
+if (( ${#failed[@]} )); then
+    printf '\n갱신 실패 항목\n' >&2
+    printf '  %s\n' "${failed[@]}" >&2
+    exit 1
+fi
+if "$dry_run"; then
+    printf '\n갱신 미리보기 완료\n'
+else
+    printf '\n갱신 완료\n'
+fi

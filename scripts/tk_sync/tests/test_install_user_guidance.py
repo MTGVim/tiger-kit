@@ -62,7 +62,9 @@ class UserGuidanceInstallTests(unittest.TestCase):
             history = [json.loads(line) for line in (state / "sync-history.jsonl").read_text().splitlines()]
             excluded = next(row for row in history if row["stage"] == "user-guidance:claude-code")
             self.assertEqual(excluded["status"], "skipped")
-            self.assertIn("tk-sync --agent claude-code", excluded["detail"])
+            self.assertIn("sync.py", excluded["detail"])
+            self.assertIn("--agent", excluded["detail"])
+            self.assertIn("--dry-run", excluded["detail"])
             self.assertEqual(list(profile.iterdir()), [])
 
     def test_modified_manifest_helper_is_rejected_before_execution(self) -> None:

@@ -2,7 +2,7 @@
 
 ## 런타임 확인과 준비
 
-미설치 상태에서 Earshot이 작업에 적합하면 [외부 도구 준비와 기록](../../tk-skill-vet/references/external-tools.md)에 따라 설치와 기존 대안을 제안합니다. 설치나 기존 사본 검증을 마치면 확인한 출처와 버전을 기록합니다.
+미설치 상태에서 Earshot이 작업에 적합하면 [외부 도구 준비](../../tk-skill-vet/references/external-tools.md)에 따라 설치와 기존 대안을 제안합니다. 설치나 기존 사본 검증을 마치면 대표 WAV로 실행을 확인합니다.
 
 `python3 -B <installed-tk-sfx>/scripts/generate.py --check-runtime`으로 준비 상태를 확인합니다. `TIGERKIT_EARSHOT_VENV`는 Python 3.10 이상으로 만든 전용 가상환경의 절대 경로입니다. 확인 명령은 경로와 설치 기록의 archive SHA-256을 대조합니다. 실행 가능 여부는 대표 WAV를 합성해 확인합니다.
 

@@ -1,7 +1,7 @@
 <a id="installation-and-pinned-models"></a>
 # 설치와 고정 모델
 
-필요한 엔진의 설치 여부를 확인하고 쓸 수 있는 환경은 재사용합니다. 첫 설치나 요청받은 갱신은 [외부 도구 준비와 기록](../../../../tk-skill-vet/references/external-tools.md)을 적용합니다.
+필요한 엔진의 설치 여부를 확인하고 쓸 수 있는 환경은 재사용합니다. 첫 설치나 요청받은 갱신은 [외부 도구 준비](../../../../tk-skill-vet/references/external-tools.md)을 적용합니다.
 
 사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 `tk-sync` CLI로 복구할 패키지를 안내합니다.
 

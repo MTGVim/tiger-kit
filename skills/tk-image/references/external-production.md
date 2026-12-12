@@ -1,21 +1,15 @@
 # 외부 이미지 제작 도구
 
-메인 세션이 [후보와 표현](backend-selection.md#선택과-질문)을 확인하고 [외부 스킬 검토와 설치 승인](../../tk-skill-vet/references/workflow.md#review-and-approval)을 적용합니다. 출처와 버전, 선택 패키지 경로와 파일 지문, 필수 의존성, 호스트와 설치 위치를 확인합니다. 선택한 스킬이 요구하는 별도 도구나 모델도 같은 범위에서 검토합니다.
+현재 세션에서 [후보와 표현](backend-selection.md#선택과-질문)을 확정하고, 실제 호스트의 스킬 목록과 선택한 패키지의 `SKILL.md`를 확인합니다. 이미 쓸 수 있으면 그 세션에서 작업합니다. 필요한 경우에만 [외부 스킬 검토와 설치 승인](../../tk-skill-vet/references/workflow.md#review-and-approval)을 적용합니다.
 
-## Baoyu 패키지 캐시
+## Baoyu 설치와 사용
 
-기본 후보와 추가로 찾은 Baoyu 스킬 모두 필요한 패키지만 [공통 외부 스킬 캐시](../../tk-skill-vet/references/external-skill-cache.md)에서 준비합니다. 기존 기본 위치인 `${XDG_CACHE_HOME:-$HOME/.cache}/tigerkit/baoyu`를 재사용합니다. 설치가 필요한 경우 [외부 도구 준비와 기록](../../tk-skill-vet/references/external-tools.md)에 따라 설치의 이점과 현재 가능한 대안을 보여주고 선택을 받습니다.
+[Baoyu 공식 설치 안내](https://github.com/JimLiu/baoyu-skills#installation)의 Skills CLI를 사용합니다. 승인된 호스트와 필요한 Baoyu 스킬만 선택해 사용자 전역에 설치합니다. Skills CLI의 기본 심볼릭 링크 방식을 사용합니다.
 
-`TREE`는 검토한 [공식 저장소](https://github.com/JimLiu/baoyu-skills)의 고정 커밋에서 `skills/<ID>`에 해당하는 Git 트리 ID(파일 내용·구조·실행 여부를 식별하는 값)입니다. 공식 Git 트리 조회나 신뢰할 수 있는 원본의 `git rev-parse "$REV:skills/$ID"`로 확인합니다. 캐시에서 읽은 값을 검증 기준으로 삼지 않습니다. 같은 트리라도 커밋·의존성·권한이 달라지면 기존 검토와 승인 범위를 다시 확인합니다.
-
-[캐시 도우미](../scripts/baoyu_cache.py)는 검토한 트리를 확인하고 작업별 링크를 만듭니다. `LINK`는 새 제작 프로젝트의 호스트별 스킬 경로입니다. 캐시를 처음 채울 때만 검토한 패키지 디렉터리를 `--source "$SOURCE"`로 전달합니다.
-
-```bash
-python3 "$TK_IMAGE/scripts/baoyu_cache.py" --cache "$CACHE" --skill "$ID" --tree "$TREE" --link "$LINK"
+```sh
+npx skills add JimLiu/baoyu-skills -g -a "$AGENT" --skill "$SKILL_ID"
 ```
 
-성공하면 검증한 패키지와 링크 경로를 반환합니다. 이전 검토의 출처와 범위를 확인할 수 없으면 다시 검토합니다. 자동 버전 조회는 생략하고, 사용자가 `/tk-update third-party`에서 갱신을 요청하면 승인한 트리만 추가하고 설치 기록을 갱신합니다.
+선택한 패키지가 추가로 요구하는 도구와 모델은 패키지의 문서를 확인합니다. 미설치이면 얻을 수 있는 기능과 필요한 설치를 제시하고, 필수 조건을 충족할 수 없으면 설치·보완 또는 중단을 제안합니다. 명령으로 확인할 수 있는 조건은 스크립트로 검사하고, 오류나 모호한 결과는 현재 세션에서 해당 환경의 실제 경로와 실행 결과로 재확인합니다.
 
-## 실행과 회수
-
-[독립 제작 세션](../../tk-delegation/references/external-production.md#independent-production)에서 프로젝트 링크가 검증한 캐시를 가리키는지와 작업공간의 실제 로드 경로를 확인합니다. 호스트 호환성이나 캐시의 쓰기 격리가 확인되지 않으면 같은 트리의 검증한 작업별 사본을 사용합니다. 메인 세션은 결과 파일과 제작 근거를 원래 요청과 대조합니다.
+설치 후에는 현재 에이전트가 실제 패키지와 도구를 로드하는지 확인합니다. 스킬 목록이 고정된 호스트에서는 호스트가 지원하는 갱신 또는 재시작 절차를 안내합니다. 새 버전은 사용자가 갱신을 요청할 때 확인합니다. 실행 환경을 분리해야 하는 비교·평가에서는 [독립 제작 세션](../../tk-delegation/references/external-production.md#independent-production)을 사용합니다.

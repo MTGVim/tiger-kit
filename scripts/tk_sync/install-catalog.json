@@ -290,8 +290,8 @@
     },
     "tk-update": {
       "requires": [
-        "tk-skill-vet",
-        "tk-sync"
+        "tk-sync",
+        "tk-writing"
       ]
     },
     "tk-tts": {

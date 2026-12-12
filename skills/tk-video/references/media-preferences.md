@@ -19,10 +19,9 @@
 | `emphasis` | `in-slide`, `zoom`, `none` | 작성한 슬라이드에는 `in-slide`를, 선택한 캡처 강조 영역에는 `zoom`을 사용합니다. |
 | `callouts` | boolean | `false` |
 | `slideTheme` | `light`, `dark` | `light` |
-| `explainerRenderer` | `cards`, `manim` | `manim` |
-| `manimTheme` | `light`, `dark` | `dark` |
+| `explainerRenderer` | `cards`, `motionmaxxing` (기존 `manim` 읽기 지원) | `motionmaxxing` |
 
-사용하기 전에 객체와 필드 타입·enum을 검증합니다. 미디어 객체 형식이 잘못되면 이번 실행에서는 저장된 미디어
+사용하기 전에 객체와 필드 타입·enum을 검증합니다. 저장된 `explainerRenderer: manim`과 `manimTheme`는 호환 입력으로 받아 기존 필드를 보존합니다. 이번 렌더러 선택에는 `motionmaxxing`을 사용하고 유효한 음성·자막 등 다른 필드를 재사용합니다. 미디어 객체 형식이 잘못되면 이번 실행에서는 저장된 미디어
 설정을 사용할 수 없습니다. 이를 알리고 파일을 보존하며, 하위 계층의 참여 설정 대신
 안전한 대체값과 현재 실행의 명시적 답변을 사용합니다. 관련 없는 설정의
 우선순위를 바꾸지 않습니다. 엔진·화자 유효성, 퇴역 값 처리와 기본값은 [음성 선호](../../tk-tts/references/tts/references/voice-preferences.md)를 따릅니다. 직접적인 영상 요청은 `enabled`가 false여도 이번 실행에서 미디어를 선택한 것으로 봅니다.
@@ -67,7 +66,7 @@ JSON·버전과 경로 소유권을 다시 검증합니다. 승인한 `evidenceM
 `captions`를 `caption_style`에 대응시킵니다. `none`은 자막 출력·범위만 명시적으로 비활성화하며,
 선택한 내레이션이나 오디오 누락·무음 점검은 절대로 비활성화하지 않습니다. 자막을 꺼도 렌더링된
 프레임에 출처 태그를 계속 표시합니다. `callouts: false`는 콜아웃 행 없음으로 대응시킵니다. true이면 기하 구조를 지어내는 대신
-작성하고 시간을 지정한 콜아웃을 선택합니다. `slideTheme`는 카드 작성자에게, `manimTheme`은 Manim 작성자에게 전달하며 ffmpeg 필드로 복제하지 않습니다. 두 테마 필드는 각각의 경로에만 적용합니다.
+작성하고 시간을 지정한 콜아웃을 선택합니다. `slideTheme`는 카드 작성자에게 전달합니다. 새 설명 모션의 테마는 Motionmaxxing 기획에서 확인합니다.
 작성한 슬라이드에서는 현재 내레이션 중인 요소만 바꾸어 `in-slide`를 구현하고,
 조립기의 zoom은 끕니다. 캡처만 입력된 경우 `in-slide`는 조립기 확대를 하지 않는다는 뜻입니다.
 실제로 캡처된 단서를 유지하고 슬라이드 형태의 UI 상태를 지어내지 않습니다. 캡처한 UI에서 `zoom`은 기존 좌표·출처 점검을 거친,
@@ -75,4 +74,4 @@ JSON·버전과 경로 소유권을 다시 검증합니다. 승인한 `evidenceM
 zoom 요청은 선택된 예외로서 준수하고 검사해야 합니다.
 `none`은 강조 없음이라는 뜻입니다. 어떤 표현 방식을 사용하든 눈에 보이는 비교와 출처의 사실을 보존합니다.
 
-`explainerRenderer`는 직접 작성하는 설명 영상의 작성자에게 전달하며 ffmpeg manifest 필드로 복제하지 않습니다. 현재 명시적 형식·renderer 선택이 우선합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.
+`explainerRenderer`는 새 설명 영상의 제작자에게 전달합니다. 예전 저장값 `manim`은 원래 기록을 보존하고 새 제작에서는 Motionmaxxing을 기본 제안합니다. 현재 명시적 형식 선택이 우선합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.
