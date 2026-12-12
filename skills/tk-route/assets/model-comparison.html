@@ -13,11 +13,12 @@ h3{font-size:1rem}
 .controls fieldset{margin:0;padding:0;border:0;display:contents}.controls legend{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
 .controls label,.controls summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 9px;cursor:pointer}
 .controls label{border:1px solid var(--cmp-line);border-radius:7px}.controls input,.model-menu input{accent-color:var(--cmp-openai)}
-.controls details{position:relative}.controls details[open]>summary{background:var(--cmp-soft)}
-.controls summary{list-style:none;border:1px solid var(--cmp-line);border-radius:7px}.controls summary::after{content:"▾"}
+.controls details{position:relative}.controls details[open]>summary{background:var(--tk-selected);border-color:var(--tk-accent)}
+.controls summary{list-style:none}.controls summary::after{content:"▾"}
 .controls summary::-webkit-details-marker{display:none}
-.model-menu{position:absolute;z-index:4;top:100%;left:0;min-width:215px;max-height:320px;overflow:auto;padding:6px;background:var(--cmp-paper);border:1px solid var(--cmp-line);border-radius:8px;box-shadow:0 12px 30px #1113}
-.model-menu label{display:flex;border:0;min-height:38px;white-space:nowrap}
+#model-filter[open]{flex-basis:100%}
+.model-menu{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;padding:6px;background:var(--tk-paper);border:1px solid var(--tk-line);border-radius:var(--tk-control-radius)}
+.model-menu label{display:flex;border:0}
 [data-company=openai]{--company:var(--cmp-openai)}[data-company=anthropic]{--company:var(--cmp-anthropic)}[data-company=google]{--company:var(--cmp-google)}
 .swatch{width:.72em;height:.72em;display:inline-block;background:var(--model-color,var(--company));border-radius:50%;flex:none}
 .swatch[data-company=anthropic]{border-radius:1px}.swatch[data-company=google]{border-radius:1px;transform:rotate(45deg);margin-inline:2px}
@@ -26,13 +27,17 @@ h3{font-size:1rem}
 #plot{display:block;width:100%;overflow:visible}
 #plot text{font:400 12px Pretendard,system-ui,sans-serif;fill:var(--cmp-muted)}
 #plot .axis-title{font-weight:650;fill:var(--cmp-ink)}
-#plot .high-label{pointer-events:none;font-size:11px;font-weight:750;fill:var(--cmp-ink);paint-order:stroke;stroke:var(--cmp-paper);stroke-width:3.5px;stroke-linejoin:round}
+#plot :is(.high-label,.active-model-label){pointer-events:none;font-size:11px;font-weight:750;fill:var(--cmp-ink);paint-order:stroke;stroke:var(--cmp-paper);stroke-width:3.5px;stroke-linejoin:round}
 #plot .grid{stroke:var(--cmp-line);stroke-width:1}
 #plot .area{fill:var(--cmp-efficient)}
 #plot .quadrant-label{fill:var(--cmp-efficient-ink);font-weight:700;pointer-events:none}
 #plot .series{fill:none;stroke:var(--model-color,var(--company));stroke-width:1.45;opacity:.59}
+#plot .series[data-active=true]{stroke-width:2.5;opacity:1;pointer-events:none}
+#plot:has(.series[data-active=true]) .series:not([data-active=true]){opacity:.24}
 #plot .frontier{stroke:var(--cmp-frontier);stroke-width:2;fill:none;pointer-events:none}
 #plot .point{cursor:pointer;outline:none}#plot .hit{fill:transparent}
+#plot .effort-ring{display:none;fill:none;stroke:var(--cmp-ink);stroke-width:1.4;pointer-events:none}
+#plot .point[data-related=true] .effort-ring{display:block}
 #plot .mark{fill:var(--model-color,var(--company));stroke:var(--cmp-paper);stroke-width:1.4}
 #plot .point[data-effort=high] .mark{stroke:var(--cmp-ink);stroke-width:2.4}
 #plot .point:focus-visible .mark,#plot .point[aria-current=true] .mark{stroke:var(--cmp-ink);stroke-width:4}
@@ -44,13 +49,16 @@ h3{font-size:1rem}
 .chart-details p+p{margin-top:9px}.nearby-points{margin-top:14px;display:grid;gap:4px}.nearby-points button{font:inherit;text-align:left;white-space:normal}
 .chart-note{font-size:.88rem;padding:10px 20px 16px;border-top:1px solid var(--cmp-line);color:var(--cmp-muted)}
 .chart-note strong{color:var(--cmp-efficient-ink)}
-.chart-explanation{padding:10px 20px 0;color:var(--cmp-muted);font-size:.88rem}
+.card .chart-note p+p{margin-top:6px}
 .quadrant-results{border-top:1px solid var(--cmp-line);padding:14px 20px}
 .quadrant-results h3{color:var(--cmp-efficient-ink)}
 .quadrant-results p{margin:6px 0!important;font-size:.88rem;color:var(--cmp-muted)}
-.quadrant-list{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:6px 16px;margin:8px 0 0;padding:0}
-.quadrant-list button{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;min-height:44px;text-align:left}
-.quadrant-list span:last-child{color:var(--cmp-muted);font-size:.84rem}
+.quadrant-list{list-style:none;margin:8px 0 0;padding:0}
+.quadrant-list li{max-inline-size:100%;min-inline-size:0}
+.quadrant-list [data-tk-ui~="button"]{max-inline-size:100%;padding:0;border:0;border-radius:999px;background:transparent}
+.quadrant-list .quadrant-pill{max-inline-size:100%;box-sizing:border-box;border-radius:999px;padding:.55em .8em;gap:.32em .65em;flex-wrap:wrap;font-size:.8125rem;overflow-wrap:anywhere}
+.quadrant-list button:hover .quadrant-pill{box-shadow:inset 0 0 0 1px var(--tk-accent)}
+.quadrant-metrics{color:var(--tk-muted);font-weight:500}
 #high-comparison { --tk-comparison-min-width:40rem; }
 #high-comparison [data-tk-comparison-table]{padding-inline:14px}
 #high-comparison table :is(th,td){white-space:nowrap}
@@ -60,6 +68,11 @@ h3{font-size:1rem}
 .sources details{margin-top:12px}.sources summary{cursor:pointer;min-height:44px;align-content:center}
 noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
 @media(max-width:820px){.chart-columns{grid-template-columns:1fr}.chart-details{border-top:1px solid var(--cmp-line);border-left:0}.chart-details dl{grid-template-columns:minmax(0,1fr) auto}}
+#plot .active-model-label{display:none}
+@media(max-width:640px){
+  #plot :is(.high-label,.leader){opacity:0}
+  #plot .active-model-label{display:block}
+}
 @media(max-width:480px){.card-header,.controls,.chart-note{padding-left:12px;padding-right:12px}.controls{gap:5px}.controls label,.controls summary{padding-inline:6px;font-size:.9rem}.chart-plot{padding-inline:3px}.chart-details{padding:12px}}
 .card :is(p,h3,figure){margin:0}
 .card :is(label,summary) {line-height:1.35}
@@ -77,13 +90,13 @@ noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);hei
 <noscript><p>그래프 필터와 점 상세는 JavaScript가 필요합니다. 아래 High 비교표와 출처는 그대로 읽을 수 있습니다.</p></noscript>
 <div class="controls" id="filters" hidden>
 <fieldset><legend>회사 필터</legend><span id="companies" style="display:contents"></span></fieldset>
-<details id="model-filter"><summary>모델 선택</summary><div id="models" class="model-menu"></div></details>
 <fieldset>
 <legend>Effort 범위</legend>
 <label><input type="radio" name="effort" value="all" checked>전체 effort</label>
 <label><input type="radio" name="effort" value="high">High only</label>
 </fieldset>
 <label><input id="show-frontier" type="checkbox" checked>파레토 경계</label>
+<details id="model-filter"><summary data-tk-ui="button" aria-label="모델 범례 및 필터">모델 범례</summary><div id="models" class="model-menu"></div></details>
 </div>
 <div class="chart-columns" id="chart" hidden>
 <figure class="chart-plot" aria-label="비용 대비 지능">
@@ -94,12 +107,14 @@ noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);hei
 <div id="point-body"><p class="subtle">점에 포인터를 올리거나 누르면 측정값을 볼 수 있습니다. 키보드에서는 Tab으로 들어와 방향키로 이동합니다.</p></div>
 </aside>
 </div>
-<p class="chart-explanation" id="line-legend"></p>
-<p class="chart-note" id="quadrant-rule"><strong>저비용·고지능 영역</strong>은 표시된 점의 비용 중앙값 이하, 지능 중앙값 이상입니다. <span id="cutoffs"></span></p>
+<div class="chart-note">
+<p id="line-legend"></p>
+<p id="quadrant-rule"><strong>저비용·고지능 영역</strong>은 표시된 점의 비용 중앙값 이하, 지능 중앙값 이상입니다. <span id="cutoffs"></span></p>
+</div>
 <div class="quadrant-results" id="quadrant-results" hidden>
-<h3>영역 안에 있는 모델과 effort <span id="quadrant-count" class="subtle"></span></h3>
-<p id="quadrant-empty" hidden>현재 조건에서 두 기준을 모두 만족하는 점이 없습니다.</p>
-<ul id="quadrant-list" class="quadrant-list"></ul>
+<h3>저비용·고지능 영역 <span id="quadrant-count" class="subtle"></span></h3>
+<p id="quadrant-empty" hidden></p>
+<ul id="quadrant-list" class="quadrant-list" data-tk-ui="toolbar"></ul>
 </div>
 </div>
 <!-- fragment:high-table.html -->
@@ -127,12 +142,12 @@ noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);hei
 <!-- fragment:sources.html -->
 <div id="sources" class="sources card">
 
-<p><a href="@@BENCH_URL@@">@@VERSION@@ 방법론</a>을 사용했습니다. 가로축은 이 지수의 작업당 가중평균 비용입니다. 전체 평가 비용과 구독 한도 차감량은 별도 지표입니다.</p>
+<p><a href="@@BENCH_URL@@" target="_blank" rel="noopener noreferrer">@@VERSION@@ 방법론</a>을 사용했습니다. 가로축은 이 지수의 작업당 가중평균 비용입니다. 전체 평가 비용과 구독 한도 차감량은 별도 지표입니다.</p>
 <p>시간은 Artificial Analysis가 공개한 작업당 분 단위 수치입니다. API 단가는 공급사 표준 텍스트 요금이며, 캐시·할증·할인과 호스트 요금제는 각 출처에서 확인할 수 있습니다.</p>
 <ul class="source-list">@@SOURCES@@</ul>
 <details><summary>데이터 누락과 해석</summary>
 <ul class="source-list">@@COVERAGE@@</ul>
-<p class="subtle">@@DATE_NOTE@@ 호스트 목록은 공식 문서에서 확인했으며, 이 페이지의 벤치마크는 각 호스트 세션의 실측값이 아닙니다. 계정별 지원은 확인하지 않았습니다.</p>
+<p class="subtle">@@DATE_NOTE@@ 호스트 목록은 공식 문서에서 확인했으며, 이 페이지의 벤치마크는 각 호스트 세션의 실측값이 아닙니다. 계정에서 확인한 지원 범위와 표시 제외 항목은 근거와 함께 기록했습니다.</p>
 </details>
 </div><script id="research-data" type="application/json">@@DATA@@</script>
 <script>
@@ -228,7 +243,7 @@ function frontier(points) {
 }
 function detail(point) {
   lookup("#point-title").textContent = pointName(point);
-  highlightSeries(point.model.id);
+  highlightModel(point);
   const provider = providerById.get(point.model.provider);
   const lines = [
     ["공급자",provider.name],["모델 ID",point.model.id],["Intelligence Index",String(point.score)],
@@ -242,9 +257,10 @@ function detail(point) {
   const metrics = node("dl","");
   for (const [label,value] of lines) metrics.append(node("dt",label),node("dd",value));
   const links = node("p","");
-  links.append(node("a","벤치마크",{href:point.source || provider.bench}),document.createTextNode(" · "),
-    node("a","API 요금",{href:provider.pricing}),document.createTextNode(" · "),
-    node("a",provider.host + " 모델",{href:provider.hostSource}));
+  const external = {target:"_blank",rel:"noopener noreferrer"};
+  links.append(node("a","벤치마크",{...external,href:point.source || provider.bench}),document.createTextNode(" · "),
+    node("a","API 요금",{...external,href:provider.pricing}),document.createTextNode(" · "),
+    node("a",provider.host + " 모델",{...external,href:provider.hostSource}));
   details.replaceChildren(metrics,links);
   const peers = plotPoints.filter(other => other.key !== point.key &&
     Math.hypot(other.screenX - point.screenX, other.screenY - point.screenY) <= 12);
@@ -259,13 +275,25 @@ function detail(point) {
     details.append(nearby);
   }
 }
-function highlightSeries(modelId) {
+function highlightModel(point) {
+  const modelId = point?.model.id;
   for (const line of svg.querySelectorAll(".series")) {
     line.dataset.active = String(line.dataset.model === modelId);
   }
+  for (const marker of svg.querySelectorAll(".point")) {
+    marker.dataset.related = String(marker.dataset.model === modelId);
+  }
+  svg.querySelector(".active-model-label")?.remove();
+  if (point) {
+    const label = svgNode("text",{class:"active-model-label","aria-hidden":"true"},point.model.name);
+    svg.append(label);
+    const right = svg.viewBox.baseVal.width - 8 - label.getComputedTextLength();
+    label.setAttribute("x",Math.max(8,Math.min(point.screenX+10,right)));
+    label.setAttribute("y",point.screenY-12);
+  }
 }
 function showDefaultDetail() {
-  highlightSeries(null);
+  highlightModel(null);
   lookup("#point-title").textContent = "측정값 상세";
   details.replaceChildren(node("p","점에 포인터를 올리거나 누르면 측정값을 볼 수 있습니다. 키보드에서는 Tab으로 들어와 방향키로 이동합니다.",{class:"subtle"}));
 }
@@ -278,21 +306,30 @@ function setPinned(point) {
 function pointMarker(point,x,y) {
   const label = pointName(point) + ", 지능 " + point.score + ", 작업당 " + money(point.cost);
   const group = svgNode("g",{class:"point",tabindex:"-1",role:"button","aria-label":label,
-    "data-company":point.model.provider,"data-effort":point.effort,"data-key":point.key,
+    "data-company":point.model.provider,"data-model":point.model.id,"data-effort":point.effort,"data-key":point.key,
     "aria-current":String(point.key === pinned),transform:"translate("+x+" "+y+")"});
   modelInk(group, point.model.id);
   const radius = point.effort === "high" ? 6.5 : 4.4;
-  group.append(svgNode("circle",{class:"hit",r:10.5}));
+  group.append(svgNode("circle",{class:"hit",r:10.5}),
+    svgNode("circle",{class:"effort-ring",r:radius+3,"aria-hidden":"true"}));
   if (point.model.provider === "openai") group.append(svgNode("circle",{class:"mark",r:radius}));
   else group.append(svgNode("rect",{class:"mark",x:-radius,y:-radius,width:2*radius,height:2*radius,rx:1.3,
     transform:point.model.provider === "google" ? "rotate(45) scale(.83)" : ""}));
   group.addEventListener("pointerenter",()=>detail(point));
   group.addEventListener("pointerleave",()=>{
-    const selected = plotPoints.find(candidate => candidate.key === pinned);
+    const focused = svg.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    if (focused === point.key) return;
+    const selected = plotPoints.find(candidate => candidate.key === (focused || pinned));
     if (selected) detail(selected);
-    else if (!group.matches(":focus")) showDefaultDetail();
+    else highlightModel(null);
   });
   group.addEventListener("focus",()=>detail(point));
+  group.addEventListener("blur",event=>{
+    if (group.matches(":hover") || event.relatedTarget?.closest?.(".point,#point-details")) return;
+    const selected = plotPoints.find(candidate => candidate.key === pinned);
+    if (selected) detail(selected);
+    else highlightModel(null);
+  });
   group.addEventListener("click",()=>setPinned(point));
   group.addEventListener("keydown",event=>{
     if (event.key === "Enter" || event.key === " ") {event.preventDefault();setPinned(point);return;}
@@ -348,16 +385,37 @@ function focusPoint(point) {
   marker.setAttribute("tabindex","0");
   marker.focus();
 }
-function renderQuadrant(members) {
+function renderQuadrant(members, costLimit, scoreLimit) {
   lookup("#quadrant-results").hidden = false;
   lookup("#quadrant-count").textContent = members.length + "개 설정";
-  lookup("#quadrant-empty").hidden = members.length !== 0;
+  const empty = lookup("#quadrant-empty");
+  empty.hidden = members.length !== 0;
   quadrantList.replaceChildren();
-  for (const point of [...members].sort((a,b)=>b.score-a.score || a.cost-b.cost)) {
+  const byScore = (a,b) => b.score-a.score || a.cost-b.cost || a.key.localeCompare(b.key);
+  const entries = [...members].sort(byScore).map(point=>[
+    point, point.score + "점 · " + money(point.cost),
+  ]);
+  if (!members.length) {
+    empty.textContent = plotPoints.length
+      ? "두 기준을 모두 충족한 설정이 없습니다. 한 기준을 충족하고 다른 기준에 가장 가까운 설정입니다."
+      : "현재 필터에서 비용과 지능을 모두 확인한 설정이 없습니다.";
+    const lowCost = plotPoints.filter(point=>point.cost<=costLimit).sort(byScore)[0];
+    const highScore = plotPoints.filter(point=>point.score>=scoreLimit)
+      .sort((a,b)=>a.cost-b.cost || byScore(a,b))[0];
+    const precision = {maximumSignificantDigits:3};
+    if (lowCost) entries.push([lowCost, "저비용 충족 · 지능 " +
+      (scoreLimit-lowCost.score).toLocaleString("ko-KR",precision) + "점 부족"]);
+    if (highScore) entries.push([highScore, "고지능 충족 · 비용 " +
+      (highScore.cost-costLimit).toLocaleString("en-US",{style:"currency",currency:"USD",...precision}) + " 초과"]);
+  }
+  for (const [point,metrics] of entries) {
     const entry = node("li","");
-    const button = node("button","",{type:"button","data-tk-ui":"button","data-member":point.key});
-    button.append(modelInk(swatch(point.model.provider), point.model.id), node("span",pointName(point)),
-      node("span",point.score + "점 · " + money(point.cost)));
+    const button = node("button","",{type:"button","data-tk-ui":"button",
+      "data-member":point.key,"aria-label":pointName(point)+", "+metrics});
+    const pill = node("span","",{class:"quadrant-pill","data-tk-ui":"pill"});
+    pill.append(modelInk(swatch(point.model.provider), point.model.id), node("span",pointName(point)),
+      node("span",metrics,{class:"quadrant-metrics"}));
+    button.append(pill);
     button.addEventListener("click", () => {
       setPinned(point);
       focusPoint(point);
@@ -380,25 +438,29 @@ function redraw() {
   svg.replaceChildren();
   const showFrontier = lookup("#show-frontier").checked;
   lookup("#line-legend").textContent = showFrontier
-    ? "녹색 실선은 파레토 경계입니다. 굵은 테두리는 High effort를 표시합니다."
-    : "선은 같은 모델의 effort를 잇습니다. 굵은 테두리는 High effort를 표시합니다.";
+    ? "녹색 실선은 파레토 경계입니다. 굵은 테두리는 High, 바깥 링은 선택한 모델의 effort를 표시합니다."
+    : "선은 같은 모델의 effort를 잇습니다. 굵은 테두리는 High, 바깥 링은 선택한 모델의 effort를 표시합니다.";
   const omission = points.length-plotPoints.length;
   lookup("#point-count").textContent = plotPoints.length+"개 점 · "+new Set(plotPoints.map(point=>point.model.id)).size+"개 모델"+(omission ? " · 좌표 미확인 "+omission+"개" : "");
   const costs = plotPoints.map(point=>point.cost);
   const smallest = costs.length ? Math.log10(Math.min(...costs)) : -3;
   const minLog = Math.ceil(smallest) - 1;
   const maxLog = costs.length ? Math.max(minLog+1,Math.ceil(Math.log10(Math.max(...costs)))) : 2;
-  const highest = Math.max(0,...plotPoints.map(point=>point.score));
-  const upper = Math.max(20,Math.ceil((highest+4)/10)*10);
+  const scores = plotPoints.map(point=>point.score);
+  const lowest = scores.length ? Math.min(...scores) : 0;
+  const highest = scores.length ? Math.max(...scores) : 20;
+  const tickStep = highest-lowest<=30 ? 5 : 10;
+  const lower = Math.max(0,Math.floor((lowest-3)/tickStep)*tickStep);
+  const upper = Math.max(lower+2*tickStep,Math.ceil((highest+3)/tickStep)*tickStep);
   const plotX = cost=>left+(Math.log10(cost)-minLog)/(maxLog-minLog)*(right-left);
-  const plotY = score=>bottom-score/upper*(bottom-top);
+  const plotY = score=>bottom-(score-lower)/(upper-lower)*(bottom-top);
   const position=point=>[plotX(point.cost),plotY(point.score)];
   let quadrant = null;
   if (plotPoints.length) {
-    const middleCost=median(costs), middleScore=median(plotPoints.map(point=>point.score));
+    const middleCost=median(costs), middleScore=median(scores);
     quadrant = {width:plotX(middleCost)-left,height:plotY(middleScore)-top};
     svg.append(svgNode("rect",{class:"area",x:left,y:top,...quadrant}));
-    renderQuadrant(plotPoints.filter(point=>point.cost<=middleCost && point.score>=middleScore));
+    renderQuadrant(plotPoints.filter(point=>point.cost<=middleCost && point.score>=middleScore),middleCost,middleScore);
     lookup("#cutoffs").textContent=money(middleCost)+" / 작업 이하 · "+middleScore+"점 이상";
   } else {
     lookup("#cutoffs").textContent="";
@@ -409,17 +471,18 @@ function redraw() {
     svg.append(svgNode("line",{class:"grid",x1:x,y1:top,x2:x,y2:bottom}),
       svgNode("text",{x,y:bottom+19,"text-anchor":"middle"},money(cost).replace(/\.00$/,"")));
   }
-  for (let score=0;score<=upper;score+=10) {
+  for (let score=lower;score<=upper;score+=tickStep) {
     const y=plotY(score);
     svg.append(svgNode("line",{class:"grid",x1:left,y1:y,x2:right,y2:y}),
       svgNode("text",{x:left-9,y:y+4,"text-anchor":"end"},String(score)));
   }
-  svg.append(svgNode("text",{x:left,y:21,class:"axis-title"},"Intelligence Index"),
+  svg.append(svgNode("text",{x:left,y:21,class:"axis-title"},
+    lower>0 ? "Intelligence Index ("+lower+"–"+upper+")" : "Intelligence Index"),
     svgNode("text",{x:(left+right)/2,y:height-9,"text-anchor":"middle",class:"axis-title"},"벤치마크 비용 / 작업 (USD, 로그 척도)"));
   if (quadrant) {
     const inside = quadrant.width >= 104 && quadrant.height >= 28;
-    svg.append(svgNode("text",{x:inside?left+8:left+108,y:inside?top+17:21,
-      class:"quadrant-label"},"저비용·고지능"));
+    svg.append(svgNode("text",{x:inside?left+8:width-18,y:inside?top+17:(width<300?top+15:21),
+      class:"quadrant-label","text-anchor":inside?"start":"end"},"저비용·고지능"));
   }
   if (!plotPoints.length) {
     svg.append(svgNode("text",{x:width/2,y:height/2,"text-anchor":"middle",class:"axis-title"},"표시할 측정값이 없습니다."));
@@ -448,11 +511,11 @@ function redraw() {
     if (boundaryIds.has(point.key)) marker.dataset.frontierPoint=point.key;
     svg.append(marker);
   }
+  addLabels(plotPoints,position,width,top,bottom);
   const selected=plotPoints.find(point=>point.key===pinned);
   if (selected) detail(selected);
   const first=svg.querySelector(".point");
   if (first) first.setAttribute("tabindex","0");
-  addLabels(plotPoints,position,width,top,bottom);
 }
 function filterTable() {
   const rows = [...lookup("#high-table tbody").rows];

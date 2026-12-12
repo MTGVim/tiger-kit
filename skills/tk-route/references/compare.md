@@ -4,7 +4,7 @@
 
 `/tk-route compare`는 최신 공개 데이터를 조사하고 날짜별 독립 HTML을 만든 뒤 개인 Open Artifacts Page에 등록합니다. 이 호출의 등록 대상은 개인 라이브러리입니다. 공유 대상이나 계정·인증·유료 사용을 바꾸려면 해당 범위의 승인을 확인합니다.
 
-- OpenAI, Anthropic, Google의 현재 주력·일반·경량 모델을 찾아 모델 ID, 공식 API effort·가격, Codex·Claude Code·Antigravity 공식 모델 목록을 확인합니다. 공식 목록과 현재 계정의 지원은 별개입니다. 계정에서 직접 확인하지 못한 값은 미확인으로 전달합니다.
+- OpenAI, Anthropic, Google의 현재 주력·일반·경량 모델을 찾아 모델 ID, 공식 API effort·가격, Codex·Claude Code·Antigravity 공식 모델 목록을 확인합니다. 공식 목록과 현재 계정의 지원은 별개입니다. 계정에서 직접 확인하지 못한 값은 미확인으로 전달합니다. 공식 호스트의 전체 선택 목록이나 현재 개인 구독 계정의 모델 목록에서 선택할 수 없다고 확인한 모델·effort는 근거를 남기고 차트와 비교표에서 제외합니다. API의 지원 여부는 구독 화면과 별도로 확인합니다.
 - [Artificial Analysis 모델 비교](https://artificialanalysis.ai/models/) 또는 이미 승인해 사용할 수 있는 [공식 Data API](https://artificialanalysis.ai/data-api/docs/reference)에서 원본 값을 확인합니다. 벤치마크는 같은 Intelligence Index 버전, 공개된 모델 변형과 effort, 표준 제공 조건으로 맞춥니다. 타사 제공 경로와 Flex·할증 수치는 별도 조건으로 기록하고 비교점에서 제외합니다.
 - 가로축은 Artificial Analysis가 공개한 작업당 가중평균 비용입니다. 전체 평가 비용, 토큰 단가와 구독 한도 소모량은 각각의 단위로 구분합니다. 시간도 해당 벤치마크의 작업당 공개 분 단위 값을 사용합니다. 가격은 공식 표준 텍스트 입력·출력 요금을 USD/100만 토큰으로 기록합니다.
 - 각 조사에 실제 조회 시각과 지수 버전을 기록합니다. 원문이 밝힌 행별 측정일이 있으면 함께 기록합니다. 원문에 적힌 모델 이름과 effort를 사용합니다. 출처에서 정확히 High로 확인된 행의 effort는 `high`, 원문에 설정명이 없으면 `unspecified`로 기록합니다. 수치가 없으면 `null`을 사용하고 측정 조건이나 배제 이유는 `coverage`에 남깁니다. 모든 핵심 수치가 누락되면 그 원인을 보고합니다.
@@ -17,7 +17,7 @@
 | `benchmark` | `name`, `version`, `source`, 고정 `metric: "cost_per_task"` |
 | `providers[]` | `id`는 `openai`, `anthropic`, `google`을 각각 한 번 사용. `name`, `bench`, `pricing`, `effort`, `host`, `hostSource` |
 | `models[]` | `provider`, 정확한 `id`, 표시명 `name`, 입력·출력 순서의 `pricing` 배열, `hostStatus`는 `listed`, `not-listed`, `unverified` 중 하나, `rows` |
-| `rows[]` | 실제 비교 순서의 `effort`, `score`, `cost`, `minutes`. 공급사 공통 벤치마크 URL과 다르면 `source`. 확인 가능한 날에 한해 `measuredOn`을 `YYYY-MM-DD`로 기록 |
+| `rows[]` | 실제 비교 순서의 `effort`, `score`, `cost`, `minutes`. 공급사 공통 벤치마크 URL과 다르면 `source`. 확인 가능한 날에 한해 `measuredOn`을 `YYYY-MM-DD`로 기록. 개인 구독에서 선택할 수 없다고 확인한 행은 `personalUnavailableSource`에 확인 근거의 HTTPS URL을 기록 |
 | `coverage[]` | 누락 또는 제외 이유 `text`와 근거 `url` |
 
 ## 생성과 전달
@@ -29,7 +29,7 @@
    python3 <tk-route>/scripts/render_comparison.py <bundle>/research.json <bundle>/template.html <tk-explain>/references/html/scripts <run-dir>/build
    ~~~
 
-3. [브라우저 검증](../../tk-verify/references/browser/workflow.md)으로 데스크톱·모바일과 밝은·어두운 화면을 열어 봅니다. High 라벨, 겹친 점의 상세, 포인터·터치·키보드, 필터 적용 후 파레토 경계와 저비용·고지능 영역의 기준값·해당 설정 목록을 확인합니다. 파레토 표시를 끄면 같은 모델의 effort 연결선이 나타납니다. 공급자는 색 계열과 도형으로 구분합니다. 모델 ID에서 정한 색조는 점, effort 연결선, 모델 필터, 저비용·고지능 목록에 일관되게 적용합니다. 표 정렬과 [수치 비교표](../../tk-explain/references/html/references/html-output.md#comparison-table)의 열별 색, 출처, 플로팅 조작부의 비겹침을 확인합니다. 오프라인에서 HTML을 열고 피드백을 작성해 복사합니다. 승인받은 수정은 데이터나 편집 가능한 템플릿에 반영한 뒤 같은 명령으로 재생성합니다.
+3. [브라우저 검증](../../tk-verify/references/browser/workflow.md)으로 데스크톱·모바일과 밝은·어두운 화면을 열어 봅니다. High 라벨, 겹친 점의 상세, 포인터·터치·키보드, 필터 적용 후 파레토 경계와 저비용·고지능 영역의 기준값·해당 설정 목록을 확인합니다. 파레토 표시를 끄면 같은 모델의 effort 연결선이 나타납니다. 모델의 점을 선택하면 같은 모델의 표시된 effort를 링으로 강조합니다. 지능축은 화면에 남은 점의 범위에 맞춥니다. 저비용·고지능 영역이 비면 각 기준을 하나씩 충족한 설정 중 다른 기준에 가장 가까운 설정을 최대 두 개 표시합니다. 모델 범례는 산점도 위에서 열 수 있습니다. 공급자는 색 계열과 도형으로 구분합니다. 모델 ID에서 정한 색조는 점, effort 연결선, 모델 필터, 저비용·고지능 목록에 일관되게 적용합니다. 표 정렬과 [수치 비교표](../../tk-explain/references/html/references/html-output.md#comparison-table)의 열별 색, 출처, 플로팅 조작부의 비겹침을 확인합니다. 오프라인에서 HTML을 열고 피드백을 작성해 복사합니다. 승인받은 수정은 데이터나 편집 가능한 템플릿에 반영한 뒤 같은 명령으로 재생성합니다.
 4. 검증된 `studio.html`을 묶음의 진입 파일로, `source.html`을 내보낼 깨끗한 원본으로 등록합니다. 원고와 JSON, 편집 가능한 템플릿은 묶음에 보존합니다. 개인 Page의 실제 열람 URL을 열어 최신 내용과 조작을 확인한 뒤 전달합니다. 등록이나 Page 확인이 막히면 로컬 원본·전달본과 실패 원인을 안내합니다.
 
 벤치마크의 지수와 비용 정의는 [Artificial Analysis 방법론](https://artificialanalysis.ai/methodology/intelligence-benchmarking)을 따릅니다. 데이터 이용 범위는 [Data API 안내](https://artificialanalysis.ai/data-api)에서 확인합니다.
