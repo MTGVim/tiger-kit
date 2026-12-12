@@ -446,7 +446,7 @@ function redraw() {
   const width = Math.max(250,Math.round(plotPanel.clientWidth-18));
   const narrow = width<540;
   const height = narrow ? 475 : 518;
-  const left = narrow ? 45 : 68, right=width-18, top=34, bottom=height-54;
+  const left = narrow ? 45 : 68, right=width-18, top=plotPoints.length ? 48 : 34, bottom=height-54;
   svg.setAttribute("viewBox","0 0 "+width+" "+height);
   svg.setAttribute("height",height);
   svg.replaceChildren();
@@ -497,11 +497,7 @@ function redraw() {
   svg.append(svgNode("text",{x:left,y:21,class:"axis-title"},
     lower>0 ? "Intelligence Index ("+lower+"–"+upper+")" : "Intelligence Index"),
     svgNode("text",{x:(left+right)/2,y:height-9,"text-anchor":"middle",class:"axis-title"},"벤치마크 비용 / 작업 (USD, 로그 척도)"));
-  if (quadrant) {
-    const inside = quadrant.width >= 104 && quadrant.height >= 28;
-    svg.append(svgNode("text",{x:inside?left+8:width-18,y:inside?top+17:(width<300?top+15:21),
-      class:"quadrant-label","text-anchor":inside?"start":"end"},"저비용·고지능"));
-  }
+  if (quadrant) svg.append(svgNode("text",{x:left,y:35,class:"quadrant-label"},"저비용·고지능"));
   if (!plotPoints.length) {
     svg.append(svgNode("text",{x:width/2,y:height/2,"text-anchor":"middle",class:"axis-title"},"표시할 측정값이 없습니다."));
     return;
