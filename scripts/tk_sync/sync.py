@@ -59,7 +59,7 @@ def collection_link_target(path):
     return Path(os.path.abspath(path.parent / target))
 
 
-def current_user_owns(path, info):
+def trusted_owner(path, info):
     if os.name != "nt":
         return info.st_uid == os.getuid()
     powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -69,8 +69,13 @@ def current_user_owns(path, info):
              "$ErrorActionPreference = 'Stop'; "
              "$owner = (Get-Acl -LiteralPath $env:TIGERKIT_SYNC_OWNER_PATH)"
              ".GetOwner([Security.Principal.SecurityIdentifier]); "
-             "[Console]::WriteLine($owner.Equals([Security.Principal.WindowsIdentity]::GetCurrent().User))"],
-            env={**os.environ, "TIGERKIT_SYNC_OWNER_PATH": str(path)},
+             "$current = [Security.Principal.WindowsIdentity]::GetCurrent().User; "
+             "$managedProfile = $env:TIGERKIT_SYNC_PROFILE_ROOT -eq '1' -and "
+             "($owner.IsWellKnown([Security.Principal.WellKnownSidType]::BuiltinAdministratorsSid) -or "
+             "$owner.IsWellKnown([Security.Principal.WellKnownSidType]::LocalSystemSid)); "
+             "[Console]::WriteLine($owner.Equals($current) -or $managedProfile)"],
+            env={**os.environ, "TIGERKIT_SYNC_OWNER_PATH": str(path),
+                 "TIGERKIT_SYNC_PROFILE_ROOT": "1" if path == HOME and stat.S_ISDIR(info.st_mode) else "0"},
             capture_output=True, timeout=10,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -85,7 +90,7 @@ def safe(p):
         except (FileNotFoundError, NotADirectoryError):
             continue
         if (stat.S_ISLNK(info.st_mode) or reparse_point(info)
-                or (q == p and not current_user_owns(q, info))):
+                or (q == p and not trusted_owner(q, info))):
             raise ValueError("unsafe path: " + str(p))
     return p
 
