@@ -32,6 +32,8 @@ metadata:
 
 # 영상 제작
 
+메인 세션은 기획 전에 [백엔드와 표현 선택](../tk-questioning/references/questions.md#backend-frontier)을 적용합니다. Motionmaxxing으로 정해져 있어도 시각적 스타일과 연출을 사용자가 어디까지 정했는지 확인합니다.
+
 [영상 워크플로](references/video/workflow.md)에서 시작합니다. 새 2D·3D 영상은 [기획](references/motion/workflow.md#video-planning-frontier)부터 [Motionmaxxing 제작](references/motion/motionmaxxing.md)까지 한 경로를 사용합니다. 기존 녹화 조립이나 편집, 사용자가 지정한 도구는 [작업별 경로](references/backend-selection.md)를 따릅니다.
 
 <a id="production-approval"></a>

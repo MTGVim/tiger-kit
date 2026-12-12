@@ -3,7 +3,9 @@
 <a id="video-planning-frontier"></a>
 ## 영상 기획 합의
 
-대상과 시청 환경, 보여 줄 변화, 길이와 비율을 확인합니다. [작업별 경로](../backend-selection.md)에 맞춰 도입과 핵심 장면, 마무리를 짧게 제안합니다. 이미 정한 값과 맡겨진 선택은 재사용하고, 결과가 달라지는 미결정만 [공통 질문 기준](../../../tk-questioning/references/questions.md)에 따라 묶어 묻습니다.
+[작업별 경로](../backend-selection.md)를 확인하고 [공통 질문 기준](../../../tk-questioning/references/questions.md#backend-frontier)을 적용합니다. [제작 준비](../external-production.md)에서 정한 버전의 `SKILL.md`와 관련 연출 참조·예시를 먼저 읽습니다. 사용자가 지정한 다른 도구도 해당 버전에서 가능한 연출을 확인합니다.
+
+대상과 시청 환경, 보여 줄 변화, 길이와 비율을 확인합니다. 같은 주제라도 결과가 달라지는 미결 선택은 도입·핵심 장면·마무리로 보여 줍니다. 예를 들어 구조를 설명할 때 평면 도식에서 흐름을 따라갈지, 입체 단면으로 내부를 볼지 먼저 정합니다. 3D로 정한 경우에는 공간을 보여 주는 방식과 시점 등 남은 선택만 묻습니다. 독립적인 스타일과 음성 선택은 함께 다루고, 장면별 세부 동작은 맡긴 범위에서 연출합니다.
 
 [내레이션 선택](../video/workflow.md#narration-choice), [화자 선택](../../../tk-tts/references/tts/workflow.md#voice-selection)과 [미디어 선호](../media-preferences.md)를 적용합니다. 별도 선택이 없으면 내레이션 첫 대사부터 자막을 표시합니다. 반복은 사용자가 요청한 경우에만 화면과 플레이어에 적용합니다.
 

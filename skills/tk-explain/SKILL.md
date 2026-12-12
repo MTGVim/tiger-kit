@@ -33,6 +33,8 @@ metadata:
 
 # HTML 설명 제작
 
+설명 자료에 제작 백엔드를 쓸 때는 [백엔드와 표현 선택](../tk-questioning/references/questions.md#backend-frontier)을 적용합니다.
+
 명시 호출 또는 HTML 설명을 원한다는 요청에서 시작합니다. 주제·독자·확인된 근거·목적지를 재사용하고 [설명 제작과 정확성](references/explanation/workflow.md)을 적용합니다. 이미 선택한 HTML을 다시 묻지 않습니다. 저장소 동작의 조사에는 [변경 근거](../tk-ask-repo/references/change-evidence.md)를, 표현에는 [시각 문법](references/html/references/visual-grammar.md)을 사용합니다.
 
 <a id="production-approval"></a>

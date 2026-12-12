@@ -29,6 +29,17 @@
 
 **추천 조합 조건부 승인:** 모든 미결 결정에 근거 있는 추천이 있고 그 추천을 모두 적용한 구체적 최종 자료(대상·변경·영향·순서·검증·제외 사항)를 추가 실행이나 조사 없이 확정하여 같은 메시지에 보여 줄 수 있으면, 결정 질문들과 별도 마지막 승인 질문을 한 라운드에 둡니다. 승인 질문에 추천안 그대로일 때만 유효하다고 명시합니다. 사용자가 모든 결정을 추천 조합으로 명시적으로 답하고 별도 승인 질문에도 명시적으로 승인했으며 실제 자료와 권한이 미리보기 그대로일 때만 실행합니다. 결정만 답하거나 승인만 답한 경우, 누락·모호한 응답, 추천 없는 미결 결정, 추천과 다른 선택, 자료 또는 전제 변경에는 이 예외를 적용하지 않습니다. 바뀐 자료를 확인받고 누락된 결정과 승인만 질문합니다. 필수 검증·안전 조건과 호스트의 승인 절차는 그대로 적용합니다. 호출자의 더 엄격한 계약을 우회하지 않습니다.
 
+<a id="backend-frontier"></a>
+## 백엔드 선택과 결과에 영향을 주는 결정
+
+TigerKit에서 백엔드를 쓰는 모든 업무에 적용합니다. 질문이 필요한지 판단하기 전에 메인 세션이 다음 순서로 확인합니다.
+
+1. 요청, 제공 자료, 유효한 선호와 앞선 답에서 확정한 조건과 사용자가 맡긴 선택의 범위를 구분합니다. 백엔드 지정, 후보가 하나인 상황, 워커 배정만으로 표현까지 위임받았다고 해석하지 않습니다.
+2. 목적에 맞는 후보의 공식 설명과 실행 조건을 비교합니다. 하나를 고르면 해당 버전의 `description`, `SKILL.md`, 관련 옵션·프리셋 정의와 예시, 실제 도구의 입력·출력 및 제약을 읽습니다. 스킬이 없는 도구는 공식 문서와 실행 스키마를 대조합니다. 설치 전에는 고정한 공개 소스를 자료로만 읽고, 확인하지 못한 기능은 추천에서 뺍니다.
+3. 다른 답을 가정하지 않고 지금 고를 수 있는 중요한 차이를 한 라운드에 묻습니다. 스타일도 포함합니다. 목적에 맞는 추천과 이유, 대안마다 보이거나 들리는 차이를 설명합니다. 공식 기본값과 직접 구성한 예시를 구별합니다. 내부 구현이나 결과가 같은 옵션은 묻지 않습니다.
+4. 답변마다 남은 선택을 다시 계산합니다. 앞선 선택에 따라 달라지는 항목은 그 답을 받은 뒤 제안합니다. 확정한 항목은 재사용하고 명시적으로 맡긴 범위는 직접 정합니다. 미결인 선택이 없으면 해당 업무의 승인·검증 절차로 진행합니다.
+5. 제작 워커에는 확정한 요구, 재량 범위와 승인 한계를 구분해 전달합니다. 실제 설치본의 차이나 새 선택이 결과를 바꾸면 워커는 해당 작업을 멈추고 근거와 선택지를 메인 세션에 돌려줍니다. 메인 세션은 영향받은 결정만 다시 확인합니다.
+
 ## 채팅 대체 경로의 포콕식 형식
 
 일반 채팅으로 질문할 때는 아래 형식을 사용합니다. `❓`와 `➡️`는 장식이나
@@ -155,7 +166,7 @@ Markdown 표식이나 별도의 채팅 질문 사본을 도구 UI에 강요하�
 
 2026-11-02에 다음 정본을 확인했습니다. 도구 계약이 달라지면 현재 호스트의 설명·스키마를 다시 확인합니다.
 
-- **keep:** [`mattpocock/skills`의 grilling, `4ae2317ddb22b046e26455e4f9c9b3aaaf62212d`](https://github.com/mattpocock/skills/blob/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d/skills/productivity/grilling/SKILL.md)의 선행 조건별 질문 집합, 번호·추천, 사실 조사와 결정의 구분을 유지합니다.
+- **keep:** [`mattpocock/skills`의 grilling, `8497ce434abe59d36dc159ef47d46b4f84912c4f`](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/productivity/grilling/SKILL.md)의 선행 조건별 질문 집합, 번호·추천, 사실 조사와 결정의 구분을 유지합니다.
 - **adapt:** 포콕식 질문은 채팅 대체 형식으로 유지하고, 네이티브 UI와 도구의 묶음 제한에 맞춥니다. [Superpowers writing-skills, `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b`](https://github.com/obra/superpowers/blob/2ce8aa15d05bd57213e6f746f953aafb7ded7a8b/skills/writing-skills/SKILL.md)의 조건별 참조 진입과 실제 출력 확인을 적용합니다.
 - **omit:** 필수 하위 에이전트·실행 framework, 일반 업무에 새 상호 이해 확인 관문을 추가하는 동작과 상시 eval 모음은 도입하지 않습니다. `tk-brainstorm` 고유의 확인 관문은 유지합니다.
 - 도구명·제약: [Claude Code 공식 사용자 입력 문서](https://code.claude.com/docs/en/agent-sdk/user-input), [Codex Default 계약, `a09812981de703f18f38015cd5d500ab373f616c`](https://github.com/openai/codex/blob/a09812981de703f18f38015cd5d500ab373f616c/codex-rs/collaboration-mode-templates/templates/default.md), [Codex 입력 처리](https://github.com/openai/codex/blob/a09812981de703f18f38015cd5d500ab373f616c/codex-rs/core/src/tools/handlers/request_user_input.rs), [Hermes 도구](https://hermes-agent.nousresearch.com/docs/reference/tools-reference), [Hermes 배포별 도구](https://hermes-agent.nousresearch.com/docs/reference/toolsets-reference)를 확인했습니다. 실제 세 호스트에서의 UI 호출 검증은 수행하지 않았습니다.
