@@ -113,7 +113,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
-| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Explainroo 설명 영상·모션·데모를 제작해 MP4와 전달용 HTML을 등록합니다. |
+| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Motionmaxxing으로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. |
 | [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신과 전달을 맡습니다. |
 | [tk-music](skills/tk-music/SKILL.md) | `hybrid` | 승인된 ACE-Step 로컬 실행기로 새 배경음악과 보컬곡을 합성하고 WAV 및 실행기·모델을 검증합니다. |
 | [tk-sfx](skills/tk-sfx/SKILL.md) | `hybrid` | 전용 가상환경의 Earshot으로 효과음·폴리·반복 환경음·기본 세트를 CPU에서 만들고 WAV를 검증합니다. |
@@ -168,7 +168,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | 모션·영상 | 작동 원리 설명, 캐릭터 애니메이션, 데모 |
 | 음성·문서·도감 | 내레이션, HTML 문서, 지식 도감 |
 
-제작 목적과 필요한 편집성에 따라 코드 기반 렌더링 또는 이미지 생성 도구를 선택합니다. [제작 백엔드 목록](skills/tk-video/references/backend-selection.md)을 참고하세요.
+새 모션은 `/tk-video`에서 2D와 3D를 함께 지원합니다. 녹화 조립과 편집이 필요할 때는 [영상 제작 경로](skills/tk-video/references/backend-selection.md)를 참고하세요.
 
 ## 참고
 

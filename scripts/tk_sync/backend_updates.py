@@ -94,10 +94,7 @@ def plan(state, selections):
     approved = load_state(state / "backend-approvals.json")
     runnable, issues = [], []
     for tool, paths in scripts.items():
-        owners = {BACKENDS[tool]}
-        if tool == "production-skills":
-            owners.add("tk-video")
-        hosts = sorted(host for host, ids in selections.items() if owners.intersection(ids))
+        hosts = sorted(host for host, ids in selections.items() if BACKENDS[tool] in ids)
         if not hosts:
             continue
         if len(paths) > 1:

@@ -651,7 +651,7 @@ def dependency_hosts(selections, scope=None, *, staged_skills=None):
             # A scoped host can have only shared links and therefore no physical copy plan.
             if scope and staged_skills is not None and host_root.is_dir():
                 from skill_dependencies import fingerprint
-                for skill in sorted({*backend_updates.BACKENDS.values(), "tk-video"}):
+                for skill in sorted(set(backend_updates.BACKENDS.values())):
                     if skill in selected:
                         continue
                     owner_root = directory_owner or shared_skill_root(host_root, skill)

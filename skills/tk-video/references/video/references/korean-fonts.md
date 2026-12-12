@@ -11,7 +11,3 @@ TigerKit의 브라우저 네이티브 자막과 libass 자막은 Pretendard Regu
 ## 영상과 글꼴 파일의 배포
 
 자막·제목·썸네일을 픽셀로 렌더링한 영상이나 이미지는 완성된 그래픽으로 배포합니다. 글꼴 배포에 SIL Open Font License 1.1을 허용합니다. HTML·ZIP 또는 프로젝트의 `assets/fonts/`를 외부에 공유하기 전에 해당 글꼴 파일의 재배포가 허용되는지 확인합니다. 재배포가 허용된 파일에는 실제 배포본의 저작권 고지와 라이선스를 보존합니다. 일부 글자만 남기는 등 글꼴을 수정해 배포한다면 해당 라이선스의 Reserved Font Name 조건을 확인하고 필요한 경우 이름을 바꿉니다. [SIL OFL FAQ](https://openfontlicense.org/ofl-faq/)
-
-## 고정 자막 프로필의 예
-
-Stickman B6의 9:16 한국어 시험에서 Noto Sans KR Black은 대본의 한글 93자를 모두 지원했습니다. 당시 공식 런타임은 잠긴 프로필만 받아 새 이름의 한국어 프로필을 거부했습니다. 이 경로에서 글꼴을 바꾸려면 별도의 지원 프로필을 구현하고 글자 지원, 배치, 실제 렌더링을 공식 절차로 다시 검증합니다. 다른 백엔드에서도 글꼴을 고르기 전에 허용하는 자막 프로필을 확인합니다. [B6 공식 자막 프로필 가이드](https://github.com/kaomei/stickman-video-director/blob/c39778a8cb77a30fe83b57db23711d1ba4850ab8/skills/directing-stickman-videos/references/b6-dynamic-meme.md)

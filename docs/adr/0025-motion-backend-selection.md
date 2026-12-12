@@ -2,6 +2,8 @@
 
 ## 상태
 
+새 2D·3D 모션의 기본 경로는 [ADR 0033](0033-motionmaxxing-video-backend.md)에서 변경했습니다.
+
 승인됨 · 2026-12-06
 
 설명 모션의 기본 경로는 [ADR 0029](0029-motion-backend-explainroo.md)에서 갱신했습니다.

@@ -18,7 +18,7 @@ metadata:
 
 ```text
 /tk-sync
-/tk-sync 이 Codex 프로젝트에 tk-verify 설치
+/tk-sync 이 Codex 프로젝트에 tk-video 설치
 /tk-sync alias
 ```
 
@@ -27,6 +27,8 @@ metadata:
 도움말 요청에는 위 사용법과 터미널에서 실행하는 방법을 안내합니다. `tk-writing`이 설치되어 있으면 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 동기화
+
+2D·3D 영상 제작을 설치할 때는 `tk-video` 하나를 선택합니다. 함께 설치할 TigerKit 스킬은 의존성 목록으로 정합니다. Motionmaxxing과 외부 런타임은 [제작 준비](https://github.com/MTGVim/tiger-kit/blob/main/skills/tk-video/references/external-production.md)에 따라 실제 제작 작업공간에서 준비합니다. 동기화는 기존 전역 제작 스킬을 그대로 둡니다.
 
 스킬의 `scripts/sync.py`를 찾습니다. `SKILL.md` 직접 다운로드로 설치해 스크립트가 없다면 아래 공식 HTTPS 경로의 파일을 사용자 소유 임시 디렉터리에 다운로드합니다. 파일 저장이 성공한 다음 `python3 -B <실행 파일 절대 경로>`로 실행하고 이 실행의 임시 파일만 정리합니다. Python 3.10 이상과 PyYAML이 필요한 환경에서는 사용 가능한 Python을 확인합니다.
 

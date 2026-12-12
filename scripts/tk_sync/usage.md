@@ -3,6 +3,8 @@
 <a id="terminal-command"></a>
 ## 스킬과 터미널 실행
 
+영상 제작은 `--skill tk-video`로 선택합니다. 의존성에는 한국어 음성, 음악, 효과음과 전달 도구가 포함됩니다. 외부 모델과 Motionmaxxing 패키지는 [영상 제작 시점](../../skills/tk-video/references/external-production.md)에 준비합니다. 일반 동기화에서 기존 `production-skills` 유지보수 스크립트는 `tk-image`가 설치 범위에 있고 스크립트 지문이 승인된 경우에만 실행합니다.
+
 [tk-sync 스킬](../../skills/tk-sync/SKILL.md)을 설치하고 새 세션에서 `/tk-sync`를 엽니다. 스킬과 선택형 alias는 같은 실행 파일을 사용합니다. 승인 인수 없이 실행하면 미리봅니다. 아래의 `tk-sync`는 `python3 -B <설치된 스킬>/scripts/sync.py`로 실행할 수 있습니다. alias가 필요하면 `/tk-sync alias`에서 설정 경로와 기존 파일 백업을 확인합니다.
 
 ## 기존 설치 갱신과 선택 설치
