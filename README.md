@@ -6,6 +6,8 @@
 
 ## 설치
 
+TigerKit의 공식 실행 환경은 macOS와 Linux입니다. Windows에서는 Ubuntu 같은 WSL 배포판 안에서 에이전트와 TigerKit을 설치하고 실행합니다. 네이티브 Windows는 공식 지원 범위에서 제외합니다. [지원 범위와 T3 Code의 WSL 설정](docs/adr/0034-use-wsl-on-windows.md)
+
 TigerKit 스킬을 Codex, Claude Code, Hermes Agent에 전역 설치합니다. 사용하는 에이전트만 설치하려면 `-a` 뒤에 해당 이름만 남깁니다.
 
 ```bash

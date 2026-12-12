@@ -32,7 +32,7 @@ metadata:
 
 `tk-video`의 TigerKit 의존성은 설치 카탈로그에서 결정합니다. 외부 영상 도구는 실제 제작 시점에 [공식 설치 절차](../tk-video/references/external-production.md)에 따라 준비합니다.
 
-Windows에서는 공식 스크립트로 스킬 패키지를 동기화합니다. 공통 지침, 위임 프로필, POSIX 셸 확장과 백엔드 스크립트는 기존 설정을 사용합니다.
+Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 동기화합니다. [TigerKit 지원 환경](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0034-use-wsl-on-windows.md)
 
 스킬의 `scripts/sync.py`를 찾습니다. `SKILL.md` 직접 다운로드로 설치해 스크립트가 없다면 아래 공식 HTTPS 경로의 파일을 사용자 소유 임시 디렉터리에 다운로드합니다. 파일 저장이 성공한 다음 `python3 -B <실행 파일 절대 경로>`로 실행하고 이 실행의 임시 파일만 정리합니다. Python 3.10 이상과 PyYAML이 필요한 환경에서는 사용 가능한 Python을 확인합니다.
 
