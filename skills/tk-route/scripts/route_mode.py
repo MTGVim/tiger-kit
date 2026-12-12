@@ -87,14 +87,45 @@ def reset_user_mapping(path=None):
     return "user mapping reset"
 
 
+def owned_by_current_user(path, info):
+    if os.name != "nt":
+        return info.st_uid == os.getuid()
+
+    powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    command = (
+        "$ErrorActionPreference = 'Stop'; "
+        "$owner = (Get-Acl -LiteralPath $env:TIGERKIT_ROUTE_OWNER_PATH)"
+        ".GetOwner([Security.Principal.SecurityIdentifier]); "
+        "[Console]::WriteLine($owner.Equals([Security.Principal.WindowsIdentity]::GetCurrent().User))"
+    )
+    try:
+        result = subprocess.run(
+            [str(powershell), "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
+            env={**os.environ, "TIGERKIT_ROUTE_OWNER_PATH": str(path)},
+            capture_output=True, timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        raise ValueError("Windows 파일 소유자를 확인할 수 없습니다") from None
+    answer = result.stdout.strip()
+    if result.returncode != 0 or answer not in (b"True", b"False"):
+        raise ValueError("Windows 파일 소유자를 확인할 수 없습니다")
+    return answer == b"True"
+
+
 def safe_path(path):
     p = Path(path).expanduser().absolute()
     if ".." in p.parts:
         raise ValueError("상위 디렉터리 경로는 사용할 수 없습니다")
-    for part in (p, *p.parents):
-        if part.is_symlink():
+    for part in (*reversed(p.parents), p):
+        try:
+            info = part.lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            return p
+        if stat.S_ISLNK(info.st_mode) or (
+            getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ):
             raise ValueError("심볼릭 링크 경로는 사용할 수 없습니다")
-    if p.exists() and (not p.is_file() or p.stat().st_uid != os.getuid() or p.stat().st_nlink != 1):
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not owned_by_current_user(p, info):
         raise ValueError("사용자 소유 일반 파일만 사용할 수 있습니다")
     return p
 

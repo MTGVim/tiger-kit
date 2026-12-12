@@ -40,6 +40,41 @@ class RouteModeTests(unittest.TestCase):
         self.assertNotIn("active:", result.stdout)
         self.assertFalse(self.path.exists())
 
+    def test_status_reads_saved_mapping_and_rejects_hard_link(self):
+        mapping = json.loads(DEFAULTS.read_text(encoding="utf-8"))
+        override = {"model": "gpt-6-luna", "effort": "high"}
+        mapping["providers"]["openai"]["standard"] = override
+        mapping["overrides"]["openai.standard"] = override
+        self.path.write_text(json.dumps(mapping), encoding="utf-8")
+        original = self.path.read_bytes()
+
+        status = self.run_cli("status")
+        self.assertIn("saved single mapping", status.stdout)
+        self.assertIn("gpt-6-luna / high", status.stdout)
+        self.assertEqual(self.path.read_bytes(), original)
+
+        os.link(self.path, self.root / "linked-routes.json")
+        denied = self.run_cli("status", ok=False)
+        self.assertEqual(denied.returncode, 1)
+        self.assertIn("사용자 소유 일반 파일", denied.stderr)
+        self.assertNotIn("saved single mapping", denied.stdout)
+        self.assertEqual(self.path.read_bytes(), original)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows directory junction")
+    def test_status_rejects_directory_junction(self):
+        import _winapi
+
+        target = self.root / "target"
+        target.mkdir()
+        junction = self.root / "junction"
+        _winapi.CreateJunction(str(target), str(junction))
+        self.env["ROUTE_MODE_CONFIG"] = str(junction / "routes.json")
+
+        denied = self.run_cli("status", ok=False)
+        self.assertEqual(denied.returncode, 1)
+        self.assertIn("심볼릭 링크 경로", denied.stderr)
+        self.assertFalse((target / "routes.json").exists())
+
     def test_removed_derive_and_mode_commands(self):
         for command in ("derive", "use", "add", "list", "update"):
             result = self.run_cli(command, ok=False)
