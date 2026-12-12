@@ -779,7 +779,7 @@ def check_config_directory(directory):
         raise ValueError(f"{directory}: 사용자 소유와 디렉터리 쓰기 권한을 확인하세요")
 
 
-def codex_session_default(*, config, model, effort, approval):
+def codex_session_default(*, config, model, effort, approval, tier="top"):
     from datetime import datetime, timezone
     import tomllib
 
@@ -799,9 +799,11 @@ def codex_session_default(*, config, model, effort, approval):
     except tomllib.TOMLDecodeError:
         raise ValueError("잘못된 Codex 설정 TOML 형식") from None
 
+    fingerprint_input = [str(path), str(config), hashlib.sha256(original).hexdigest() if info else None, desired]
+    if tier != "top":
+        fingerprint_input.append(tier)
     fingerprint = hashlib.sha256(json.dumps(
-        [str(path), str(config), hashlib.sha256(original).hexdigest() if info else None, desired],
-        ensure_ascii=False).encode("utf-8")).hexdigest()
+        fingerprint_input, ensure_ascii=False).encode("utf-8")).hexdigest()
     if approval is not None and approval != fingerprint:
         raise ValueError("미리보기 이후 Codex 설정이나 적용할 모델·effort가 변경되었습니다")
 
@@ -830,10 +832,10 @@ def codex_session_default(*, config, model, effort, approval):
         return result
     mapping, meta = load_config(config)
     errors, _ = validate(mapping)
-    approved_top = mapping["providers"].get("openai", {}).get("top") if not errors else None
-    if (meta["legacy"] or not approved_top
-            or (approved_top["model"], approved_top["effort"]) != (model, effort)):
-        raise ValueError("저장된 Codex top이 승인한 모델·effort와 일치하지 않습니다")
+    approved_tier = mapping["providers"].get("openai", {}).get(tier) if not errors else None
+    if (meta["legacy"] or not approved_tier
+            or (approved_tier["model"], approved_tier["effort"]) != (model, effort)):
+        raise ValueError(f"저장된 Codex {tier}이 승인한 모델·effort와 일치하지 않습니다")
     if not changed:
         return result
     if info is None:
@@ -1001,6 +1003,7 @@ def main(argv=None):
     profile_state.add_argument("--snapshot", action="store_true", help="대응표와 대상 프로필의 승인용 지문 출력")
     profile_state.add_argument("--expected-state", help="미리 확인한 대상 지문 JSON")
     defaults = sub.add_parser("codex-session-default", help="새 Codex 세션의 모델·effort 미리보기 및 승인 후 적용")
+    defaults.add_argument("--tier", choices=("standard", "top"), default="top")
     defaults.add_argument("--model", required=True)
     defaults.add_argument("--effort", required=True)
     defaults.add_argument("--apply", metavar="APPROVAL_SHA256")
@@ -1049,7 +1052,8 @@ def main(argv=None):
         return 0
     pth = safe_path(args.config or config_path())
     if args.cmd == "codex-session-default":
-        result = codex_session_default(config=pth, model=args.model, effort=args.effort, approval=args.apply)
+        result = codex_session_default(config=pth, model=args.model, effort=args.effort,
+                                       approval=args.apply, tier=args.tier)
         print(json.dumps(result, ensure_ascii=False))
         return 0
     if args.cmd == "migrate":

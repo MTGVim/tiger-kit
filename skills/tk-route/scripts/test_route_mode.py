@@ -470,6 +470,20 @@ for line in sys.stdin:
         self.assertEqual(target.read_bytes(), profile)
         self.assertNotEqual(self.run_cli(*args, "--apply", plan["approval"], ok=False).returncode, 0)
 
+    def test_codex_session_default_standard_requires_its_own_saved_tier_and_approval(self):
+        target, _ = self.setup_codex_profile()
+        self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:low")
+        args = ("codex-session-default", "--model", "gpt-6.2-sol", "--effort", "low")
+        top_approval = json.loads(self.run_cli(*args).stdout)["approval"]
+        standard_args = (*args, "--tier", "standard")
+        plan = json.loads(self.run_cli(*standard_args).stdout)
+        cross_tier = self.run_cli(*standard_args, "--apply", top_approval, ok=False)
+        self.assertNotEqual(cross_tier.returncode, 0)
+        config = target.parents[1] / "config.toml"
+        self.assertFalse(config.exists())
+        self.run_cli(*standard_args, "--apply", plan["approval"])
+        self.assertEqual(config.read_bytes(), b'model = "gpt-6.2-sol"\nmodel_reasoning_effort = "low"\n')
+
     def test_codex_session_default_creates_only_a_verified_config(self):
         target, profile = self.setup_codex_profile()
         config = target.parents[1] / "config.toml"
