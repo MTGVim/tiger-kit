@@ -2,6 +2,7 @@
   "version": 1,
   "requires": [
     "tk-questioning",
+    "tk-skill-vet",
     "tk-writing"
   ]
 }

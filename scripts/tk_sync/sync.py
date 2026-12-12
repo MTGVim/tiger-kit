@@ -1,0 +1,1473 @@
+#!/usr/bin/env python3
+"""Global synchronization and execution of explicitly approved backend hooks."""
+import argparse
+from contextlib import suppress
+from functools import lru_cache
+import hashlib
+from http.client import HTTPException
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+from urllib import request
+
+import backend_updates
+
+HOME = Path.home()
+RUNTIME = Path(__file__).absolute().parent
+SOURCE_ROOT = RUNTIME.parent.parent
+STATE = HOME / ".config" / "tiger-kit"
+REPO = "MTGVim/tiger-kit"
+SOURCE_URL = "https://github.com/" + REPO + ".git"
+HANDOFF_REVISION = "TIGERKIT_SYNC_HANDOFF_REVISION"
+HANDOFF_COLLECTION = "TIGERKIT_SYNC_HANDOFF_COLLECTION"
+HOSTS = {"claude-code": HOME/".claude/skills", "codex": HOME/".agents/skills",
+         "hermes-agent": HOME/".hermes/skills"}
+SKILLS_AGENT_LABELS = {"claude-code": "Claude Code", "codex": "Codex", "hermes-agent": "Hermes Agent"}
+RENAMED_SKILLS = {"tk-sync": "tk-init", "tk-image-gen": "tk-image"}
+
+def safe(p):
+    for q in (p, *p.parents):
+        if q.is_symlink() or (q.exists() and q.stat().st_uid != os.getuid() and q == p):
+            raise ValueError("unsafe path: " + str(p))
+    return p
+
+def run(argv, capture=False):
+    return subprocess.run([str(x) for x in argv], cwd=HOME, text=True,
+                          stdout=subprocess.PIPE if capture else None,
+                          stderr=subprocess.DEVNULL if capture else None, check=True).stdout
+
+
+def git_environment():
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0"})
+    return env
+
+
+def checkout_revision(root, env):
+    result = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
+                            cwd=HOME, env=env, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15)
+    revision = result.stdout.strip()
+    if result.returncode or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("could not verify the staged Git revision")
+    return revision
+
+
+def invoked_from_staging():
+    source = SOURCE_ROOT
+    staging = source.parent
+    return (RUNTIME.parent.name == "scripts" and RUNTIME.name == "tk_sync"
+            and source.name == "source" and staging.name.startswith("tk-sync-sync-")
+            and staging.parent.resolve() == Path(tempfile.gettempdir()).resolve())
+
+
+def is_staged_source(revision):
+    try:
+        if not revision or not re.fullmatch(r"[0-9a-f]{40}", revision):
+            return False
+        source = safe(SOURCE_ROOT)
+        staging = safe(source.parent)
+        if staging.stat().st_mode & 0o077 or not safe(Path(__file__).absolute()).is_file():
+            return False
+        env = git_environment()
+        if checkout_revision(source, env) != revision:
+            return False
+        upstream = subprocess.run(["git", "ls-remote", SOURCE_URL, "HEAD"], cwd=HOME, env=env,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, text=True, timeout=30)
+        upstream_revision = upstream.stdout.split(maxsplit=1)[0] if upstream.stdout else ""
+        if (upstream.returncode or not re.fullmatch(r"[0-9a-f]{40}", upstream_revision)
+                or upstream_revision != revision):
+            return False
+        tracked = subprocess.run(["git", "-C", str(source), "ls-files", "-v"], cwd=HOME,
+                                 env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, text=True, timeout=15)
+        if tracked.returncode or any(not line.startswith("H ") for line in tracked.stdout.splitlines()):
+            return False
+        changes = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(source),
+                                  "status", "--porcelain",
+                                  "--untracked-files=all", "--ignored=matching"], cwd=HOME, env=env,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, text=True, timeout=15)
+        return changes.returncode == 0 and not changes.stdout
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def bootstrap_sync(argv):
+    handed_revision = os.environ.pop(HANDOFF_REVISION, None)
+    if invoked_from_staging():
+        if is_staged_source(handed_revision):
+            return handed_revision
+        sha = handed_revision if re.fullmatch(r"[0-9a-f]{40}", handed_revision or "") else "unknown"
+        print(f"sync bootstrap failed at staged handoff verification (SHA {sha}); current installation unchanged",
+              file=sys.stderr)
+        return 1
+
+    temporary = None
+    status = 1
+    stage = "temporary source staging"
+    revision = None
+    try:
+        temporary = tempfile.TemporaryDirectory(prefix="tk-sync-sync-")
+        source = Path(temporary.name).resolve(strict=True) / "source"
+        cloned = subprocess.run(
+            ["git", "clone", "--quiet", "--depth", "1", "--no-tags", SOURCE_URL, str(source)],
+            cwd=HOME, env=git_environment(), stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180,
+        )
+        if cloned.returncode:
+            detail = (cloned.stderr or cloned.stdout).strip().splitlines()
+            raise ValueError(detail[-1][:300] if detail else f"git clone exited {cloned.returncode}")
+        stage = "staged revision verification"
+        revision = checkout_revision(source, git_environment())
+        entry = source / "scripts/tk_sync/sync.py"
+        if (entry.is_symlink() or not entry.is_file()
+                or not entry.resolve(strict=True).is_relative_to(source.resolve(strict=True))):
+            raise ValueError("staged tk-sync entry is missing or unsafe")
+        child_env = os.environ.copy()
+        child_env[HANDOFF_REVISION] = revision
+        child_env[HANDOFF_COLLECTION] = str(RUNTIME.parent)
+        stage = f"handoff to revision {revision}"
+        print(f"sync handoff revision {revision}", file=sys.stderr, flush=True)
+        child = subprocess.run([sys.executable, "-B", str(entry), *argv], cwd=HOME, env=child_env)
+        status = child.returncode if child.returncode >= 0 else 128 - child.returncode
+    except subprocess.TimeoutExpired:
+        print(f"sync bootstrap failed at {stage}: operation timed out; current installation unchanged; retry after resolving access", file=sys.stderr)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"sync bootstrap failed at {stage}: {exc}; current installation unchanged; retry after resolving the cause", file=sys.stderr)
+    finally:
+        if temporary is not None:
+            try:
+                temporary.cleanup()
+            except OSError as exc:
+                print(f"sync bootstrap warning: temporary source cleanup failed ({exc})", file=sys.stderr)
+    return status
+
+
+def pending_dependencies(selections, roots, *, staged_skills=None):
+    candidates, unresolved = pending_gh_extensions(selections, staged_skills)
+    if not shutil.which("cua-driver"):
+        hosts = [host for host, ids in selections.items() if "tk-verify" in ids]
+        if hosts:
+            helper = (staged_skills / "tk-verify/references/verification/scripts/verify_preferences.py"
+                      if staged_skills is not None else None)
+            try:
+                available = helper is not None and safe(helper).is_file()
+            except (OSError, ValueError):
+                available = False
+            if not available:
+                unresolved.append({"name": "cua-driver", "hosts": hosts,
+                                   "reason": "검증된 소스의 소유 스킬 tk-verify 또는 선호 설정 도우미 누락"})
+            else:
+                try:
+                    result = json.loads(run([sys.executable, "-B", helper, "show"], True))
+                    providers = result["preferences"].get("app", {})
+                    preferred = ([providers["provider"], *providers.get("fallbacks", [])] if providers
+                                 else (result.get("app-reselect") or [None]))
+                except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+                    unresolved.append({"name": "cua-driver", "hosts": hosts, "reason": "검증 제공자 설정 확인 실패"})
+                else:
+                    if preferred == [None] or "cua-driver" in preferred:
+                        candidates.append({"name": "cua-driver", "hosts": hosts, "reason": "tk-verify 데스크톱 검증 도구",
+                                           "source": "https://cua.ai/docs/cua-driver/quickstart"})
+    if not shutil.which("open-artifacts"):
+        hosts = [host for host, ids in selections.items() if "tk-artifacts" in ids]
+        for host in hosts:
+            candidates.append({"name": "open-artifacts", "hosts": [host], "reason": "tk-artifacts CLI",
+                               "source": "https://open-artifacts.ai/install/", "method": "host-plugin"})
+
+    hosts = [host for host, ids in selections.items() if "tk-sfx" in ids]
+    if hosts:
+        skill_root = staged_skills if staged_skills is not None else next(
+            (roots[host] for host in hosts if host in roots), None)
+        try:
+            if skill_root is None:
+                raise ValueError("tk-sfx 경로를 확인할 수 없습니다")
+            helper = safe(skill_root / "tk-sfx/scripts/generate.py")
+            result = subprocess.run([sys.executable, "-B", str(helper), "--check-runtime"], cwd=HOME,
+                                    capture_output=True, text=True, timeout=10)
+            runtime = json.loads(result.stdout)
+            if result.returncode == 1 and runtime["status"] == "failed":
+                unresolved.append({"name": "earshot", "hosts": hosts, "reason": runtime["detail"],
+                                   "recovery": "#earshot-install"})
+            elif result.returncode or runtime["status"] not in ("verified", "missing"):
+                raise ValueError("Earshot 설치 기록 확인 실패")
+            elif runtime["status"] == "missing":
+                candidates.append({"name": "earshot", "hosts": hosts, "reason": "tk-sfx 로컬 CPU 합성",
+                                   **{key: runtime[key] for key in ("source", "revision", "archive_sha256",
+                                                                   "runtime_env")}})
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            unresolved.append({"name": "earshot", "hosts": hosts, "reason": f"Earshot 설치 확인 실패 ({exc})"})
+
+    for skill, name, owner, script, flags in (
+        ("tk-tts", "supertonic3", "tk-tts", "references/tts/scripts/supertonic3.py",
+         ("--cache-status", "--voice", "F2")),
+        ("tk-music", "ace-step", "tk-music", "scripts/generate.py", ("--check-runtime",)),
+    ):
+        hosts = [host for host, ids in selections.items() if skill in ids]
+        if not hosts:
+            continue
+        if skill == "tk-music" and sys.platform != "darwin":
+            unresolved.append({"name": name, "hosts": hosts, "reason": "이 호스트에서 지원되는 ACE-Step 실행 경로가 없음. macOS Metal이 필요함"})
+            continue
+        try:
+            if staged_skills is None or not any(host in roots and owner in selections[host] for host in hosts):
+                raise ValueError("모델 확인 스크립트를 소유한 스킬을 확인할 수 없습니다")
+            helper = safe(staged_skills / owner / script)
+            result = subprocess.run([sys.executable, "-B", str(helper), *flags], cwd=HOME, text=True,
+                                    capture_output=True, timeout=90)
+            model = json.loads(result.stdout)
+            if not isinstance(model, dict):
+                raise ValueError("모델 확인 결과를 해석할 수 없습니다")
+            if result.returncode == 1 and model.get("status") == "invalid" and isinstance(model.get("detail"), str):
+                anchor = "#ace-step-lab" if name == "ace-step" else "#supertonic-repair"
+                path_key = "lab_root" if name == "ace-step" else "model_dir"
+                unresolved.append({"name": name, "hosts": hosts, "reason": model["detail"],
+                                   "recovery": anchor, path_key: model[path_key]})
+                continue
+            if result.returncode or model.get("status") not in ("verified", "missing"):
+                raise ValueError("모델 확인 결과를 해석할 수 없습니다")
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            unresolved.append({"name": name, "hosts": hosts,
+                               "reason": "소유 스킬의 읽기 전용 모델 확인 실패"})
+            continue
+        if model["status"] == "missing":
+            candidates.append({"name": name, "hosts": hosts, "reason": f"{skill} 로컬 모델",
+                               **{key: model[key] for key in ("revision", "model_revision", "model_bytes",
+                                                              "model_dir", "lab_root", "speaker") if key in model}})
+    # The Agents collection can serve several hosts even without Codex settings.
+    if roots.get("codex") == HOSTS["codex"]:
+        for item in candidates + unresolved:
+            if item.get("method") != "host-plugin":
+                item["hosts"] = ["agents" if host == "codex" else host for host in item["hosts"]]
+    return candidates, unresolved
+
+
+def guidance(agent, *, apply=True):
+    mode = "--apply" if apply else "--check"
+    result = subprocess.run(
+        [sys.executable, RUNTIME / "install_user_guidance.py", mode, "--agent", agent],
+        cwd=HOME, capture_output=True, text=True,
+    )
+    detail = result.stdout.strip()
+    if result.returncode:
+        raise ValueError("\n".join(filter(None, (detail, result.stderr.strip())))
+                         or f"guidance installer exited {result.returncode}")
+    if detail.startswith("unverified ("):
+        return "warning: " + detail
+    if detail.startswith("skipped ("):
+        return "skip: " + detail
+    return detail
+
+def excluded_guidance(selected):
+    from install_user_guidance import HOST_CONFIG
+
+    config = {**HOST_CONFIG, "hermes-agent": ("HERMES_HOME", ".hermes")}
+    for agent, (variable, default) in config.items():
+        if agent in selected or not Path(os.environ.get(variable) or HOME / default).is_dir():
+            continue
+        yield agent, f"skip: --agent 범위 밖. 별도 적용·확인: tk-sync --agent {agent}"
+
+
+def eligible_sync_extension(path):
+    return (not path.is_symlink() and path.is_file()
+            and os.access(path, os.X_OK) and path.stat().st_uid == os.getuid())
+
+
+def sync_extension_paths():
+    folder = safe(STATE / "sync.d")
+    return sorted(folder.iterdir()) if folder.is_dir() else []
+
+
+def duplicate_sync_extension(path, managed_tools):
+    return backend_updates.tool_id(path.name) in managed_tools
+
+
+def run_sync_extension(path, *, details=True):
+    if not eligible_sync_extension(path):
+        return "skip: not an owned executable regular file"
+    result = subprocess.run([safe(path)], cwd=HOME, text=True, stdout=subprocess.PIPE, errors="replace")
+    if details and result.stdout:
+        print(result.stdout, end="", flush=True)
+    result.check_returncode()
+    if result.stdout.startswith("skip:"):
+        return "skip: sync.d step reported no work"
+    return "completed"
+
+
+def route_helper():
+    return SOURCE_ROOT / "skills/tk-route/scripts/route_mode.py"
+
+
+def route(agents):
+    from install_user_guidance import guidance_target, managed_spans, read_target
+
+    helper = route_helper()
+    if not helper.is_file():
+        return "skip: tk-route is not installed"
+    safe(helper)
+    run([sys.executable, helper, "effective"], True)
+    changed = []
+    for host in agents:
+        path = guidance_target(HOME, host)
+        original = read_target(path) if path else None
+        rule = original and managed_spans(original.decode("utf-8-sig"))["route-mode"]
+        if rule and rule[0] == "current":
+            result = run([sys.executable, helper, "rule", "on", "--file", path, "--host", host], True).strip()
+            if result == "on":
+                changed.append(host)
+    if changed:
+        return f"위임 규칙 갱신: {', '.join(changed)}"
+    return "위임 대응표 확인, 관리 규칙 변경 없음"
+
+
+def codex_profiles(selected):
+    if not selected:
+        return "skip: Codex is outside the TigerKit sync selection"
+    helper = route_helper()
+    if not helper.is_file():
+        return "skip: tk-route is not installed"
+    safe(helper)
+    try:
+        detail = run([sys.executable, helper, "codex-profiles", "--apply", "--create-missing"], True).strip()
+        if not all(row.startswith("skip:") for row in detail.split("; ")):
+            return "Codex profiles: " + detail
+        return detail
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError((exc.stdout or "").strip() or "Codex tier profiles: unverified") from None
+
+def skill_candidates(output, lock):
+    """Treat CLI output as hints; only lock-backed GitHub sources are queried."""
+    clean = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output)
+    entries = lock.get("skills", {})
+    if not isinstance(entries, dict):
+        raise ValueError("unknown global lock schema")
+    groups = {}
+    for name, entry in entries.items():
+        if not isinstance(entry, dict):
+            continue
+        source = entry.get("source", "")
+        if entry.get("sourceType") == "github" and isinstance(source, str) and re.fullmatch(r"[\w.-]+/[\w.-]+", source):
+            groups.setdefault(source, {})[name] = entry
+    additions, removals, unresolved = [], [], []
+    for source, tracked in sorted(groups.items()):
+        escaped = re.escape(source)
+        new_hint = re.search(r"\b(\d+)\s+new skills?\s+available from\s+" + escaped + r"(?![\w./-])", clean, re.I)
+        deleted_hint = re.search(r"(?:skills from\s+" + escaped + r"\s+appear to have been deleted upstream|"+escaped+r"[^\n]*deleted upstream)", clean, re.I)
+        if not new_hint and not deleted_hint:
+            continue
+        # Ask the installer for the complete list, never the truncated update preview.
+        refs = {e.get("ref") or "" for e in tracked.values()}
+        if len(refs) != 1:
+            unresolved.append({"source":source,"reason":"mixed tracked refs; manual comparison required"})
+            continue
+        ref = next(iter(refs))
+        if not isinstance(ref,str) or (ref and not re.fullmatch(r"[\w./-]+",ref)):
+            unresolved.append({"source":source,"reason":"unsupported ref"})
+            continue
+        target = source + ("@" + ref if ref else "")
+        try:
+            result = subprocess.run(["skills","add",target,"--list","--json"], cwd=HOME,
+                                    text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL)
+            if "The --json flag cannot be combined with --list." in result.stdout:
+                raw = run(["skills","add",target,"--list"], True)
+                clean_list = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", raw)
+                count = re.findall(r"Found (\d+) skills?", clean_list)
+                values = re.findall(r"(?m)^│    ([A-Za-z0-9][A-Za-z0-9._-]*)\s*$", clean_list)
+                if len(count) != 1 or "Available Skills" not in clean_list or int(count[0]) != len(values):
+                    raise ValueError("unrecognized plain list output")
+            else:
+                if result.returncode:
+                    raise ValueError("upstream list failed")
+                data = json.loads(result.stdout)
+                values = data if isinstance(data,list) else data.get("skills")
+            if not isinstance(values,list):
+                raise ValueError("unknown list schema")
+            names = set()
+            for item in values:
+                name = item if isinstance(item,str) else item.get("name") if isinstance(item,dict) else None
+                if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]*",name):
+                    raise ValueError("unrecognized skill name")
+                if name in names:
+                    raise ValueError("ambiguous duplicate skill name")
+                names.add(name)
+            if not names:
+                raise ValueError("empty list; cannot prove upstream deletion")
+        except (ValueError, OSError, subprocess.CalledProcessError, AttributeError):
+            unresolved.append({"source":source,"reason":"complete upstream list unavailable; inspect read-only --list manually"})
+            continue
+        original = {e.get("skillName") or name for name,e in tracked.items()}
+        if new_hint:
+            for name in sorted(names-original):
+                if name in entries:
+                    unresolved.append({"source":source,"name":name,"reason":"installed name collision"})
+                else:
+                    additions.append({"source":source,"target":target,"name":name})
+        if deleted_hint:
+            for name,entry in sorted(tracked.items()):
+                if (entry.get("skillName") or name) not in names:
+                    removals.append({"source":source,"name":name})
+    return {"pending-add":additions,"pending-remove":removals,"unresolved":unresolved}
+
+
+def global_skill_names(name):
+    return {name, re.sub(r"[^a-z0-9._]+", "-", name.lower()).strip(".-")[:255]}
+
+
+def global_skill_directory(path):
+    if path.parent not in HOSTS.values():
+        raise ValueError("기본 전역 스킬 경로 밖의 설치본")
+    shared = shared_skill_root(path.parent, path.name)
+    directory = shared / path.name if shared else path
+    if not safe(directory / "SKILL.md").is_file():
+        raise ValueError("전역 설치 파일 미확인")
+    return directory
+
+
+@lru_cache(maxsize=128)
+def github_commit_tree(source, commit):
+    url = f"https://api.github.com/repos/{source}/git/commits/{commit}"
+    try:
+        with request.urlopen(url, timeout=10) as response:
+            data = json.loads(response.read(1024 * 1024))
+        tree = data["tree"]["sha"]
+        if data["sha"] == commit and isinstance(tree, str) and re.fullmatch(r"[0-9a-f]{40}", tree):
+            return tree
+    except (OSError, HTTPException, ValueError, KeyError, TypeError):
+        pass
+    raise ValueError(f"{source}@{commit[:12]}: GitHub 커밋의 루트 트리를 확인할 수 없어요")
+
+
+def lock_tree_hash(entry):
+    expected = entry.get("skillFolderHash")
+    if entry.get("sourceType") != "github" or not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+        return None
+    if expected != entry.get("commit"):
+        return expected
+    source = entry.get("source")
+    if (not isinstance(source, str) or not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", source)
+            or source.split("/")[1] in (".", "..")):
+        raise ValueError("GitHub 커밋의 루트 트리를 조회할 저장소가 올바르지 않아요")
+    return github_commit_tree(source, expected)
+
+
+def installed_global_skills(entries, agent=None):
+    from skill_dependencies import git_tree_hash
+
+    rows = json.loads(run(["skills", "list", "-g", "--json"], True))
+    if not isinstance(rows, list):
+        raise ValueError("전역 설치 목록 형식 오류")
+    installed, listed, unresolved = {}, set(), []
+    for row in rows:
+        if not isinstance(row, dict) or row.get("scope") != "global" or not isinstance(row.get("name"), str):
+            raise ValueError("전역 설치 항목 형식 오류")
+        name = row["name"]
+        if name not in entries or row.get("status") == "missing":
+            continue
+        listed.add(name)
+        path = row.get("path")
+        agents = row.get("agents")
+        if not isinstance(agents, list) or not all(isinstance(agent, str) and agent for agent in agents):
+            unresolved.append({"name": name, "reason": "전역 설치 에이전트 형식 오류"})
+            continue
+        hosts = {host for host, label in SKILLS_AGENT_LABELS.items() if host in agents or label in agents}
+        if agent is not None and hosts and agent not in hosts:
+            continue
+        if agent is not None:
+            hosts.intersection_update({agent})
+        entry = entries[name]
+        try:
+            if (("status" in row and row["status"] != "tracked")
+                    or not isinstance(entry, dict) or not isinstance(entry.get("source"), str)
+                    or not entry["source"]
+                    or any(key in row and row[key] != entry.get(key) for key in ("source", "sourceType"))):
+                raise ValueError("전역 설치 출처 미확인")
+            if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]*", name)
+                    or not isinstance(path, str) or not Path(path).is_absolute()
+                    or Path(path).name not in global_skill_names(name)):
+                raise ValueError("전역 설치 파일 또는 출처 미확인")
+            path = Path(path)
+            directory = global_skill_directory(path)
+            expected = lock_tree_hash(entry)
+            canonical_hash = None
+            if expected is not None:
+                canonical_hash = git_tree_hash(directory, ignore_python_cache=True)
+                if canonical_hash != expected:
+                    raise ValueError("전역 설치본과 lock의 GitHub 트리 해시가 달라요")
+        except (OSError, ValueError, RuntimeError) as exc:
+            unresolved.append({"name": name, "reason": str(exc)})
+            continue
+        if not hosts:
+            unresolved.append({"name": name, "reason": "전역 설치 에이전트 미확인"})
+        for host in sorted(hosts):
+            try:
+                candidate = global_skill_directory(HOSTS[host] / path.name)
+                if candidate != directory:
+                    if canonical_hash is None:
+                        canonical_hash = git_tree_hash(directory, ignore_python_cache=True)
+                    if git_tree_hash(candidate, ignore_python_cache=True) != canonical_hash:
+                        raise ValueError("호스트 복사본의 내용이 목록에 표시된 설치본과 달라요")
+            except (OSError, ValueError, RuntimeError) as exc:
+                unresolved.append({"name": name, "reason": f"{host}: {exc}"})
+            else:
+                installed.setdefault(name, set()).add(host)
+    return installed, listed, unresolved
+
+
+def check_skill_updates(installed, entries, *, details=True):
+    if not installed:
+        return {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
+    result = subprocess.run(["skills","check","-g",*sorted(installed)], cwd=HOME, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    if details:
+        print(result.stdout, end="", flush=True)
+    clean = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", result.stdout)
+    outdated = set(re.findall(r"(?m)^↑ (.+) has an update$", clean))
+    counts = re.findall(r"(?m)^(\d+) skill\(s\) can be updated;", clean)
+    if outdated - installed.keys() or (result.returncode and (
+            result.returncode != 1 or not outdated or counts != [str(len(outdated))]
+            or re.search(r"(?m)^Failed to update ", clean))):
+        raise subprocess.CalledProcessError(result.returncode,result.args)
+    pending = skill_candidates(result.stdout, {"skills": entries})
+    pending["pending-update"] = []
+    for name in sorted(outdated):
+        row = entries.get(name)
+        if isinstance(row, dict) and installed[name]:
+            pending["pending-update"].append({"name": name, "agents": sorted(installed[name]),
+                                              "source": row.get("source"), "ref": row.get("ref")})
+        else:
+            pending["unresolved"].append({"name": name, "reason": "스킬 갱신 출처 또는 설치 에이전트 미확인"})
+    return pending
+
+
+def missing_tracked_skills(entries, listed):
+    candidates, unresolved = [], []
+    for name in sorted(entries.keys() - listed):
+        if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]*", name)
+                or any(os.path.lexists(root / folder) for root in HOSTS.values()
+                       for folder in global_skill_names(name))):
+            unresolved.append({"name": name, "reason": "전역 설치 목록과 설치 경로를 대조하지 못했어요"})
+            continue
+        row = entries[name]
+        source = row.get("source") if isinstance(row, dict) else None
+        if (isinstance(source, str) and row.get("sourceType") == "github"
+                and source == REPO):
+            candidates.append({"name": name, "source": source, "ref": row.get("ref"), "scope": "global",
+                               "reason": "전역 설치 기록에 있는 스킬의 설치본 누락"})
+        else:
+            unresolved.append({"name": name, "reason": "전역 설치 기록은 있으나 설치본을 확인할 수 없음"})
+    return candidates, unresolved
+
+
+def global_lock_path():
+    fallback = safe(HOME / ".agents/.skill-lock.json")
+    state = os.environ.get("XDG_STATE_HOME")
+    if not state:
+        return fallback
+    state = Path(state)
+    if not state.is_absolute() or ".." in state.parts:
+        raise ValueError("XDG_STATE_HOME must be an absolute, normalized path")
+    path = safe(state / "skills/.skill-lock.json")
+    if fallback.exists() and not path.exists():
+        raise ValueError(f"global Skills lock scope changed; reconcile {fallback} and {path} first")
+    return path
+
+
+def read_global_lock(path):
+    from skill_dependencies import read_json
+
+    safe(path)
+    if path.exists() and not path.is_file():
+        raise ValueError(f"{path}: expected a regular global Skills lock")
+    value = read_json(path) if path.exists() else {"version": 3, "skills": {}}
+    entries = value.get("skills") if isinstance(value, dict) else None
+    if (not isinstance(entries, dict) or type(value.get("version", 3)) is not int
+            or value.get("version", 3) not in (1, 2, 3)
+            or len({name.casefold() for name in entries}) != len(entries)):
+        raise ValueError("invalid global Skills lock")
+    return value
+
+
+def tigerkit_entry(entry):
+    return (isinstance(entry, dict) and entry.get("sourceType") == "github"
+            and entry.get("source") == REPO)
+
+
+def safe_tigerkit_entry(name, entry):
+    return (tigerkit_entry(entry) and entry.get("skillName") in (None, name)
+            and (entry.get("ref") is None or isinstance(entry["ref"], str))
+            and entry.get("skillPath") in (None, f"skills/{name}/SKILL.md")
+            and entry.get("sourceUrl") in (None, SOURCE_URL, SOURCE_URL.removesuffix(".git")))
+
+
+def shared_skill_root(root, name):
+    link = root / name
+    if not link.is_symlink():
+        return None
+    destination = Path(os.path.abspath(root / link.readlink()))
+    for other in HOSTS.values():
+        if other != root and destination == other / name and destination.is_dir():
+            safe(root)
+            safe(destination)
+            try:
+                if link.resolve(strict=True) == destination:
+                    return other
+            except (OSError, RuntimeError):
+                return None
+    return None
+
+
+def dependency_hosts(selections, scope=None, *, staged_skills=None):
+    """Map installations to configured consumers without widening the copy plan."""
+    from install_user_guidance import HOST_CONFIG
+
+    config = {**HOST_CONFIG, "hermes-agent": ("HERMES_HOME", ".hermes")}
+    effective = {}
+    for host, root in HOSTS.items():
+        if scope and host != scope:
+            continue
+        variable, default = config[host]
+        profile = Path(os.environ.get(variable) or HOME / default)
+        if not profile.is_absolute() or not profile.is_dir():
+            continue
+        try:
+            safe(profile)
+            # Codex's shared collection is independent of CODEX_HOME.
+            host_root = root if host == "codex" else profile / "skills"
+            directory_owner = None
+            if host_root.is_symlink():
+                target = Path(os.path.abspath(host_root.parent / host_root.readlink()))
+                if target not in HOSTS.values() or target == host_root:
+                    continue
+                directory_owner = safe(target)
+                if not directory_owner.is_dir() or host_root.resolve(strict=True) != directory_owner:
+                    continue
+            else:
+                safe(host_root)
+
+            selected = set(selections.get(host, ())) if not directory_owner and host_root == root else set()
+            for owner, ids in selections.items():
+                owner_root = HOSTS[owner]
+                if directory_owner == owner_root:
+                    selected.update(ids)
+                elif not directory_owner and owner_root != host_root:
+                    selected.update(name for name in ids if shared_skill_root(host_root, name) == owner_root)
+            # A scoped host can have only shared links and therefore no physical copy plan.
+            if scope and staged_skills is not None and host_root.is_dir():
+                from skill_dependencies import fingerprint
+                for skill in sorted({*backend_updates.BACKENDS.values(), "tk-video"}):
+                    if skill in selected:
+                        continue
+                    owner_root = directory_owner or shared_skill_root(host_root, skill)
+                    source = staged_skills / skill
+                    if owner_root and source.is_dir() and (owner_root / skill).is_dir() and fingerprint(
+                        owner_root / skill, ignore_python_cache=True
+                    ) == fingerprint(source):
+                        selected.add(skill)
+        except (OSError, RuntimeError, ValueError):
+            continue
+        if selected:
+            effective[host] = sorted(selected)
+    return effective
+
+
+@lru_cache(maxsize=64)
+def release_skill_trees(source, revision):
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("설치 기록에서 이전 TigerKit revision을 확인할 수 없습니다.")
+    result = subprocess.run(
+        ["git", "-C", str(source), "fetch", "--quiet", "--depth", "1", "--no-tags", SOURCE_URL, revision],
+        env=git_environment(), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60,
+    )
+    if result.returncode:
+        raise ValueError(f"이전 TigerKit revision {revision}의 출처를 확인할 수 없습니다.")
+    return skill_trees(source, revision)
+
+
+def skill_trees(source, revision):
+    from skill_dependencies import git_command
+
+    trees = {}
+    for line in git_command(source, "ls-tree", f"{revision}:skills").splitlines():
+        info, name = line.split("\t", 1)
+        _, kind, digest = info.split()
+        if kind == "tree":
+            trees[name] = digest
+    return trees
+
+
+def tigerkit_plan(graph, entries, staged_skills, force, hosts=None, *, requested=None, project=False):
+    from skill_dependencies import closure, fingerprint, git_tree_hash, previous_release, release_records, safe_path
+
+    legacy = {"tk-route-mode": "tk-route", **RENAMED_SKILLS}
+    releases = release_records(previous_release())
+    names = {name.casefold(): name for name in entries}
+
+    def observed(root, name):
+        path = safe_path(root, root / name)
+        if not path.exists():
+            return None
+        if not safe(path).is_dir():
+            raise ValueError(f"{path}: expected a TigerKit package directory")
+        return fingerprint(path, ignore_python_cache=True)
+
+    def matches_release(name, digest):
+        return digest is not None and any(digest == release["fingerprints"].get(name) for release in releases)
+
+    hosts = HOSTS if hosts is None else hosts
+    outside = {} if project else {agent: root for agent, root in HOSTS.items() if agent not in hosts}
+    selections, changes, tracking = {}, {}, {}
+    shared_dependencies = []
+    for agent, root in hosts.items():
+        if requested is None and (not root.is_dir() or root.is_symlink()):
+            continue
+        safe_path(root, safe(root))
+        if root.exists() and not root.is_dir():
+            raise ValueError(f"{root}: expected a skill collection directory")
+        selected = set(requested or ())
+        for path in sorted(root.glob("tk-*/SKILL.md")) if requested is None else ():
+            name = path.parent.name
+            if (name not in graph and name not in legacy) or shared_skill_root(root, name):
+                continue
+            entry = entries.get(name)
+            if tigerkit_entry(entry) and not entry.get("ref"):
+                if not safe_tigerkit_entry(name, entry):
+                    raise ValueError(f"{agent}/{name}: the TigerKit lock identity is ambiguous; preserve the copy")
+                if name in legacy and not matches_release(name, observed(root, name)):
+                    raise ValueError(f"{agent}/{name}: legacy copy differs from trusted versions; preserve it")
+                selected.add(legacy.get(name, name))
+            elif entry is None and not path.is_symlink() and not path.parent.is_symlink():
+                head = path.read_text(encoding="utf-8").split("---", 2)
+                if len(head) != 3:
+                    continue
+                native = re.search(r"(?m)^\s+origin:\s*tigerkit\s*$", head[1])
+                try:
+                    digest = observed(root, name)
+                except (OSError, ValueError):
+                    if native:
+                        raise
+                    continue
+                if matches_release(name, digest) or (name in graph and digest == fingerprint(staged_skills / name)):
+                    selected.add(legacy.get(name, name))
+                elif native:
+                    raise ValueError(f"{agent}/{name}: untracked copy differs from trusted versions; preserve it")
+        if not selected:
+            continue
+        override = {"claude-code": "CLAUDE_CONFIG_DIR", "hermes-agent": "HERMES_HOME"}.get(agent)
+        if not project and override and os.environ.get(override) and Path(os.environ[override]) != root.parent:
+            raise ValueError(f"{agent}: {override} changes the global collection; reconcile the host separately")
+        expected = closure(graph, selected)
+        selections[agent] = expected
+        changes[agent] = {}
+        sibling_names = {path.name.casefold() for path in root.iterdir() if path.name not in graph} if root.exists() else set()
+        for name in expected:
+            entry = entries.get(name)
+            if names.get(name.casefold(), name) != name or name.casefold() in sibling_names:
+                raise ValueError(f"{agent}/{name}: case collision; preserve the existing package and lock")
+            after = fingerprint(staged_skills / name)
+            if name in entries and not safe_tigerkit_entry(name, entry):
+                raise ValueError(f"{agent}/{name}: the installation lock names a different source or package; preserve it")
+            shared = None if project else shared_skill_root(root, name)
+            if shared is not None:
+                shared_dependencies.append((agent, shared, name, after))
+                continue
+            before = observed(root, name)
+            tracking[name] = entry
+            if entry and entry.get("ref"):
+                if before != after:
+                    raise ValueError(f"{agent}/{name}: a required copy is pinned; confirm the compatible installation separately")
+                continue
+            if before is not None and before != after and not matches_release(name, before):
+                locked_tree = lock_tree_hash(entry) if entry else None
+                if project and locked_tree:
+                    # The project file records a commit, but cannot prove its own tree hash.
+                    official_tree = release_skill_trees(staged_skills.parent, entry.get("commit")).get(name)
+                    if locked_tree != official_tree:
+                        locked_tree = None
+                if not locked_tree or locked_tree != git_tree_hash(root / name, ignore_python_cache=True):
+                    raise ValueError(f"{agent}/{name}: installed copy differs from trusted versions; preserve it")
+            if outside and entry and entry.get("skillFolderHash"):
+                for other_host, other_root in outside.items():
+                    other = other_root / name
+                    if other.is_symlink() or not other.is_dir():
+                        continue
+                    other_digest = observed(other_root, name)
+                    if (other_digest != after and not matches_release(name, other_digest)
+                            and git_tree_hash(other, ignore_python_cache=True) == lock_tree_hash(entry)):
+                        raise ValueError(f"{other_host}/{name}: an independent copy relies on the current global lock; sync together")
+            if before != after or force:
+                changes[agent][name] = (before, after)
+    for agent, shared, name, after in shared_dependencies:
+        if not any(root == shared and name in changes.get(host, {}) for host, root in hosts.items()):
+            if observed(shared, name) != after:
+                raise ValueError(f"{agent}/{name}: shared copy requires sync of its owning host")
+    return selections, changes, tracking
+
+
+def atomic_json(path, value):
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                     prefix=f".{path.name}-", delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            json.dump(value, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+            stream.close()
+            if safe(path).exists():
+                if not path.is_file():
+                    raise ValueError(f"{path}: expected a regular JSON file")
+                temporary.chmod(path.stat().st_mode & 0o777)
+            temporary.replace(path)
+        except BaseException:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError as cleanup:
+                with suppress(OSError, ValueError):
+                    print(f"{path}: temporary installation record remains at {temporary}: {cleanup}", file=sys.stderr)
+            raise
+
+
+def replace_tigerkit_copy(source, target, before, after, *, record=None, record_committed=None):
+    from skill_dependencies import fingerprint, safe_path
+
+    safe_path(target.parent, target)
+    staging = Path(tempfile.mkdtemp(prefix=".tigerkit-sync-", dir=target.parent.parent))
+    backup = staging / "previous"
+    try:
+        prepared = staging / "new"
+        shutil.copytree(source, prepared, symlinks=True)
+        if fingerprint(prepared) != after:
+            raise ValueError(f"{source}: staged package changed")
+        safe_path(target.parent, target)
+        if (fingerprint(target, ignore_python_cache=True) if target.exists() else None) != before:
+            raise ValueError(f"{target}: installed package changed after preflight")
+        if before is not None:
+            target.rename(backup)
+        placed = False
+        try:
+            if before is not None and fingerprint(backup, ignore_python_cache=True) != before:
+                raise ValueError(f"{target}: previous copy changed during replacement")
+            if target.exists() or target.is_symlink():
+                raise ValueError(f"{target}: installation path reappeared during replacement")
+            prepared.rename(target)
+            placed = True
+            if record:
+                record()
+        except BaseException as error:
+            try:
+                committed = (placed and isinstance(error, KeyboardInterrupt)
+                             and record_committed is not None and record_committed())
+                if placed and not committed:
+                    safe_path(target.parent, target)
+                    if fingerprint(target, ignore_python_cache=True) != after:
+                        raise ValueError("new copy changed during rollback")
+                    target.rename(prepared)
+                if not committed and backup.exists() and not target.exists() and not target.is_symlink():
+                    backup.rename(target)
+            except (OSError, ValueError) as rollback:
+                print(f"{target}: installation rollback failed: {rollback}", file=sys.stderr)
+            raise
+        if backup.exists():
+            try:
+                shutil.rmtree(backup)
+            except OSError as exc:
+                print(f"{target}: replacement succeeded; backup cleanup failed: {exc}", file=sys.stderr)
+    finally:
+        if backup.exists():
+            print(f"{target}: previous copy retained at {backup}", file=sys.stderr)
+        else:
+            try:
+                shutil.rmtree(staging)
+            except OSError as exc:
+                print(f"{target}: staging cleanup failed at {staging}: {exc}", file=sys.stderr)
+
+
+def apply_copies(staged_skills, selections, changes, copied, roots, *, project=False,
+                 record=None, record_committed=None):
+    from skill_dependencies import check_installed
+
+    for agent, copies in changes.items():
+        root = roots[agent]
+        if copies:
+            safe(root).mkdir(parents=True, exist_ok=True)
+        for name, (before, after) in sorted(copies.items(), key=lambda item: item[1][0] is not None):
+            replace_tigerkit_copy(staged_skills / name, root / name, before, after,
+                                  record=(lambda: record(name)) if record else None,
+                                  record_committed=(lambda: record_committed(name)) if record_committed else None)
+            copied.setdefault(agent, {})[name] = (before, after)
+    for agent, selected in selections.items():
+        root = roots[agent]
+        check_installed(root, selected, staged_skills.parent, python_syntax=True,
+                        package_root=None if project else lambda name: shared_skill_root(root, name) or root,
+                        ignore_python_cache=True)
+
+
+def install_tigerkit(revision, staged_skills, lock_path, selections, changes, tracking, copied, *,
+                     project_roots=None, preflight=None):
+    if not selections:
+        return "skip: no existing global TigerKit collection"
+    stamp = None if project_roots is not None else safe(STATE / "last-success.json")
+    success = {"sha": revision, "hosts": selections}
+    trees = skill_trees(staged_skills.parent, revision)
+    now = datetime.now(timezone.utc).isoformat()
+    updates = {}
+    for name, entry in tracking.items():
+        previous = entry or {}
+        if previous.get("ref"):
+            continue
+        if name not in trees:
+            raise ValueError(f"{name}: missing staged Git tree")
+        fields = {"source": REPO, "sourceType": "github", "sourceUrl": SOURCE_URL,
+                  "commit": revision, "skillPath": f"skills/{name}/SKILL.md",
+                  "skillFolderHash": trees[name], "installMode": "copy"}
+        if any(previous.get(key) != value for key, value in fields.items()):
+            updates[name] = {**previous, **fields, "installedAt": previous.get("installedAt", now),
+                             "updatedAt": now}
+
+    expected_entries = dict(tracking)
+
+    def verify_lock(lock):
+        entries = {name.casefold(): (name, entry) for name, entry in lock["skills"].items()}
+        for name, previous in expected_entries.items():
+            if entries.get(name.casefold()) != ((name, previous) if previous is not None else None):
+                raise ValueError(f"{name}: the installation lock changed during sync; retry")
+
+    def write_updates(names):
+        lock = read_global_lock(lock_path)
+        verify_lock(lock)
+        applied = {name: updates[name] for name in names if name in updates}
+        if applied:
+            lock["skills"].update(applied)
+            lock.setdefault("version", 3)
+            atomic_json(lock_path, lock)
+            expected_entries.update(applied)
+            for name in applied:
+                del updates[name]
+
+    def record_is_current(name):
+        # A signal may arrive after the atomic replacement, before Python returns.
+        expected = updates.get(name, expected_entries.get(name))
+        return expected is not None and read_global_lock(lock_path)["skills"].get(name) == expected
+
+    # Hold the installation lock across package and metadata writes.
+    safe(lock_path.parent).mkdir(parents=True, exist_ok=True)
+    mutex = lock_path.with_name(lock_path.name + ".lock")
+    with mutex.open("x") as handle:
+        try:
+            verify_lock(read_global_lock(lock_path))
+            if preflight:
+                preflight()
+            apply_copies(staged_skills, selections, changes, copied,
+                         HOSTS if project_roots is None else project_roots,
+                         project=project_roots is not None,
+                         record=(lambda name: write_updates((name,))) if preflight else None,
+                         record_committed=record_is_current if preflight else None)
+            write_updates(tuple(updates))
+            if stamp is None:
+                return f"TigerKit revision {revision}; {sum(map(len, changes.values()))} packages copied"
+            try:
+                prior_success = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else None
+            except json.JSONDecodeError:
+                prior_success = None
+            if prior_success == success and not any(changes.values()):
+                return "skip: staged TigerKit revision and verified selection unchanged"
+            atomic_json(stamp, success)
+        finally:
+            if not mutex.is_symlink() and mutex.exists() and os.path.samestat(os.fstat(handle.fileno()), mutex.stat()):
+                mutex.unlink()
+    return f"TigerKit revision {revision}; {sum(map(len, changes.values()))} packages copied"
+
+
+def gh_extensions():
+    output = run(["gh", "extension", "list"], True)
+    rows = {}
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) < 3 or fields[0] != "gh" or not re.fullmatch(r"[a-zA-Z0-9_-]+", fields[1]):
+            raise ValueError("gh extension list 형식을 확인할 수 없습니다")
+        name = fields[1]
+        if name in rows:
+            raise ValueError(f"중복된 gh 확장: {name}")
+        rows[name] = fields[2:]
+    return rows
+
+
+def pending_gh_extensions(selections, staged_skills):
+    candidates, unresolved = [], []
+    tools = (("attach", "tk-pr-media", "references/gh-attach.md"),
+             ("stack", "tk-pr-open", "references/split-to-stack.md"))
+    extensions = None
+    for name, skill, docs in tools:
+        hosts = [host for host, ids in selections.items() if skill in ids]
+        if not hosts:
+            continue
+        try:
+            if extensions is None:
+                if not shutil.which("gh"):
+                    raise ValueError("GitHub CLI(gh)가 PATH에 없습니다")
+                extensions = gh_extensions()
+            installed = extensions.get(name)
+            if staged_skills is None:
+                raise ValueError("확장 설치 기준을 확인할 수 없습니다")
+            reference = safe(staged_skills / skill / docs)
+            repo, ref = gh_extension_source(name, reference, installed)
+            if installed is None:
+                candidates.append({"name": f"gh {name}", "hosts": hosts, "source": repo,
+                                   "ref": ref, "reason": f"{skill}에 필요한 GitHub CLI 확장"})
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            unresolved.append({"name": f"gh {name}", "hosts": hosts,
+                               "reason": str(exc) if isinstance(exc, ValueError) else "확장 설치 상태 조회 실패"})
+    return candidates, unresolved
+
+
+def gh_extension_source(name, reference, installed):
+    if name == "attach":
+        if not reference.is_file():
+            raise ValueError("gh attach 검토 기준이 없습니다")
+        ref = reference.read_text(encoding="utf-8")
+        match = re.search(r"reviewed-upstream\s+REPO=([^\s]+)\s+VERSION=(v[^\s]+)\s+COMMIT=([0-9a-f]{40})", ref)
+        if not match:
+            raise ValueError("gh attach 검토 기준을 읽을 수 없습니다")
+        repo, version, commit = match.groups()
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo) or not re.fullmatch(r"v[\w.-]+", version):
+            raise ValueError("gh attach 출처 또는 태그가 올바르지 않습니다")
+        allowed = re.search(r"reviewed-fork \(existing installation only\)\s+REPO=([^\s]+)\s+VERSION=(v[^\s]+)\s+COMMIT=([0-9a-f]{40})", ref)
+        if installed is not None and (repo not in installed or version not in installed):
+            if not allowed or not all(value in installed for value in allowed.groups()[:2]):
+                raise ValueError("gh attach 설치 출처나 버전이 다릅니다")
+            repo, version, commit = allowed.groups()
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo) or not re.fullmatch(r"v[\w.-]+", version):
+            raise ValueError("gh attach 출처 또는 태그가 올바르지 않습니다")
+        result = subprocess.run(["git", "ls-remote", f"https://github.com/{repo}.git",
+                                 f"refs/tags/{version}", f"refs/tags/{version}^{{}}"],
+                                cwd=HOME, env=git_environment(), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                text=True, timeout=15, check=True)
+        tags = {}
+        for line in result.stdout.splitlines():
+            sha, ref = line.split()
+            if ref in tags or not re.fullmatch(r"[0-9a-f]{40}", sha):
+                raise ValueError("gh attach 태그가 모호합니다")
+            tags[ref] = sha
+        if tags.get(f"refs/tags/{version}^{{}}", tags.get(f"refs/tags/{version}")) != commit:
+            raise ValueError("gh attach 태그가 검토된 커밋과 다릅니다")
+        return repo, version
+    repo = "github/gh-stack"
+    if not re.search(r"저장소가 정확히 `github/gh-stack`", reference.read_text(encoding="utf-8")):
+        raise ValueError("gh stack 출처 기준을 읽을 수 없습니다")
+    if installed is not None and repo not in installed:
+        raise ValueError("gh stack 설치 출처가 다릅니다")
+    return repo, None
+
+
+def backend_plan(selections):
+    try:
+        return backend_updates.plan(STATE, selections)
+    except (OSError, ValueError) as exc:
+        return [], [{"name": "backends.d", "reason": str(exc)}]
+
+
+def save_backend_decision(kind, name, sha):
+    folder = backend_updates.private_path(STATE, directory=True)
+    if not backend_updates.SHA256.fullmatch(sha):
+        raise ValueError("백엔드 결정에는 정확한 SHA-256이 필요합니다.")
+    if kind == "approval":
+        if backend_updates.tool_id(name) is None:
+            raise ValueError("백엔드 스크립트 이름은 NN-도구ID 형식이어야 합니다.")
+        content = backend_updates.script_content(folder / "backends.d" / name)
+        if backend_updates.digest(content) != sha:
+            raise ValueError("확인한 스크립트와 승인 SHA-256이 다릅니다.")
+        path = folder / "backend-approvals.json"
+    else:
+        if name not in backend_updates.BACKENDS:
+            raise ValueError("알 수 없는 백엔드 도구 ID입니다.")
+        path = folder / "backend-draft-declines.json"
+    safe(folder).mkdir(parents=True, exist_ok=True, mode=0o700)
+    mutex = folder / ".backend-decision.lock"
+    with safe(mutex).open("x"):
+        try:
+            state = backend_updates.load_state(path)
+            state[name] = sha
+            atomic_json(path, state)
+        finally:
+            mutex.unlink()
+    print(json.dumps({"backend-decision": kind, "name": name, "sha256": sha}, ensure_ascii=False))
+    return 0
+
+
+def sync_parser():
+    ap = argparse.ArgumentParser(prog="tk-sync", description="TigerKit 설치와 동기화")
+    ap.add_argument("--full", action="store_true")
+    ap.add_argument("-f", "--force", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--agent", choices=HOSTS)
+    ap.add_argument("--skill", nargs="+")
+    ap.add_argument("--installed-root", type=Path, help="기존 대상 지정 도구 점검")
+    ap.add_argument("--target", type=Path, help="선택 설치 대상 프로젝트 또는 현재 HOME의 절대 경로")
+    ap.add_argument("--scope", choices=("global", "project"), help="선택 설치 범위")
+    ap.add_argument("--apply", action="store_true", help="선택 설치 계획 적용")
+    ap.add_argument("--revision", help="선택 설치에 사용할 미리보기 revision")
+    ap.add_argument("--approval", help="선택 설치에 사용할 미리보기의 계획 지문")
+    ap.add_argument("--output", choices=("summary", "details"), default="details")
+    decisions = ap.add_mutually_exclusive_group()
+    decisions.add_argument("--approve-backend-script", nargs=2, metavar=("FILENAME", "SHA256"))
+    decisions.add_argument("--decline-backend-draft", nargs=2, metavar=("TOOL", "FINGERPRINT"))
+    return ap
+
+
+def print_summary(revision, package_changes, results, pending, *, dry_run=False):
+    failed = [row for row in results if row["status"] == "failed"]
+    completed_step = any(row["status"] == "success" and row["stage"].startswith(
+        ("tigerkit", "user-guidance:", "route-mode", "backend:", "user:")) for row in results)
+    if dry_run:
+        title = "동기화 계획"
+    elif failed:
+        title = "동기화 일부 완료" if completed_step or package_changes else "동기화 실패"
+    else:
+        title = "동기화 확인 완료"
+    print(f"{title} · {revision[:12]}")
+    installed = sum(before is None for copies in package_changes.values()
+                    for before, _ in copies.values())
+    updated = sum(before is not None for copies in package_changes.values()
+                  for before, _ in copies.values())
+    if installed or updated:
+        print(f"TigerKit 스킬 사본 설치 {installed}개, 갱신 {updated}개"
+              + (" 예정" if dry_run else ""))
+    elif not failed:
+        print("TigerKit 스킬 사본 복사 대상 없음" if dry_run else "TigerKit 스킬 사본 변경 없음")
+    if dry_run and pending.get("planned-sync-extensions"):
+        names = [Path(row["path"]).name for row in pending.get("sync-extensions", []) if row["run"]]
+        suffix = f" · {', '.join(names)}" if names else ""
+        print(f"실행할 사용자 sync.d 스크립트 {len(names)}개{suffix}")
+    if dry_run and pending.get("planned-backend-scripts"):
+        print(f"실행할 승인된 백엔드 스크립트 {len(pending['planned-backend-scripts'])}개")
+    for row in results:
+        name, status, detail = (row[key] for key in ("stage", "status", "detail"))
+        relevant_change = status == "success" and (
+            name.startswith(("backend:", "user:"))
+            or (name.startswith("user-guidance:") and any(
+                line.startswith(("created:", "updated:", "would create:", "would update:"))
+                for line in detail.splitlines()))
+            or detail.startswith("위임 규칙 갱신")
+            or (name == "route-mode:codex-profiles" and re.search(r": (created|updated)(?:;|$)", detail)))
+        relevant_skip = (name == "skills-update" and status == "skipped" and "Skills CLI" in detail)
+        if status in ("failed", "warning") or relevant_change or relevant_skip:
+            label = "실패" if status == "failed" else "확인 필요" if status != "success" else "처리"
+            line = " ".join(detail.removeprefix("warning: ").removeprefix("skip: ").splitlines())
+            if name.startswith("user-guidance:"):
+                name = name.removeprefix("user-guidance:") + " 공통 지침"
+                for original, translated in (("created:", "생성"), ("updated:", "갱신"),
+                                             ("would create:", "생성 예정"), ("would update:", "갱신 예정")):
+                    line = line.replace(original, translated + " ·")
+            print(f"- {name} {label} · {line}")
+    for key, label in (
+        ("pending-install", "설치 후보"), ("pending-update", "스킬 갱신 후보"),
+        ("pending-add", "추가된 스킬"), ("pending-remove", "삭제된 스킬"),
+        ("unresolved", "추가 확인 항목"),
+    ):
+        items = pending.get(key, [])
+        if items:
+            names = ", ".join(dict.fromkeys(
+                str(item.get("name") or item.get("source") or item.get("package") or "상세 결과 참고")
+                for item in items))
+            print(f"- {label} {len(items)}건 · {names}")
+
+
+def selective_sync(args, graph, revision, staged_skills):
+    from skill_dependencies import install_location, trusted_source
+
+    scope = args.scope or "global"
+    target = args.target if args.target is not None else HOME
+    root = install_location(target, args.agent, scope)
+    _, source_graph, _, provenance = trusted_source(staged_skills.parent)
+    if source_graph != graph or provenance["source_head"] != revision:
+        raise ValueError("TigerKit source identity changed after the handoff")
+    project = scope == "project"
+    lock_path = safe(root.parent / ".tigerkit-skill-lock.json") if project else global_lock_path()
+    roots = {args.agent: root}
+
+    def current_plan():
+        entries = read_global_lock(lock_path)["skills"]
+        return tigerkit_plan(graph, entries, staged_skills, False, roots, requested=args.skill, project=project)
+
+    selections, changes, tracking = current_plan()
+    selected_changes = changes[args.agent]
+    data = {
+        "revision": revision,
+        "agent": args.agent,
+        "scope": scope,
+        "installed_root": str(root),
+        "selected": sorted(set(args.skill)),
+        "closure": selections[args.agent],
+        "missing": sorted(name for name, (before, _) in selected_changes.items() if before is None),
+        "upgrade": sorted(name for name, (before, _) in selected_changes.items() if before is not None),
+        "present": sorted(set(selections[args.agent]) - selected_changes.keys()),
+    }
+    target_stat = target.stat()
+    evidence = [data, changes, tracking, str(lock_path), target_stat.st_dev, target_stat.st_ino]
+    approval = hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest()
+    if args.apply:
+        if args.approval != approval:
+            raise ValueError("선택 설치 계획이 승인한 미리보기와 다릅니다. 다시 미리보세요.")
+        copied = {}
+        if not project:
+            safe(STATE).mkdir(parents=True, exist_ok=True, mode=0o700)
+        def recheck():
+            if not os.path.samestat(target_stat, safe(target).stat()) or current_plan() != (selections, changes, tracking):
+                raise ValueError("선택 설치 대상이나 계획이 잠금을 기다리는 동안 바뀌었습니다. 다시 미리보세요.")
+
+        try:
+            install_tigerkit(revision, staged_skills, lock_path, selections, changes, tracking, copied,
+                             project_roots=roots if project else None, preflight=recheck)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            completed = copied.get(args.agent, {})
+            if completed:
+                remaining = sorted(selected_changes.keys() - completed.keys())
+                print(json.dumps({"copied": sorted(completed), "remaining": remaining, "revision": revision,
+                                  "recovery": "적용된 사본을 유지합니다. 원인을 해결한 뒤 같은 범위를 다시 미리보세요."},
+                                 ensure_ascii=False), file=sys.stderr)
+            raise
+        data["copied"] = sorted(copied.get(args.agent, {}))
+    data.update(approval=approval, executed=args.apply)
+    if args.output == "summary":
+        print_summary(revision, changes, [], {}, dry_run=not args.apply)
+        print(f"- {scope} · {args.agent} · {root}")
+        if args.dry_run:
+            print(f"- 계획 지문 · {approval}")
+    else:
+        print(json.dumps(data, ensure_ascii=False))
+    return 0
+
+
+def main():
+    ap = sync_parser()
+    if any(flag in sys.argv[1:] for flag in ("--help", "-h")):
+        ap.parse_args()
+    revision = bootstrap_sync(sys.argv[1:])
+    if isinstance(revision, int):
+        return revision
+    caller_collection = os.environ.pop(HANDOFF_COLLECTION, None)
+    # Only the verified source checkout can supply the verification helper.
+    from skill_dependencies import AGENTS, closure, previous_release, read_catalog, trusted_source
+
+    staged_skills = (SOURCE_ROOT / "skills").resolve(strict=True)
+    args = ap.parse_args()
+    if args.approve_backend_script or args.decline_backend_draft:
+        if any((args.agent, args.full, args.dry_run, args.force, args.skill, args.installed_root,
+                args.apply, args.scope, args.target, args.revision, args.approval)):
+            ap.error("a backend decision must be recorded separately from sync")
+    elif args.installed_root is not None:
+        if not (args.agent and args.skill and args.dry_run) or any(
+                (args.full, args.force, args.apply, args.scope, args.target, args.revision, args.approval)):
+            ap.error("--agent, --skill and --installed-root require a targeted --dry-run")
+    elif args.skill:
+        if not args.agent or args.dry_run == args.apply or args.full or args.force:
+            ap.error("--skill requires --agent and exactly one of --dry-run or --apply")
+        if args.scope == "project" and args.target is None:
+            ap.error("--scope project requires an absolute --target")
+        if args.revision is not None and not re.fullmatch(r"[0-9a-f]{40}", args.revision):
+            ap.error("--revision requires a full SHA-1")
+        if args.apply and not backend_updates.SHA256.fullmatch(args.approval or ""):
+            ap.error("--apply requires --approval with the plan SHA-256 printed by --dry-run")
+        if args.dry_run and args.approval is not None:
+            ap.error("--dry-run does not accept --approval")
+    elif args.apply or args.scope or args.target or args.revision or args.approval:
+        ap.error("--apply, --scope, --target, --revision and --approval require --skill")
+    elif args.agent and args.full:
+        ap.error("--full requires all-host sync; use --agent without --full")
+    details = args.output == "details"
+
+    if args.approve_backend_script or args.decline_backend_draft:
+        kind = "approval" if args.approve_backend_script else "decline"
+        try:
+            return save_backend_decision(kind, *(args.approve_backend_script or args.decline_backend_draft))
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
+    graph = read_catalog(RUNTIME / "install-catalog.json")
+    if args.installed_root is not None:
+        args.skill = [RENAMED_SKILLS.get(name, name) for name in args.skill]
+    if args.skill and set(args.skill) - graph.keys():
+        ap.error("--skill must contain TigerKit IDs from the install catalog")
+    if args.installed_root is not None:
+        target = args.installed_root
+        if not target.is_absolute():
+            ap.error("--installed-root must be an absolute path")
+        try:
+            safe(target)
+            # New launchers have no sibling skill collection. Accept the host's actual
+            # collection, or the exact caller directory for old package entrypoints.
+            host_path = Path(AGENTS[args.agent]).parts
+            matches = target.parts[-len(host_path):] == host_path or str(target) == caller_collection
+            roots = {args.agent: target} if matches and target.is_dir() else {}
+            candidates, unresolved = pending_dependencies({args.agent: closure(graph, args.skill)}, roots,
+                                                           staged_skills=staged_skills)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"tigerkit failed: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps({"pending-install": candidates, "unresolved": unresolved}, ensure_ascii=False))
+        return 0
+    if args.skill:
+        if args.revision is not None and args.revision != revision:
+            print(f"tigerkit failed: preview revision {args.revision} differs from current {revision}; preview again",
+                  file=sys.stderr)
+            return 1
+        try:
+            return selective_sync(args, graph, revision, staged_skills)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            print(f"tigerkit failed: {exc}", file=sys.stderr)
+            return 1
+    hosts = {args.agent: HOSTS[args.agent]} if args.agent else HOSTS
+
+    def plan():
+        lock_path = global_lock_path()
+        entries = read_global_lock(lock_path)["skills"]
+        selections, changes, tracking = tigerkit_plan(graph, entries, staged_skills, args.force, hosts)
+        if selections:
+            _, source_graph, _, provenance = trusted_source(staged_skills.parent)
+            if source_graph != graph or provenance["source_head"] != revision:
+                raise ValueError("TigerKit source identity changed after the handoff")
+        return lock_path, selections, changes, tracking
+
+    if args.dry_run:
+        try:
+            _, selections, changes, _ = plan()
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"tigerkit failed: {exc}", file=sys.stderr)
+            return 1
+        effective = dependency_hosts(selections, args.agent, staged_skills=staged_skills)
+        dry_results = []
+        for agent in hosts:
+            try:
+                detail = guidance(agent, apply=False)
+                status = "warning" if detail.startswith("warning:") else "success"
+            except (OSError, ValueError) as exc:
+                detail, status = str(exc), "failed"
+            dry_results.append({"stage": f"user-guidance:{agent}", "status": status, "detail": detail})
+        if details:
+            print("선택된 호스트와 TigerKit 스킬:", json.dumps(selections, ensure_ascii=False))
+            print("TigerKit revision과 복사 대상:", revision, json.dumps({a: sorted(v) for a, v in changes.items()}))
+            for row in dry_results:
+                print(row["stage"], row["status"], row["detail"])
+            for agent, detail in excluded_guidance(hosts):
+                print(f"user-guidance:{agent}", detail)
+        hooks, issues = backend_plan(effective)
+        dry_results.extend({"stage": "backend:" + issue["name"], "status": "warning", "detail": issue["reason"]}
+                           for issue in issues)
+        pending = {"planned-backend-scripts": hooks, "unresolved": issues}
+        if args.full:
+            try:
+                managed_tools = {hook["name"] for hook in hooks}
+                extensions = []
+                for path in sync_extension_paths():
+                    if duplicate_sync_extension(path, managed_tools):
+                        reason = "approved backend already covers this tool"
+                    elif not eligible_sync_extension(path):
+                        reason = "not an owned executable regular file"
+                    else:
+                        reason = None
+                    extensions.append({"path": str(path), "run": reason is None, "reason": reason})
+                pending["sync-extensions"] = extensions
+            except (OSError, ValueError) as exc:
+                dry_results.append({"stage": "sync.d", "status": "failed", "detail": str(exc)})
+        print_summary(revision, changes, dry_results, {**pending, "planned-sync-extensions": args.full},
+                      dry_run=True)
+        if details:
+            print(json.dumps(pending, ensure_ascii=False))
+        return int(any(row["status"] == "failed" for row in dry_results))
+    safe(STATE).mkdir(parents=True, exist_ok=True, mode=0o700)
+    history = safe(STATE/"sync-history.jsonl")
+    rows = []
+    def stage(name, fn):
+        try:
+            detail = fn()
+            status = "skipped" if detail and detail.startswith("skip:") else (
+                "warning" if detail and detail.startswith("warning:") else "success")
+        except subprocess.TimeoutExpired:
+            status, detail = "failed", "제한 시간 안에 동기화 단계를 마치지 못했습니다."
+        except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
+            status, detail = "failed", str(exc) if not isinstance(exc, subprocess.CalledProcessError) else "exit " + str(exc.returncode)
+        row = {"at": datetime.now(timezone.utc).isoformat(), "stage": name, "status": status, "detail": detail or ""}
+        rows.append(row)
+        with safe(history).open("a", encoding="utf-8") as out:
+            out.write(json.dumps(row, ensure_ascii=False)+"\n")
+        if details:
+            print(name, status, detail or "", flush=True)
+        return status
+    selections, package_changes = {}, {}
+
+    def reinstall():
+        nonlocal selections
+        lock_path, planned, changes, tracking = plan()
+        detail = install_tigerkit(revision, staged_skills, lock_path, planned, changes, tracking, package_changes)
+        selections = planned
+        return detail
+    tigerkit_status = stage("tigerkit", reinstall)
+
+    pending = {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
+
+    def update_stage():
+        entries = read_global_lock(global_lock_path())["skills"]
+        retired_ids = previous_release()["replacements"]
+        entries = {name: entry for name, entry in entries.items()
+                   if not (name in retired_ids and tigerkit_entry(entry))}
+        installed, listed, issues = installed_global_skills(entries)
+        missing, missing_issues = missing_tracked_skills(entries, listed)
+        pending.update(check_skill_updates(installed, entries, details=details))
+        pending["pending-update"] = [row for row in pending["pending-update"]
+                                     if row["source"] != REPO or row["ref"] or row["name"] not in graph]
+        pending["pending-install"] = missing
+        pending["unresolved"].extend(issues + missing_issues)
+        if pending["unresolved"]:
+            return "warning: 전역 설치 확인이 필요한 스킬이 있습니다"
+        return "전역 설치 기록 확인" if installed else "skip: 갱신할 전역 설치본이 없습니다"
+
+    if args.full:
+        if tigerkit_status == "failed":
+            stage("skills-update", lambda: "skip: TigerKit 설치 검증 실패로 갱신 후보를 계산하지 않았어요")
+        else:
+            stage("skills-update", update_stage if shutil.which("skills")
+                  else lambda: "skip: 설치된 Skills CLI가 없어 외부 스킬의 갱신 후보를 확인하지 못했어요")
+    guidance_status = {agent: stage("user-guidance:" + agent,
+                                    lambda agent=agent: guidance(agent) if tigerkit_status != "failed"
+                                    else "skip: TigerKit package verification failed")
+                       for agent in hosts}
+    for agent, detail in excluded_guidance(hosts):
+        stage("user-guidance:" + agent, lambda: detail)
+    route_hosts = [agent for agent, ids in selections.items() if "tk-route" in ids]
+    stage("route-mode", lambda: route([agent for agent in route_hosts if guidance_status[agent] == "success"])
+          if route_hosts else "skip: no verified tk-route selection")
+    stage("route-mode:codex-profiles",
+          lambda: codex_profiles("codex" in route_hosts and guidance_status.get("codex") == "success"))
+    effective = dependency_hosts(selections, args.agent, staged_skills=staged_skills)
+    hooks, hook_issues = backend_plan(effective)
+    managed_tools = {hook["name"] for hook in hooks}
+    for hook in hooks:
+        stage("backend:" + hook["name"], lambda hook=hook: backend_updates.execute(hook, cwd=HOME, details=details))
+    for issue in hook_issues:
+        stage("backend:" + issue["name"], lambda issue=issue: "warning: " + issue["reason"])
+    if args.full:
+        for path in sync_extension_paths():
+            if duplicate_sync_extension(path, managed_tools):
+                stage("user:" + path.name, lambda: "skip: 승인된 backends.d 스크립트로 처리했습니다.")
+            else:
+                stage("user:" + path.name, lambda path=path: run_sync_extension(path, details=details))
+    pending["unresolved"].extend(hook_issues)
+    print_summary(revision, package_changes, rows, pending)
+    if details:
+        counts = {status: sum(row["status"] == status for row in rows)
+                  for status in ("success", "failed", "skipped", "warning")}
+        print(json.dumps({"revision": revision, **counts, **pending}, ensure_ascii=False))
+    return int(any(r["status"]=="failed" for r in rows))
+
+if __name__ == "__main__":
+    sys.exit(main())

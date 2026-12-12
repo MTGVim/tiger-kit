@@ -24,7 +24,7 @@ Seed를 생성·수정하는 writer는 **최종 재확인부터 임시 파일 pu
 
 lock을 획득한 뒤 현재 checkout, PR/head, task, scope, Seed 소유권, 해당 파일의 `lstat` identity, 크기와 SHA-256 및 승인 대상 내용을 다시 읽습니다. 승인 대기 전 스냅샷을 이미 가지고 있으면 같은 항목과 byte hash가 여전히 일치할 때만 사용합니다. 하나라도 달라지면 아무 파일도 publish·rename·삭제하지 않고 실행 소유 임시 파일만 정리한 뒤, lock을 해제하고 `Blocked`로 돌아가 갱신된 근거와 필요한 승인으로 준비를 다시 합니다. 오래된 승인이나 snapshot을 새 내용에 자동 재적용하지 않습니다.
 
-검증된 기존 경로와 완전히 일치할 때만 검증된 상태 루트와 같은 파일시스템의 run-owned 임시 파일을 준비합니다. publish 직전에 target identity·hash, task·owner·scope와 approval을 다시 대조하고 달라졌으면 `os.replace`를 실행하지 않습니다. 원자 교체 뒤 출력의 marker·task identity·hash를 다시 읽습니다. 레거시 원본 정리는 별도로 승인된 tk-sync 단계에서 수행합니다. 비동시 실패 후 retry도 새로운 lock을 획득하고 모든 기존 경로와 바이트를 다시 읽는 것으로 시작하며, 기존 임시 파일을 재사용하거나 오래된 읽기로 덮어쓰지 않습니다.
+검증된 기존 경로와 완전히 일치할 때만 검증된 상태 루트와 같은 파일시스템의 run-owned 임시 파일을 준비합니다. publish 직전에 target identity·hash, task·owner·scope와 approval을 다시 대조하고 달라졌으면 `os.replace`를 실행하지 않습니다. 원자 교체 뒤 출력의 marker·task identity·hash를 다시 읽습니다. 레거시 원본 정리는 정확한 대상에 대해 별도로 승인받은 경우에 수행합니다. 비동시 실패 후 retry도 새로운 lock을 획득하고 모든 기존 경로와 바이트를 다시 읽는 것으로 시작하며, 기존 임시 파일을 재사용하거나 오래된 읽기로 덮어쓰지 않습니다.
 
 성공·실패 모두에서 실행 소유자가 획득 시 기록한 lock directory identity와 동일하고 lock이 비었음을 다시 확인한 다음 `rmdir`로 해제합니다. 해제가 실패하거나 lock owner를 입증할 수 없으면 lock을 강제로 지우지 말고 `Blocked`와 정확한 경로를 보고합니다. 중단으로 남은 lock은 살아 있는 owner가 없는지 입증되기 전까지 다른 writer가 건드리지 않습니다.
 

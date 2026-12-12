@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requires": [
+    "tk-artifacts",
+    "tk-delegation",
+    "tk-questioning",
+    "tk-skill-vet",
+    "tk-wizard",
+    "tk-writing"
+  ]
+}

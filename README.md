@@ -6,11 +6,26 @@
 
 ## 설치
 
+Git과 PyYAML을 읽을 수 있는 Python 환경에서 신뢰한 TigerKit checkout의 루트로 이동합니다. 이미 검토한 checkout이 있으면 그 경로를 사용합니다. 부트스트랩은 Python 3.12에서 확인했습니다.
+
 ```bash
-npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code codex hermes-agent --skill '*' --copy
+git clone https://github.com/MTGVim/tiger-kit.git
+cd tiger-kit
+git log -1 --oneline
+python3 -B scripts/tk_sync/install_terminal.py
 ```
 
-기존 설치를 갱신하려면 Claude Code·Hermes에서 `/tk-sync`, Codex에서 `$tk-sync`를 호출합니다. 특정 스킬의 설치·갱신은 `/tk-sync tk-verify`, 변경 전 확인은 `/tk-sync dry-run`을 사용합니다. 터미널에서 직접 동기화하려면 `/tk-sync terminal`로 명령을 등록하고 `tk-sync --dry-run`으로 확인합니다. [터미널 명령 설치와 복구](skills/tk-sync/references/sync.md#terminal-command)를 참고하세요. 환경을 감사하려면 `/tk-groom`을 호출합니다. 이전 설치는 [전환 안내](MIGRATION.md#sync-handoff)를 참고합니다.
+출처·리비전과 설치 경로를 확인하고 승인한 뒤 CLI를 설치합니다. 기본 명령 경로인 `~/.local/bin`이 PATH에 있어야 합니다. 아래 예시는 Codex 전역 범위에 초기 설정 스킬과 의존성을 설치합니다. Claude Code는 `claude-code`, Hermes Agent는 `hermes-agent`를 지정합니다.
+
+```bash
+python3 -B scripts/tk_sync/install_terminal.py --apply
+tk-sync --help
+tk-sync --agent codex --skill tk-init --scope global --dry-run --output details
+```
+
+설치할 목록과 범위를 확인한 뒤 위 선택 명령의 `--dry-run`을 `--apply --approval <미리보기의 approval>`로 바꿉니다. 필요한 스킬은 `--skill` 뒤에 함께 지정할 수 있습니다. 프로젝트 설치는 `--scope project --target <절대 프로젝트 경로>`를 사용합니다.
+
+기존 설치는 터미널에서 `tk-sync --dry-run`으로 확인하고 `tk-sync`로 갱신합니다. 초기 설정이나 명령 충돌을 해결할 때는 [tk-init](skills/tk-init/SKILL.md)을, 환경 감사는 [tk-groom](skills/tk-groom/SKILL.md)을 사용합니다. 구 설치를 사용하는 경우 [전환 안내](MIGRATION.md#sync-handoff)를 참고하세요. [CLI 운영 참고](scripts/tk_sync/usage.md)
 
 ## 시작하기
 
@@ -59,15 +74,9 @@ using tk-handoff, 현재 작업을 다음 세션에 인계해 주세요.
 using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 ```
 
-### 사용자 공통 한국어 지침 설치
+### 사용자 공통 한국어 지침
 
-`/tk-sync`는 `TK.md`에서 Claude Code와 Codex의 사용자 공통 지침을 갱신합니다. Claude Code는 사용자 `CLAUDE.md`의 관리 영역에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 영역에서 정본 내용을 읽습니다. Hermes의 전역 지침 로딩은 미확인 상태입니다. [호스트별 경로와 복구](skills/tk-sync/references/sync.md#user-guidance)를 참고하세요.
-
-```text
-/tk-sync
-```
-
-공통 한국어 지침을 갱신하며 기존 사용자 작성 지침을 보존합니다. [자세한 사용법](skills/tk-sync/SKILL.md#user-guidance-install)을 참고하세요.
+터미널에서 `tk-sync --dry-run`으로 변경할 사용자 지침을 확인하고 `tk-sync`로 관리 영역을 갱신합니다. Claude Code는 사용자 `CLAUDE.md`의 관리 영역에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 영역에서 정본 내용을 읽습니다. [호스트별 지침과 복구](scripts/tk_sync/usage.md#user-guidance)
 
 ### 세션 인수인계
 
@@ -139,7 +148,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
-| [tk-sync](skills/tk-sync/SKILL.md) | `hybrid` | 에이전트 스킬의 동기화, 선택 설치·갱신 및 공통 지침 배포를 담당합니다. |
+| [tk-init](skills/tk-init/SKILL.md) | `hybrid` | TigerKit 초기 설정, 호스트와 설치 범위 확인, CLI 부트스트랩·복구를 돕습니다. |
 | [tk-groom](skills/tk-groom/SKILL.md) | `hybrid` | 기존 스킬·규칙·메모리·훅·플러그인·런타임을 점검합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
 
@@ -149,7 +158,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-image-gen](skills/tk-image-gen/SKILL.md) | `hybrid` | 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다. |
+| [tk-image](skills/tk-image/SKILL.md) | `hybrid` | 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다. |
 | [tk-tts](skills/tk-tts/SKILL.md) | `hybrid` | 텍스트에서 새 음성 파일을 만들기 전에 반드시 호출합니다. 산출물의 기본 TTS는 Supertonic 3 ONNX CPU/F2입니다. 현재 요청의 선택과 유효한 저장 선호를 우선합니다. |
 | [tk-writing](skills/tk-writing/SKILL.md) | `hybrid` | 사람이 읽는 글을 작성·수정·검수할 때 명확한 글쓰기, 저작 품질 및 전달 기준을 적용합니다. 외부 스킬과 일반 대화에도 사용합니다. |
 | [tk-questioning](skills/tk-questioning/SKILL.md) | `hybrid` | 사용자에게 명확화·결정·선택·확인·승인 또는 선행 조건을 질문할 때 호출합니다. 외부 스킬과 일반 대화의 질문 형식 및 검사에도 적용합니다. |

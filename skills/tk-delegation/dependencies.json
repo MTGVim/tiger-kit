@@ -1,8 +1,12 @@
 {
   "version": 1,
   "requires": [
+    "tk-ask-repo",
     "tk-develop",
+    "tk-questioning",
     "tk-review",
+    "tk-skill-vet",
+    "tk-wizard",
     "tk-writing"
   ]
 }

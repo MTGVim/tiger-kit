@@ -8,7 +8,7 @@
 
 기존 설치가 사용하던 호스트와 범위를 먼저 확인합니다. 과거 선택 설치를 시작할 때는 당시의 신뢰 checkout에서 `skills@1.7.4 add <과거 checkout> --skill tk-setup-skills --agent <호스트> --copy`를 사용했습니다. 현재 진입점은 [동기화와 감사 전환](#sync-handoff)을 따릅니다. Codex의 탐색 위치는 .agents/skills, Claude Code는 .claude/skills, Hermes Agent는 .hermes/skills입니다. 프로젝트 범위는 대상 프로젝트 아래, 전역 범위는 실제 사용자 홈 아래입니다. 다른 경로를 사용하는 환경은 현재 호스트의 지원 경로를 확인합니다.
 
-승인된 신뢰 checkout에서 [업그레이드 계획](skills/tk-sync/references/planner-cli.md#upgrade-and-retirement)을 만듭니다. #584의 역사적 기준은 `fc30d53ac8ace44d7703efa4e759a7ca822c1e91`와 `f3bc54e3334d3efeafda025831bf3a056f8544ea`입니다. 이후 기준을 포함한 현재 지원 범위는 [폐기 목록](skills/tk-sync/references/retired-skills.json)에서 패키지별로 확인합니다. 전체 선택은 새 카탈로그 전체를 사용하며 이전 선택은 아래 새 담당 역할에 맞춰 복원합니다.
+승인된 신뢰 checkout에서 [업그레이드 계획](scripts/tk_sync/usage.md#upgrade-and-retirement)을 만듭니다. #584의 역사적 기준은 `fc30d53ac8ace44d7703efa4e759a7ca822c1e91`와 `f3bc54e3334d3efeafda025831bf3a056f8544ea`입니다. 이후 기준을 포함한 현재 지원 범위는 [폐기 목록](scripts/tk_sync/retired-skills.json)에서 패키지별로 확인합니다. 전체 선택은 새 카탈로그 전체를 사용하며 이전 선택은 아래 새 담당 역할에 맞춰 복원합니다.
 
 새 선택과 전이 의존성을 설치하고 확인한 뒤 별도 승인으로만 구 사본을 보관합니다. `check --root`가 없는 결과는 ID와 dependency metadata만 확인하므로 전체 package content의 source 일치를 뜻하지 않습니다. replacement가 있는 `retire`의 preview·apply는 실행 중인 tracked helper가 포함된 동일 Git checkout root를 `--root`로 지정해야 합니다. Git provenance를 증명할 수 없거나 다른 checkout·Git 없는 추출본이면 중단하며, Git `HEAD`·running entrypoint·helper/catalog/retirement policy hash·checkout identity가 승인에 묶인 결과만 적용합니다. `retire` 미리보기의 보존 결과와 다른 범위·호스트의 소비자를 확인합니다. 사용자나 vendor의 수정본, 출처·소유가 불명확하거나 사용 중인 사본은 원래 위치에 둡니다. 역할에 맞는 새 선택의 `--replacement`와 탐색 범위 밖의 `--backup`을 지정해 검증된 `--preview`를 실행합니다. 같은 지문·범위를 승인받은 경우에만 `--approval`로 적용합니다. 직접 대체가 없는 tk-ralplan 단독 보관은 기존 자료 보존을 확인하고 대체 선택 없이 검증된 미리보기를 승인받습니다. 같은 파일시스템을 사용하며 보고된 경로에서 빈 원래 위치로 승인받아 복구할 수 있습니다. 사용자 문서·이전 작업 기록은 설치 보관 대상과 구분합니다.
 
@@ -38,9 +38,9 @@
 이전 설치와 같은 호스트·범위에서 갱신합니다. `tk-artifacts`는 제작, `tk-explain`은 채팅 설명, `tk-verify`는 브라우저·데스크톱 검증, `tk-audit`는 읽기 전용 제품 사용성 검토를 담당합니다. 공통 참조는 각각의 소유 스킬과 함께 설치합니다.
 
 1. 현재 범위와 기존 선택을 조회합니다. 폐기된 제작 스킬은 tk-artifacts, 브라우저·앱 검증은 tk-verify, 사용성 검토는 tk-audit로 선택을 옮깁니다. 참조 전용 스킬은 업무 스킬의 설치 의존성으로 가져옵니다. 전체를 설치했던 경우에는 새 카탈로그의 전체 ID를 선택합니다.
-2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](skills/tk-sync/references/planner-cli.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
+2. 승인된 릴리스의 깨끗한 로컬 checkout을 지정해 [업그레이드 계획](scripts/tk_sync/usage.md#upgrade-and-retirement)을 먼저 확인합니다. 기존 전체 사본의 경로와 바이트가 기준 revision과 일치할 때만 자동 비교에서 갱신 대상으로 제안합니다. 다른 버전, 수정 사본, 심볼릭 링크는 별도로 조사해 보존합니다.
 3. 호스트·범위·출처·덮어쓰기 대상을 확인해 승인받은 뒤 계획대로 복사 설치합니다. 설치된 새 도우미의 `check`로 선택한 스킬과 전이 의존성을 확인합니다.
-4. [폐기 목록](skills/tk-sync/references/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 검증된 미리보기의 지문·대상·백업 경로를 승인받고 `--approval`로 확인한 뒤 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
+4. [폐기 목록](scripts/tk_sync/retired-skills.json)에서 현재 범위에 보이는 구버전만 선택해 `retire` 미리보기를 실행합니다. 타사·수정본과 기존 설치가 여전히 참조하는 패키지는 보존합니다. 다른 공유 컬렉션이나 사용자 패키지에서 직접 링크하는 구 경로도 확인합니다. 검증된 미리보기의 지문·대상·백업 경로를 승인받고 `--approval`로 확인한 뒤 동일 파일시스템의 스킬 탐색 범위 밖으로 옮깁니다.
 5. 새 세션에서 보관한 구 진입점이 사라지고 필요한 기능이 새 스킬에 보이는지 확인합니다. 현재 활성 ID인 `tk-questioning`과 `tk-writing`은 갱신하고, 과거 `tk-route-mode`는 폐기 목록에 따라 보관 후보인지 확인합니다. `preserved`에 남은 사본은 계속 표시될 수 있습니다. 이전 설정·산출물은 기존 소유자가 확인한 경로에서 계속 사용합니다.
 
 아래 이후 기록은 각 변경 당시의 안내입니다.
@@ -247,18 +247,14 @@ npx skills remove tk-autoresearch tk-discover --global --agent claude-code codex
 옛 `.tigerkit/discover.md`만 있는 경우에는 목표와 저장소를 확인해 새 연구로 준비하며 실행 상태나 권한을 추측하지 않습니다. 운영·보호 데이터와 원격 발행 권한은 기존과 마찬가지로 별도입니다.
 
 <a id="sync-handoff"></a>
-## 동기화와 환경 감사 전환
+## tk-sync CLI와 tk-init으로 이전
 
-기존 `tk-doctor`를 쓰던 설치에서는 신뢰한 TigerKit 출처에서 `tk-sync`를 먼저 같은 호스트·범위에 추가합니다. 이전 호출은 활성 엔트리에서 폐기했습니다. 예를 들어 Claude Code 전역 설치는 아래처럼 준비합니다. 이미 설치된 다른 패키지는 새 스크립트가 출처와 바이트를 검증해 동기화합니다.
+1. 기존 설치의 호스트·범위와 셸이 선택하는 `tk-sync` 명령의 경로를 확인합니다. 신뢰한 Git checkout에서 [CLI 설치 미리보기](scripts/tk_sync/usage.md#terminal-command)를 실행한 뒤 승인된 경로에 독립 실행판을 준비합니다. 기존 명령의 이름은 `tk-sync`입니다. 사용자 alias·함수·설정은 충돌 해결 범위를 승인받아 조정합니다.
+2. `tk-sync --help`와 `tk-sync --dry-run`을 실행합니다. 기존 설치와 같은 호스트·범위에서 `tk-init`을 선택하고, 기존 `tk-image-gen` 사용자는 현재 이미지 진입점인 `tk-image`도 선택합니다. `--output details` 미리보기에서 전체 의존성과 revision을 확인한 후 승인받아 `--apply --approval <미리보기의 approval>`로 적용합니다. 사용자 지침은 일반 갱신의 미리보기에서 별도로 확인합니다. CLI 실행판이나 새 스킬이 확인되지 않으면 구 사본을 옮기지 않습니다.
+3. 같은 신뢰 checkout에서 [설치 확인과 보관 미리보기](scripts/tk_sync/usage.md#upgrade-and-retirement)를 실행합니다. 구 `tk-sync`의 대체 ID는 `tk-init`, 구 `tk-image-gen`의 대체 ID는 `tk-image`입니다. 더 옛날 버전의 `tk-doctor`도 현재 [폐기 목록](scripts/tk_sync/retired-skills.json)의 대체 정책을 따릅니다. 미리보기 결과의 출처·지문·소비자·백업 경로에 대해 별도로 승인받은 뒤 탐색 범위 밖으로 보관합니다. 변경된 사본, 출처가 불명확한 사본과 남은 소비자가 있는 사본은 보존합니다.
+4. 새 세션에서 초기 설정은 `tk-init`, 이미지 생성은 `tk-image`로 시작하고 일상 갱신은 독립 CLI를 씁니다. 사용자 지침 관리 영역과 기존 설정은 적용 결과에서 확인합니다. 보관에 실패하면 출력된 백업 경로와 원래 위치를 비교합니다. 승인된 복구는 비어 있는 원래 위치로만 수행합니다.
 
-```bash
-npx --yes skills@latest add MTGVim/tiger-kit --global --agent claude-code --skill tk-sync --copy
-```
-
-첫 전환에서는 새 설치 경로의 `python3 -B <설치된-tk-sync>/scripts/sync.py`를 PyYAML이 있는 승인된 Python 환경에서 실행합니다. 스크립트는 같은 리비전의 설치 명세 도우미를 신뢰 checkout에서 읽으며 설치된 구 스킬에 의존하지 않습니다. 완료 후 새 세션에서 `/tk-sync`를 사용합니다. Codex 또는 Hermes 설치는 호스트를 선택한 기존 범위에 맞춥니다. Claude Code에서 `~/.agents/skills`의 사본을 링크해 쓰는 설치라면 설치기의 `--agent codex`로 공유 사본을 추가합니다. 이는 설치 경로 선택이며 Codex 설정 폴더는 필요하지 않습니다. Claude Code에서 기존 방식대로 새 스킬을 노출한 후 호출을 확인합니다. 기존 worktree·전역 상태와 사용자 지침 백업은 현재 경로에 보존합니다. 환경 감사가 필요하면 별도 `tk-groom` 선택과 의존성을 설치합니다.
-
-새 사본이 실행되면 같은 검증 checkout과 설치 범위를 사용해 전체 교체 의존성과 구 `tk-doctor` 소비자를 확인합니다. [보관 미리보기](skills/tk-sync/references/planner-cli.md#upgrade-and-retirement)에 `--skill tk-doctor --replacement tk-sync`를 지정하고, 출처·지문과 정확한 백업 경로에 대한 별도 승인 후 보관합니다. 수정본, 고정 사본과 구 참조가 남은 사본은 원래 경로에 둡니다. 다른 호스트의 링크 때문에 소비자를 검증할 수 없는 경우에도 미리보기는 보존으로 판정합니다.
-
+이전 도중에는 신뢰 checkout을 고정 경로로 가리키는 구 명령의 호환 진입점으로 CLI를 확인할 수 있습니다. 이 진입점은 호스트의 스킬 검색 경로에 등록되지 않습니다. 작업별 이미지·영상 제작 백엔드는 담당 스킬에서 준비합니다. 사용자 소유 외부 스킬과 기존 승인 갱신 자동화는 각자의 소유 범위에서 유지합니다.
 
 ## 글 재작성과 시각 설명 스킬 개편
 
@@ -417,7 +413,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 질문 규약과 위임 설정 통합 (2026-12-04)
 
-당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. `/tk-sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 보관 미리보기는 `--skill tk-route-mode --replacement tk-route --preview`를 사용합니다. `tk-route`와 선언된 의존성의 전체 설치본이 검증되면 구 사본의 지문과 외부 소비자를 확인해 승인받습니다.
+당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. 터미널의 `tk-sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 보관 미리보기는 `--skill tk-route-mode --replacement tk-route --preview`를 사용합니다. `tk-route`와 선언된 의존성의 전체 설치본이 검증되면 구 사본의 지문과 외부 소비자를 확인해 승인받습니다.
 
 ## UI 배치 비교 통합
 
@@ -427,7 +423,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 공용 역량 진입점 복원 및 추가 (2026-12-06)
 
-[ADR 0021](docs/adr/0021-model-invocable-cross-skill-capabilities.md)에 따라 `tk-image-gen`, `tk-tts`, `tk-writing`, `tk-questioning`, `tk-delegation`, `tk-skill-vet`을 활성 선택으로 제공합니다. 복원 ID는 폐기·대체 대상에서 제외하고 기존 지문은 역사적 업그레이드 비교에 보존합니다. 기존 선택 설치는 필요한 신규 ID와 의존성을 승인된 tk-doctor install로 준비하고 기존 범위에서 갱신합니다. 구 사본을 자동 삭제하지 않습니다. User Guidance도 승인된 갱신으로 반영합니다. 기존 참조 경로와 로컬 TTS 캐시는 유지합니다.
+[ADR 0021](docs/adr/0021-model-invocable-cross-skill-capabilities.md)에 따라 `tk-image-gen`, `tk-tts`, `tk-writing`, `tk-questioning`, `tk-delegation`, `tk-skill-vet`을 당시 활성 선택으로 복원했습니다. 현재 이미지 스킬 이전은 [CLI 전환 안내](#sync-handoff)를 따릅니다. 당시 복원 ID는 폐기·대체 대상에서 제외했고 기존 지문은 역사적 업그레이드 비교에 보존합니다. 기존 선택 설치는 필요한 신규 ID와 의존성을 승인된 tk-doctor install로 준비하고 기존 범위에서 갱신합니다. 구 사본을 자동 삭제하지 않습니다. User Guidance도 승인된 갱신으로 반영합니다. 기존 참조 경로와 로컬 TTS 캐시는 유지합니다.
 
 ## 비교 실험 진입점 전환
 
@@ -437,7 +433,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 설명·영상 제작과 Page 등록 분리
 
-채팅 설명은 tk-writing을 사용합니다. 기존 tk-explain 설치는 같은 호스트 범위에서 갱신하며, 명시 호출의 출력은 HTML 설명으로 바뀝니다. `/tk-video`는 새 영상 제작 진입점입니다. 옛 조립용 동명 사본은 등록된 지문과 출처가 일치할 때만 새 패키지로 갱신하며 은퇴 도우미로 옮기지 않습니다. 기존 선택에 없으면 `/tk-sync tk-video`로 추가합니다.
+채팅 설명은 tk-writing을 사용합니다. 기존 tk-explain 설치는 같은 호스트 범위에서 갱신하며, 명시 호출의 출력은 HTML 설명으로 바뀝니다. `/tk-video`는 새 영상 제작 진입점입니다. 옛 조립용 동명 사본은 등록된 지문과 출처가 일치할 때만 새 패키지로 갱신하며 은퇴 도우미로 옮기지 않습니다. 기존 선택에 없으면 [현재 선택 설치 절차](scripts/tk_sync/usage.md)에 `--skill tk-video`를 지정해 추가합니다.
 
 등록·조회는 계속 tk-artifacts를 사용합니다. 기존 묶음 ID·Page ID와 경로는 보존합니다. 도감은 tk-explain에서 제작합니다. `/tk-artifacts --playground`는 `/tk-explain playground`로 옮겼습니다.
 

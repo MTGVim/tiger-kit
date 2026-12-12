@@ -179,7 +179,7 @@ class RouteModeTests(unittest.TestCase):
         self.assertEqual(json.loads(legacy.read_text(encoding="utf-8")), original)
 
     def test_doctor_sync_skips_route_updates_when_tk_route_is_not_installed(self):
-        doctor_scripts = SCRIPT.parents[2] / "tk-sync" / "scripts"
+        doctor_scripts = SCRIPT.parents[3] / "scripts" / "tk_sync"
         env = {**self.env, "HOME": str(self.root)}
         helper = subprocess.run(
             [sys.executable, "-B", "-c", "import sync; print(sync.route_helper())"],
@@ -189,7 +189,7 @@ class RouteModeTests(unittest.TestCase):
         self.assertEqual(helper.stdout.strip(), str(SCRIPT))
         check = subprocess.run(
             [sys.executable, "-B", "-c",
-             "import sync; from pathlib import Path; sync.ROOT=Path('missing/skills/tk-sync'); "
+             "import sync; from pathlib import Path; sync.SOURCE_ROOT=Path('missing'); "
              "print(sync.route(['claude-code', 'codex'])); print(sync.codex_profiles(True))"],
             cwd=doctor_scripts, env=env, capture_output=True, text=True,
         )
@@ -276,7 +276,7 @@ for line in sys.stdin:
         sync = subprocess.run(
             [sys.executable, "-B", "-c",
              "import sync; print(sync.codex_profiles(False)); print(sync.codex_profiles(True))"],
-            cwd=SCRIPT.parents[2] / "tk-sync" / "scripts", env=self.env, capture_output=True, text=True,
+            cwd=SCRIPT.parents[3] / "scripts" / "tk_sync", env=self.env, capture_output=True, text=True,
         )
         self.assertEqual(sync.returncode, 0, sync.stderr)
         self.assertIn("skip: Codex is outside", sync.stdout)
@@ -328,7 +328,7 @@ for line in sys.stdin:
                 self.assertFalse((self.root / "backups").exists())
         sync = subprocess.run(
             [sys.executable, "-B", "-c", "import sync; sync.codex_profiles(True)"],
-            cwd=SCRIPT.parents[2] / "tk-sync" / "scripts", env=self.env, capture_output=True, text=True,
+            cwd=SCRIPT.parents[3] / "scripts" / "tk_sync", env=self.env, capture_output=True, text=True,
         )
         self.assertNotEqual(sync.returncode, 0)
         self.assertIn("RuntimeError:", sync.stderr)

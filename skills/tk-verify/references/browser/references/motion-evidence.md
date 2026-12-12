@@ -60,12 +60,12 @@ JSON/base64 반환은 작동했습니다. Node 파일시스템의 부재를 장�
 승인된 `async (page) => ...` 시나리오를 한 번 실행합니다. 설치된 공식 CLI의
 `--raw run-code --filename=<file>`을 호출하고, 호스트에서 원본·메타데이터·manifest를 worktree 상태 루트의 새 실행 소유 근거 디렉터리에
 배타적으로 씁니다. 브라우저 시작·endpoint 연결·Node 모듈·별도 MCP·다른 제공자를 요구하지 않습니다.
-CLI·시나리오 파일·이미 존재하는 부모 경로와 설치된 `tk-sync` 확인은 호출자가 먼저 마칩니다.
+CLI·시나리오 파일·이미 존재하는 부모 경로와 설치된 `tk-ask-repo` 확인은 호출자가 먼저 마칩니다.
 도우미가 근거 발행 동안 공통 writer lock을 확보하므로 호출자는 이 명령을 실행할 때 같은 lock을 보유하지 않습니다.
 
 ```bash
 python3 <tk-verify>/references/browser/scripts/capture_motion.py \
-  --repo "$WORKTREE_ROOT" --state-resolver <tk-sync>/scripts/worktree_state.py \
+  --repo "$WORKTREE_ROOT" --state-resolver <tk-ask-repo>/scripts/worktree_state.py \
   --cli "$PLAYWRIGHT_CLI" --session "$OWNED_SESSION" \
   --scenario "$APPROVED_SCENARIO" --output-dir "$NEW_EVIDENCE_DIRECTORY"
 ```

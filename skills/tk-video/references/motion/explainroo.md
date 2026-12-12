@@ -5,7 +5,7 @@
 <a id="built-in-guides"></a>
 ## 기본 형식과 장면 가이드
 
-기획 전에 실제 사용할 설치본에서 `explainroo --version`, `explainroo docs`를 실행해 필요한 기능과 지원 조건을 확인합니다. `docs <topic> --sections`로 필요한 절을 고릅니다. npm 실행형이면 `npx --yes explainroo@0.6.2 docs`가 같은 입구입니다. `formats`로 가능한 형식을 찾고 후보의 `formats <이름>`을 읽습니다. `docs pictures`와 `docs scene-api`에서 장면과 동작에 필요한 절을 골라 읽습니다. 이 결과로 대표 장면을 구성합니다. 예를 들어 `vertical-short`에서는 첫 화면에 질문을 드러내고, `narrated-explainer`에서는 한 사례를 어떤 순서로 보여 줄지 정합니다. 시청 결과가 달라지는 선택만 [영상 기획 합의](workflow.md#video-planning-frontier)에 올립니다. [공식 형식](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/formats.md) · [공식 장면 가이드](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/pictures.md)
+기획 전에 고정 revision의 공식 문서를 읽고, 승인된 작업공간 설치본에서 `explainroo --version`, `explainroo docs`를 실행해 필요한 기능과 지원 조건을 확인합니다. `docs <topic> --sections`로 필요한 절을 고릅니다. `formats`로 가능한 형식을 찾고 후보의 `formats <이름>`을 읽습니다. `docs pictures`와 `docs scene-api`에서 장면과 동작에 필요한 절을 골라 읽습니다. 이 결과로 대표 장면을 구성합니다. 예를 들어 `vertical-short`에서는 첫 화면에 질문을 드러내고, `narrated-explainer`에서는 한 사례를 어떤 순서로 보여 줄지 정합니다. 시청 결과가 달라지는 선택만 [영상 기획 합의](workflow.md#video-planning-frontier)에 올립니다. [공식 형식](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/formats.md) · [공식 장면 가이드](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/pictures.md)
 
 Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기법을 합의한 기획안과 함께 전달합니다. 플롯, 화면 방향, 길이·비율, 내레이션·화자와 자막에는 사용자 요청과 합의를 템플릿 및 Explainroo 스킬 기본값보다 우선 적용합니다. 세부 타이밍과 배치 등 맡긴 판단은 그 기획안 안에서 구체화합니다. 구현 제한으로 합의한 내용이 달라져야 한다면 [영상 기획 합의](workflow.md#video-planning-frontier)에서 영향받는 결정만 다시 확인합니다.
 

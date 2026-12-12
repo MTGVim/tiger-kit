@@ -10,8 +10,8 @@
 없으면 자동 설치하지 않고 중단합니다.
 
 ```bash
-python3 skills/tk-sync/scripts/skill_dependencies.py validate \
-  --root . --catalog skills/tk-sync/references/install-catalog.json
+python3 scripts/skill_dependencies.py validate \
+  --root . --catalog scripts/tk_sync/install-catalog.json
 (
   pycache_dir=$(mktemp -d) || exit
   trap 'rm -rf -- "$pycache_dir"' EXIT
@@ -43,8 +43,8 @@ PY
 `dependencies.json`을 바꿨으면 동일한 실제 설치 도우미로 bundled catalog를 갱신한 후 위 검사를 실행합니다.
 
 ```bash
-python3 skills/tk-sync/scripts/skill_dependencies.py build-catalog \
-  --root . --output skills/tk-sync/references/install-catalog.json
+python3 scripts/skill_dependencies.py build-catalog \
+  --root . --output scripts/tk_sync/install-catalog.json
 ```
 
 ## 파일명 변경과 참조 검증
@@ -58,6 +58,7 @@ python3 skills/tk-sync/scripts/skill_dependencies.py build-catalog \
 - 지침 변경: 바뀐 본문 전체와 참조 진입 조건을 읽고, 이전 동작·필요한 분기·건너뛸 분기·승인/실패 경계를 비교합니다.
 - 한국어 명세: `SKILL.md` 본문과 패키지 참조 Markdown의 자연어 제목·실행 지침이 한국어 정본인지 확인합니다. ID·경로·명령·코드·기계 판독 문자열·직접 인용·라이선스 등은 [ADR 0005](docs/adr/0005-korean-skill-instructions.md)의 원문 유지 예외를 따릅니다. 지침 작성 언어와 사용자가 지정한 출력 언어를 혼동하지 않습니다.
 - 설치·공통 자원 변경: 격리된 대상에 실제 dependency closure를 복사 설치하고 source checkout 없이 명령·자원 읽기를 확인합니다. 소유자 누락·식별 불일치·안전하지 않은 경로는 해당 작업을 중단해야 합니다. 사용자 설치본은 검증 대상으로 덮어쓰지 않습니다.
+- 부트스트랩 변경: 격리 홈에서 신뢰 checkout의 명령 설치 미리보기와 승인된 적용을 실행합니다. checkout 및 구 스킬에 의존하지 않는 CLI의 `--help`와 `--dry-run`, 손상 명령·PATH 충돌·실패 시 복구 경로를 확인합니다.
 - 설치 이전 변경: 알려진 두 기준과 혼합 설치에서 유지 ID의 업그레이드와 구 사본 보관을 각각 실행합니다. 수정·미확인·소비자·거절·symlink와 부분 이동·복구에서 실제 경로와 바이트를 확인합니다. 새 설치 확인 및 정확한 승인 범위를 보존합니다.
 - 공통 자원 경로: 글쓰기 기준과 검사기는 `tk-writing`, HTML 자산과 빌더·전달 도우미는 `tk-explain`, 검증 제공자 레지스트리와 설정 도우미는 `tk-verify` 설치본에서 확인합니다. 문서 링크·CLI 예제·직접 의존성·번들 카탈로그가 같은 소유자를 가리키는지 확인합니다.
 - 라이선스 중복 정리: 파일별 고유 완전 고지, 저작권·attribution과 다른 법적 본문을 전후 비교합니다. 독립 배포 패키지 사이의 필요한 고지는 제거하지 않습니다.
@@ -68,7 +69,7 @@ python3 skills/tk-sync/scripts/skill_dependencies.py build-catalog \
 
 - 모든 스킬의 `argument-hint`와 `## 사용법`을 [ADR 0028](docs/adr/0028-cli-style-skill-arguments.md)에 맞춥니다. 기본 `validate` 검사가 사용법 누락과 구문 불일치를 검사합니다.
 - 하위 명령이나 플래그를 바꾸면 같은 변경에 대체 진입점 또는 폐기 안내를 넣고 `git grep -n -F '<이전 키워드>' -- skills README.md`로 기존 안내를 확인합니다.
-- README와 사용법이 가리키는 사용자 진입 파일은 sync 설치 패키지에 포함되는지 확인합니다. 격리 설치에서 변경된 스킬의 `--help` 출력이 `## 사용법`과 일치하고 업무 실행이 시작되지 않는지 확인합니다.
+- README와 사용법이 가리키는 사용자 진입 파일이 Git checkout 또는 설치된 스킬 컬렉션에 배포되는지 확인합니다. 격리 설치에서 변경된 스킬의 `--help` 출력이 `## 사용법`과 일치하고 업무 실행이 시작되지 않는지 확인합니다.
 - 공개 스킬 추가·삭제·이름·호출 방식·역할이 달라지면 README 카탈로그와 설치 문서를 함께 갱신합니다. 내부 구현만 바뀌면 의례적인 README 수정이나 변경 manifest를 만들지 않습니다.
 - README에는 짧은 소개, 설치, 사용자 진입점과 대표 워크플로, 스킬 카탈로그 및 참고 링크를 둡니다. 상세 동작과 권한의 정본은 각 `SKILL.md`와 해당 참조입니다.
 - 정확한 전체 변경 범위에 대한 독립 리뷰, 필요한 보정과 최종 기능 확인을 마칩니다.

@@ -4,7 +4,11 @@
 
 `python3 -B <installed-tk-sfx>/scripts/generate.py --check-runtime`으로 준비 상태를 확인합니다. `TIGERKIT_EARSHOT_VENV`는 Python 3.10 이상으로 만든 전용 가상환경의 절대 경로입니다. 확인 명령은 경로와 설치 기록의 archive SHA-256을 대조합니다. 실행 가능 여부는 대표 WAV를 합성해 확인합니다.
 
-tk-sync는 설치 필요 시 사용자가 승인한 경로에만 가상환경을 준비합니다. 검토한 [소스 revision](https://github.com/Leonxlnx/earshot/tree/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97)의 기본 Python 의존성만 사용합니다. 아래 명령의 `<venv>`, `<python>`과 `<scratch>`는 승인된 전용 가상환경, 호환 Python 및 새 작업 디렉터리의 절대 경로로 바꿉니다. 아카이브 해시가 다르면 중단합니다.
+가상환경이 없거나 출처 검사를 통과하지 못하면 Python과 설치 기록부터 확인합니다. 검증된 전용 환경이 남아 있으면 해당 실행에 경로만 지정합니다. 다시 설치해야 하면 기존 환경을 보존하고 비어 있는 경로를 준비합니다. 추천 경로는 `~/.tigerkit/venvs/earshot`이며, 제안하는 경로를 절대 경로로 확인합니다.
+
+[공통 질문 정본](../../tk-questioning/references/questions.md)에 따라 고정 출처, 가상환경 경로, 대표 WAV 검증과 설정 변경 범위를 보여 주고 승인을 받습니다. 기본 범위는 현재 실행에만 환경 변수를 지정하는 방식입니다. 이후 세션에도 적용해야 하면 호스트의 공식 설정과 해당 키의 기존 값을 확인하고 승인된 키만 바꿉니다. [Claude Code 사용자 설정](https://code.claude.com/docs/en/settings#settings-files-and-who-they-affect)
+
+사용자가 승인한 경로에만 가상환경을 준비합니다. 검토한 [소스 revision](https://github.com/Leonxlnx/earshot/tree/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97)의 기본 Python 의존성만 사용합니다. 아래 명령의 `<venv>`, `<python>`과 `<scratch>`는 승인된 전용 가상환경, 호환 Python 및 새 작업 디렉터리의 절대 경로로 바꿉니다. 아카이브 해시가 다르면 중단합니다.
 
 ```bash
 uv --no-config venv --python "<python>" "<venv>"
@@ -18,7 +22,7 @@ uv --no-config pip install --offline --no-deps --no-build-isolation --python "<v
   'earshot @ file://<scratch>/earshot.tar.gz#sha256=136763a49f1ad0c9d11ee3f4db8cd9afb0d838ce71366cd88e68943cadd31efa'
 ```
 
-`file://` URI의 경로에 공백 등 특수 문자가 있으면 URI에 맞게 인코딩합니다. 실행 프로세스에 `TIGERKIT_EARSHOT_VENV=<venv>`를 지정해 출처 확인과 대표 합성으로 검증합니다. 임시 설치 검증에서는 다운로드 캐시와 빌드 임시 디렉터리도 작업 경로에 둡니다. 기본 WAV 경로는 CPU와 동봉 데이터만 사용합니다. MCP, `build`, 외부 녹음 소싱, API와 CLAP·AudioSet 등 선택 청취 모델은 별도 요청에서 각각의 출처와 설치·전송 범위를 검토합니다.
+`file://` URI의 경로에 공백 등 특수 문자가 있으면 URI에 맞게 인코딩합니다. 실행 프로세스에 `TIGERKIT_EARSHOT_VENV=<venv>`를 지정해 출처 확인과 대표 합성으로 검증합니다. 지속 설정을 승인받았으면 검증 후 등록하고 새 세션에서 적용을 확인합니다. 임시 설치 검증에서는 다운로드 캐시와 빌드 임시 디렉터리도 작업 경로에 둡니다. 기본 WAV 경로는 CPU와 동봉 데이터만 사용합니다. MCP, `build`, 외부 녹음 소싱, API와 CLAP·AudioSet 등 선택 청취 모델은 별도 요청에서 각각의 출처와 설치·전송 범위를 검토합니다.
 
 ## 실행과 해석
 

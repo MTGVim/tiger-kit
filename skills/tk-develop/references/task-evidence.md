@@ -29,7 +29,7 @@
 [작업 과정 판정](../../tk-review/references/project-rules.md#contribution-process-evidence)을 적용하게 합니다.
 direct/no-Seed와 SDD Unit·전체 변경 리뷰에 같은 의무를 보존하되 새 규칙 장부나 전체 규칙 재탐색을 추가하지 않습니다.
 
-새 제품 구현에 프로젝트 초기화가 필요한 경우에만 현재 설치 컬렉션의 `tk-scaffold`를 별도 선택된 소유자로 확인합니다. 그 컬렉션에서 [설치 검사](../../tk-sync/references/planner-cli.md)로 정확한 ID와 의존성을 확인하고, `tk-scaffold/references/project-setup.md`와 `tk-scaffold/references/stack-checklist.md`를 읽습니다. 소유자·의존성·필수 파일이 없거나 일치하지 않으면 초기화 분기를 멈추고 `tk-sync`로 같은 컬렉션의 scaffold 선택 설치를 안내합니다. 유효한 설치 승인 후에만 설치하며 체크아웃이나 기억으로 참조를 대신하지 않습니다. 독립적인 읽기 전용 조사는 계속할 수 있습니다.
+새 제품 구현에 프로젝트 초기화가 필요한 경우에만 현재 설치 컬렉션의 `tk-scaffold`를 별도 선택된 소유자로 확인합니다. 그 컬렉션에서 `SKILL.md`의 이름과 `dependencies.json`의 의존성 전체를 확인하고, `tk-scaffold/references/project-setup.md`와 `tk-scaffold/references/stack-checklist.md`를 읽습니다. 소유자·의존성·필수 파일이 없거나 일치하지 않으면 초기화 분기를 멈추고 터미널의 `tk-sync --skill tk-scaffold`를 사용해 같은 컬렉션의 선택 설치를 미리보도록 안내합니다. 유효한 설치 승인 후에만 설치하며 체크아웃이나 기억으로 참조를 대신하지 않습니다. 독립적인 읽기 전용 조사는 계속할 수 있습니다.
 
 확인한 초기화 기준과 기존 구성 결론은 같은 prep 준비·승인·구현에서 사용합니다. 별도 scaffold 인터뷰나 두 번째 승인 라운드를 시작하지 않습니다.
 구현에 필요한 문서 갱신은 승인된 구현 범위에 포함해 처리합니다. 독립적인 프로젝트 문서 정리·작성 요청은 `tk-docs`가 맡습니다. 저장소가 정의한 문서 탐색·갱신 절차와 검증 명령을 따릅니다.

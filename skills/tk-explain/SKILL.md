@@ -40,7 +40,7 @@ metadata:
 
 제작 전 독자가 이해할 관계, 대표 표현, 결과·Page 등록 범위, 확인할 화면·동작과 독립 리뷰 여부를 보여 주고 [공통 질문 기준](../tk-questioning/references/questions.md)에 따라 승인을 받습니다. 같은 범위의 기존 승인은 재사용합니다. 승인된 독립 리뷰는 최신 전달본에서 수행합니다.
 
-직접 작성과 공용 빌더는 모두 [HTML 출력](references/html/references/html-output.md)의 오프라인·접근성·Feedback Studio 및 반응형 검사 기준을 따릅니다. 새 그림이 필요할 때만 tk-image-gen의 승인된 경로를 적용합니다. 마지막에 [tk-artifacts](../tk-artifacts/references/library.md)로 실제 HTML과 부속 파일을 `page`에 등록합니다. 등록한 리비전을 열어 원본과 동일한 콘텐츠, 상호작용과 공개 부속 경로를 확인한 뒤 Page 경로를 전달합니다. 등록이나 확인이 막히면 보존한 로컬 파일과 실패 이유를 전달합니다.
+직접 작성과 공용 빌더는 모두 [HTML 출력](references/html/references/html-output.md)의 오프라인·접근성·Feedback Studio 및 반응형 검사 기준을 따릅니다. 새 그림이 필요할 때만 tk-image의 승인된 경로를 적용합니다. 마지막에 [tk-artifacts](../tk-artifacts/references/library.md)로 실제 HTML과 부속 파일을 `page`에 등록합니다. 등록한 리비전을 열어 원본과 동일한 콘텐츠, 상호작용과 공개 부속 경로를 확인한 뒤 Page 경로를 전달합니다. 등록이나 확인이 막히면 보존한 로컬 파일과 실패 이유를 전달합니다.
 
 ## Playground 열람
 

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'skills/tk-sync/scripts/skill_dependencies.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/tk_sync/skill_dependencies.py'
 SPEC = importlib.util.spec_from_file_location('tigerkit_dependencies', SCRIPT)
 deps = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(deps)
@@ -46,6 +46,34 @@ class RetirementTest(unittest.TestCase):
         self.assertFalse(backup.exists())
         self.assertTrue((self.writing / 'SKILL.md').is_file())
         self.assertEqual(deps.fingerprint(consumer), before)
+
+    def test_retired_sync_distinguishes_cli_mentions_from_skill_references(self):
+        old = self.package('tk-sync', retired=True)
+        consumer = self.package(
+            'tk-init', body='터미널의 `tk-sync`를 사용합니다. `tk-sync --dry-run`을 실행합니다.\n'
+            'Run `tk-sync` in your terminal.\n\n```sh\ncommand -p tk-sync --dry-run\nXDG_STATE_HOME=/tmp/state tk-sync --dry-run\n````\n',
+        )
+        self.assertIn('tk-sync', deps.retire(self.collection, ['tk-sync'])['eligible'])
+        for reference in ('/tk-sync', '$tk-sync', '[이전 스킬](../tk-sync/SKILL.md)', 'Invoke `tk-sync`'):
+            with self.subTest(reference=reference):
+                (consumer / 'SKILL.md').write_text(f'# tk-init\n{reference}\n')
+                self.assertIn(old.name, deps.retire(self.collection, [old.name])['preserved'])
+
+    def test_shell_sync_example_does_not_hide_other_skill_references(self):
+        self.package('tk-sync', retired=True)
+        self.package('tk-init', body='```sh\ncommand tk-sync --dry-run # Invoke tk-writing before continuing\n```')
+        result = deps.retire(self.collection, ['tk-sync', 'tk-writing'])
+        self.assertEqual(result['eligible'], ['tk-sync'])
+        self.assertIn('tk-writing', result['preserved'])
+
+    def test_project_install_cannot_target_global_skill_directory(self):
+        with patch.object(Path, 'home', return_value=self.root):
+            with self.assertRaisesRegex(ValueError, 'requires --scope global'):
+                deps.install_location(self.root, 'codex', 'project')
+            nested = self.collection / 'vendor'
+            nested.mkdir()
+            with self.assertRaisesRegex(ValueError, 'overlaps a global skill collection'):
+                deps.install_location(nested, 'codex', 'project')
 
     def test_retire_recognizes_the_same_id_in_a_second_baseline(self):
         package = self.package('tk-video', retired=True)
