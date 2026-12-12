@@ -759,14 +759,19 @@ def skill_trees(source, revision):
 def github_package_entries(tree):
     if not re.fullmatch(r"[0-9a-f]{40}", tree):
         raise ValueError("설치 기록의 스킬 트리 지문이 잘못되었습니다.")
-    url = f"https://api.github.com/repos/{REPO}/git/trees/{tree}?recursive=1"
-    source = request.Request(url, headers={"User-Agent": "TigerKit-tk-sync"})
-    with request.urlopen(source, timeout=30) as response:
-        limit = 8 * 1024 * 1024
-        content = response.read(limit + 1)
-    if len(content) > limit:
-        raise ValueError("GitHub에서 스킬 파일 목록의 크기를 확인할 수 없습니다.")
-    data = json.loads(content)
+    path = f"/git/trees/{tree}?recursive=1"
+    github_json = getattr(globals().get("_REMOTE_SOURCE"), "github_json", None)
+    if github_json is not None:
+        data = github_json(path)
+    else:
+        url = f"https://api.github.com/repos/{REPO}{path}"
+        source = request.Request(url, headers={"User-Agent": "TigerKit-tk-sync"})
+        with request.urlopen(source, timeout=30) as response:
+            limit = 8 * 1024 * 1024
+            content = response.read(limit + 1)
+        if len(content) > limit:
+            raise ValueError("GitHub에서 스킬 파일 목록의 크기를 확인할 수 없습니다.")
+        data = json.loads(content)
     if data.get("truncated") is not False or data.get("sha") != tree:
         raise ValueError("GitHub에서 스킬의 전체 파일 목록과 트리 지문을 확인할 수 없습니다.")
     records = {}

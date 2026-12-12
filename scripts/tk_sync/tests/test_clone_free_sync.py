@@ -1,15 +1,19 @@
 """Exercise direct-download bootstrap, approved install and alias backups."""
 
+from contextlib import redirect_stderr
 import hashlib
 import io
 import json
 import os
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -49,6 +53,74 @@ with patch.object(urllib.request, 'urlopen', get):
 
 def sha(kind, data):
     return hashlib.sha1(kind + b" " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+class GitHubAuthentication(unittest.TestCase):
+    def setUp(self):
+        self.launcher = runpy.run_path(str(WRAPPER))
+        self.api = self.launcher["api"]
+        self.namespace = self.api.__globals__
+        self.warning = io.StringIO()
+
+    def test_cli_lookup_ignores_relative_path_entries(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            name = "gh.exe" if os.name == "nt" else "gh"
+            tool = folder / name
+            tool.write_bytes(b"fixture")
+            tool.chmod(0o700)
+            with patch.object(os, "get_exec_path", return_value=["", ".", "relative"]):
+                self.assertIsNone(self.launcher["github_cli"]())
+            with patch.object(os, "get_exec_path", return_value=[".", temp]):
+                self.assertEqual(self.launcher["github_cli"](), str(tool))
+
+    def test_missing_or_unconfirmed_login_warns_once_and_uses_public_rest(self):
+        for tool in (None, "gh-path"):
+            with self.subTest(tool=tool):
+                self.launcher["authenticated_gh"].cache_clear()
+                self.warning = io.StringIO()
+                with (patch.dict(self.namespace, {"github_cli": lambda: tool}),
+                      patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 1)) as gh,
+                      patch.dict(self.namespace, {"get": lambda *_: b'{"sha":"public"}'}),
+                      redirect_stderr(self.warning)):
+                    self.assertEqual(self.api("/commits/main"), {"sha": "public"})
+                    self.assertEqual(self.api("/git/trees/tree"), {"sha": "public"})
+                self.assertEqual(gh.call_count, int(tool is not None))
+                self.assertEqual(self.warning.getvalue().count("gh auth login"), 1)
+                self.assertIn("시간당 60회", self.warning.getvalue())
+
+    def test_authenticated_rest_uses_explicit_host_without_logging_status_or_debug(self):
+        completed = [subprocess.CompletedProcess([], 0),
+                     subprocess.CompletedProcess([], 0, stdout=b'{"sha":"authenticated"}')]
+        with (patch.dict(self.namespace, {"github_cli": lambda: "gh-path"}),
+              patch.object(subprocess, "run", side_effect=completed) as gh,
+              patch.dict(os.environ, {"GH_DEBUG": "api", "GH_FORCE_TTY": "100"}),
+              redirect_stderr(self.warning)):
+            self.assertEqual(self.api("/commits/main"), {"sha": "authenticated"})
+        status, request = gh.call_args_list
+        self.assertEqual(status.args[0], [
+            "gh-path", "auth", "status", "--active", "--hostname", "github.com", "--no-refresh",
+        ])
+        self.assertEqual(status.kwargs["stdout"], subprocess.DEVNULL)
+        self.assertEqual(request.args[0], [
+            "gh-path", "api", "--hostname", "github.com", "--method", "GET",
+            "repos/MTGVim/tiger-kit/commits/main",
+        ])
+        for call in (status, request):
+            self.assertEqual(call.kwargs["stderr"], subprocess.DEVNULL)
+            self.assertNotIn("GH_DEBUG", call.kwargs["env"])
+            self.assertNotIn("GH_FORCE_TTY", call.kwargs["env"])
+        self.assertEqual(self.warning.getvalue(), "")
+
+    def test_public_rate_limit_reports_retry_without_hitting_endpoint_again(self):
+        def limited(url, _limit):
+            raise HTTPError(url, 403, "rate limit exceeded",
+                            {"x-ratelimit-remaining": "0", "retry-after": "30"}, None)
+
+        with (patch.dict(self.namespace, {"github_cli": lambda: None}),
+              patch.dict(self.namespace, {"get": limited}), redirect_stderr(self.warning)):
+            with self.assertRaisesRegex(ValueError, "HTTP 403.*30초"):
+                self.api("/commits/main")
 
 
 class CloneFreeSync(unittest.TestCase):

@@ -40,6 +40,7 @@ https://raw.githubusercontent.com/MTGVim/tiger-kit/main/skills/tk-sync/scripts/s
 
 - 일반 갱신은 `--dry-run --output details`로 미리봅니다. 승인 인수 없이 터미널 alias를 실행해도 미리보기로 시작합니다. 대상 호스트가 정해졌으면 `--agent codex|claude-code|hermes-agent`를 전달합니다. 변경을 승인받은 뒤 같은 인수에서 `--dry-run`을 `--revision <미리보기 리비전> --approval <계획 지문>`으로 바꿔 실행합니다. 다른 호스트에도 같은 직접 설치 사본이 있으면 함께 갱신할 범위를 미리 확인합니다.
 - 선택 설치는 `--agent <호스트> --skill <ID...> --scope <global|project> --dry-run --output details`로 미리봅니다. 프로젝트에는 `--target <절대 경로>`를 전달합니다. 승인 후 같은 인수에서 `--dry-run`을 `--apply --approval <계획 지문> --revision <미리보기 리비전>`으로 바꿉니다. 미리보기와 리비전이 달라지면 다시 확인합니다.
+- 설치된 GitHub CLI가 `github.com`에 로그인되어 있으면 TigerKit 리비전과 Git 트리를 확인할 때 인증된 REST 요청을 사용합니다. CLI나 로그인이 확인되지 않으면 비인증 한도를 경고하고 실행을 계속합니다. 경고를 받은 사용자에게 [GitHub CLI 설치 안내](https://cli.github.com/)와 `gh auth login --hostname github.com`을 보여 주고, 설치나 로그인을 먼저 진행할지 확인합니다. 원본 파일은 GitHub의 raw 주소에서 내려받습니다.
 - 명령이 실패하면 종료 상태와 실제 오류를 확인합니다. 출처나 사용자 수정이 충돌하는 경우 사본을 보존하고 충돌 경로와 승인된 복구 방법을 전달합니다. 일반 갱신 중 제안된 외부 도구 작업은 해당 도구 소유 스킬의 조건을 따릅니다.
 - 호스트의 필수 승인 형식을 사용합니다. 설치된 `tk-questioning` 공통 참조가 있으면 사용자에게 묻기 전에 읽습니다. 직접 다운로드로 처음 시작할 때도 적용할 대상과 변경을 보여 주고 승인받습니다.
 
