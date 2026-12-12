@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import stat
 
 ID = re.compile(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*\Z')
 
@@ -27,7 +28,12 @@ def safe_path(base, path):
     except ValueError:
         raise DependencyError(f'path escapes root: {path}') from None
     for part in (path, *path.parents):
-        if part.is_symlink():
+        try:
+            info = part.lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        if (stat.S_ISLNK(info.st_mode)
+                or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
             raise DependencyError(f'symlink boundary is not supported: {part}')
     if not path.resolve().is_relative_to(base.resolve()):
         raise DependencyError(f'path escapes root: {path}')

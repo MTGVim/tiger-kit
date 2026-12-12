@@ -25,14 +25,14 @@ RETIREMENT_FONT_DIGESTS = {
 
 
 MANIFEST_HELPER = Path(__file__).resolve().parents[2] / 'skills/tk-skill-vet/scripts/skill_manifest.py'
-MANIFEST_HELPER_SHA256 = '4c84b8d1b05055feba2441b5569b39e5773c37e7bd02735a8928d6c61765ed14'
+MANIFEST_HELPER_SHA256 = '61e971201302e3504df98b6b1d719bb716a9baa2a9f9445316e29eae70525bc4'
 
 
 def load_manifest_helper():
     if not MANIFEST_HELPER.is_file() or any(
             path.is_symlink() for path in (MANIFEST_HELPER, *MANIFEST_HELPER.parents)):
         raise ValueError('missing or unsafe tk-skill-vet skill manifest helper')
-    content = MANIFEST_HELPER.read_bytes()
+    content = MANIFEST_HELPER.read_bytes().replace(b"\r\n", b"\n")
     if hashlib.sha256(content).hexdigest() != MANIFEST_HELPER_SHA256:
         raise ValueError('tk-skill-vet skill manifest helper differs from this tk-sync release')
     namespace = {'__name__': 'tk_skill_manifest'}

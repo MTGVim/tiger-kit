@@ -8,7 +8,7 @@ import hashlib
 from http.client import HTTPException
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import stat
@@ -34,14 +34,66 @@ HOSTS = {"claude-code": HOME/".claude/skills", "codex": HOME/".agents/skills",
 SKILLS_AGENT_LABELS = {"claude-code": "Claude Code", "codex": "Codex", "hermes-agent": "Hermes Agent"}
 RENAMED_SKILLS = {"tk-init": "tk-sync", "tk-image-gen": "tk-image"}
 
+def reparse_point(info):
+    return bool(getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def collection_link(path):
+    try:
+        info = path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return (stat.S_ISLNK(info.st_mode)
+            or (os.name == "nt" and info.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT))
+
+
+def collection_link_target(path):
+    target = str(path.readlink())
+    if os.name == "nt":
+        extended = "\\\\?\\"
+        unc = extended + "UNC\\"
+        if target.startswith(unc):
+            target = "\\\\" + target[len(unc):]
+        elif target.startswith(extended) and target[len(extended) + 1:].startswith(":\\"):
+            target = target[len(extended):]
+    return Path(os.path.abspath(path.parent / target))
+
+
+def current_user_owns(path, info):
+    if os.name != "nt":
+        return info.st_uid == os.getuid()
+    powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    try:
+        result = subprocess.run(
+            [str(powershell), "-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
+             "$ErrorActionPreference = 'Stop'; "
+             "$owner = (Get-Acl -LiteralPath $env:TIGERKIT_SYNC_OWNER_PATH)"
+             ".GetOwner([Security.Principal.SecurityIdentifier]); "
+             "[Console]::WriteLine($owner.Equals([Security.Principal.WindowsIdentity]::GetCurrent().User))"],
+            env={**os.environ, "TIGERKIT_SYNC_OWNER_PATH": str(path)},
+            capture_output=True, timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0 and result.stdout.strip() == b"True"
+
+
 def safe(p):
-    for q in (p, *p.parents):
-        if q.is_symlink() or (q.exists() and q.stat().st_uid != os.getuid() and q == p):
+    for q in (*reversed(p.parents), p):
+        try:
+            info = q.lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        if (stat.S_ISLNK(info.st_mode) or reparse_point(info)
+                or (q == p and not current_user_owns(q, info))):
             raise ValueError("unsafe path: " + str(p))
     return p
 
+
 def run(argv, capture=False):
-    return subprocess.run([str(x) for x in argv], cwd=HOME, text=True,
+    encoding = "utf-8" if os.name == "nt" else None
+    env = {**os.environ, "PYTHONIOENCODING": encoding} if encoding else None
+    return subprocess.run([str(x) for x in argv], cwd=HOME, text=True, encoding=encoding, env=env,
                           stdout=subprocess.PIPE if capture else None,
                           stderr=subprocess.DEVNULL if capture else None, check=True).stdout
 
@@ -170,6 +222,8 @@ def pending_dependencies(selections, roots, *, staged_skills=None):
 
 
 def guidance(agent, *, apply=True, expected=None):
+    if os.name == "nt":
+        return "skip: Windows에서는 스킬 패키지만 동기화합니다. 사용자 공통 지침은 기존 설정을 사용합니다."
     mode = "--apply" if apply else "--check"
     command = [sys.executable, RUNTIME / "install_user_guidance.py", mode, "--agent", agent]
     if expected is not None:
@@ -189,6 +243,8 @@ def guidance(agent, *, apply=True, expected=None):
     return detail
 
 def guidance_state(agent):
+    if os.name == "nt":
+        return []
     from install_user_guidance import HOST_CONFIG, guidance_fingerprint, guidance_target, read_target
 
     if agent not in HOST_CONFIG:
@@ -211,7 +267,7 @@ def excluded_guidance(selected):
 
 
 def eligible_sync_extension(path):
-    return (not path.is_symlink() and path.is_file()
+    return (os.name != "nt" and not path.is_symlink() and path.is_file()
             and os.access(path, os.X_OK) and path.stat().st_uid == os.getuid())
 
 
@@ -262,6 +318,8 @@ def route_state(selections):
     agents = sorted(agent for agent, names in selections.items() if "tk-route" in names)
     if not agents:
         return None
+    if os.name == "nt":
+        return {"warning": "Windows에서는 기존 위임 규칙과 Codex 프로필을 사용합니다."}
     effective = run([sys.executable, route_helper(), "effective"], True)
     profiles = []
     codex = HOME / ".codex"
@@ -598,18 +656,18 @@ def safe_tigerkit_entry(name, entry):
 
 def shared_skill_root(root, name):
     link = root / name
-    if not link.is_symlink():
+    if not collection_link(link):
         return None
-    destination = Path(os.path.abspath(root / link.readlink()))
+    try:
+        target = collection_link_target(link)
+        destination = link.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
     for other in HOSTS.values():
-        if other != root and destination == other / name and destination.is_dir():
+        if other != root and target == destination == other / name and destination.is_dir():
             safe(root)
             safe(destination)
-            try:
-                if link.resolve(strict=True) == destination:
-                    return other
-            except (OSError, RuntimeError):
-                return None
+            return other
     return None
 
 
@@ -631,8 +689,8 @@ def dependency_hosts(selections, scope=None, *, staged_skills=None):
             # Codex's shared collection is independent of CODEX_HOME.
             host_root = root if host == "codex" else profile / "skills"
             directory_owner = None
-            if host_root.is_symlink():
-                target = Path(os.path.abspath(host_root.parent / host_root.readlink()))
+            if collection_link(host_root):
+                target = collection_link_target(host_root)
                 if target not in HOSTS.values() or target == host_root:
                     continue
                 directory_owner = safe(target)
@@ -692,8 +750,75 @@ def skill_trees(source, revision):
     return trees
 
 
+@lru_cache(maxsize=128)
+def github_package_entries(tree):
+    if not re.fullmatch(r"[0-9a-f]{40}", tree):
+        raise ValueError("설치 기록의 스킬 트리 지문이 잘못되었습니다.")
+    url = f"https://api.github.com/repos/{REPO}/git/trees/{tree}?recursive=1"
+    source = request.Request(url, headers={"User-Agent": "TigerKit-tk-sync"})
+    with request.urlopen(source, timeout=30) as response:
+        limit = 8 * 1024 * 1024
+        content = response.read(limit + 1)
+    if len(content) > limit:
+        raise ValueError("GitHub에서 스킬 파일 목록의 크기를 확인할 수 없습니다.")
+    data = json.loads(content)
+    if data.get("truncated") is not False or data.get("sha") != tree:
+        raise ValueError("GitHub에서 스킬의 전체 파일 목록과 트리 지문을 확인할 수 없습니다.")
+    records = {}
+    for item in data["tree"]:
+        name = item["path"]
+        path = PurePosixPath(name)
+        if (path.is_absolute() or ".." in path.parts or "\\" in name
+                or path.as_posix() != name or name in records or not re.fullmatch(r"[0-9a-f]{40}", item["sha"])):
+            raise ValueError("GitHub 스킬 파일 목록의 경로 또는 지문이 잘못되었습니다.")
+        records[name] = item
+    return records
+
+
+def matches_locked_package(package, expected):
+    from skill_dependencies import generated_python_cache, git_tree_hash, safe_path
+
+    remote = globals().get("_REMOTE_SOURCE")
+    if os.name != "nt" or remote is None:
+        return git_tree_hash(package, ignore_python_cache=True) == expected
+
+    if expected is None:
+        return False
+    planned = github_package_entries(expected)
+    seen = set()
+    text_suffixes = {".md", ".py", ".js", ".mjs", ".css", ".html", ".json", ".txt",
+                     ".sh", ".yaml", ".yml", ".svg", ".toml", ".ts", ".ps1", ".cmd"}
+
+    def blob(content):
+        return hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest()
+
+    for path in package.rglob("*"):
+        safe_path(package, path)
+        if generated_python_cache(package, path if path.is_dir() else path.parent):
+            continue
+        relative = path.relative_to(package).as_posix()
+        item = planned.get(relative, {})
+        seen.add(relative)
+        if path.is_dir() and item.get("type") == "tree":
+            continue
+        if not path.is_file() or item.get("type") != "blob" or item.get("mode") not in {"100644", "100755"}:
+            return False
+        content = path.read_bytes()
+        if blob(content) == item["sha"]:
+            continue
+        if path.suffix.lower() not in text_suffixes or b"\0" in content:
+            return False
+        try:
+            content.decode("utf-8")
+        except UnicodeDecodeError:
+            return False
+        if blob(content.replace(b"\r\n", b"\n")) != item["sha"]:
+            return False
+    return seen == planned.keys()
+
+
 def tigerkit_plan(graph, entries, staged_skills, force, hosts=None, *, requested=None, project=False):
-    from skill_dependencies import closure, fingerprint, git_tree_hash, previous_release, release_records, safe_path
+    from skill_dependencies import closure, fingerprint, previous_release, release_records, safe_path
 
     legacy = {"tk-route-mode": "tk-route", **RENAMED_SKILLS}
     releases = release_records(previous_release())
@@ -710,12 +835,25 @@ def tigerkit_plan(graph, entries, staged_skills, force, hosts=None, *, requested
     def matches_release(name, digest):
         return digest is not None and any(digest == release["fingerprints"].get(name) for release in releases)
 
+    def matches_legacy_copy(root, name, entry):
+        if matches_release(name, observed(root, name)):
+            return True
+        remote = globals().get("_REMOTE_SOURCE")
+        if os.name != "nt" or remote is None:
+            return False
+        revision = entry.get("commit")
+        if not any(release["revision"] == revision and name in release["fingerprints"] for release in releases):
+            return False
+        tree = lock_tree_hash(entry)
+        return (tree is not None and tree == release_skill_trees(staged_skills.parent, revision).get(name)
+                and matches_locked_package(root / name, tree))
+
     hosts = HOSTS if hosts is None else hosts
     outside = {} if project else {agent: root for agent, root in HOSTS.items() if agent not in hosts}
     selections, changes, tracking = {}, {}, {}
     shared_dependencies = []
     for agent, root in hosts.items():
-        if requested is None and (not root.is_dir() or root.is_symlink()):
+        if requested is None and (not root.is_dir() or collection_link(root)):
             continue
         safe_path(root, safe(root))
         if root.exists() and not root.is_dir():
@@ -735,10 +873,10 @@ def tigerkit_plan(graph, entries, staged_skills, force, hosts=None, *, requested
             elif tigerkit_entry(entry) and not entry.get("ref"):
                 if not safe_tigerkit_entry(name, entry):
                     raise ValueError(f"{agent}/{name}: the TigerKit lock identity is ambiguous; preserve the copy")
-                if name in legacy and not matches_release(name, observed(root, name)):
+                if name in legacy and not matches_legacy_copy(root, name, entry):
                     raise ValueError(f"{agent}/{name}: legacy copy differs from trusted versions; preserve it")
                 selected.add(legacy.get(name, name))
-            elif entry is None and not path.is_symlink() and not path.parent.is_symlink():
+            elif entry is None and not path.is_symlink() and not collection_link(path.parent):
                 head = path.read_text(encoding="utf-8").split("---", 2)
                 if len(head) != 3:
                     continue
@@ -795,17 +933,17 @@ def tigerkit_plan(graph, entries, staged_skills, force, hosts=None, *, requested
                     official_tree = release_skill_trees(staged_skills.parent, entry.get("commit")).get(name)
                     if locked_tree != official_tree:
                         locked_tree = None
-                if not locked_tree or locked_tree != git_tree_hash(root / name, ignore_python_cache=True):
+                if not locked_tree or not matches_locked_package(root / name, locked_tree):
                     raise ValueError(f"{agent}/{name}: installed copy differs from trusted versions; preserve it")
             if outside and entry and entry.get("skillFolderHash"):
                 for other_host, other_root in outside.items():
                     other = other_root / name
-                    if other.is_symlink() or not other.is_dir():
+                    if collection_link(other) or not other.is_dir():
                         continue
                     other_digest = observed(other_root, name)
                     if (other_digest != after and not matches_release(name, other_digest)
                             and (matches_bootstrap_skill(other, entry) if bootstrap_entry
-                                 else git_tree_hash(other, ignore_python_cache=True) == lock_tree_hash(entry))):
+                                 else matches_locked_package(other, lock_tree_hash(entry)))):
                         raise ValueError(f"{other_host}/{name}: an independent copy relies on the current global lock; sync together")
             if before != after or force:
                 changes[agent][name] = (before, after)
@@ -843,7 +981,7 @@ def atomic_json(path, value):
 def replace_tigerkit_copy(source, target, before, after, *, record=None, record_committed=None, retained=None):
     from skill_dependencies import fingerprint, safe_path
 
-    safe_path(target.parent, target)
+    safe_path(target.parent, safe(target))
     staging = Path(tempfile.mkdtemp(prefix=".tigerkit-sync-", dir=target.parent.parent))
     backup = staging / "previous"
     keep_staging = False
@@ -852,7 +990,7 @@ def replace_tigerkit_copy(source, target, before, after, *, record=None, record_
         shutil.copytree(source, prepared, symlinks=True)
         if fingerprint(prepared) != after:
             raise ValueError(f"{source}: staged package changed")
-        safe_path(target.parent, target)
+        safe_path(target.parent, safe(target))
         if (fingerprint(target, ignore_python_cache=True) if target.exists() else None) != before:
             raise ValueError(f"{target}: installed package changed after preflight")
         if before is not None:
@@ -1028,6 +1166,7 @@ def install_tigerkit(revision, staged_skills, lock_path, selections, changes, tr
     safe(lock_path.parent).mkdir(parents=True, exist_ok=True)
     mutex = lock_path.with_name(lock_path.name + ".lock")
     with mutex.open("x") as handle:
+        identity = os.fstat(handle.fileno())
         try:
             verify_lock(read_global_lock(lock_path))
             if preflight:
@@ -1048,7 +1187,9 @@ def install_tigerkit(revision, staged_skills, lock_path, selections, changes, tr
                 return "skip: staged TigerKit revision and verified selection unchanged"
             atomic_json(stamp, success)
         finally:
-            if not mutex.is_symlink() and mutex.exists() and os.path.samestat(os.fstat(handle.fileno()), mutex.stat()):
+            if os.name == "nt":
+                handle.close()
+            if not collection_link(mutex) and mutex.exists() and os.path.samestat(identity, mutex.stat()):
                 mutex.unlink()
     return f"TigerKit revision {revision}; {sum(map(len, changes.values()))} packages copied"
 
@@ -1136,6 +1277,8 @@ def gh_extension_source(name, reference, installed):
 
 
 def backend_plan(selections):
+    if os.name == "nt":
+        return [], []
     try:
         return backend_updates.plan(STATE, selections)
     except (OSError, ValueError) as exc:
@@ -1143,6 +1286,8 @@ def backend_plan(selections):
 
 
 def save_backend_decision(kind, name, sha):
+    if os.name == "nt":
+        raise ValueError("백엔드 셸 스크립트 승인과 실행은 POSIX 환경에서 지원합니다.")
     folder = backend_updates.private_path(STATE, directory=True)
     if not backend_updates.SHA256.fullmatch(sha):
         raise ValueError("백엔드 결정에는 정확한 SHA-256이 필요합니다.")
@@ -1448,7 +1593,8 @@ def main():
         for agent in hosts:
             try:
                 detail = guidance(agent, apply=False)
-                status = "warning" if detail.startswith("warning:") else "success"
+                status = ("skipped" if detail.startswith("skip:") else
+                          "warning" if detail.startswith("warning:") else "success")
             except (OSError, ValueError) as exc:
                 detail, status = str(exc), "failed"
             dry_results.append({"stage": f"user-guidance:{agent}", "status": status, "detail": detail})
@@ -1563,6 +1709,8 @@ def main():
     route_hosts = [agent for agent, ids in selections.items() if "tk-route" in ids]
 
     def apply_route(action):
+        if os.name == "nt":
+            return "skip: Windows에서는 기존 위임 규칙과 Codex 프로필을 사용합니다."
         if not route_hosts:
             return "skip: no verified tk-route selection"
         if approved is not None:

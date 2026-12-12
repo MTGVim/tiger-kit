@@ -1,7 +1,6 @@
 """Plan and run opt-in maintenance for selected, installed TigerKit backends."""
 
 import hashlib
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -114,6 +113,8 @@ def plan(state, selections):
 
 
 def execute(hook, *, cwd, details=True):
+    import fcntl
+
     path = Path(hook["path"])
     lock = private_path(path.parent / (".running-" + hook["name"]))
     descriptor = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)

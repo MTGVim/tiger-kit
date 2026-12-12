@@ -33,7 +33,9 @@ def get(request, **kwargs):
     if '/commits/main' in url:
         return io.BytesIO(json.dumps({'sha': 'a'*40, 'commit': {'tree': {'sha': 'b'*40}}}).encode())
     if '/git/trees/' in url:
-        return io.BytesIO((fixture / 'tree.json').read_bytes())
+        tree = url.split('/git/trees/', 1)[1].split('?', 1)[0]
+        package_tree = fixture / (tree + '.json')
+        return io.BytesIO((package_tree if package_tree.is_file() else fixture / 'tree.json').read_bytes())
     marker = '/'+ 'a'*40 +'/'
     if marker in url:
         from urllib.parse import unquote
@@ -67,8 +69,11 @@ class CloneFreeSync(unittest.TestCase):
         git.write_text('#!/bin/sh\ntouch "$HOME/git-called"\nexit 98\n')
         git.chmod(0o700)
         self.env = {**os.environ, "HOME": str(self.home), "PATH": str(tools) + os.pathsep + os.defpath}
-        self.env.pop("CODEX_HOME", None)
-        self.env.pop("XDG_CONFIG_HOME", None)
+        if os.name == "nt":
+            self.env.update(USERPROFILE=str(self.home), SystemRoot=os.environ["SystemRoot"])
+        self.env["PYTHONIOENCODING"] = "utf-8"
+        for key in ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "HERMES_HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME"):
+            self.env.pop(key, None)
 
     def fixture(self):
         source = self.root / "remote"
@@ -78,6 +83,9 @@ class CloneFreeSync(unittest.TestCase):
         for name in ("tk-sync", "tk-questioning", "tk-writing", "tk-skill-vet"):
             shutil.copytree(ROOT / "skills" / name, source / "skills" / name,
                             ignore=shutil.ignore_patterns("__pycache__"))
+        if os.name == "nt":
+            skill = source / "skills/tk-sync/SKILL.md"
+            skill.write_bytes(skill.read_bytes().replace(b"\r\n", b"\n"))
         records = []
         for path in source.rglob("*"):
             relative = path.relative_to(source).as_posix()
@@ -92,7 +100,48 @@ class CloneFreeSync(unittest.TestCase):
 
     def sync(self, source, *args):
         return subprocess.run([sys.executable, "-B", "-c", RUNNER, str(source), str(self.events),
-                               str(self.launcher), *args], env=self.env, cwd=self.home, text=True, capture_output=True)
+                               str(self.launcher), *args], env=self.env, cwd=self.home, text=True,
+                              encoding="utf-8", capture_output=True)
+
+    @unittest.skipUnless(os.name == "nt", "native Windows installation")
+    def test_windows_sync_installs_and_releases_the_package_lock(self):
+        source = self.fixture()
+        options = ("--agent", "codex", "--skill", "tk-sync", "--scope", "global", "--output", "details")
+        preview = self.sync(source, *options, "--dry-run")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        plan = json.loads(preview.stdout)
+        collection = self.home / ".agents/skills"
+        self.assertFalse(collection.exists())
+        apply = self.sync(source, *options, "--apply", "--revision", plan["revision"],
+                          "--approval", plan["approval"])
+        self.assertEqual(apply.returncode, 0, apply.stderr)
+        self.assertTrue((collection / "tk-sync/scripts/sync.py").is_file())
+        self.assertFalse((self.home / ".agents/.skill-lock.json.lock").exists())
+        self.assertFalse((self.home / ".codex").exists())
+        again = self.sync(source, *options, "--dry-run")
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertEqual(json.loads(again.stdout)["upgrade"], [])
+        self.assertEqual(json.loads(again.stdout)["missing"], [])
+
+        package = collection / "tk-sync"
+        entries = json.loads((source / "tree.json").read_text())["tree"]
+        prefix = "skills/tk-sync/"
+        locked = [{**row, "path": row["path"][len(prefix):]} for row in entries
+                  if row["path"].startswith(prefix)]
+        (source / ("c" * 40 + ".json")).write_text(json.dumps(
+            {"sha": "c" * 40, "truncated": False, "tree": locked}))
+        skill = package / "SKILL.md"
+        original = skill.read_bytes().replace(b"\r\n", b"\n")
+        skill.write_bytes(original.replace(b"\n", b"\r\n"))
+        preview = self.sync(source, *options, "--dry-run")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertEqual(json.loads(preview.stdout)["upgrade"], ["tk-sync"])
+        user_edit = original + b"\nLocal edit\n"
+        skill.write_bytes(user_edit)
+        refused = self.sync(source, *options, "--dry-run")
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("installed copy differs", refused.stderr)
+        self.assertEqual(skill.read_bytes(), user_edit)
 
     def test_direct_bootstrap_upgrades_to_complete_skill_and_preserves_modified_copy(self):
         source = self.fixture()
