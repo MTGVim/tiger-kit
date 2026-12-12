@@ -1,6 +1,6 @@
 ---
 name: tk-wizard
-description: "[user/auto] 사용자가 직접 수행해야 하는 설정·인증·권한·device pairing·migration 절차를 안내합니다. 에이전트가 사용자 대신 작업하려고 토큰·비밀번호·쿠키 등 인증정보를 받아야 할 때도 자동 선택하여 안전한 파일 경로로 인계합니다. 복잡하거나 반복할 절차에는 검증한 일회성 Bash Wizard를 제공합니다."
+description: "사용자가 직접 수행해야 하는 설정·인증·권한·device pairing·migration 절차를 안내합니다. 에이전트가 사용자 대신 작업하려고 토큰·비밀번호·쿠키 등 인증정보를 받아야 할 때도 자동 선택하여 안전한 파일 경로로 인계합니다. 복잡하거나 반복할 절차에는 검증한 일회성 Bash Wizard를 제공합니다."
 disable-model-invocation: false
 argument-hint: "<직접 수행할 설정 또는 이전 작업>"
 metadata:

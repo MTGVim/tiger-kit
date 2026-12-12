@@ -1,6 +1,6 @@
 ---
 name: tk-video
-description: "[user/auto] Motionmaxxing으로 2D·3D 설명 영상과 애니메이션을 만들거나, 화면 녹화와 제공 영상을 데모로 조립하고 검증합니다."
+description: "Motionmaxxing으로 2D·3D 설명 영상과 애니메이션을 만들거나, 화면 녹화와 제공 영상을 데모로 조립하고 검증합니다."
 disable-model-invocation: false
 argument-hint: "<영상 제작 요청>"
 metadata:

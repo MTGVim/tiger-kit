@@ -1,6 +1,6 @@
 ---
 name: tk-delegation
-description: "[user/auto] 위임의 필요성을 판단하거나 실제 위임 전에 역할·능력 티어·독립 리뷰·재수정 기준을 정할 때 사용합니다. 외부 스킬의 위임에도 적용합니다."
+description: "위임의 필요성을 판단하거나 실제 위임 전에 역할·능력 티어·독립 리뷰·재수정 기준을 정할 때 사용합니다. 외부 스킬의 위임에도 적용합니다."
 disable-model-invocation: false
 argument-hint: "<위임 상황 또는 판단할 내용>"
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: tk-skill-vet
-description: "[user/auto] 외부 에이전트 스킬·플러그인의 설치 전 또는 업데이트 후 안전성·설명 주장·공급망 위험을 읽기 전용으로 정적 검토할 때 사용합니다."
+description: "외부 에이전트 스킬·플러그인의 설치 전 또는 업데이트 후 안전성·설명 주장·공급망 위험을 읽기 전용으로 정적 검토할 때 사용합니다."
 disable-model-invocation: false
 argument-hint: "<검토할 외부 스킬 또는 플러그인>"
 metadata:

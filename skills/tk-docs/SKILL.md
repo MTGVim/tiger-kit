@@ -1,6 +1,6 @@
 ---
 name: tk-docs
-description: "[user/auto] 저장소가 계속 관리할 문서를 작성·정리·갱신하거나 탐색 구조, 도메인 용어, ADR, 재현 가능한 트러블슈팅을 정리해 달라는 요청에 사용합니다."
+description: "저장소가 계속 관리할 문서를 작성·정리·갱신하거나 탐색 구조, 도메인 용어, ADR, 재현 가능한 트러블슈팅을 정리해 달라는 요청에 사용합니다."
 disable-model-invocation: false
 argument-hint: "<저장소 문서 요청>"
 metadata:

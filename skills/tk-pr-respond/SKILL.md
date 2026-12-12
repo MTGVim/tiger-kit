@@ -1,6 +1,6 @@
 ---
 name: tk-pr-respond
-description: "[user/auto] 특정 PR의 리뷰 피드백이나 저장소 원인으로 실패한 GitHub Actions에 대응할 때 사용합니다. 일반 코드 리뷰, 여러 PR 현황 조회, 충돌만 해결하는 요청에는 사용하지 않습니다."
+description: "특정 PR의 리뷰 피드백이나 저장소 원인으로 실패한 GitHub Actions에 대응할 때 사용합니다. 일반 코드 리뷰, 여러 PR 현황 조회, 충돌만 해결하는 요청에는 사용하지 않습니다."
 disable-model-invocation: false
 argument-hint: "<PR 또는 저장소>"
 metadata:

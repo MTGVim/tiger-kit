@@ -254,19 +254,6 @@
         "tk-writing"
       ]
     },
-    "tk-scaffold": {
-      "requires": [
-        "tk-ask-repo",
-        "tk-brainstorm",
-        "tk-develop",
-        "tk-docs",
-        "tk-questioning",
-        "tk-skill-vet",
-        "tk-verify",
-        "tk-wizard",
-        "tk-writing"
-      ]
-    },
     "tk-sfx": {
       "requires": [
         "tk-artifacts",
@@ -288,18 +275,18 @@
         "tk-writing"
       ]
     },
-    "tk-update": {
-      "requires": [
-        "tk-sync",
-        "tk-writing"
-      ]
-    },
     "tk-tts": {
       "requires": [
         "tk-artifacts",
         "tk-ask-repo",
         "tk-questioning",
         "tk-skill-vet",
+        "tk-writing"
+      ]
+    },
+    "tk-update": {
+      "requires": [
+        "tk-sync",
         "tk-writing"
       ]
     },

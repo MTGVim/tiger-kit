@@ -1,6 +1,6 @@
 ---
 name: tk-image
-description: "[user/auto] 이미지·만화·카드뉴스 제작과 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다."
+description: "이미지·만화·카드뉴스 제작과 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다."
 disable-model-invocation: false
 argument-hint: "<이미지 생성 또는 편집 요청>"
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: tk-writing
-description: "[user/auto] 사람이 읽는 글을 작성·수정·검수할 때 명확한 글쓰기, 저작 품질 및 전달 기준을 적용합니다. 외부 스킬과 일반 대화에도 사용합니다."
+description: "사람이 읽는 글을 작성·수정·검수할 때 명확한 글쓰기, 저작 품질 및 전달 기준을 적용합니다. 외부 스킬과 일반 대화에도 사용합니다."
 disable-model-invocation: false
 argument-hint: "<저작 또는 글 검수 요청>"
 metadata:

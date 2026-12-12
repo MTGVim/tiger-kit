@@ -1,6 +1,6 @@
 ---
 name: tk-pr-media
-description: "[user/auto] 기존 GitHub PR 본문 또는 지정된 댓글에 로컬 이미지·GIF·MP4를 첨부합니다. 명시적 미디어 요청이나 정확한 근거 인계에만 사용합니다."
+description: "기존 GitHub PR 본문 또는 지정된 댓글에 로컬 이미지·GIF·MP4를 첨부합니다. 명시적 미디어 요청이나 정확한 근거 인계에만 사용합니다."
 disable-model-invocation: false
 argument-hint: "<PR과 로컬 미디어 경로>"
 metadata:

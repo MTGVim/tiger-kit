@@ -1,6 +1,6 @@
 ---
 name: tk-verify
-description: "[user/auto] 웹과 데스크톱 앱의 실제 화면·동작·접근성을 검증하거나 승인된 데모 근거를 캡처합니다. 웹의 headless 세션과 데스크톱의 실제 창에서 기준에 맞는 제공자를 사용합니다."
+description: "웹과 데스크톱 앱의 실제 화면·동작·접근성을 검증하거나 승인된 데모 근거를 캡처합니다. 웹의 headless 세션과 데스크톱의 실제 창에서 기준에 맞는 제공자를 사용합니다."
 disable-model-invocation: false
 argument-hint: "[<대상과 검증 요청>]"
 metadata:

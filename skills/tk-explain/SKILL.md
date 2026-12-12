@@ -1,6 +1,6 @@
 ---
 name: tk-explain
-description: "[user/auto] 개념·원리·코드·시스템·변경을 시각적 또는 대화형 HTML 설명 자료로 제작합니다. 지식 도감도 포함하며 채팅 설명은 tk-writing이 맡습니다."
+description: "개념·원리·코드·시스템·변경을 시각적 또는 대화형 HTML 설명 자료로 제작합니다. 지식 도감도 포함하며 채팅 설명은 tk-writing이 맡습니다."
 disable-model-invocation: false
 argument-hint: "<HTML 설명 주제> | playground"
 metadata:

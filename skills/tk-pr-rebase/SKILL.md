@@ -1,6 +1,6 @@
 ---
 name: tk-pr-rebase
-description: "[user/auto] 특정 PR의 기준 브랜치 변경이나 충돌에 rebase가 필요할 때 사용합니다. 활성 `tk-pr-sweep` 또는 `tk-pr-respond`가 정확한 PR/base/head와 승인된 rebase 범위를 넘기는 handoff도 받습니다. 일반 브랜치 작업과 rebase 근거가 확인되지 않은 리뷰 대응에는 자동 적용하지 않습니다."
+description: "특정 PR의 기준 브랜치 변경이나 충돌에 rebase가 필요할 때 사용합니다. 활성 `tk-pr-sweep` 또는 `tk-pr-respond`가 정확한 PR/base/head와 승인된 rebase 범위를 넘기는 handoff도 받습니다. 일반 브랜치 작업과 rebase 근거가 확인되지 않은 리뷰 대응에는 자동 적용하지 않습니다."
 disable-model-invocation: false
 argument-hint: "<PR 또는 저장소>"
 metadata:

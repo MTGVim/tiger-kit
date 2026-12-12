@@ -1,6 +1,6 @@
 ---
 name: tk-groom
-description: "[user/auto] 에이전트 환경의 기존 스킬·규칙·메모리·훅·플러그인과 런타임을 읽기 전용으로 점검하거나, 별도로 승인된 기계적 정리 작업을 할 때 사용합니다."
+description: "에이전트 환경의 기존 스킬·규칙·메모리·훅·플러그인과 런타임을 읽기 전용으로 점검하거나, 별도로 승인된 기계적 정리 작업을 할 때 사용합니다."
 disable-model-invocation: false
 argument-hint: "[<감사 범위>] [apply]"
 metadata:

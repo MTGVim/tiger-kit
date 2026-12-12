@@ -1,6 +1,6 @@
 ---
 name: tk-inquiry
-description: "[user/auto] 사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 답변을 요구하지 않는 공지나 공유 메시지는 tk-writing 기준으로 작성합니다. 현재 사용자와 결정을 확정하는 tk-brainstorm, 메시지 전송, 이슈 수정은 담당하지 않습니다."
+description: "사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 답변을 요구하지 않는 공지나 공유 메시지는 tk-writing 기준으로 작성합니다. 현재 사용자와 결정을 확정하는 tk-brainstorm, 메시지 전송, 이슈 수정은 담당하지 않습니다."
 disable-model-invocation: false
 argument-hint: "<수신자와 필요한 답> [--channel slack|github|jira|email|markdown] [--save [<경로>]]"
 metadata:

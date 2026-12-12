@@ -8,10 +8,10 @@
 
 TigerKit의 공식 실행 환경은 macOS와 Linux입니다. Windows에서는 Ubuntu 같은 WSL 배포판 안에서 에이전트와 TigerKit을 설치하고 실행합니다. 네이티브 Windows는 공식 지원 범위에서 제외합니다. [지원 범위와 T3 Code의 WSL 설정](docs/adr/0034-use-wsl-on-windows.md)
 
-TigerKit 스킬을 Codex, Claude Code, Hermes Agent에 전역 설치합니다. 사용하는 에이전트만 설치하려면 `-a` 뒤에 해당 이름만 남깁니다.
+아래 명령은 확인 질문 없이 기본 심볼릭 링크 방식으로 TigerKit 스킬을 Codex, Claude Code, Hermes Agent에 전역 설치합니다. 사용하는 에이전트만 설치하려면 `-a` 뒤에 해당 이름만 남깁니다.
 
 ```bash
-npx skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*'
+npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y
 ```
 
 새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit과 설치된 전역 스킬을 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. 한 호스트에만 적용하려면 [호스트를 지정한 갱신](skills/tk-sync/SKILL.md#동기화)을 사용합니다. Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
@@ -24,7 +24,6 @@ npx skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*'
 
 | 하고 싶은 일 | 권장 시작 스킬 |
 | --- | --- |
-| 새 프로젝트 초기화와 개발 환경 구성 | [tk-scaffold](skills/tk-scaffold/SKILL.md) |
 | 기능 개발, 수정 또는 리팩터링 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 오류 원인 조사와 수정 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 프로젝트 아이디어·목표·방향과 일반 계획 검토 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
@@ -52,7 +51,6 @@ Seed·인수인계·검증 근거는 현재 worktree의 `.tigerkit/`에 저장�
 ### 대표 사용 예시
 
 ```text
-using tk-scaffold, 기존 프로젝트에 오프라인 개발·검증 기반을 구성해 주세요.
 using tk-develop, 검색 화면에 필터 기능을 추가해 주세요.
 using tk-develop, 결제 버튼을 누르면 오류가 발생하는 원인만 조사해 주세요.
 using tk-brainstorm, 사이드 프로젝트 후보를 비교하고 방향을 함께 정해 주세요.
@@ -83,7 +81,6 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-scaffold](skills/tk-scaffold/SKILL.md) | `hybrid` | 개발 기반의 초기화·도입·전환과 프로젝트별 전문 도구 구성을 담당합니다. |
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술적 문제와 제품 사용성 개선 기회를 읽기 전용으로 조사합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |

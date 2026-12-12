@@ -1,6 +1,6 @@
 ---
 name: tk-handoff
-description: "[user/auto] 현재 작업의 인수인계 스냅샷을 파일로 저장하거나 기존 스냅샷을 선택해 재개합니다. 인자 없는 호출은 반드시 파일을 생성합니다. 일반 현황 질문에는 적용하지 않습니다."
+description: "현재 작업의 인수인계 스냅샷을 파일로 저장하거나 기존 스냅샷을 선택해 재개합니다. 인자 없는 호출은 반드시 파일을 생성합니다. 일반 현황 질문에는 적용하지 않습니다."
 disable-model-invocation: false
 argument-hint: "[<주제> | resume [<경로>]]"
 metadata:

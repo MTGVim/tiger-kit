@@ -1,6 +1,6 @@
 ---
 name: tk-brainstorm
-description: "[user/auto] 프로젝트 방향과 제품 기능·규칙·UI의 중요한 결정을 구체화합니다. 필요할 때 UI 배치 또는 독립 UI·로직 시제품으로 대안을 비교합니다. 구현·수정은 tk-develop, 과업 관찰 중심의 읽기 전용 감사는 tk-audit가 담당합니다."
+description: "프로젝트 방향과 제품 기능·규칙·UI의 중요한 결정을 구체화합니다. 필요할 때 UI 배치 또는 독립 UI·로직 시제품으로 대안을 비교합니다. 구현·수정은 tk-develop, 과업 관찰 중심의 읽기 전용 감사는 tk-audit가 담당합니다."
 disable-model-invocation: false
 argument-hint: "<아이디어 또는 설계 요청>"
 metadata:

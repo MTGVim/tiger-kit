@@ -1,6 +1,6 @@
 ---
 name: tk-review
-description: "[user/auto] 특정 PR·커밋 범위·현재 worktree를 리뷰하거나 변경의 Spec/AC·품질을 독립 판정해 달라는 명확한 요청에 사용합니다. 대상이 특정되지 않은 일반 코드 질문, 구현·수정·발행에는 사용하지 않습니다."
+description: "특정 PR·커밋 범위·현재 worktree를 리뷰하거나 변경의 Spec/AC·품질을 독립 판정해 달라는 명확한 요청에 사용합니다. 대상이 특정되지 않은 일반 코드 질문, 구현·수정·발행에는 사용하지 않습니다."
 disable-model-invocation: false
 argument-hint: "[<변경 범위 또는 PR>]"
 metadata:

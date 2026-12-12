@@ -1,6 +1,6 @@
 ---
 name: tk-update
-description: "[user/auto] TigerKit과 전역 스킬을 갱신하고, 요청에 따라 패키지 관리자와 사용자 갱신 스크립트를 실행합니다."
+description: "TigerKit과 전역 스킬을 갱신하고, 요청에 따라 패키지 관리자와 사용자 갱신 스크립트를 실행합니다."
 argument-hint: "[full | force | dry-run | alias]"
 metadata:
   tigerkit:

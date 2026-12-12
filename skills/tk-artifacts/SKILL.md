@@ -1,6 +1,6 @@
 ---
 name: tk-artifacts
-description: "[user/auto] 완성된 로컬 산출물을 Open Artifacts Page에 등록·갱신하거나 등록 결과를 조회하고 전달합니다."
+description: "완성된 로컬 산출물을 Open Artifacts Page에 등록·갱신하거나 등록 결과를 조회하고 전달합니다."
 disable-model-invocation: false
 argument-hint: "<등록·갱신·조회 요청>"
 metadata:

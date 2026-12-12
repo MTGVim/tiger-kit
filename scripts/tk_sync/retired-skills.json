@@ -543,6 +543,15 @@
       "fingerprints": {
         "tk-init": "d2318cd3e55a1d5ac30f12262c8a2753a2888e48a2476509df7af8cd9110a01f"
       }
+    },
+    {
+      "revision": "4143a78bdaf5e79fedc14024985826299ca3b644",
+      "packages": [
+        "tk-scaffold"
+      ],
+      "fingerprints": {
+        "tk-scaffold": "c3c39f7ef618fcaf695e6a8f2fc37f357b6533adb64de146569b0d9834854f8f"
+      }
     }
   ],
   "replacements": {
@@ -624,6 +633,7 @@
     ],
     "tk-init": [
       "tk-sync"
-    ]
+    ],
+    "tk-scaffold": []
   }
 }

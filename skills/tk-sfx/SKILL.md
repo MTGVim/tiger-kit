@@ -1,6 +1,6 @@
 ---
 name: tk-sfx
-description: "[user/auto] UI, 게임, 영상·인터랙티브 산출물에 쓸 새 효과음, 폴리(동작에 맞춘 소리), 환경음을 Earshot으로 생성하고 WAV를 검증합니다. 단발 효과음, 여러 변형, 반복 환경음과 기본 효과음 세트에 사용합니다."
+description: "UI, 게임, 영상·인터랙티브 산출물에 쓸 새 효과음, 폴리(동작에 맞춘 소리), 환경음을 Earshot으로 생성하고 WAV를 검증합니다. 단발 효과음, 여러 변형, 반복 환경음과 기본 효과음 세트에 사용합니다."
 argument-hint: "<효과음 요청>"
 metadata:
   tigerkit:

@@ -1,6 +1,6 @@
 ---
 name: tk-questioning
-description: "[user/auto] 사용자에게 명확화·결정·선택·확인·승인 또는 선행 조건을 질문할 때 호출합니다. 외부 스킬과 일반 대화의 질문 형식 및 검사에도 적용합니다."
+description: "사용자에게 명확화·결정·선택·확인·승인 또는 선행 조건을 질문할 때 호출합니다. 외부 스킬과 일반 대화의 질문 형식 및 검사에도 적용합니다."
 disable-model-invocation: false
 argument-hint: "<질문을 만들거나 점검할 상황>"
 metadata:

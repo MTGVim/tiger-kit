@@ -1,6 +1,6 @@
 ---
 name: tk-sync
-description: "[user/auto] TigerKit 스킬과 공통 지침을 설치하거나 갱신합니다. 설치 범위와 변경을 확인하고, 요청받은 경우에만 셸 alias를 설정합니다."
+description: "TigerKit 스킬과 공통 지침을 설치하거나 갱신합니다. 설치 범위와 변경을 확인하고, 요청받은 경우에만 셸 alias를 설정합니다."
 disable-model-invocation: false
 argument-hint: "[<갱신 또는 스킬 설치 요청> | alias]"
 metadata:

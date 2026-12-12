@@ -1,6 +1,6 @@
 ---
 name: tk-rewrite
-description: "[user/auto] 이미 작성된 글이나 답변을 사용자가 원하는 어조·뉘앙스·독자·상황에 맞게 다듬습니다. 더 부드럽게·단호하게·자연스럽게, AI 말투 제거, 글 구성 개선과 검토 요청에 사용합니다. 새 설명 자료 제작, 세션 조회, 코드 수정에는 사용하지 않습니다."
+description: "이미 작성된 글이나 답변을 사용자가 원하는 어조·뉘앙스·독자·상황에 맞게 다듬습니다. 더 부드럽게·단호하게·자연스럽게, AI 말투 제거, 글 구성 개선과 검토 요청에 사용합니다. 새 설명 자료 제작, 세션 조회, 코드 수정에는 사용하지 않습니다."
 disable-model-invocation: false
 argument-hint: "[<글 또는 문서>] [--mode tone|nuance|structure|deslop|check]"
 metadata:

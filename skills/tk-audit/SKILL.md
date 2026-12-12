@@ -1,6 +1,6 @@
 ---
 name: tk-audit
-description: "[user/auto] 저장소 전반이나 명시된 범주의 기술적 문제·품질·개선 기회를 근거 기반으로 읽기 전용 감사해 달라는 요청에 사용합니다. 실제 제품 과업의 마찰과 개선 기회를 관찰·조사하는 읽기 전용 요청을 담당하며, 대안 비교가 함께 요청된 경우도 포함합니다. 일반 코드 질문, 특정 변경의 독립 리뷰, 버그 수정, 구현 요청에 자동 적용하지 않습니다."
+description: "저장소 전반이나 명시된 범주의 기술적 문제·품질·개선 기회를 근거 기반으로 읽기 전용 감사해 달라는 요청에 사용합니다. 실제 제품 과업의 마찰과 개선 기회를 관찰·조사하는 읽기 전용 요청을 담당하며, 대안 비교가 함께 요청된 경우도 포함합니다. 일반 코드 질문, 특정 변경의 독립 리뷰, 버그 수정, 구현 요청에 자동 적용하지 않습니다."
 license: MIT
 argument-hint: "[--depth quick|standard|deep] [--focus security|perf|tests|architecture|docs|policy] [--scope branch] [--next] [--save [<경로>]]"
 disable-model-invocation: false

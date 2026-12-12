@@ -1,6 +1,6 @@
 ---
 name: tk-music
-description: "[user/auto] 새 배경음악이나 보컬곡을 생성할 때 ACE-Step 로컬 합성을 실행하고 WAV 파일을 검증합니다. 영상·게임·다른 산출물에서 새 음악이 필요할 때도 이 진입점을 재사용합니다."
+description: "새 배경음악이나 보컬곡을 생성할 때 ACE-Step 로컬 합성을 실행하고 WAV 파일을 검증합니다. 영상·게임·다른 산출물에서 새 음악이 필요할 때도 이 진입점을 재사용합니다."
 disable-model-invocation: false
 argument-hint: "<음악 생성 요청>"
 metadata:
