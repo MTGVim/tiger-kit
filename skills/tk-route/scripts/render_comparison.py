@@ -1,6 +1,7 @@
 """Render a validated, offline model comparison from a dated research snapshot."""
 
 import argparse
+from calendar import monthrange
 from datetime import date, datetime, timedelta
 from html import escape
 import json
@@ -9,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+from statistics import median
 import subprocess
 import sys
 from urllib.parse import urlsplit
@@ -37,6 +39,44 @@ def link(title, href):
 
 def money(value):
     return "미측정" if value is None else "$" + format(value, ",.4f").rstrip("0").rstrip(".")
+
+
+# Only the newest public subscription version of each family enters the snapshot.
+FAMILIES = {"openai": ("terra", "sol", "astra"), "anthropic": ("sonnet", "opus", "fable")}
+
+
+def candidates(models):
+    """Select the Standard reference before any interactive model filtering."""
+    rows = []
+    for provider, families in FAMILIES.items():
+        group = []
+        seen = set()
+        for model in models:
+            if model["provider"] != provider:
+                continue
+            family = next((name for name in families if name in model["id"].split("-")), None)
+            if not family:
+                continue
+            if family in seen:
+                raise ValueError(f"provide one current version of {family}")
+            seen.add(family)
+            for row in model["rows"]:
+                if row["effort"] in ("medium", "high"):
+                    row["role"] = "top" if family == families[-1] else "standard"
+                    group.append((model, row))
+        # Keep missing measurements out of both the median and price ranking.
+        for metric, cost in (("coding", "codingCost"), ("accuracy", "cost")):
+            pool = [(model, row) for model, row in group if row["role"] == "standard"
+                    and row.get(metric) is not None and row.get(cost) is not None]
+            if not pool:
+                continue
+            threshold = median(row[metric] for _, row in pool)
+            eligible = [row for _, row in pool if row[metric] >= threshold]
+            best = min(eligible, key=lambda row: (row[cost], -row[metric]))
+            best["reference"] = {"metric": metric, "median": threshold, "count": len(pool)}
+            break
+        rows.extend(group)
+    return rows
 
 
 def validate(data):
@@ -82,6 +122,14 @@ def validate(data):
             if effort in efforts or not re.fullmatch(r"[a-z][a-z0-9-]*", effort):
                 raise ValueError(f"duplicate or malformed effort: {model_id}/{effort}")
             efforts.add(effort)
+            if {"reference", "role", "recentKnowledge"}.intersection(row):
+                raise ValueError("candidate roles are computed from the snapshot")
+            for metric in ("accuracy", "coding"):
+                if number(row.get(metric), upper=100) is not None:
+                    url(row[metric + "Source"])
+            number(row.get("codingCost"), positive=True)
+            if "knowledgeDate" in row and date.fromisoformat(row["knowledgeDate"]) > timestamp.date():
+                raise ValueError("knowledge date after snapshot date")
             number(row["score"], upper=100)
             number(row["cost"], positive=True)
             number(row["minutes"], positive=True)
@@ -139,18 +187,26 @@ def prepare(data, template, table_assets):
                     "url": exclusion["source"],
                 })
             else:
-                visible_rows.append({key: value for key, value in row.items() if key != "personalUnavailableSource"})
+                visible = {key: value for key, value in row.items() if key != "personalUnavailableSource"}
+                if "knowledgeDate" in row:
+                    start = date.fromisoformat(row["knowledgeDate"])
+                    month = start.month % 12 + 1
+                    year = start.year + (month == 1)
+                    cutoff = date(year, month, min(start.day, monthrange(year, month)[1]))
+                    visible["recentKnowledge"] = timestamp.date() < cutoff
+                visible_rows.append(visible)
         if visible_rows:
             visible_models.append({**model, "rows": visible_rows})
     if not any(row["score"] is not None and row["cost"] is not None
                for model in visible_models for row in model["rows"]):
         raise ValueError("no measured cost and score pairs after subscription exclusions")
     data = {**data, "models": visible_models}
-    rows = [(model, row) for model in data["models"] for row in model["rows"] if row["effort"] == "high"]
+    rows = candidates(data["models"])
     rows.sort(key=lambda item: (item[1]["score"] is None, -(item[1]["score"] or 0), item[0]["name"]))
     ranked = table_assets["rank_bands"]
     colored = table_assets["colored"]
     bands = (
+        ranked((row.get("accuracy") for _, row in rows), higher_is_better=True),
         ranked((row["score"] for _, row in rows), higher_is_better=True),
         ranked(row["cost"] for _, row in rows),
         ranked(row["minutes"] for _, row in rows),
@@ -161,14 +217,20 @@ def prepare(data, template, table_assets):
     for model, row in rows:
         provider = providers[model["provider"]]
         input_rate, output_rate = model["pricing"]
-        fields = {"model": model["id"], "name": model["name"], "score": row["score"], "cost": row["cost"],
+        fields = {"model": model["id"], "name": model["name"] + " " + row["effort"],
+                  "accuracy": row.get("accuracy"), "effort": row["effort"], "score": row["score"], "cost": row["cost"],
                   "minutes": row["minutes"], "input": input_rate, "output": output_rate}
         attributes = " ".join(f'data-{key}="{escape(str(value) if value is not None else "", quote=True)}"'
                               for key, value in fields.items())
-        label = link(model["name"], row.get("source", provider["bench"]))
+        label = link(fields["name"], row.get("source", provider["bench"]))
         company = escape(provider["name"])
-        values = (row["score"], row["cost"], row["minutes"], input_rate, output_rate)
-        displayed = (row["score"], money(row["cost"]), None if row["minutes"] is None else f'{row["minutes"]}분',
+        if row.get("accuracy") is not None:
+            company += " · " + link("지식 " + row.get("knowledgeDate", "날짜 미확인"), row["accuracySource"])
+            if not row.get("recentKnowledge"):
+                company += " (참고용)"
+        accuracy = row.get("accuracy")
+        values = (accuracy, row["score"], row["cost"], row["minutes"], input_rate, output_rate)
+        displayed = (None if accuracy is None else f"{accuracy}%", row["score"], money(row["cost"]), None if row["minutes"] is None else f'{row["minutes"]}분',
                      money(input_rate), money(output_rate))
         cells = "".join(colored("td", escape("미측정" if label is None else str(label)), levels.get(value))
                         for value, label, levels in zip(values, displayed, bands))
@@ -212,7 +274,7 @@ def prepare(data, template, table_assets):
     replacements = {
         "VERSION": escape(data["benchmark"]["name"] + " v" + data["benchmark"]["version"]),
         "BENCH_URL": url(data["benchmark"]["source"]),
-        "HIGH_ROWS": "\n".join(table),
+        "TOP_ROWS": "\n".join(table),
         "TABLE_STYLE": table_assets["TABLE_STYLE"],
         "TABLE_SCRIPT": table_assets["sorting_script"](),
         "TABLE_SCALE": colored("span", "좋음", 0) + " → " + colored("span", "나쁨", 9),
@@ -233,7 +295,7 @@ def prepare(data, template, table_assets):
     content = re.sub(r"@@([A-Z_]+)@@", lambda match: replacements[match[1]], template)
     parts = re.split(r"(?m)^<!-- fragment:([a-z.-]+) -->\n", content)
     files = dict(zip(parts[1::2], parts[2::2]))
-    if len(parts) != 9 or parts[0].strip() or set(files) != {"comparison.css", "scatter.html", "high-table.html", "sources.html"}:
+    if len(parts) != 9 or parts[0].strip() or set(files) != {"comparison.css", "scatter.html", "top-table.html", "sources.html"}:
         raise ValueError("unexpected comparison template fragments")
     title = "Model Intelligence × Cost — " + timestamp.strftime("%Y-%m-%d %H:%M KST")
     version = data["benchmark"]["name"] + " v" + data["benchmark"]["version"]
@@ -245,7 +307,7 @@ def prepare(data, template, table_assets):
     manuscript = (
         f"# {title}\n\n{version} · 공급사 {len(measured_providers)}곳의 공개 모델 측정값\n\n"
         f"## 비용 대비 지능\n\n{scope_note}[[figure-wide:scatter]]\n\n"
-        "## High effort 비교\n\n[[figure-wide:high-table]]\n\n"
+        "## Top 후보와 추가 비용 대비 성능\n\n[[figure-wide:top-table]]\n\n"
         "## 출처 및 측정 조건\n\n[[figure-wide:sources]]\n"
     )
     return manuscript, files
