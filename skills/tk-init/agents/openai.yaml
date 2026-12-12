@@ -1,5 +1,0 @@
-interface:
-  short_description: "TigerKit 초기 설치와 터미널 명령 복구를 안내합니다."
-
-policy:
-  allow_implicit_invocation: true

@@ -29,7 +29,7 @@ metadata:
 
 개발 환경이나 프로젝트 기반 구성이 주목적일 때 시작합니다. 프로젝트 아이디어·목표·방향 탐색은 `tk-brainstorm`, 제품 기능 구현과 그에 필요한 단일 패키지 추가는 `tk-develop`이 맡습니다. 새 제품의 구현 준비에 초기화가 포함되면 구성 기준과 조사 결과를 같은 구현 담당자에게 돌려줍니다. 기존 결정·승인을 이어받고 질문과 실행 책임을 한 번만 처리합니다.
 
-현재 설치 컬렉션의 소유자와 필요한 자원을 확인합니다. 누락되거나 일치하지 않으면 해당 분기를 중단하고 터미널의 `tk-sync`를 안내합니다. 질문 전에는 [공통 질문 정본](../tk-questioning/references/questions.md)을, 산문 작성 전에는 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를, 완료 보고 전에 [대화 전달](../tk-writing/references/delivery.md)을 읽습니다. 사본이나 checkout으로 필수 참조를 대신하지 않습니다.
+현재 설치 컬렉션의 소유자와 필요한 자원을 확인합니다. 누락되거나 일치하지 않으면 해당 분기를 중단하고 `/tk-sync`를 안내합니다. 질문 전에는 [공통 질문 정본](../tk-questioning/references/questions.md)을, 산문 작성 전에는 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를, 완료 보고 전에 [대화 전달](../tk-writing/references/delivery.md)을 읽습니다. 사본이나 checkout으로 필수 참조를 대신하지 않습니다.
 
 1. 읽기 전용으로 대상 루트, 새 디렉터리인지 여부, 기존 Git 상태·lockfile·도구·문서·디자인 선례를 확인합니다. 사용자 과업, 기기, 온라인·오프라인, 데이터·렌더링·테스트 요구와 제약을 확인합니다. 확인 가능한 사실부터 조사하고 결과를 바꾸는 사용자 결정만 질문합니다.
 2. 초기화나 기술 변경이면 [프로젝트 구성](references/project-setup.md)과 [스택 검토](references/stack-checklist.md)를, 후보 선정이면 [선택 기준](references/selection-policy.md)과 해당 역할의 카탈로그만 읽습니다. 2D 물리 엔진을 선정·구성할 때는 게임이나 3D 요구가 없어도 [물리 선택](references/catalog/motion-and-3d.md#physics-selection)을 읽습니다. 기존 도구와 프로젝트 관례를 우선합니다.

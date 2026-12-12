@@ -1,15 +1,13 @@
 # tk-sync 운영 참고
 
 <a id="terminal-command"></a>
-## 명령 설치와 복구
+## 스킬과 터미널 실행
 
-신뢰한 TigerKit Git checkout의 루트에서 `python3 -B scripts/tk_sync/install_terminal.py`로 설치 경로와 상태를 확인합니다. 승인 후 같은 명령에 `--apply`를 붙입니다. 기본 명령 위치는 `~/.local/bin`이며 다른 사용자 소유 위치는 `--bin-dir <절대 경로>`로 지정합니다. 기존 명령과 충돌하면 `command -v tk-sync`와 셸의 alias·함수 설정을 확인합니다. 교체가 필요하면 파일의 출처와 SHA-256을 확인한 후 승인된 값으로 `--replace-sha256`을 전달합니다. 명령의 백업 위치는 적용 출력에서 확인합니다. 복구 시 이후에 바뀐 파일과 충돌하는지 먼저 확인합니다.
-
-`tk-sync --help`와 `tk-sync --dry-run`을 실행해 명령과 동기화 계획을 검증합니다. 네트워크 또는 출처 확인에 실패하면 출력된 단계의 원인을 해결한 뒤 재실행합니다. 실행 파일과 PATH 복구에는 [tk-init](../../skills/tk-init/SKILL.md)을 사용할 수 있습니다.
+[tk-sync 스킬](../../skills/tk-sync/SKILL.md)을 설치하고 새 세션에서 `/tk-sync`를 엽니다. 스킬과 선택형 alias는 같은 실행 파일을 사용합니다. 승인 인수 없이 실행하면 미리봅니다. 아래의 `tk-sync`는 `python3 -B <설치된 스킬>/scripts/sync.py`로 실행할 수 있습니다. alias가 필요하면 `/tk-sync alias`에서 설정 경로와 기존 파일 백업을 확인합니다.
 
 ## 기존 설치 갱신과 선택 설치
 
-`tk-sync`는 확인한 TigerKit 리비전과 기존 관리 설치본을 비교하고 갱신합니다. `--dry-run`은 변경 계획만 출력합니다. `--agent`는 `codex`, `claude-code`, `hermes-agent` 중 하나로 제한합니다. 자세한 결과가 필요하면 `--output details`, 요약이 필요하면 `--output summary`를 사용합니다. `--force`는 일반 갱신에서 검증된 관리 사본의 바이트가 같아도 다시 복사하도록 요청합니다.
+`tk-sync`는 확인한 TigerKit 리비전과 기존 관리 설치본을 비교하고 갱신합니다. `--dry-run`은 변경 계획만 출력합니다. 승인한 일반 갱신에는 미리보기의 `--revision <SHA> --approval <계획 지문>`을 전달합니다. `--agent`는 `codex`, `claude-code`, `hermes-agent` 중 하나로 제한합니다. 자세한 결과가 필요하면 `--output details`, 요약이 필요하면 `--output summary`를 사용합니다. `--force`는 일반 갱신에서 검증된 관리 사본의 바이트가 같아도 다시 복사하도록 요청합니다.
 
 ```sh
 tk-sync --agent codex --skill tk-verify --scope global --dry-run --output details

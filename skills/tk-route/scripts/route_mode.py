@@ -566,7 +566,16 @@ def codex_catalog(home):
         raise RuntimeError("Codex model/list: unverified") from None
 
 
-def sync_codex_profiles(table, *, config, dry_run, create_missing=False):
+def read_codex_profile(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:
+            raise ValueError("unsafe profile file")
+        return stream.read(), info
+
+
+def sync_codex_profiles(table, *, config, dry_run, create_missing=False, expected_profiles=None):
     from datetime import datetime, timezone
     home = Path.home()
     codex = home / ".codex"
@@ -585,6 +594,17 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False):
         import tomllib
     except ImportError:
         raise RuntimeError("Codex profiles: unverified (Python 3.11+ required)") from None
+    checked = {}
+    if expected_profiles is not None:
+        for tier in TIERS:
+            path = safe_path(agents / f"tier-{tier}.toml")
+            if str(path) not in expected_profiles:
+                raise ValueError("승인 뒤 프로필 대상이 바뀌었습니다")
+            original, info = read_codex_profile(path) if path.exists() else (None, None)
+            digest = hashlib.sha256(original).hexdigest() if original is not None else None
+            if digest != expected_profiles[str(path)]:
+                raise ValueError("승인 뒤 프로필 내용 또는 대상이 바뀌었습니다")
+            checked[path] = (original, info)
     results = []
     failed = False
     catalog = None
@@ -592,7 +612,8 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False):
         name = f"tier-{tier}"
         try:
             path = safe_path(agents / f"{name}.toml")
-            if path.exists():
+            exists = checked[path][0] is not None if expected_profiles is not None else path.exists()
+            if exists:
                 if not managed:
                     results.append(f"skip: {name} existing profile preserved without a managed route rule")
                     continue
@@ -607,7 +628,7 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False):
                 info = folder.stat()
                 if info.st_uid != os.getuid() or info.st_mode & 0o022:
                     raise ValueError(f"{folder}: 소유자 또는 그룹/다른 사용자 쓰기 권한을 확인하세요")
-            if not path.exists():
+            if not exists:
                 cell = table[tier]
                 if catalog is None:
                     try:
@@ -641,12 +662,7 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False):
                     os.unlink(temp)
                 results.append(f"{name}: created")
                 continue
-            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-            with os.fdopen(fd, "rb") as stream:
-                info = os.fstat(stream.fileno())
-                if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:
-                    raise ValueError("unsafe profile file")
-                original = stream.read()
+            original, info = checked[path] if expected_profiles is not None else read_codex_profile(path)
             source = original.decode("utf-8")
             profile = tomllib.loads(source)
             if profile.get("name") != name or not all(
@@ -707,6 +723,7 @@ def main(argv=None):
     profiles = sub.add_parser("codex-profiles", help="기존 Codex 위임 티어 프로필 점검")
     profiles.add_argument("--apply", action="store_true")
     profiles.add_argument("--create-missing", action="store_true")
+    profiles.add_argument("--expected-state", help=argparse.SUPPRESS)
     sub.add_parser("effective", help="최신 기본값과 사용자 override 합성 (읽기 전용 JSON)")
     resolve = sub.add_parser("resolve", help="실제 위임 경계에서 업무 티어를 적용")
     resolve.add_argument("--tier", required=True, choices=TIERS)
@@ -799,7 +816,16 @@ def main(argv=None):
         if errors:
             raise ValueError("; ".join(errors))
         if args.cmd == "codex-profiles":
-            rows, failed = sync_codex_profiles(result["providers"]["openai"], config=pth, dry_run=not args.apply, create_missing=args.create_missing)
+            expected_profiles = None
+            if args.expected_state is not None:
+                expected = json.loads(args.expected_state)
+                effective = (json.dumps(result, ensure_ascii=False) + "\n").encode()
+                if expected.get("table") != hashlib.sha256(effective).hexdigest():
+                    raise ValueError("승인 뒤 유효 모델 대응표가 바뀌었습니다")
+                expected_profiles = dict(expected["profiles"])
+            rows, failed = sync_codex_profiles(result["providers"]["openai"], config=pth,
+                                               dry_run=not args.apply, create_missing=args.create_missing,
+                                               expected_profiles=expected_profiles)
             print("; ".join(rows))
             return int(failed)
         print(json.dumps(result, ensure_ascii=False))

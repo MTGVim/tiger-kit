@@ -247,14 +247,11 @@ npx skills remove tk-autoresearch tk-discover --global --agent claude-code codex
 옛 `.tigerkit/discover.md`만 있는 경우에는 목표와 저장소를 확인해 새 연구로 준비하며 실행 상태나 권한을 추측하지 않습니다. 운영·보호 데이터와 원격 발행 권한은 기존과 마찬가지로 별도입니다.
 
 <a id="sync-handoff"></a>
-## tk-sync CLI와 tk-init으로 이전
+## tk-init과 독립 명령에서 tk-sync 스킬로 이전
 
-1. 기존 설치의 호스트·범위와 셸이 선택하는 `tk-sync` 명령의 경로를 확인합니다. 신뢰한 Git checkout에서 [CLI 설치 미리보기](scripts/tk_sync/usage.md#terminal-command)를 실행한 뒤 승인된 경로에 독립 실행판을 준비합니다. 기존 명령의 이름은 `tk-sync`입니다. 사용자 alias·함수·설정은 충돌 해결 범위를 승인받아 조정합니다.
-2. `tk-sync --help`와 `tk-sync --dry-run`을 실행합니다. 기존 설치와 같은 호스트·범위에서 `tk-init`을 선택하고, 기존 `tk-image-gen` 사용자는 현재 이미지 진입점인 `tk-image`도 선택합니다. `--output details` 미리보기에서 전체 의존성과 revision을 확인한 후 승인받아 `--apply --approval <미리보기의 approval>`로 적용합니다. 사용자 지침은 일반 갱신의 미리보기에서 별도로 확인합니다. CLI 실행판이나 새 스킬이 확인되지 않으면 구 사본을 옮기지 않습니다.
-3. 같은 신뢰 checkout에서 [설치 확인과 보관 미리보기](scripts/tk_sync/usage.md#upgrade-and-retirement)를 실행합니다. 구 `tk-sync`의 대체 ID는 `tk-init`, 구 `tk-image-gen`의 대체 ID는 `tk-image`입니다. 더 옛날 버전의 `tk-doctor`도 현재 [폐기 목록](scripts/tk_sync/retired-skills.json)의 대체 정책을 따릅니다. 미리보기 결과의 출처·지문·소비자·백업 경로에 대해 별도로 승인받은 뒤 탐색 범위 밖으로 보관합니다. 변경된 사본, 출처가 불명확한 사본과 남은 소비자가 있는 사본은 보존합니다.
-4. 새 세션에서 초기 설정은 `tk-init`, 이미지 생성은 `tk-image`로 시작하고 일상 갱신은 독립 CLI를 씁니다. 사용자 지침 관리 영역과 기존 설정은 적용 결과에서 확인합니다. 보관에 실패하면 출력된 백업 경로와 원래 위치를 비교합니다. 승인된 복구는 비어 있는 원래 위치로만 수행합니다.
-
-이전 도중에는 신뢰 checkout을 고정 경로로 가리키는 구 명령의 호환 진입점으로 CLI를 확인할 수 있습니다. 이 진입점은 호스트의 스킬 검색 경로에 등록되지 않습니다. 작업별 이미지·영상 제작 백엔드는 담당 스킬에서 준비합니다. 사용자 소유 외부 스킬과 기존 승인 갱신 자동화는 각자의 소유 범위에서 유지합니다.
+1. [README 설치 명령](README.md#설치)으로 현재 호스트에 `tk-sync` 스킬을 설치하고 새 세션에서 `/tk-sync`를 엽니다.
+2. 기존 설치 호스트와 범위에서 갱신을 미리봅니다. 스킬과 의존성, 리비전, 사용자 지침 변경을 확인한 뒤 승인 범위에 적용합니다. 터미널 명령이 필요하면 `/tk-sync alias`로 요청합니다. 적용 전에 기존 셸 설정을 백업합니다.
+3. 구 전역 명령이나 `tk-init`의 정리가 필요하면 새 스킬의 실행을 확인한 뒤 기존 파일의 출처와 변경 여부를 확인합니다. 기존 사본을 보관하려면 정확한 설치 경로와 다른 사용처가 있는지 확인합니다. 이동할 대상과 백업 위치를 승인받은 뒤 스킬 검색 경로 밖의 사용자 소유 디렉터리로 옮기고 원본 위치와 내용을 확인합니다.
 
 ## 글 재작성과 시각 설명 스킬 개편
 
@@ -413,7 +410,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 질문 규약과 위임 설정 통합 (2026-12-04)
 
-당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. 터미널의 `tk-sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 보관 미리보기는 `--skill tk-route-mode --replacement tk-route --preview`를 사용합니다. `tk-route`와 선언된 의존성의 전체 설치본이 검증되면 구 사본의 지문과 외부 소비자를 확인해 승인받습니다.
+당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. `/tk-sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 보관 미리보기는 `--skill tk-route-mode --replacement tk-route --preview`를 사용합니다. `tk-route`와 선언된 의존성의 전체 설치본이 검증되면 구 사본의 지문과 외부 소비자를 확인해 승인받습니다.
 
 ## UI 배치 비교 통합
 

@@ -6,26 +6,13 @@
 
 ## 설치
 
-Git과 PyYAML을 읽을 수 있는 Python 환경에서 신뢰한 TigerKit checkout의 루트로 이동합니다. 이미 검토한 checkout이 있으면 그 경로를 사용합니다. 부트스트랩은 Python 3.12에서 확인했습니다.
+Codex 전역에 [tk-sync 스킬](skills/tk-sync/SKILL.md)의 진입 문서를 설치합니다. Claude Code는 `claude-code`, Hermes Agent는 `hermes-agent`를 지정합니다.
 
 ```bash
-git clone https://github.com/MTGVim/tiger-kit.git
-cd tiger-kit
-git log -1 --oneline
-python3 -B scripts/tk_sync/install_terminal.py
+npx skills@1.10.1 add https://raw.githubusercontent.com/MTGVim/tiger-kit/main/skills/tk-sync/SKILL.md -a codex -g --copy
 ```
 
-출처·리비전과 설치 경로를 확인하고 승인한 뒤 CLI를 설치합니다. 기본 명령 경로인 `~/.local/bin`이 PATH에 있어야 합니다. 아래 예시는 Codex 전역 범위에 초기 설정 스킬과 의존성을 설치합니다. Claude Code는 `claude-code`, Hermes Agent는 `hermes-agent`를 지정합니다.
-
-```bash
-python3 -B scripts/tk_sync/install_terminal.py --apply
-tk-sync --help
-tk-sync --agent codex --skill tk-init --scope global --dry-run --output details
-```
-
-설치할 목록과 범위를 확인한 뒤 위 선택 명령의 `--dry-run`을 `--apply --approval <미리보기의 approval>`로 바꿉니다. 필요한 스킬은 `--skill` 뒤에 함께 지정할 수 있습니다. 프로젝트 설치는 `--scope project --target <절대 프로젝트 경로>`를 사용합니다.
-
-기존 설치는 터미널에서 `tk-sync --dry-run`으로 확인하고 `tk-sync`로 갱신합니다. 초기 설정이나 명령 충돌을 해결할 때는 [tk-init](skills/tk-init/SKILL.md)을, 환경 감사는 [tk-groom](skills/tk-groom/SKILL.md)을 사용합니다. 구 설치를 사용하는 경우 [전환 안내](MIGRATION.md#sync-handoff)를 참고하세요. [CLI 운영 참고](scripts/tk_sync/usage.md)
+새 에이전트 세션에서 `/tk-sync`를 실행해 설치 또는 갱신 내용을 확인합니다. 예를 들어 `/tk-sync 이 프로젝트에 tk-verify 설치`라고 요청할 수 있습니다. `/tk-sync`는 공식 리비전에서 필요한 파일을 받아 실행합니다. 터미널에서도 실행하고 싶다면 `/tk-sync alias`로 요청할 수 있습니다. 구 설치에서 넘어올 때는 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
 
 ## 시작하기
 
@@ -76,7 +63,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 사용자 공통 한국어 지침
 
-터미널에서 `tk-sync --dry-run`으로 변경할 사용자 지침을 확인하고 `tk-sync`로 관리 영역을 갱신합니다. Claude Code는 사용자 `CLAUDE.md`의 관리 영역에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 영역에서 정본 내용을 읽습니다. [호스트별 지침과 복구](scripts/tk_sync/usage.md#user-guidance)
+`/tk-sync`에서 변경할 사용자 지침을 확인하고 승인한 관리 영역을 갱신합니다. Claude Code는 사용자 `CLAUDE.md`의 관리 영역에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 영역에서 정본 내용을 읽습니다. [호스트별 지침과 복구](scripts/tk_sync/usage.md#user-guidance)
 
 ### 세션 인수인계
 
@@ -148,7 +135,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
-| [tk-init](skills/tk-init/SKILL.md) | `hybrid` | TigerKit 초기 설정, 호스트와 설치 범위 확인, CLI 부트스트랩·복구를 돕습니다. |
+| [tk-sync](skills/tk-sync/SKILL.md) | `hybrid` | TigerKit 스킬과 공통 지침을 설치하고 갱신합니다. |
 | [tk-groom](skills/tk-groom/SKILL.md) | `hybrid` | 기존 스킬·규칙·메모리·훅·플러그인·런타임을 점검합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
 

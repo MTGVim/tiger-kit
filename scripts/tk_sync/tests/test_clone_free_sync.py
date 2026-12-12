@@ -1,0 +1,228 @@
+"""Exercise direct-download bootstrap, approved install and alias backups."""
+
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[3]
+WRAPPER = ROOT / "skills/tk-sync/scripts/sync.py"
+ALIAS = WRAPPER.with_name("shell_alias.py")
+REVISION = "a" * 40
+TREE = "b" * 40
+BOOTSTRAP = "https://raw.githubusercontent.com/MTGVim/tiger-kit/main/skills/tk-sync/SKILL.md"
+RUNNER = """
+import io, json, runpy, sys
+from pathlib import Path
+from unittest.mock import patch
+import urllib.request
+
+fixture, log, wrapper, *argv = sys.argv[1:]
+fixture, log = Path(fixture), Path(log)
+def get(request, **kwargs):
+    url = request.full_url
+    with log.open('a') as out:
+        print(url, file=out)
+    if '/commits/main' in url:
+        return io.BytesIO(json.dumps({'sha': 'a'*40, 'commit': {'tree': {'sha': 'b'*40}}}).encode())
+    if '/git/trees/' in url:
+        return io.BytesIO((fixture / 'tree.json').read_bytes())
+    marker = '/'+ 'a'*40 +'/'
+    if marker in url:
+        from urllib.parse import unquote
+        return io.BytesIO((fixture / unquote(url.split(marker, 1)[1])).read_bytes())
+    raise AssertionError(url)
+sys.argv = [wrapper, *argv]
+with patch.object(urllib.request, 'urlopen', get):
+    runpy.run_path(wrapper, run_name='__main__')
+"""
+
+
+def sha(kind, data):
+    return hashlib.sha1(kind + b" " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+
+class CloneFreeSync(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.events = self.root / "requests"
+        launcher_dir = self.home / "launcher"
+        launcher_dir.mkdir()
+        self.launcher = launcher_dir / "sync.py"
+        shutil.copyfile(WRAPPER, self.launcher)
+        tools = self.root / "bin"
+        tools.mkdir()
+        git = tools / "git"
+        git.write_text('#!/bin/sh\ntouch "$HOME/git-called"\nexit 98\n')
+        git.chmod(0o700)
+        self.env = {**os.environ, "HOME": str(self.home), "PATH": str(tools) + os.pathsep + os.defpath}
+        self.env.pop("CODEX_HOME", None)
+        self.env.pop("XDG_CONFIG_HOME", None)
+
+    def fixture(self):
+        source = self.root / "remote"
+        (source / "scripts").mkdir(parents=True)
+        shutil.copytree(ROOT / "scripts/tk_sync", source / "scripts/tk_sync",
+                        ignore=shutil.ignore_patterns("tests", "__pycache__"))
+        for name in ("tk-sync", "tk-questioning", "tk-writing", "tk-skill-vet"):
+            shutil.copytree(ROOT / "skills" / name, source / "skills" / name,
+                            ignore=shutil.ignore_patterns("__pycache__"))
+        records = []
+        for path in source.rglob("*"):
+            relative = path.relative_to(source).as_posix()
+            if path.is_dir():
+                records.append({"path": relative, "type": "tree", "sha": "c" * 40})
+                continue
+            data = path.read_bytes()
+            records.append({"path": relative, "type": "blob", "mode": "100644",
+                            "sha": sha(b"blob", data), "size": len(data)})
+        (source / "tree.json").write_text(json.dumps({"sha": TREE, "truncated": False, "tree": records}))
+        return source
+
+    def sync(self, source, *args):
+        return subprocess.run([sys.executable, "-B", "-c", RUNNER, str(source), str(self.events),
+                               str(self.launcher), *args], env=self.env, cwd=self.home, text=True, capture_output=True)
+
+    def test_direct_bootstrap_upgrades_to_complete_skill_and_preserves_modified_copy(self):
+        source = self.fixture()
+        package = self.home / ".agents/skills/tk-sync"
+        package.mkdir(parents=True)
+        skill = package / "SKILL.md"
+        body = (ROOT / "skills/tk-sync/SKILL.md").read_bytes()
+        skill.write_bytes(body)
+        lock = self.home / ".agents/.skill-lock.json"
+        digest = hashlib.sha256(b"SKILL.md\0" + str(len(body)).encode() + b"\0" + body).hexdigest()
+        original = {"source": BOOTSTRAP, "sourceUrl": BOOTSTRAP, "sourceType": "download",
+                    "skillPath": "SKILL.md", "skillFolderHash": digest}
+        lock.write_text(json.dumps({"version": 3, "skills": {"tk-sync": original}}))
+        options = ("--agent", "codex", "--skill", "tk-sync", "--scope", "global", "--output", "details")
+        preview = self.sync(source, *options, "--dry-run")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        approval = json.loads(preview.stdout)["approval"]
+        self.assertFalse((package / "scripts").exists())
+        skill.write_bytes(body + b"changed")
+        blocked = self.sync(source, *options, "--apply", "--approval", approval)
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertEqual(skill.read_bytes(), body + b"changed")
+        skill.write_bytes(body)
+        applied = self.sync(source, *options, "--apply", "--approval", approval, "--revision", REVISION)
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertEqual((package / "scripts/sync.py").read_bytes(), WRAPPER.read_bytes())
+        self.assertEqual(json.loads(lock.read_text())["skills"]["tk-sync"]["commit"], REVISION)
+        self.assertFalse(any("/skills/tk-groom/" in url for url in self.events.read_text().splitlines()))
+        self.assertFalse((self.home / ".local/bin/tk-sync").exists())
+        self.assertFalse((self.home / "git-called").exists())
+
+    def test_shared_lock_requires_all_direct_copies_to_be_upgraded_together(self):
+        source = self.fixture()
+        package_dirs = [self.home / f"{host}/skills/tk-sync" for host in (".agents", ".claude")]
+        body = (ROOT / "skills/tk-sync/SKILL.md").read_bytes()
+        for directory in package_dirs:
+            directory.mkdir(parents=True)
+            (directory / "SKILL.md").write_bytes(body)
+        lock = self.home / ".agents/.skill-lock.json"
+        digest = hashlib.sha256(b"SKILL.md\0" + str(len(body)).encode() + b"\0" + body).hexdigest()
+        original = {"source": BOOTSTRAP, "sourceUrl": BOOTSTRAP, "sourceType": "download",
+                    "skillPath": "SKILL.md", "skillFolderHash": digest}
+        lock.write_text(json.dumps({"version": 3, "skills": {"tk-sync": original}}))
+        scoped = self.sync(source, "--agent", "codex", "--dry-run")
+        self.assertNotEqual(scoped.returncode, 0)
+        self.assertIn("sync together", scoped.stderr)
+        preview = self.sync(source, "--dry-run", "--output", "details")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        stale = self.sync(source, "--revision", "1" * 40)
+        self.assertNotEqual(stale.returncode, 0)
+        self.assertTrue(all(not (d / "scripts").exists() for d in package_dirs))
+        approval = json.loads(preview.stdout.splitlines()[-1])["approval"]
+        changed = self.sync(source, "--revision", REVISION, "--approval", approval, "--force")
+        self.assertNotEqual(changed.returncode, 0)
+        self.assertTrue(all(not (d / "scripts").exists() for d in package_dirs))
+        applied = self.sync(source, "--revision", REVISION, "--approval", approval)
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertTrue(all((d / "scripts/sync.py").is_file() for d in package_dirs))
+        skills = self.root / "bin/skills"
+        skills.write_text('#!/bin/sh\ntouch "$HOME/skills-called"\nexit 98\n')
+        skills.chmod(0o700)
+        full_preview = self.sync(source, "--full", "--output", "details")
+        self.assertEqual(full_preview.returncode, 0, full_preview.stderr)
+        full_approval = json.loads(full_preview.stdout.splitlines()[-1])["approval"]
+        full = self.sync(source, "--full", "--revision", REVISION, "--approval", full_approval)
+        self.assertEqual(full.returncode, 0, full.stderr)
+        self.assertFalse((self.home / "skills-called").exists())
+        self.assertFalse((self.home / "git-called").exists())
+
+    def test_approval_refuses_new_guidance_and_an_extension_added_after_preview(self):
+        source = self.fixture()
+        preview = self.sync(source, "--full", "--output", "details")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        approval = json.loads(preview.stdout.splitlines()[-1])["approval"]
+        (self.home / ".claude").mkdir()
+        changed = self.sync(source, "--full", "--revision", REVISION, "--approval", approval)
+        self.assertNotEqual(changed.returncode, 0)
+        self.assertFalse((self.home / ".claude/CLAUDE.md").exists())
+        (self.home / ".claude").rmdir()
+        extension = self.home / ".config/tiger-kit/sync.d/new-script"
+        extension.parent.mkdir(parents=True)
+        extension.write_text('#!/bin/sh\ntouch "$HOME/extension-ran"\n')
+        extension.chmod(0o700)
+        changed = self.sync(source, "--full", "--revision", REVISION, "--approval", approval)
+        self.assertNotEqual(changed.returncode, 0)
+        self.assertFalse((self.home / "extension-ran").exists())
+
+    def test_rejects_download_mismatch_before_running_engine(self):
+        source = self.fixture()
+        engine = source / "scripts/tk_sync/sync.py"
+        engine.write_bytes(b" " * engine.stat().st_size)
+        result = self.sync(source, "--dry-run")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("지문", result.stderr)
+        self.assertFalse((self.home / ".config").exists())
+
+    @unittest.skipUnless(shutil.which("zsh"), "zsh required")
+    def test_alias_backs_up_original_bytes_and_refuses_stale_approval(self):
+        rc = self.home / ".zshrc"
+        original = b"alias tk-sync='echo previous'\nexport keep=preserved\n"
+        rc.write_bytes(original)
+        rc.chmod(0o640)
+        args = [sys.executable, "-B", str(ALIAS), "--shell", "zsh", "--rc", str(rc),
+                "--launcher", str(self.launcher)]
+        def alias(*extra):
+            return subprocess.run([*args, *extra], env=self.env, text=True, capture_output=True)
+        preview = alias()
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        approval = preview.stdout.splitlines()[-1].split()[-1]
+        self.assertEqual(rc.read_bytes(), original)
+        self.assertEqual(list(self.home.glob(".tigerkit-alias-backup-*")), [])
+        rc.write_bytes(original + b"# concurrent edit\n")
+        self.assertNotEqual(alias("--apply", approval).returncode, 0)
+        rc.write_bytes(original)
+        self.launcher.write_bytes(b"changed runner")
+        self.assertNotEqual(alias("--apply", approval).returncode, 0)
+        self.assertEqual(rc.read_bytes(), original)
+        shutil.copyfile(WRAPPER, self.launcher)
+        result = alias("--apply", approval)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        backup, = self.home.glob(".tigerkit-alias-backup-*/.zshrc")
+        self.assertEqual(backup.read_bytes(), original)
+        self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(rc.stat().st_mode & 0o777, 0o640)
+        self.assertTrue(rc.read_bytes().startswith(original))
+        executed = subprocess.run(["zsh", "-i", "-c", "tk-sync --help"],
+                                  env={**self.env, "ZDOTDIR": str(self.home)}, text=True, capture_output=True)
+        self.assertEqual(executed.returncode, 0, executed.stderr)
+        self.assertIn("--dry-run", executed.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

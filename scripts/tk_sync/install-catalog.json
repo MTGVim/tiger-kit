@@ -118,12 +118,6 @@
         "tk-writing"
       ]
     },
-    "tk-init": {
-      "requires": [
-        "tk-questioning",
-        "tk-writing"
-      ]
-    },
     "tk-inquiry": {
       "requires": [
         "tk-ask-repo",
@@ -280,6 +274,12 @@
       ]
     },
     "tk-skill-vet": {
+      "requires": [
+        "tk-questioning",
+        "tk-writing"
+      ]
+    },
+    "tk-sync": {
       "requires": [
         "tk-questioning",
         "tk-writing"

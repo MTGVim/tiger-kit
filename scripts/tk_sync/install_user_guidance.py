@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -250,6 +252,11 @@ def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool):
     return changes + [(target, original, updated.encode("utf-8"))]
 
 
+def guidance_fingerprint(inputs):
+    return sorted([str(path), hashlib.sha256(original).hexdigest() if original is not None else None]
+                  for path, original in inputs)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Install user guidance into selected agent files")
     mode = parser.add_mutually_exclusive_group()
@@ -259,6 +266,7 @@ def main() -> int:
                         default="all", help="target one agent or all")
     parser.add_argument("--migrate-route-mode", action="store_true",
                         help="also migrate legacy route-mode marker names without changing their content")
+    parser.add_argument("--expected-inputs", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     home = Path.home().absolute()
@@ -280,6 +288,11 @@ def main() -> int:
             print(f"skipped ({agent} not configured):", home / HOST_CONFIG[agent][1])
             continue
         pending.extend(plan_guidance(target, agent, body, migrate_route=args.migrate_route_mode))
+
+    if args.expected_inputs is not None:
+        before = guidance_fingerprint([(path, original) for path, original, _ in pending])
+        if before != json.loads(args.expected_inputs):
+            raise ValueError("승인 뒤 사용자 지침 대상 또는 내용이 바뀌었습니다")
 
     # Publish Claude's import payload before the referencing file. A retry can reuse the marked payload.
     for target, original, changed in pending:

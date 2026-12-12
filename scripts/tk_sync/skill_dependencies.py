@@ -744,7 +744,7 @@ def trusted_source(root):
 
 
 def check_installed(base, selected, source_root=None, *, python_syntax=False,
-                    package_root=None, ignore_python_cache=False):
+                    package_root=None, ignore_python_cache=False, source_graph=None):
     graph = {}
     roots = {}
     pending = list(selected)
@@ -770,7 +770,9 @@ def check_installed(base, selected, source_root=None, *, python_syntax=False,
     result = {'closure': sorted(graph), 'errors': [],
               'verification': 'metadata-only' if source_root is None else 'full-source'}
     if source_root is not None:
-        source_root, source_graph, _, provenance = trusted_source(source_root)
+        provenance = None
+        if source_graph is None:
+            source_root, source_graph, _, provenance = trusted_source(source_root)
         expected = closure(source_graph, selected)
         if result['closure'] != expected:
             raise DependencyError('installed dependency closure differs from the trusted source')

@@ -30,53 +30,6 @@ def imported_modules(script):
 
 
 class InstalledScriptTests(unittest.TestCase):
-    def test_terminal_install_repair_and_hash_bound_migration(self):
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temporary:
-            home = Path(temporary).resolve()
-            bin_dir = home / ".local/bin"
-            launcher = bin_dir / "tk-sync"
-            runtime = home / ".config/tiger-kit/terminal"
-            script = RUNTIME / "install_terminal.py"
-            env = {**os.environ, "HOME": str(home),
-                   "PATH": os.pathsep.join((str(bin_dir), str(Path(sys.executable).parent), os.defpath))}
-
-            def setup(*args):
-                return subprocess.run([sys.executable, "-B", script, *args], env=env,
-                                      text=True, capture_output=True)
-
-            def check_launcher():
-                result = subprocess.run(["tk-sync", "--help"], env=env, text=True, capture_output=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn("--dry-run", result.stdout)
-
-            self.assertIn("설치 예정", setup().stdout)
-            self.assertFalse(bin_dir.exists())
-            installed = setup("--apply")
-            self.assertEqual(installed.returncode, 0, installed.stderr)
-            check_launcher()
-            self.assertIn("변경 없음", setup("--apply").stdout)
-            launcher.chmod(0o600)
-            self.assertIn("재설치 완료", setup("--apply").stdout)
-            check_launcher()
-
-            previous_wrapper = launcher.read_bytes()
-            engine, = runtime.glob("sync-*/scripts/sync.py")
-            engine.write_text("broken (")
-            self.assertIn("재설치 완료", setup("--apply").stdout)
-            self.assertNotEqual(launcher.read_bytes(), previous_wrapper)
-            check_launcher()
-
-            old = b"#!/bin/sh\nexit 42\n"
-            launcher.write_bytes(old)
-            approved = hashlib.sha256(old).hexdigest()
-            self.assertNotEqual(setup("--apply").returncode, 0)
-            self.assertEqual(launcher.read_bytes(), old)
-            self.assertNotEqual(setup("--apply", "--replace-sha256", "0" * 64).returncode, 0)
-            migrated = setup("--apply", "--replace-sha256", approved)
-            self.assertEqual(migrated.returncode, 0, migrated.stderr)
-            self.assertIn(old, [item.read_bytes() for item in runtime.glob("previous-*/tk-sync")])
-            check_launcher()
-
     def test_local_imports_resolve_inside_each_installed_scripts_directory(self):
         local_modules = {script.stem for script in SKILLS.glob("tk-*/scripts/*.py")}
         with tempfile.TemporaryDirectory() as temporary:
@@ -172,12 +125,72 @@ class InstalledScriptTests(unittest.TestCase):
             self.assertEqual(fingerprint(target), before)
             self.assertFalse(list(root.glob(".tigerkit-sync-*")))
 
+    def test_extension_executes_captured_approval_bytes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            script = Path(temporary).resolve() / "extension"
+            approved = b"#!/bin/sh\nexit 0\n"
+            script.write_bytes(approved)
+            script.chmod(0o700)
+
+            def capture(args, **kwargs):
+                script.write_bytes(b"#!/bin/sh\nexit 42\n")
+                self.assertEqual(Path(args[0]).read_bytes(), approved)
+                return subprocess.CompletedProcess(args, 0, "")
+
+            with patch.object(sync.subprocess, "run", side_effect=capture):
+                self.assertEqual(sync.run_sync_extension(script, expected=hashlib.sha256(approved).hexdigest()),
+                                 "completed")
+
+    def test_route_state_tracks_missing_profiles_and_edits(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary).resolve()
+            (home / ".codex").mkdir()
+            selected = {"codex": ["tk-route"]}
+            with (patch.object(sync, "HOME", home), patch.object(sync, "run", return_value="{}"),
+                  patch.dict(os.environ, {"CODEX_HOME": str(home / ".codex")})):
+                initial = sync.route_state(selected)
+                self.assertEqual(len(initial["profiles"]), 3)
+                self.assertTrue(all(digest is None for _, digest in initial["profiles"]))
+                profile = Path(initial["profiles"][0][0])
+                profile.parent.mkdir()
+                profile.write_text('model = "different"')
+                self.assertNotEqual(sync.route_state(selected), initial)
+
+    def test_multi_host_copy_rolls_back_sibling_after_partial_failure(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            name = "tk-sync"
+            source = root / "staged" / name
+            source.mkdir(parents=True)
+            (source / "SKILL.md").write_text("new")
+            roots = {host: root / host / "skills" for host in ("codex", "claude-code")}
+            for path in roots.values():
+                package = path / name
+                package.mkdir(parents=True)
+                (package / "SKILL.md").write_text("old")
+            before = fingerprint(roots["codex"] / name)
+            after = fingerprint(source)
+            changes = {host: {name: (before, after)} for host in roots}
+            replace = sync.replace_tigerkit_copy
+
+            def fail_second(source, target, *args, **kwargs):
+                if target.parent == roots["claude-code"]:
+                    raise PermissionError("simulated sibling copy failure")
+                return replace(source, target, *args, **kwargs)
+
+            copied = {}
+            with patch.object(sync, "replace_tigerkit_copy", side_effect=fail_second):
+                with self.assertRaisesRegex(PermissionError, "sibling copy failure"):
+                    sync.apply_copies(root / "staged", {}, changes, copied, roots)
+            self.assertFalse(copied)
+            self.assertTrue(all(fingerprint(path / name) == before for path in roots.values()))
+
     def test_selective_lock_keeps_provenance_for_a_completed_copy_on_partial_failure(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             revision = "1" * 40
             lock = root / ".tigerkit-skill-lock.json"
-            completed, pending = "tk-writing", "tk-init"
+            completed, pending = "tk-writing", "tk-sync"
 
             def fail_after_copy(*args, record, **kwargs):
                 del args, kwargs

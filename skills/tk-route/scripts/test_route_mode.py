@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """단일 위임 대응표의 로컬 회귀 검사. 네트워크 및 실제 위임을 사용하지 않는다."""
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -260,6 +261,7 @@ class RouteModeTests(unittest.TestCase):
         self.env.update(TEST_TOP_MODEL=top["model"], TEST_TOP_EFFORT=top["effort"])
         fake = self.root / "codex"
         fake.write_text(f"#!{sys.executable}\n" + """
+import hashlib
 import json
 import os
 import sys
@@ -333,6 +335,22 @@ for line in sys.stdin:
         top.unlink()
         top.symlink_to(other)
         self.assertNotEqual(self.run_cli("codex-profiles", "--apply", ok=False).returncode, 0)
+
+    def test_codex_profiles_reject_a_profile_different_from_the_approved_bytes(self):
+        target, original = self.setup_codex_profile()
+        effective = self.run_cli("effective").stdout
+        expected = {"table": hashlib.sha256(effective.encode()).hexdigest(),
+                    "profiles": [[str(target.with_name(f"tier-{tier}.toml")),
+                                  hashlib.sha256(original).hexdigest() if tier == "standard" else None]
+                                 for tier in ("light", "standard", "top")]}
+        changed = original + b"\n# concurrent edit\n"
+        target.write_bytes(changed)
+        result = self.run_cli("codex-profiles", "--apply", "--create-missing",
+                              "--expected-state", json.dumps(expected), ok=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("승인 뒤 프로필 내용 또는 대상이 바뀌었습니다", result.stderr)
+        self.assertEqual(target.read_bytes(), changed)
+        self.assertFalse(target.with_name("tier-light.toml").exists())
 
     def test_codex_profiles_use_active_override(self):
         target, original = self.setup_codex_profile()

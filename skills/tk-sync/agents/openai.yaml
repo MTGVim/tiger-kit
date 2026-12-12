@@ -1,0 +1,5 @@
+interface:
+  short_description: "TigerKit 스킬과 공통 지침을 설치하고 갱신합니다."
+
+policy:
+  allow_implicit_invocation: true

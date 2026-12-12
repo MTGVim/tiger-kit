@@ -1,5 +1,13 @@
 # ADR 0032 · TigerKit 동기화 CLI와 초기 설정 스킬 분리
 
+## 후속 결정 · tk-sync 스킬로 통합
+
+현재 사용자 진입점은 [tk-sync 스킬](../../skills/tk-sync/SKILL.md)입니다. `tk-init`과 독립 명령 신규 설치를 종료합니다. 스킬과 선택형 셸 alias는 같은 실행 파일을 사용합니다. 셸 설정 변경은 요청과 승인 이후 기존 파일 전체를 백업하고 적용합니다.
+
+시작할 때는 Skills CLI로 `SKILL.md`를 직접 받습니다. 이후 래퍼는 GitHub의 공식 리비전에서 실행 파일과 필요한 스킬 파일을 받아 파일 지문을 확인합니다. 로컬 설치본 검증, 의존성, 미리보기와 승인 계약을 유지합니다. checkout을 전제로 하는 아래 내용은 당시 결정과 검증 기록입니다. [이전 안내](../../MIGRATION.md#sync-handoff)
+
+[Superpowers의 고정 리비전 설치 안내](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/README.md#installation)와 비교했습니다. 사용자 진입점과 설치 확인 기준을 유지합니다(`keep`). 호스트별 설치 인수와 파일 전송은 TigerKit의 공용 래퍼에 맞춥니다(`adapt`). 플러그인 배포와 상주 갱신은 도입하지 않습니다(`omit`).
+
 ## 배경과 결정
 
 [ADR 0031](0031-separate-production-and-registration.md)에서 나눈 제작과 등록 책임을 유지합니다. 외부 제작 백엔드는 실제 작업에서 필요한 경우 독립 작업공간에 준비합니다. 일반 동기화에서 백엔드 후보를 반복 탐색하거나 설치 경로를 안내할 필요가 줄었습니다.

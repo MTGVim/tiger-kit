@@ -534,6 +534,15 @@
         "tk-image-gen": "bc7ab703b13cddf6b36e648a66c213d9063f2d742cb8dd53c24e517635e4c04c",
         "tk-sync": "30ac25ce61f4d0ba85ff71965c31c4b17aa5b9e7ec93686103772638b0a9f270"
       }
+    },
+    {
+      "revision": "4ed3a0084a1067f17a33e061fe0ea4c1348ec3c2",
+      "packages": [
+        "tk-init"
+      ],
+      "fingerprints": {
+        "tk-init": "d2318cd3e55a1d5ac30f12262c8a2753a2888e48a2476509df7af8cd9110a01f"
+      }
     }
   ],
   "replacements": {
@@ -584,7 +593,7 @@
       "tk-ask-repo"
     ],
     "tk-setup-skills": [
-      "tk-init"
+      "tk-sync"
     ],
     "tk-ui-evidence": [
       "tk-verify"
@@ -605,13 +614,16 @@
       "tk-develop"
     ],
     "tk-doctor": [
-      "tk-init"
+      "tk-sync"
     ],
     "tk-image-gen": [
       "tk-image"
     ],
     "tk-sync": [
-      "tk-init"
+      "tk-sync"
+    ],
+    "tk-init": [
+      "tk-sync"
     ]
   }
 }
