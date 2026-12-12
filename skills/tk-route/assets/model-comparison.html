@@ -182,13 +182,18 @@ const modelColors = new Map(data.models.map(model => {
   const color = `light-dark(hsl(${hue} ${saturation}% ${light}%), hsl(${hue} ${saturation}% ${dark}%))`;
   return [model.id, color];
 }));
-const shapes = [
-  "", "M0 -1L1 .76H-1Z", "M-.8 -.8H.8V.8H-.8Z",
-  "M0 -1L1 0 0 1 -1 0Z", "M0 -1L.95 -.31 .59 .81 -.59 .81 -.95 -.31Z",
-];
-const modelsByProvider = data.providers.flatMap((provider,offset) =>
-  data.models.filter(model=>model.provider===provider.id).sort((a,b)=>a.id.localeCompare(b.id,"en"))
-    .map((model,index)=>[model,shapes[(offset+index)%shapes.length]]));
+const shapes = ["", "M0 -1L1 .76H-1Z", "M-.8 -.8H.8V.8H-.8Z", "M0 -1L.95 -.31 .59 .81 -.59 .81 -.95 -.31Z"];
+const modelsByProvider = data.providers.flatMap(provider => {
+  const ranked = data.models.filter(model=>model.provider===provider.id)
+    .map(model=>({model,score:Math.max(...model.rows.map(row=>row.score??-1))}))
+    .sort((a,b)=>a.score-b.score || a.model.id.localeCompare(b.model.id,"en"));
+  const scores = [...new Set(ranked.map(entry=>entry.score))].filter(score=>score>=0);
+  return ranked.map(({model,score})=>{
+    const rank = scores.indexOf(score);
+    const tier = Math.max(0,Math.floor(rank*shapes.length/Math.max(shapes.length,scores.length)));
+    return [model,shapes[tier]];
+  });
+});
 const modelShapes = new Map(modelsByProvider.map(([model,shape])=>[model.id,shape]));
 const svg = lookup("#plot");
 const modelLegend = lookup("#model-legend");
@@ -446,9 +451,10 @@ function redraw() {
   svg.setAttribute("height",height);
   svg.replaceChildren();
   const showFrontier = lookup("#show-frontier").checked;
-  lookup("#line-legend").textContent = showFrontier
-    ? "녹색 실선은 파레토 경계입니다. 굵은 테두리는 High, 바깥 링은 선택한 모델의 effort를 표시합니다."
-    : "선은 같은 모델의 effort를 잇습니다. 굵은 테두리는 High, 바깥 링은 선택한 모델의 effort를 표시합니다.";
+  const lineMeaning = showFrontier ? "녹색 실선은 파레토 경계입니다." : "선은 같은 모델의 effort를 잇습니다.";
+  lookup("#line-legend").textContent = lineMeaning +
+    " 굵은 테두리는 High, 바깥 링은 선택한 모델의 effort를 표시합니다." +
+    " 같은 공급사에서 최고 지능 점수가 높아지는 순으로 원·삼각형·사각형·오각형을 씁니다.";
   const omission = points.length-plotPoints.length;
   const plottedModels = new Set(plotPoints.map(point=>point.model.id));
   modelLegend.replaceChildren(...[...legendTags].filter(([id])=>plottedModels.has(id)).map(([,tag])=>tag));
