@@ -35,5 +35,3 @@ Explainroo 결과의 13개 별칭은 원고 한 건에서 나왔습니다. 한 �
 ## 공식 버전의 지원 범위
 
 공식 `v0.6.2`(`6b618b5117dd4a2c7df13900907da2726bec4c1b`) 문서와 프로젝트 파서를 확인했습니다. `recording` provider는 프로젝트 `assets/` 아래의 전체 녹음 또는 장면별 음원 폴더를 받습니다. 프로젝트 언어를 먼저 검사하므로 원본 코드에서 `ko`는 이 provider를 지정해도 거부됩니다. 실험에서 본 녹음 경로와 언어 보완은 수정 없는 upstream의 한국어 합성·단어 타이밍·발화 검사 지원을 입증하지 않습니다. 공식 한국어 지원을 확인할 때 이 세 기능과 최종 렌더를 다시 검증합니다. [공식 녹음 입력](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/voices.md#L58-L92) · [프로젝트 파서](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/src/project.js#L389-L425)
-
-🤖 본 ADR은 AI가 작성했습니다.

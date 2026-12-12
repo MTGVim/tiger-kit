@@ -13,5 +13,3 @@
 1. Ubuntu 같은 WSL 배포판 안에 Bash, Node.js와 사용하는 에이전트 CLI를 준비합니다.
 2. T3 Code Windows 앱에서는 **Settings → Sharing & access**에서 해당 배포판을 선택하고 프로젝트와 에이전트를 WSL에서 실행합니다. [T3 Code WSL 설정](https://t3.codes/docs/install#windows-subsystem-for-linux)
 3. WSL 터미널에서 [TigerKit 설치 안내](../../README.md#설치)를 따릅니다. T3 Code 내장 터미널을 Git Bash로 지정하는 설정은 새 터미널에 적용됩니다. 에이전트의 실행 환경을 WSL로 옮기려면 2단계의 배포판 선택을 사용합니다. [T3 Code 터미널 설정](https://t3.codes/docs/terminal#choose-a-shell)
-
-🤖 본 ADR은 AI가 작성했습니다.

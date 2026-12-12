@@ -385,8 +385,6 @@ session.md routing
 
 현재 [릴리즈 체크리스트](RELEASE_CHECKLIST.md)에 따라 실제 기능·설치·문서와 최종 변경을 확인합니다. 이전 eval/기준 비교 runner는 폐기했으며 저장소의 현재 실행 계약이 아닙니다.
 
-🤖 본 문서는 AI가 작성했습니다.
-
 ## tk-questioning 재활성화 (2026-12-03)
 
 일반 대화에서 사용자에게 질문해야 할 때도 자동 선택되는 hybrid 스킬을 복원했습니다. 재활성화 당시 질문 정본과 검사기는 tk-doctor에 있었습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 두 자원을 소유합니다. 선택 설치에서는 설치 계획에 표시된 의존성을 함께 준비하고 새 세션에서 확인합니다. 기존 user-guidance를 쓰는 경우 승인된 갱신으로 직접 참조하는 경로도 반영합니다. tk-questioning은 폐기 대상으로 선택하지 않습니다.

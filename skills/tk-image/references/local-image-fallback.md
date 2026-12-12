@@ -65,5 +65,3 @@ python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" \
 - [ComfyUI@eee59185ff4f43ae2d9ad122b245619d27d9daad](https://github.com/Comfy-Org/ComfyUI/tree/eee59185ff4f43ae2d9ad122b245619d27d9daad): 공식 런타임/설치 확인 출처입니다. 사용자 환경의 호환 revision과 플랫폼 의존성은 개별 설치 계획에서 확정합니다.
 - `tk-tts/references/tts/references/installation.md`의 읽기 전용 조사·별도 설치 승인·파일 고정·전용 환경·캐시 재사용·실제 생성 검사 패턴을 `adapt`합니다. TTS 런타임이나 전역 설정을 import하지 않습니다.
 - `tk-retro`로 확인한 로컬 비교에서는 원생 한글 오류가 의미를 바꾸기도 했고, 정확한 원고를 별도 조판하면 그림과 문자 검수를 분리할 수 있었습니다. 이 관찰은 사용자 요청으로 `adapt`한 폴백 계약이며 모든 장치/주제의 품질 우월성을 입증하지 않습니다. 자동 모델 전환·무승인 설치·생성된 그림 속 문자 덧칠은 `omit`합니다.
-
-🤖 본 가이드는 AI가 작성했습니다.
