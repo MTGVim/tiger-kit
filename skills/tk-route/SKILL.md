@@ -68,7 +68,7 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 
 ## 평가 기준 및 결과 양식
 
-후보를 고르기 전에 [관점과 effort 상한](references/selection.md#recommendation-perspectives)을 적용합니다. 현재 설정은 실제 effort로 표시하고, 새 제안은 선택한 관점의 상한 안에서 작성합니다.
+후보를 고르기 전에 [관점과 effort 상한](references/selection.md#recommendation-perspectives)을 적용합니다. 기본 Top은 Sol·Opus까지 검토하며 Astra·Fable은 고성능 Top에서만 제안할 수 있습니다. 현재 설정은 실제 effort로 표시합니다. 승인된 모델·effort는 위임에 사용할 호스트 프로필에 저장합니다.
 
 제안 결과 표에는 `공급자/티어 | 현재 모델·effort 또는 미설정 | 후보 모델·effort | SWE/코딩 벤치명·점수·버전 | 현재/후보 cost per task(USD) | 성공당 비용·시간(있으면) | 판정 | 이유·출처`를 포함합니다. 서로 다른 벤치의 점수를 같은 수치처럼 나란히 비교하지 않고, 행의 측정 조건을 확인할 수 없으면 `미측정`으로 표시합니다. 종합 지능 점수는 후보를 좁힐 때만 사용하고 코딩 성능으로 대체하지 않습니다. 모델 변경과 구식 Codex 별칭 정리는 별도의 제안 항목으로 둡니다.
 
