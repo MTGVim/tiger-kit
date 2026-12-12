@@ -9,6 +9,8 @@
 
 ## 기존 설치 갱신과 선택 설치
 
+터미널 alias는 `--pretty`를 기본으로 사용합니다. 미리보기에서 대상과 변경 사항을 확인한 뒤 표시된 적용 명령을 실행할 수 있습니다.
+
 `tk-sync`는 확인한 TigerKit 리비전과 기존 관리 설치본을 비교하고 갱신합니다. `--dry-run`은 변경 계획만 출력합니다. 승인한 일반 갱신에는 미리보기의 `--revision <SHA> --approval <계획 지문>`을 전달합니다. `--agent`는 `codex`, `claude-code`, `hermes-agent` 중 하나로 제한합니다. 자세한 결과가 필요하면 `--output details`, 요약이 필요하면 `--output summary`를 사용합니다. `--force`는 일반 갱신에서 검증된 관리 사본의 바이트가 같아도 다시 복사하도록 요청합니다.
 
 ```sh

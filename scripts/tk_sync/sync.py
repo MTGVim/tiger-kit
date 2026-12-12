@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -1334,13 +1335,15 @@ def sync_parser():
     ap.add_argument("--revision", help="승인한 미리보기의 리비전")
     ap.add_argument("--approval", help="승인한 미리보기의 계획 지문")
     ap.add_argument("--output", choices=("summary", "details"), default="details")
+    ap.add_argument("--pretty", dest="output", action="store_const", const="pretty",
+                    help="터미널에서 읽기 쉬운 동기화 계획과 적용 명령 표시")
     decisions = ap.add_mutually_exclusive_group()
     decisions.add_argument("--approve-backend-script", nargs=2, metavar=("FILENAME", "SHA256"))
     decisions.add_argument("--decline-backend-draft", nargs=2, metavar=("TOOL", "FINGERPRINT"))
     return ap
 
 
-def print_summary(revision, package_changes, results, pending, *, dry_run=False):
+def print_summary(revision, package_changes, results, pending, *, dry_run=False, pretty=False):
     failed = [row for row in results if row["status"] == "failed"]
     completed_step = any(row["status"] == "success" and row["stage"].startswith(
         ("tigerkit", "user-guidance:", "route-mode", "backend:", "user:")) for row in results)
@@ -1365,7 +1368,9 @@ def print_summary(revision, package_changes, results, pending, *, dry_run=False)
         suffix = f" · {', '.join(names)}" if names else ""
         print(f"실행할 사용자 sync.d 스크립트 {len(names)}개{suffix}")
     if dry_run and pending.get("planned-backend-scripts"):
-        print(f"실행할 승인된 백엔드 스크립트 {len(pending['planned-backend-scripts'])}개")
+        hooks = pending["planned-backend-scripts"]
+        names = " · " + ", ".join(hook["name"] for hook in hooks) if pretty else ""
+        print(f"실행할 승인된 백엔드 스크립트 {len(hooks)}개{names}")
     for row in results:
         name, status, detail = (row[key] for key in ("stage", "status", "detail"))
         relevant_change = status == "success" and (
@@ -1396,6 +1401,31 @@ def print_summary(revision, package_changes, results, pending, *, dry_run=False)
                 str(item.get("name") or item.get("source") or item.get("package") or "상세 결과 참고")
                 for item in items))
             print(f"- {label} {len(items)}건 · {names}")
+
+
+def print_apply_command(args, revision, approval):
+    launcher = globals().get("_SYNC_LAUNCHER")
+    command = [sys.executable, "-B", str(launcher)] if launcher else ["tk-sync"]
+    options = ["--pretty"]
+    if args.agent:
+        options.extend(("--agent", args.agent))
+    if args.full:
+        options.append("--full")
+    if args.force:
+        options.append("--force")
+    if args.skill:
+        options.extend(("--skill", *args.skill, "--scope", args.scope or "global"))
+        if args.target is not None:
+            options.extend(("--target", str(args.target)))
+        options.append("--apply")
+    options.extend(("--revision", revision, "--approval", approval))
+    if os.name == "nt":
+        print("\n이 계획을 적용하려면 PowerShell에서 아래 명령을 실행하세요.")
+        quoted = ["'" + value.replace("'", "''") + "'" for value in (*command, *options)]
+        print("  & " + " ".join(quoted))
+    else:
+        print("\n이 계획을 적용하려면 아래 명령을 실행하세요.")
+        print("  " + shlex.join([*command, *options]))
 
 
 def selective_sync(args, graph, revision, staged_skills):
@@ -1451,7 +1481,15 @@ def selective_sync(args, graph, revision, staged_skills):
             raise
         data["copied"] = sorted(copied.get(args.agent, {}))
     data.update(approval=approval, executed=args.apply)
-    if args.output == "summary":
+    if args.output == "pretty":
+        print_summary(revision, changes, [], {}, dry_run=not args.apply)
+        print(f"대상 · {SKILLS_AGENT_LABELS[args.agent]} · {root}")
+        for key, label in (("missing", "설치"), ("upgrade", "갱신")):
+            if data[key]:
+                print(f"- {label} · {', '.join(data[key])}")
+        if args.dry_run:
+            print_apply_command(args, revision, approval)
+    elif args.output == "summary":
         print_summary(revision, changes, [], {}, dry_run=not args.apply)
         print(f"- {scope} · {args.agent} · {root}")
         if args.dry_run:
@@ -1504,6 +1542,7 @@ def main():
               file=sys.stderr)
         return 1
     details = args.output == "details"
+    pretty = args.output == "pretty"
 
     if args.approve_backend_script or args.decline_backend_draft:
         kind = "approval" if args.approve_backend_script else "decline"
@@ -1611,7 +1650,7 @@ def main():
             for agent, detail in excluded_guidance(hosts):
                 print(f"user-guidance:{agent}", detail)
         routes = actions["route"]
-        if routes:
+        if routes and not pretty:
             if "warning" in routes:
                 print(routes["warning"])
             else:
@@ -1626,13 +1665,30 @@ def main():
             pending["sync-extensions"] = [{key: value for key, value in row.items() if key != "sha256"}
                                           for row in actions["extensions"]]
         print_summary(revision, changes, dry_results, {**pending, "planned-sync-extensions": args.full},
-                      dry_run=True)
+                      dry_run=True, pretty=pretty)
         approval = plan_approval(planned, actions)
-        if details:
+        failed = any(row["status"] == "failed" for row in dry_results)
+        if pretty:
+            print("대상 · " + ", ".join(SKILLS_AGENT_LABELS[agent] for agent in hosts))
+            for agent, copies in changes.items():
+                if copies:
+                    print(f"- {SKILLS_AGENT_LABELS[agent]} 스킬 · {', '.join(sorted(copies))}")
+            if routes and "warning" in routes:
+                print(f"- 확인 필요 · {routes['warning']}")
+            elif routes:
+                print("- 위임 설정 확인 · " + ", ".join(SKILLS_AGENT_LABELS[agent] for agent in routes["hosts"]))
+                for exists, label in ((False, "생성"), (True, "갱신")):
+                    profiles = [Path(path).stem for path, digest in routes["profiles"]
+                                if (digest is not None) == exists]
+                    if profiles:
+                        print(f"- Codex 프로필 {label} 후보 · {', '.join(profiles)}")
+            if not failed:
+                print_apply_command(args, revision, approval)
+        elif details:
             print(json.dumps({**pending, "revision": revision, "approval": approval}, ensure_ascii=False))
         else:
             print(f"- 계획 지문 · {approval}")
-        return int(any(row["status"] == "failed" for row in dry_results))
+        return int(failed)
     approved = None
     if args.approval is not None:
         try:
@@ -1673,6 +1729,8 @@ def main():
         return detail
     tigerkit_status = stage("tigerkit", reinstall)
     if tigerkit_status == "failed" and args.approval is not None:
+        if pretty:
+            print_summary(revision, package_changes, rows, {}, pretty=True)
         return 1
 
     pending = {"pending-add": [], "pending-remove": [], "pending-update": [], "unresolved": []}
