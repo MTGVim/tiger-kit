@@ -16,7 +16,7 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 - `recommend` · 근거를 조사해 대응표 변경을 제안합니다.
 - `set <inherit|light|standard|top>` · 현재 worktree의 위임 정책을 지정합니다.
 - `unset` · 현재 worktree의 위임 정책 파일을 제거합니다.
-- `map reset` · 백업 후 사용자 대응표를 번들 기본값으로 되돌립니다.
+- `map reset` · 사용자 대응표를 백업한 뒤 제거합니다.
 
 이번 릴리스에서는 단독 `inherit`, `light`, `standard`, `top`을 `set`의 해당 값으로, `clear`를 `unset`으로, 단독 `reset`을 `map reset`으로 처리합니다. 다음 릴리스부터 새 문법을 사용합니다.
 
@@ -39,7 +39,7 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 
 사용자 호출은 **`tk-route`**입니다. `tk-route`는 사용자 모델 대응표와 현재 worktree의 위임 티어 정책을 관리합니다. 기본 능력 티어는 `light`, `standard`, `top`이며 `tier-light`, `tier-standard`, `tier-top` 이름을 유지합니다. 메인 세션 모델이나 자동 라우터는 변경하지 않습니다.
 
-실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-delegation/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. 대응표를 조회하거나 추천할 때 [선정 원칙](references/selection.md)을 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-ask-repo/references/output-paths.md)을 확인합니다.
+실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-delegation/references/delegation.md)입니다. 저장된 모델 설정은 사용자 대응표에서 읽습니다. 파일이나 티어 설정이 없으면 미설정으로 표시합니다. 대응표를 조회하거나 추천할 때 [선정 원칙](references/selection.md)을 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-ask-repo/references/output-paths.md)을 확인합니다.
 
 ## 모델 비교
 
@@ -47,7 +47,7 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 
 ## worktree 위임 정책
 
-인자 없는 `tk-route`는 사용자 대응표와 worktree 정책 상태를 읽습니다. `recommend`는 최신 근거를 조사해 사용자 대응표 변경을 제안합니다. 승인된 경우에만 대응표를 갱신합니다. `map reset`은 v2 사용자 대응표 파일만 안전하게 백업한 뒤 제거해 번들 기본값으로 돌아갑니다. 기존 v1 또는 별도 `modes.json`은 자동 삭제하거나 이전하지 않습니다.
+인자 없는 `tk-route`는 사용자 대응표와 worktree 정책 상태를 읽습니다. `recommend`는 최신 근거를 조사해 사용자 대응표 변경을 제안합니다. 승인된 경우에만 대응표를 갱신합니다. `map reset`은 v2 사용자 대응표 파일만 안전하게 백업한 뒤 제거합니다. 기존 호스트 프로필은 그대로 두며 새 모델을 채우지 않습니다. 기존 v1 또는 별도 `modes.json`은 자동 삭제하거나 이전하지 않습니다.
 
 `set <정책>`은 `python3 scripts/route_mode.py <정책>`으로 호출해 현재 Git worktree의 `.tigerkit/route.json`에 정책 하나를 저장합니다. `unset`은 도우미의 `clear`를 호출해 그 파일만 제거합니다. 두 실행에는 [공통 worktree 쓰기 잠금](../tk-ask-repo/references/repository/references/worktree-state.md)을 적용합니다. `map reset`은 도우미의 `reset`을 호출해 사용자 대응표만 초기화합니다. 정책이 없으면 상태 조회는 파일을 만들지 않습니다.
 
@@ -57,12 +57,12 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 
 인자 없는 호출은 1단계만, `recommend`는 아래 추천 절차를 따릅니다. `set`, `unset`, `map reset`은 위에 연결된 도우미를 실행하고 결과를 확인한 뒤 종료합니다.
 
-1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 기본값과 사용자 override, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
+1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 저장된 모델·effort, 미설정 티어, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
 2. **관점 질문**: 새 `recommend` 요청에 관점이 없으면 **최고성능(`xhigh`까지) / 고성능(`high`까지) / 표준(균형) / 절약** 네 선택지를 묻고 답을 받은 뒤 조사합니다. 이전 실행에서 선택한 관점이 이번에도 적합하면 첫 선택지로 추천하고 확인을 받습니다. 이번 요청에 관점을 명시했거나 진행 중인 추천의 관점 질문에 답했다면 그 선택으로 조사합니다. 선택한 관점은 이번 추천에 적용합니다.
-3. **최신 근거 조사**: 매 실행마다 모델 출시·지원 상태와 현재 공개된 코딩 에이전트 벤치 원본, 비용, 커뮤니티 실험을 확인합니다. 출처·벤치 버전·조회일·호스트·모델 ID·effort를 명시합니다. 자체 코딩 벤치를 실행하지 않습니다. 현재 계정의 정확한 호스트 모델 ID와 effort 지원은 별도로 확인하며 확인 불가 시 `unverified`로 기록합니다.
+3. **최신 근거 조사**: 매 실행마다 모델 출시·지원 상태와 현재 공개된 코딩 에이전트 벤치 원본, 비용, 커뮤니티 실험을 확인합니다. 출처·벤치 버전·측정일과 조회일·호스트·모델 ID·effort를 명시합니다. [자료의 최신성 기준](references/selection.md#evidence-freshness)에 따라 한 달 이상 지난 자료는 새 추천의 판단 근거에서 제외하고 최신 측정을 다시 찾습니다. 자체 코딩 벤치를 실행하지 않습니다. 현재 계정의 정확한 호스트 모델 ID와 effort 지원은 별도로 확인하며 확인 불가 시 `unverified`로 기록합니다.
 4. **후보 평가**: 공급자 × 세 티어 각각 `현재값 → 제안 후보 → 판정 및 이유`를 작성합니다. 벤치 측정값, 작업당 API 비용, 측정되면 성공당 비용·실행 시간, 커뮤니티의 구체적인 결과 및 한계를 함께 보여 줍니다. 현 설정과 후보의 직접 우위는 **같은 벤치 버전·같은 호스트·각각 실제 사용할 effort**에서 측정한 결과가 있을 때만 판단합니다.
 5. **승인 경계**: 사용자에게 비밀 없는 변경 diff와 근거, 단일 사용자 파일 마이그레이션 필요 여부, 별칭 정리, 호스트별 적용 파일, 백업·복원, 재로드·실효 위임 검증 계획을 한 번에 제시합니다. 사용자에게서 **승인 또는 거절**을 받습니다. 수정 제안이 있으면 반영해 다시 제시합니다. 승인하지 않은 항목은 보존합니다.
-6. **적용 및 검증**: 승인된 사용자 override만 저장합니다. 기본값과 override의 실효값 재적용은 sync가 담당합니다. 기존 사용자 override를 덮어쓰지 않으며, 적용 전 안전한 백업을 저장합니다. 프로필 파일 생성·로드·규칙 선택·실제 위임의 실효 모델/effort를 서로 다른 검증 상태로 보고합니다. 실패한 항목은 실패로, 확인할 수 없는 항목은 미검증으로 표시합니다.
+6. **적용 및 검증**: 승인된 칸만 저장합니다. 같은 호출에서 [호스트 설정 절차](#route-host-setup)에 따라 승인된 프로필과 위임 규칙을 적용하고 적용 전 원본을 백업합니다. 프로필 파일 생성·로드·규칙 선택·실제 위임의 실효 모델/effort를 서로 다른 검증 상태로 보고합니다. 실패한 항목은 실패로, 확인할 수 없는 항목은 미검증으로 표시합니다.
 
 사용자가 명시적으로 상태 조회만 요청한 경우에는 1단계만 수행합니다. 사용자가 변경까지 승인했더라도 외부 배포, 인증 수정, 다른 프로필의 변경을 승인으로 확대하지 않습니다.
 
@@ -70,10 +70,10 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 
 후보를 고르기 전에 [관점과 effort 상한](references/selection.md#recommendation-perspectives)을 적용합니다. 현재 설정은 실제 effort로 표시하고, 새 제안은 선택한 관점의 상한 안에서 작성합니다.
 
-제안 결과 표에는 `공급자/티어 | 현재 모델·effort(기본값/override 구분) | 후보 모델·effort | SWE/코딩 벤치명·점수·버전 | 현재/후보 cost per task(USD) | 성공당 비용·시간(있으면) | 판정 | 이유·출처`를 포함합니다. 서로 다른 벤치의 점수를 같은 수치처럼 나란히 비교하지 않고, 행의 측정 조건을 확인할 수 없으면 `미측정`으로 표시합니다. 종합 지능 점수는 후보를 좁힐 때만 사용하고 코딩 성능으로 대체하지 않습니다. 모델 변경과 구식 Codex 별칭 정리는 별도의 제안 항목으로 둡니다.
+제안 결과 표에는 `공급자/티어 | 현재 모델·effort 또는 미설정 | 후보 모델·effort | SWE/코딩 벤치명·점수·버전 | 현재/후보 cost per task(USD) | 성공당 비용·시간(있으면) | 판정 | 이유·출처`를 포함합니다. 서로 다른 벤치의 점수를 같은 수치처럼 나란히 비교하지 않고, 행의 측정 조건을 확인할 수 없으면 `미측정`으로 표시합니다. 종합 지능 점수는 후보를 좁힐 때만 사용하고 코딩 성능으로 대체하지 않습니다. 모델 변경과 구식 Codex 별칭 정리는 별도의 제안 항목으로 둡니다.
 
 판정은 세 가지입니다.
-- `변경 제안`: 같은 측정 조건의 확인된 실질적 이점 또는 명시적 사용자 운영 정책에 따라 변경을 제안할 이유가 있으며, 근거의 종류를 구분합니다.
+- `변경 제안`: 같은 측정 조건에서 확인한 이점 또는 명시된 사용자 운영 정책에 따라 변경을 제안합니다. 미설정 티어에는 최신 근거가 뒷받침하는 첫 설정을 제안합니다.
 - `후보만 제시`: 출시·다른 effort·커뮤니티 사례에서 가능성이 있지만 현재값 대비 직접 비교 우위가 입증되지 않은 상태입니다.
 - `유지`: 비교 조건이 부족하거나 변경의 이점이 충분히 확인되지 않았습니다.
 
@@ -96,14 +96,14 @@ python3 scripts/route_mode.py plan --provider openai
 python3 scripts/route_mode.py migrate                # 읽기 전용 미리보기
 python3 scripts/route_mode.py migrate --save --accept-inactive-modes  # 마이그레이션 승인 후
 python3 scripts/route_mode.py apply --set openai.standard=gpt-6.2-sol:medium  # 변경 승인 후
-python3 scripts/route_mode.py apply --unset openai.standard             # override 해제 승인 후
+python3 scripts/route_mode.py apply --unset openai.standard             # 저장한 티어 설정 제거 승인 후
 python3 scripts/route_mode.py rule status --file /absolute/path/to/AGENTS.md      # 구형·신형 마커를 모두 인식
 python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --host codex  # 별도 승인 후 마커만 이전
 ```
 
 내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`, `rule status`, `resolve`는 읽기 전용입니다. 네 정책 명령은 `.tigerkit/route.json`만 저장하고 `clear`는 그 파일만 제거합니다. `reset`, `apply`, `migrate --save`, `rule on/off/migrate`는 각자 소유한 범위만 변경합니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`도 인식하며 `rule migrate`는 승인 후 본문을 보존하고 마커만 바꿉니다. `tk-sync` CLI는 `tk-route`가 설치된 경우에만 기존 관리 규칙과 host profile을 다시 적용합니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>`는 지원하지 않습니다.
 
-기본 파일은 `references/route-defaults.json`이며, 사용자 대응표는 `ROUTE_MODE_CONFIG` 또는 `$XDG_CONFIG_HOME/route-mode/routes.json` (XDG 설정이 없으면 `~/.config/route-mode/routes.json`)입니다. **v2 설정**에는 `version`, `tiers`, `efforts`, 단일 `providers`와 `overrides`만 둡니다. `standard`라는 **티어 키**는 유지하지만 `active`, `modes.standard`, `modes.economy`, `extends`는 저장하지 않습니다. 기존 `modes.json`을 발견해도 자동 전환하지 않습니다. 선택된 과거 활성 모드의 실효값과 사용자 override를 읽기 전용으로 미리 보고하고, 사용하지 않을 과거 모드 목록과 그 설정이 새 파일로 이동하지 않는다는 점을 승인받습니다. 이전 시 원본은 보존하고 지속 백업을 만든 뒤 새 파일에 저장합니다. 이미 존재하는 새 파일은 덮어쓰지 않습니다.
+사용자 대응표는 `ROUTE_MODE_CONFIG` 또는 `$XDG_CONFIG_HOME/route-mode/routes.json` (XDG 설정이 없으면 `~/.config/route-mode/routes.json`)입니다. **v2 설정**에는 `version`, `tiers`, `efforts`, 단일 `providers`와 `overrides`만 둡니다. 기존 `providers`에 저장된 칸을 그대로 읽고, 승인받은 칸만 추가하거나 바꿉니다. `standard`라는 **티어 키**는 유지하지만 `active`, `modes.standard`, `modes.economy`, `extends`는 저장하지 않습니다. 기존 `modes.json`을 발견해도 자동 전환하지 않습니다. 선택된 과거 활성 모드의 실효값과 사용자 override를 읽기 전용으로 미리 보고하고, 사용하지 않을 과거 모드 목록과 그 설정이 새 파일로 이동하지 않는다는 점을 승인받습니다. 이전 시 원본은 보존하고 지속 백업을 만든 뒤 새 파일에 저장합니다. 이미 존재하는 새 파일은 덮어쓰지 않습니다.
 
 현재 Codex 계정의 정확한 모델 ID는 [Codex 카탈로그 대조](references/hosts.md#codex-모델-카탈로그-대조)에 따라 확인합니다. `luna`, `terra`, `sol`을 이름만 보고 치환하지 않습니다. 정확한 ID/effort와 현재 호스트 적용 가능성을 확인하지 못한 모델은 승인된 설정에도 강제로 쓰지 않습니다. Claude Code, Codex 및 Hermes 세부 절차는 [호스트 안내](references/hosts.md)와 [Hermes 안내](references/hermes-setup.md)를 따릅니다.
 
@@ -113,7 +113,7 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 
 호스트 설정 변경 전에는 정확한 모델 ID·effort를 검증하고, Codex는 모델 카탈로그와 실효 agent TOML을 각각 확인합니다. Hermes의 현재 프로필·백엔드, Claude Code와 Codex의 사용자 수준 에이전트 정의·티어 선택 규칙을 별개로 검사합니다. 프로필과 규칙을 변경할 때에는 동등한 규칙이 있으면 중복 생성하지 않습니다. 복구는 자신이 변경한 범위와 지문이 확인된 원본만 사용합니다.
 
-검증은 (1) 단일 표와 별칭 검사, (2) 파일 생성, (3) 현재 호스트 프로필 로드, (4) 위임 티어의 실제 선택, (5) 호스트가 기록한 실효 모델·effort를 분리합니다. 단순 조회에서 새 위임을 하지 않고 **적용 승인 후에만** 각 티어에 짧은 읽기 전용 위임을 실행합니다. 자식의 자기 보고만으로 `verified`라고 하지 않습니다. 현재 세션이 설정을 재로드하지 않았다면 `unverified`이고, 재로드 뒤 값이 다르면 `mismatch`입니다. Terra 시범 검증은 모델과 effort를 새 세션 시작부터 고정하며 중간 변경을 피합니다.
+검증은 (1) 단일 표와 별칭 검사, (2) 파일 생성, (3) 현재 호스트 프로필 로드, (4) 위임 티어의 실제 선택, (5) 호스트가 기록한 실효 모델·effort를 분리합니다. 단순 조회에서 새 위임을 하지 않고 **적용 승인 후에만** 적용한 티어에 짧은 읽기 전용 위임을 실행합니다. 자식의 자기 보고만으로 `verified`라고 하지 않습니다. 현재 세션이 설정을 재로드하지 않았다면 `unverified`이고, 재로드 뒤 값이 다르면 `mismatch`입니다. Terra 시범 검증은 모델과 effort를 새 세션 시작부터 고정하며 중간 변경을 피합니다.
 
 ## 회귀 확인
 
@@ -126,8 +126,13 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 - 제안은 별도 `변경 제안`·`후보만 제시`·`유지`로 구분하며 절약 선택에서도 `top` 변경을 검토해야 합니다.
 - 실제 프로필·위임 검증 없이 `verified`라고 표시하지 않아야 합니다.
 
-## sync 재적용
+<a id="route-host-setup"></a>
+## 호스트 설정 적용
 
-`route_mode.py effective`는 최신 번들 기본값에 저장된 override만 합칩니다. 저장 파일은 변경하지 않습니다. `tk-sync` CLI는 `tk-route`가 설치된 경우 이 결과로 기존 티어 프로필과 관리 규칙을 갱신합니다. 호스트별 모델 ID·effort 또는 안전한 적용 경로를 입증하지 못하면 해당 프로필은 건너뛰고 미검증을 보고합니다. 모델 조사·추천·override 변경은 `tk-route`가 담당합니다.
+Codex에서는 Python 3.11 이상과 Codex App Server가 필요합니다. 먼저 정확한 모델 ID·effort, 실제 지침 파일, 대상 TOML을 읽기 전용으로 확인합니다. 승인 후 `route_mode.py apply --set PROVIDER.TIER=MODEL:EFFORT`로 승인된 칸만 저장합니다.
 
-Codex 전역 설치에서 `route_mode.py codex-profiles`로 관리 블록이 활성화된 기존 프로필의 변경 대상을 읽기 전용으로 확인합니다. Python 3.11 이상과 Codex App Server가 필요합니다. sync는 지원이 확인된 누락 프로필을 만들고, 관리 블록이 활성화된 경우 값이 다른 기존 파일을 갱신합니다. 갱신 전에 원본을 대응표 옆 `backups/`에 저장합니다.
+- `route_mode.py codex-profiles --create-missing --tier <티어>`로 변경 대상을 확인한 뒤 같은 명령에 `--apply`를 붙여 반영합니다. 승인된 티어마다 `--tier`를 지정합니다. 파일을 적용하기 전 `plan --provider openai`로 승인된 모델·effort와 저장값이 일치하는지 대조하고 `codex-profiles --snapshot --tier <티어>`로 대상 지문을 받습니다. 미리보기와 실제 적용에 같은 `--expected-state '<지문 JSON>'`을 전달합니다. 기존 관리 프로필은 모델과 effort만 변경하고, 파일이 없으면 지원을 확인한 뒤 생성합니다. 기존 비관리 프로필과 사용자 지정 `CODEX_HOME`은 승인한 파일을 직접 편집하고 확인합니다.
+- 프로필이 준비된 뒤, 관리 규칙 설치나 갱신도 승인받았다면 `route_mode.py rule on --host codex --file <지침 파일의 절대 경로>`로 적용합니다. `AGENTS.override.md`가 활성 파일이면 그 파일을 확인합니다. 이미 동등한 사용자 규칙이 있으면 그 규칙을 사용합니다. 등록된 프로필이 없는 티어는 기존 호스트 또는 사용자 설정을 따릅니다.
+- Claude Code와 Hermes는 [호스트 안내](references/hosts.md)와 [Hermes 안내](references/hermes-setup.md)의 파일 및 재로드 절차를 같은 추천 호출에서 적용합니다. 실제 실행 검증은 호스트별 절차를 따릅니다.
+
+`route_mode.py effective`는 저장된 대응표를 읽기 전용으로 출력합니다. `tk-sync`를 별도로 실행하면 이미 저장된 대응표와 관리 규칙을 재적용할 수 있습니다.

@@ -12,7 +12,17 @@ import unittest
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).with_name("route_mode.py")
-DEFAULTS = SCRIPT.parent.parent / "references" / "route-defaults.json"
+def saved_mapping():
+    return {
+        "version": 2,
+        "tiers": {"light": "탐색", "standard": "구현", "top": "설계"},
+        "efforts": {provider: ["low", "medium", "high", "max"] for provider in ("anthropic", "openai")},
+        "providers": {
+            "anthropic": {"top": {"model": "test-anthropic", "effort": "medium"}},
+            "openai": {"standard": {"model": "test-openai", "effort": "low"}},
+        },
+        "overrides": {},
+    }
 
 
 class RouteModeTests(unittest.TestCase):
@@ -33,16 +43,19 @@ class RouteModeTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
         return result
 
-    def test_default_status_is_read_only_and_has_one_mapping(self):
+    def test_unconfigured_status_is_read_only(self):
         result = self.run_cli()
-        self.assertIn("bundled defaults", result.stdout)
+        self.assertIn("not configured", result.stdout)
         self.assertIn("provider: openai", result.stdout)
         self.assertIn("| 티어 |", result.stdout)
         self.assertNotIn("active:", result.stdout)
         self.assertFalse(self.path.exists())
+        self.assertEqual(json.loads(self.run_cli("effective").stdout)["providers"], {})
+        self.assertIn("skip: no configured Codex tiers", self.run_cli("codex-profiles", "--apply", "--create-missing").stdout)
+        self.assertFalse(self.path.exists())
 
     def test_status_reads_saved_mapping_and_rejects_hard_link(self):
-        mapping = json.loads(DEFAULTS.read_text(encoding="utf-8"))
+        mapping = saved_mapping()
         override = {"model": "gpt-6-luna", "effort": "high"}
         mapping["providers"]["openai"]["standard"] = override
         mapping["overrides"]["openai.standard"] = override
@@ -83,7 +96,7 @@ class RouteModeTests(unittest.TestCase):
         self.assertFalse(self.path.exists())
 
     def legacy(self):
-        defaults = json.loads(DEFAULTS.read_text(encoding="utf-8"))
+        defaults = saved_mapping()
         standard = copy.deepcopy(defaults["providers"])
         economy = copy.deepcopy(standard)
         economy["openai"]["standard"] = {"model": "gpt-6-luna", "effort": "max"}
@@ -132,11 +145,13 @@ class RouteModeTests(unittest.TestCase):
         self.assertNotIn("active", data)
         self.assertEqual(data["providers"]["openai"]["standard"]["model"], "gpt-6-luna")
         self.assertEqual(data["overrides"]["openai.standard"]["effort"], "max")
+        self.assertEqual(data["providers"], original["modes"]["economy"]["providers"])
+        self.assertEqual(json.loads(self.run_cli("effective").stdout), data)
         self.assertEqual(json.loads(source.read_text(encoding="utf-8")), original)
         self.assertTrue(list((self.root / "backups").glob("legacy-modes-*.json")))
         self.assertIn("OK", self.run_cli("validate").stdout)
 
-    def test_apply_updates_single_cell_and_unset_restores_bundle(self):
+    def test_apply_creates_only_saved_cells_and_unset_removes_a_cell(self):
         self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:low")
         self.run_cli("apply", "--set", "anthropic.top=sonnet:high")
         data = json.loads(self.path.read_text(encoding="utf-8"))
@@ -145,8 +160,30 @@ class RouteModeTests(unittest.TestCase):
         self.run_cli("apply", "--unset", "openai.standard")
         data = json.loads(self.path.read_text(encoding="utf-8"))
         self.assertNotIn("openai.standard", data["overrides"])
-        self.assertEqual(data["providers"]["openai"]["standard"]["model"], "gpt-6.1-terra")
+        self.assertNotIn("openai", data["providers"])
         self.assertIn("anthropic.top", data["overrides"])
+        self.assertEqual(json.loads(self.run_cli("effective").stdout), data)
+
+    def test_apply_rejects_unknown_effort_without_saving(self):
+        result = self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:hgih", ok=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.path.exists())
+
+    def test_apply_preserves_changes_made_since_loading_the_table(self):
+        from route_mode import edit, main
+
+        self.path.write_text(json.dumps(saved_mapping()), encoding="utf-8")
+        concurrent = saved_mapping()
+        concurrent["providers"]["openai"]["top"] = {"model": "other", "effort": "high"}
+
+        def concurrent_edit(*args):
+            self.path.write_text(json.dumps(concurrent), encoding="utf-8")
+            return edit(*args)
+
+        with patch("route_mode.edit", side_effect=concurrent_edit):
+            with self.assertRaisesRegex(ValueError, "조회 이후"):
+                main(["--config", str(self.path), "apply", "--set", "openai.standard=new:high"])
+        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), concurrent)
 
     def test_unknown_alias_is_not_silently_replaced(self):
         denied = self.run_cli("apply", "--set", "openai.standard=sol:high", ok=False)
@@ -254,11 +291,11 @@ class RouteModeTests(unittest.TestCase):
         )
         target.write_bytes(original)
         target.chmod(0o640)
-        self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:low")
+        self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:low",
+                     "--set", "openai.top=gpt-test-top:medium")
         self.env.update(HOME=str(self.root), CODEX_HOME=str(codex),
                         PATH=str(self.root) + os.pathsep + self.env["PATH"])
-        top = json.loads(DEFAULTS.read_text(encoding="utf-8"))["providers"]["openai"]["top"]
-        self.env.update(TEST_TOP_MODEL=top["model"], TEST_TOP_EFFORT=top["effort"])
+        self.env.update(TEST_TOP_MODEL="gpt-test-top", TEST_TOP_EFFORT="medium")
         fake = self.root / "codex"
         fake.write_text(f"#!{sys.executable}\n" + """
 import hashlib
@@ -288,6 +325,27 @@ for line in sys.stdin:
 """, encoding="utf-8")
         fake.chmod(0o700)
         return target, original
+
+    def test_recommendation_can_create_only_the_approved_profile_and_rule_without_sync(self):
+        target, _ = self.setup_codex_profile()
+        guide = target.parent.parent / "AGENTS.md"
+        target.unlink()
+        guide.unlink()
+        result = self.run_cli("codex-profiles", "--create-missing", "--tier", "standard")
+        self.assertIn("tier-standard: would create", result.stdout)
+        self.assertFalse(target.exists())
+        self.assertFalse(guide.exists())
+        snapshot = self.run_cli("codex-profiles", "--snapshot", "--tier", "standard").stdout
+        result = self.run_cli("codex-profiles", "--apply", "--create-missing", "--tier",
+                              "standard", "--expected-state", snapshot)
+        self.assertIn("tier-standard: created", result.stdout)
+        self.run_cli("rule", "on", "--host", "codex", "--file", str(guide))
+        self.assertIn('model = "gpt-6.2-sol"', target.read_text(encoding="utf-8"))
+        self.assertIn('model_reasoning_effort = "low"', target.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(path.name for path in target.parent.iterdir()), ["tier-standard.toml"])
+        guidance = guide.read_text(encoding="utf-8")
+        self.assertIn("TIGERKIT_ROUTE_MODE_BEGIN", guidance)
+        self.assertIn("해당 프로필이 없으면 현재 호스트나 사용자가 정한 기존 위임 설정을 따른다", guidance)
 
     def test_codex_sync_preserves_profiles_and_requires_complete_catalog(self):
         target, original = self.setup_codex_profile()
@@ -320,7 +378,7 @@ for line in sys.stdin:
         self.assertIn("tier-standard: updated", sync.stdout)
         self.assertIn("tier-top: created", sync.stdout)
         self.assertEqual(top.stat().st_mode & 0o777, 0o600)
-        self.assertIn("user profile", sync.stdout)
+        self.assertNotIn("tier-light", sync.stdout)
         self.assertEqual(other.read_bytes(), original.replace(b"tier-standard", b"custom"))
         self.assertEqual(target.read_bytes(), original.replace(
             b"'gpt-6-luna'", b'"gpt-6.2-sol"').replace(b'"max"', b'"low"'))
@@ -429,6 +487,41 @@ for line in sys.stdin:
         self.assertEqual(target.stat().st_mode, before.st_mode)
         self.assertEqual(subprocess.check_output(["/usr/bin/xattr", "-px", attribute, target]).split(),
                          [b"01", b"00", b"02", b"FF"])
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS extended attributes")
+    def test_codex_sync_preserves_the_inode_if_only_provenance_cannot_be_copied(self):
+        from route_mode import ProtectedProvenance, write_codex_profile
+
+        target, original = self.setup_codex_profile()
+        before = target.stat()
+        attr = {b"com.apple.provenance": b"protected"}
+        with (patch("route_mode.copy_profile_xattrs", side_effect=ProtectedProvenance(attr)),
+              patch("route_mode.profile_xattrs", return_value=attr)):
+            write_codex_profile(target, original, b"new content", before)
+        self.assertEqual(target.read_bytes(), b"new content")
+        self.assertEqual(target.stat().st_ino, before.st_ino)
+        self.assertEqual(target.stat().st_mode, before.st_mode)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS extended attributes")
+    def test_provenance_fallback_does_not_rollback_over_a_concurrent_edit(self):
+        from route_mode import ProtectedProvenance, write_codex_profile
+
+        target, original = self.setup_codex_profile()
+        before = target.stat()
+        attr = {b"com.apple.provenance": b"protected"}
+        sync = os.fsync
+
+        def save_concurrent_edit(fd):
+            sync(fd)
+            if os.fstat(fd).st_ino == before.st_ino:
+                target.write_bytes(b"concurrent edit")
+
+        with (patch("route_mode.copy_profile_xattrs", side_effect=ProtectedProvenance(attr)),
+              patch("route_mode.profile_xattrs", return_value=attr),
+              patch("route_mode.os.fsync", side_effect=save_concurrent_edit)):
+            with self.assertRaisesRegex(ValueError, "저장 뒤"):
+                write_codex_profile(target, original, b"new content", before)
+        self.assertEqual(target.read_bytes(), b"concurrent edit")
 
     @unittest.skipUnless(sys.platform == "darwin", "macOS extended attributes")
     def test_codex_sync_refuses_silently_omitted_xattr(self):

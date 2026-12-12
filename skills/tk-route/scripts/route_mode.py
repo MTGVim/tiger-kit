@@ -15,9 +15,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent.parent
-DEFAULTS = HERE / "references" / "route-defaults.json"
-TIERS = ("light", "standard", "top")
+TIER_DESCRIPTIONS = {
+    "light": "좁은 사실 수집, 탐색·분류, 기계적 검사",
+    "standard": "구현과 독립 리뷰",
+    "top": "아키텍처, 미지 문제 탐사와 연구",
+}
+TIERS = tuple(TIER_DESCRIPTIONS)
+PROVIDERS = ("anthropic", "openai")
+KNOWN_EFFORTS = frozenset(("low", "medium", "high", "xhigh", "max"))
 
 
 def config_path():
@@ -130,8 +135,7 @@ def safe_path(path):
     return p
 
 
-def read_json(path):
-    p = safe_path(path)
+def parse_json(raw):
     def unique(pairs):
         out = {}
         for k, v in pairs:
@@ -139,7 +143,11 @@ def read_json(path):
                 raise ValueError("중복 JSON 키")
             out[k] = v
         return out
-    return json.loads(p.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+
+
+def read_json(path):
+    return parse_json(safe_path(path).read_bytes())
 
 
 def atomic_write(path, data, mode=0o600, *, expected=None):
@@ -168,14 +176,13 @@ def atomic_write(path, data, mode=0o600, *, expected=None):
     return p
 
 
-def copy_profile_xattrs(libc, source, replacement):
+def profile_xattrs(libc, fd):
     import ctypes
 
     libc.flistxattr.argtypes = (ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int)
     libc.fgetxattr.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_void_p,
                               ctypes.c_size_t, ctypes.c_uint32, ctypes.c_int)
     libc.flistxattr.restype = libc.fgetxattr.restype = ctypes.c_ssize_t
-    libc.fcopyfile.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32)
 
     def read_xattr(read, *args, options):
         size = read(*args, None, 0, *options)
@@ -186,19 +193,88 @@ def copy_profile_xattrs(libc, source, replacement):
             raise ValueError("프로필의 macOS 확장 속성이 변경되었습니다")
         return buffer.raw
 
-    def snapshot(fd):
-        names = read_xattr(libc.flistxattr, fd, options=(0,))
-        return {name: read_xattr(libc.fgetxattr, fd, name, options=(0, 0))
-                for name in names.split(b"\0") if name}
+    names = read_xattr(libc.flistxattr, fd, options=(0,))
+    return {name: read_xattr(libc.fgetxattr, fd, name, options=(0, 0))
+            for name in names.split(b"\0") if name}
 
-    original = snapshot(source)
+
+class ProtectedProvenance(ValueError):
+    def __init__(self, attributes):
+        super().__init__("프로필의 macOS 보호된 provenance 속성을 새 파일에 복사할 수 없습니다")
+        self.attributes = attributes
+
+
+def copy_profile_xattrs(libc, source, replacement):
+    import ctypes
+
+    original = profile_xattrs(libc, source)
     if original:
+        libc.fcopyfile.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32)
         if libc.fcopyfile(source, replacement, None, 1 << 2) != 0:  # COPYFILE_XATTR
             raise ValueError("프로필의 macOS 확장 속성을 복사할 수 없습니다")
         os.fsync(replacement)
-    # copyfile can succeed while omitting a protected attribute.
-    if snapshot(replacement) != original or snapshot(source) != original:
-        raise ValueError("프로필의 macOS 확장 속성을 보존할 수 없습니다")
+    copied = profile_xattrs(libc, replacement)
+    if profile_xattrs(libc, source) == original:
+        differences = {key for key in original.keys() | copied.keys()
+                       if original.get(key) != copied.get(key)}
+        if not differences:
+            return
+        if differences == {b"com.apple.provenance"} and b"com.apple.provenance" in original:
+            raise ProtectedProvenance(original)
+    raise ValueError("프로필의 macOS 확장 속성을 보존할 수 없습니다")
+
+
+def write_codex_profile(path, original, updated, expected):
+    try:
+        atomic_write(path, updated, expected=expected)
+    except ProtectedProvenance as protected:
+        # macOS can omit the protected provenance attribute from replacement files.
+        # Preserve the original inode. The caller has already saved a durable backup.
+        import ctypes
+        import fcntl
+
+        libc = ctypes.CDLL(None, use_errno=True)
+        check_profile_write(safe_path(path), expected)
+        fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "r+b", buffering=0) as stream:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            current = os.fstat(fd)
+            fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+                      "st_size", "st_mtime_ns", "st_flags")
+            if any(getattr(current, field) != getattr(expected, field) for field in fields):
+                raise ValueError("프로필 조회 이후 파일이 변경되었습니다")
+            check_profile_write(safe_path(path), current)
+            if stream.read(len(original) + 1) != original or profile_xattrs(libc, fd) != protected.attributes:
+                raise ValueError("프로필 조회 이후 내용 또는 확장 속성이 변경되었습니다")
+
+            def unchanged(content):
+                linked = safe_path(path).lstat()
+                stream.seek(0)
+                return ((linked.st_dev, linked.st_ino) == (current.st_dev, current.st_ino)
+                        and stream.read(len(content) + 1) == content
+                        and profile_xattrs(libc, fd) == protected.attributes)
+
+            written = original
+            try:
+                stream.seek(0)
+                count = stream.write(updated)
+                written = updated[:count] + original[count:]
+                if count != len(updated):
+                    raise OSError("프로필의 전체 내용을 저장하지 못했습니다")
+                stream.truncate()
+                written = updated
+                os.fsync(fd)
+                if not unchanged(updated):
+                    raise ValueError("프로필 저장 뒤 내용 또는 확장 속성이 달라졌습니다")
+            except (OSError, ValueError):
+                # An editor that does not use flock may have saved in the meantime.
+                if written != original and unchanged(written):
+                    stream.seek(0)
+                    if stream.write(original) != len(original):
+                        raise OSError("프로필 백업 내용의 전체 복원에 실패했습니다")
+                    stream.truncate()
+                    os.fsync(fd)
+                raise
 
 
 def check_profile_write(path, expected, *, replacement=None):
@@ -250,8 +326,9 @@ def backup_config(path):
         atomic_write(p.parent / "backups" / ts / p.name, p.read_bytes())
 
 
-def _default():
-    return read_json(DEFAULTS)
+def empty_mapping():
+    return {"version": 2, "tiers": TIER_DESCRIPTIONS.copy(), "efforts": {},
+            "providers": {}, "overrides": {}}
 
 
 def _legacy_source(path):
@@ -275,10 +352,10 @@ def resolve_legacy(old, name, seen=()):
 
 
 def legacy_preview(old, selected=None):
-    """활성 모드의 실효값을 가져오고, 기본값과 다른 칸 및 수동 override를 보존한다."""
+    """활성 모드의 실효값과 수동 override를 보존한다."""
     name = selected or old.get("active")
     resolved = resolve_legacy(old, name)
-    new = _default()
+    new = empty_mapping()
     new["tiers"] = copy.deepcopy(old.get("tiers", new["tiers"]))
     new["efforts"] = copy.deepcopy(old.get("efforts", new["efforts"]))
     new["providers"] = copy.deepcopy(resolved)
@@ -289,12 +366,14 @@ def legacy_preview(old, selected=None):
             mark_chain(mode["extends"])
         marked.update(mode.get("overrides", {}))
     mark_chain(name)
-    bundle = _default()["providers"]
     for provider, tiers in resolved.items():
         for tier, cell in tiers.items():
             key = f"{provider}.{tier}"
-            if cell != bundle.get(provider, {}).get(tier) or key in marked:
+            if key in marked:
                 new["overrides"][key] = copy.deepcopy(cell)
+    if "efforts" not in old:
+        for provider, tiers in resolved.items():
+            new["efforts"][provider] = sorted({cell["effort"] for cell in tiers.values()})
     return new
 
 
@@ -302,9 +381,11 @@ def load_config(path=None):
     """(유효한 v2 또는 읽기 전용 v1 미리보기, 출처 정보). 파일은 생성하지 않는다."""
     p = safe_path(path or config_path())
     if p.exists():
-        raw = read_json(p)
+        original = p.read_bytes()
+        raw = parse_json(original)
         if raw.get("version") == 2:
-            return raw, {"source": str(p), "legacy": False, "missing": False}
+            return raw, {"source": str(p), "legacy": False, "missing": False,
+                         "original": original}
         if raw.get("version") == 1:
             return legacy_preview(raw), {"source": str(p), "legacy": True, "missing": False,
                                          "active": raw.get("active"), "modes": list(raw.get("modes", {}))}
@@ -316,7 +397,7 @@ def load_config(path=None):
             raise ValueError("기존 파일이 v1 모드 형식이 아닙니다")
         return legacy_preview(raw), {"source": str(old), "legacy": True, "missing": False,
                                      "active": raw.get("active"), "modes": list(raw.get("modes", {}))}
-    return _default(), {"source": str(DEFAULTS), "legacy": False, "missing": True}
+    return empty_mapping(), {"source": str(p), "legacy": False, "missing": True}
 
 
 def validate(data):
@@ -324,8 +405,8 @@ def validate(data):
     if data.get("version") != 2 or "modes" in data or "active" in data:
         errors.append("단일 대응표 v2만 허용합니다")
     providers = data.get("providers")
-    if not isinstance(providers, dict) or not providers:
-        errors.append("providers가 없거나 비어 있습니다")
+    if not isinstance(providers, dict):
+        errors.append("providers 형식 오류")
         return errors, warnings
     efforts = data.get("efforts", {})
     if not isinstance(efforts, dict):
@@ -342,8 +423,7 @@ def validate(data):
         if not isinstance(tiers, dict):
             errors.append(f"{provider}: 티어 형식 오류")
             continue
-        for tier in TIERS:
-            cell = tiers.get(tier)
+        for tier, cell in tiers.items():
             if not isinstance(cell, dict) or not isinstance(cell.get("model"), str) or not cell["model"].strip() or not isinstance(cell.get("effort"), str):
                 errors.append(f"{provider}.{tier}: 모델·effort 누락")
                 continue
@@ -355,25 +435,22 @@ def validate(data):
             errors.append(f"{provider}.{tier}: 알 수 없는 티어")
     for key, cell in overrides.items():
         provider, dot, tier = key.partition(".")
-        if not dot or tier not in TIERS or provider not in providers or providers[provider].get(tier) != cell:
+        if not dot or tier not in TIERS or provider not in providers or not isinstance(providers[provider], dict) or providers[provider].get(tier) != cell:
             errors.append(f"override와 실효값 불일치: {key}")
     return errors, warnings
 
 
 def plan(data, provider):
-    table = data.get("providers", {}).get(provider)
-    if not table:
-        raise ValueError(f"공급자 대응표 없음: {provider}")
-    defaults = _default().get("providers", {}).get(provider, {})
-    rows = ["| 티어 | 맡는 일 | 스킬 기본값 | 실효 모델 / effort | 출처 |",
-            "|---|---|---|---|---|"]
+    if provider not in data["providers"] and provider not in PROVIDERS:
+        raise ValueError(f"알 수 없는 공급자: {provider}")
+    table = data["providers"].get(provider, {})
+    rows = ["| 티어 | 맡는 일 | 저장된 모델 / effort | 출처 |", "|---|---|---|---|"]
     for tier in TIERS:
-        cell = table[tier]
-        base = defaults.get(tier)
-        base_text = f"{base['model']} / {base['effort']}" if base else "없음"
-        key = f"{provider}.{tier}"
-        origin = "사용자 override" if key in data.get("overrides", {}) else ("기본값" if base == cell else "저장된 사용자 값")
-        rows.append(f"| {tier} | {data['tiers'][tier]} | {base_text} | {cell['model']} / {cell['effort']} | {origin} |")
+        cell = table.get(tier)
+        model_effort = f"{cell['model']} / {cell['effort']}" if cell else "미설정"
+        origin = "사용자 override" if f"{provider}.{tier}" in data.get("overrides", {}) else ""
+        description = data.get("tiers", {}).get(tier, TIER_DESCRIPTIONS[tier])
+        rows.append(f"| {tier} | {description} | {model_effort} | {origin} |")
     return "\n".join(rows)
 
 
@@ -381,27 +458,37 @@ def edit(data, sets, unsets):
     if not sets and not unsets:
         raise ValueError("변경할 칸을 지정해야 합니다")
     updated = copy.deepcopy(data)
+    updated.setdefault("efforts", {})
+    updated.setdefault("overrides", {})
     touched = set()
     for item in sets:
         key, sep, value = item.partition("=")
         provider, dot, tier = key.partition(".")
         model, colon, effort = value.rpartition(":")
-        if not sep or not dot or provider not in updated["providers"] or tier not in TIERS or not colon or not model.strip() or effort not in updated["efforts"][provider] or key in touched:
+        if (not sep or not dot or provider not in {*PROVIDERS, *updated["providers"]}
+                or tier not in TIERS or not colon or not model.strip() or key in touched):
+            raise ValueError(f"잘못되거나 중복된 --set: {item}")
+        efforts = updated["efforts"].setdefault(provider, [])
+        if effort not in KNOWN_EFFORTS and effort not in efforts:
             raise ValueError(f"잘못되거나 중복된 --set: {item}")
         if provider == "openai" and model in ("luna", "terra", "sol"):
             raise ValueError("확인되지 않은 Codex 별칭을 새 설정에 저장할 수 없습니다")
         touched.add(key)
         cell = {"model": model, "effort": effort}
-        updated["providers"][provider][tier] = cell
+        if effort not in efforts:
+            efforts.append(effort)
+        updated["providers"].setdefault(provider, {})[tier] = cell
         updated["overrides"][key] = cell
     for key in unsets:
         provider, dot, tier = key.partition(".")
-        base = _default()["providers"].get(provider, {}).get(tier)
-        if not dot or tier not in TIERS or key in touched or key not in updated["overrides"] or not base:
-            raise ValueError(f"해제할 override가 없거나 기본값을 찾지 못함: {key}")
+        tiers = updated["providers"].get(provider, {})
+        if not dot or tier not in tiers or key in touched:
+            raise ValueError(f"해제할 설정이 없거나 중복됨: {key}")
         touched.add(key)
-        del updated["overrides"][key]
-        updated["providers"][provider][tier] = copy.deepcopy(base)
+        updated["overrides"].pop(key, None)
+        del tiers[tier]
+        if not tiers:
+            del updated["providers"][provider]
     return updated
 
 
@@ -413,7 +500,8 @@ def rule_block(prefix="tier-"):
     n = {t: f"`{prefix}{t}`" for t in TIERS}
     return (f"{BEGIN}\n하위 에이전트에 위임할 때는 {n['light']}(좁은 사실 수집, 탐색·분류, 기계적 검사), "
             f"{n['standard']}(구현, 독립 리뷰), {n['top']}(아키텍처, 미지 문제 탐사·연구) 중에서 고르고, "
-            f"호출할 때 모델·effort 인자를 따로 넘기지 않는다.\n"
+            f"현재 호스트에 해당 프로필이 로드돼 있을 때 선택하며 모델·effort 인자를 따로 넘기지 않는다. "
+            f"해당 프로필이 없으면 현재 호스트나 사용자가 정한 기존 위임 설정을 따른다.\n"
             f"예외: 현재 실행이 명시적으로 Ralphex 세션(TK_RALPH_SESSION=1)임을 확인했다면 "
             f"위 티어 대상 선택을 생략하고 자식에게 부모 모델 상속을 요청한다. "
             f"실행기 표식을 확인할 수 없다면 Ralph 세션이라고 추측하지 않는다.\n{END}\n")
@@ -576,6 +664,8 @@ def read_codex_profile(path):
 
 
 def sync_codex_profiles(table, *, config, dry_run, create_missing=False, expected_profiles=None):
+    if not table:
+        return ["skip: no configured Codex tiers"], False
     from datetime import datetime, timezone
     home = Path.home()
     codex = home / ".codex"
@@ -596,7 +686,7 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False, expecte
         raise RuntimeError("Codex profiles: unverified (Python 3.11+ required)") from None
     checked = {}
     if expected_profiles is not None:
-        for tier in TIERS:
+        for tier in table:
             path = safe_path(agents / f"tier-{tier}.toml")
             if str(path) not in expected_profiles:
                 raise ValueError("승인 뒤 프로필 대상이 바뀌었습니다")
@@ -609,6 +699,8 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False, expecte
     failed = False
     catalog = None
     for tier in TIERS:
+        if tier not in table:
+            continue
         name = f"tier-{tier}"
         try:
             path = safe_path(agents / f"{name}.toml")
@@ -642,12 +734,7 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False, expecte
                 if dry_run:
                     results.append(f"{name}: would create")
                     continue
-                descriptions = {
-                    "light": "좁은 사실 수집, 탐색·분류, 기계적 검사",
-                    "standard": "구현과 독립 리뷰",
-                    "top": "아키텍처, 미지 문제 탐사와 연구",
-                }
-                fields = {"name": name, "description": descriptions[tier],
+                fields = {"name": name, "description": TIER_DESCRIPTIONS[tier],
                           "model": cell["model"], "model_reasoning_effort": cell["effort"],
                           "developer_instructions": "프로필 설명에 해당하는 위임 작업을 요청받은 범위와 권한 안에서 수행합니다."}
                 content = "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n" for key, value in fields.items())
@@ -703,7 +790,10 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False, expecte
             stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
             backup = config.parent / "backups" / stamp / path.name
             atomic_write(backup, original)
-            atomic_write(path, updated.encode("utf-8"), expected=info)
+            try:
+                write_codex_profile(path, original, updated.encode("utf-8"), info)
+            except (OSError, ValueError) as exc:
+                raise ValueError(f"{exc}; 원본 백업 {backup}") from exc
             results.append(f"{name}: updated")
         except (OSError, ValueError) as exc:
             reason = str(exc) if not isinstance(exc, tomllib.TOMLDecodeError) else "잘못된 TOML 형식"
@@ -716,15 +806,18 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="route_mode", description="사용자 대응표와 worktree 위임 정책")
     ap.add_argument("--config", help="단일 대응표 (기본: $ROUTE_MODE_CONFIG 또는 ~/.config/route-mode/routes.json)")
     sub = ap.add_subparsers(dest="cmd")
-    status = sub.add_parser("status", help="기본값과 실효값, 출처 조회 (읽기 전용)")
+    status = sub.add_parser("status", help="사용자 대응표와 출처 조회 (읽기 전용)")
     status.add_argument("--provider")
     status.add_argument("--host")
     status.add_argument("--rule-file")
     profiles = sub.add_parser("codex-profiles", help="기존 Codex 위임 티어 프로필 점검")
     profiles.add_argument("--apply", action="store_true")
     profiles.add_argument("--create-missing", action="store_true")
-    profiles.add_argument("--expected-state", help=argparse.SUPPRESS)
-    sub.add_parser("effective", help="최신 기본값과 사용자 override 합성 (읽기 전용 JSON)")
+    profiles.add_argument("--tier", action="append", choices=TIERS)
+    profile_state = profiles.add_mutually_exclusive_group()
+    profile_state.add_argument("--snapshot", action="store_true", help="대응표와 대상 프로필의 승인용 지문 출력")
+    profile_state.add_argument("--expected-state", help="미리 확인한 대상 지문 JSON")
+    sub.add_parser("effective", help="저장된 사용자 대응표 출력 (읽기 전용 JSON)")
     resolve = sub.add_parser("resolve", help="실제 위임 경계에서 업무 티어를 적용")
     resolve.add_argument("--tier", required=True, choices=TIERS)
     resolve.add_argument("--delegation", action="store_true")
@@ -805,26 +898,38 @@ def main(argv=None):
     if args.cmd in ("effective", "codex-profiles"):
         if meta["legacy"]:
             raise ValueError("migration required")
-        result = _default()
-        for key, cell in data.get("overrides", {}).items():
-            provider, _, tier = key.partition(".")
-            if provider not in result["providers"] or tier not in TIERS:
-                raise ValueError("unsupported override: " + key)
-            result["providers"][provider][tier] = copy.deepcopy(cell)
-            result["overrides"][key] = copy.deepcopy(cell)
-        errors, warnings = validate(result)
+        result = data
+        errors, _ = validate(result)
         if errors:
             raise ValueError("; ".join(errors))
         if args.cmd == "codex-profiles":
+            table = result["providers"].get("openai", {})
+            if args.tier:
+                if missing := set(args.tier) - table.keys():
+                    raise ValueError("미설정 Codex 티어: " + ", ".join(sorted(missing)))
+                table = {tier: table[tier] for tier in args.tier}
+            effective = (json.dumps(result, ensure_ascii=False) + "\n").encode()
+            table_digest = hashlib.sha256(effective).hexdigest()
+            if args.snapshot:
+                if args.apply:
+                    raise ValueError("--snapshot은 읽기 전용입니다")
+                agents = Path.home() / ".codex" / "agents"
+                fingerprints = {}
+                for tier in table:
+                    path = safe_path(agents / f"tier-{tier}.toml")
+                    original, _ = read_codex_profile(path) if path.exists() else (None, None)
+                    fingerprints[str(path)] = (hashlib.sha256(original).hexdigest()
+                                               if original is not None else None)
+                print(json.dumps({"table": table_digest, "profiles": fingerprints}))
+                return 0
             expected_profiles = None
             if args.expected_state is not None:
                 expected = json.loads(args.expected_state)
-                effective = (json.dumps(result, ensure_ascii=False) + "\n").encode()
-                if expected.get("table") != hashlib.sha256(effective).hexdigest():
+                if expected.get("table") != table_digest:
                     raise ValueError("승인 뒤 유효 모델 대응표가 바뀌었습니다")
                 expected_profiles = dict(expected["profiles"])
-            rows, failed = sync_codex_profiles(result["providers"]["openai"], config=pth,
-                                               dry_run=not args.apply, create_missing=args.create_missing,
+            rows, failed = sync_codex_profiles(table, config=pth, dry_run=not args.apply,
+                                               create_missing=args.create_missing,
                                                expected_profiles=expected_profiles)
             print("; ".join(rows))
             return int(failed)
@@ -833,7 +938,7 @@ def main(argv=None):
     errors, warnings = validate(data)
     if args.cmd in ("status", "path", "validate"):
         print(f"config: {meta['source']}")
-        print("state:", "legacy preview - migration required" if meta["legacy"] else ("bundled defaults" if meta["missing"] else "saved single mapping"))
+        print("state:", "legacy preview - migration required" if meta["legacy"] else ("not configured" if meta["missing"] else "saved single mapping"))
         if meta["legacy"]:
             print("legacy active:", meta["active"], "| unused:", ", ".join(m for m in meta["modes"] if m != meta["active"]))
     for message in errors + warnings:
@@ -855,7 +960,7 @@ def main(argv=None):
         print("effective local policy:", ("session model/effort (unverified)" if requested == "inherit" else requested)
               if requested else "business tier at delegation")
         print("host support: unverified; actual delegated model/effort: unverified")
-        providers = [args.provider] if args.provider else data["providers"]
+        providers = [args.provider] if args.provider else dict.fromkeys((*PROVIDERS, *data["providers"]))
         for provider in providers:
             print("\nprovider:", provider, "\n" + plan(data, provider))
         if args.host:
@@ -884,7 +989,9 @@ def main(argv=None):
             raise ValueError("; ".join(errs))
         for w in warns:
             print("WARN", w)
-        before = pth.read_bytes() if pth.exists() else None
+        before = meta.get("original")
+        if (pth.read_bytes() if pth.exists() else None) != before:
+            raise ValueError("조회 이후 사용자 설정이 변경되었습니다")
         backup_config(pth)
         if (pth.read_bytes() if pth.exists() else None) != before:
             raise ValueError("조회 이후 사용자 설정이 변경되었습니다")
