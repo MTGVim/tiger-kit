@@ -156,6 +156,7 @@
     html.fs-reading-page{scroll-padding-top:calc(52px + env(safe-area-inset-top,0px))}
     html.fs-reading-scroll{overflow:hidden}
     html.fs-reading-scroll body{box-sizing:border-box;height:100dvh;min-height:0;overflow:auto;scroll-padding-block:calc(52px + env(safe-area-inset-top,0px)) var(--tk-dock-clearance);padding-bottom:var(--tk-dock-clearance);overscroll-behavior-y:contain}
+    html.fs-reading-scroll.fs-report-controls body{scrollbar-gutter:stable}
     html.fs-reading-scroll .page{padding-inline:max(var(--gutter),env(safe-area-inset-left,0px)) max(var(--gutter),env(safe-area-inset-right,0px))}
     html.fs-reading-scroll[data-archify-artifact="explainer"] body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
     html.fs-reading-page body > .fs-root{--fs-left:calc(12px + env(safe-area-inset-left,0px));--fs-right:calc(12px + env(safe-area-inset-right,0px))}
@@ -465,6 +466,10 @@
     // Wide figures can extend into the right margin of the report's text column.
     const reserveDock = matchMedia(report ? 'screen' : 'screen and (max-width: 1728px)');
     const hasBodyTabStop = document.body.hasAttribute('tabindex');
+    const syncReportInset = () => {
+      const inset = readingScroller() === document.body ? Math.max(0, html.clientWidth - document.body.clientWidth) : 0;
+      report.style.setProperty('--tk-report-scrollbar', `${inset}px`);
+    };
     const syncScroller = () => {
       const previous = readingScroller();
       const offset = previous.scrollTop;
@@ -475,11 +480,16 @@
       }
       const scroller = readingScroller();
       if (scroller !== previous) scroller.scrollTo({top: offset, behavior: 'instant'});
+      if (floatingReport) syncReportInset();
       updateTop();
       schedulePosition();
     };
     reserveDock.addEventListener('change', syncScroller);
     syncScroller();
+    if (floatingReport) {
+      if (typeof ResizeObserver === 'undefined') addEventListener('resize', syncReportInset);
+      else new ResizeObserver(syncReportInset).observe(document.body);
+    }
     // Archify reflows after its fonts load and can reposition the scroll area.
     const firstLayout = report ? Promise.resolve() : Promise.resolve(document.fonts?.ready).then(() =>
       new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -979,6 +989,7 @@
       if (!archify && document.querySelector('section.panel .panel-head') && tries++ < 20) { setTimeout(pick, 100); return; }
       const open = !archify || readingPage ? makeDialog() : null;
       if (readingPage) wireReadingControls(open);
+      document.documentElement.removeAttribute('data-tk-report-pending');
       window.__feedbackStudio.mode = archify ? 'archify' : 'generic';
       if (archify) wireArchify();
       else wireGeneric(open);

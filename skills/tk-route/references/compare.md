@@ -29,7 +29,7 @@
    python3 <tk-route>/scripts/render_comparison.py <bundle>/research.json <bundle>/template.html <tk-explain>/references/html/scripts <run-dir>/build
    ~~~
 
-3. [브라우저 검증](../../tk-verify/references/browser/workflow.md)으로 데스크톱·모바일과 밝은·어두운 화면을 열어 봅니다. High 라벨, 겹친 점의 상세, 포인터·터치·키보드, 필터 적용 후 파레토 경계와 저비용·고지능 영역의 기준값·해당 설정 목록을 확인합니다. 파레토 표시를 끄면 같은 모델의 effort 연결선이 나타납니다. 표 정렬과 [수치 비교표](../../tk-explain/references/html/references/html-output.md#comparison-table)의 열별 색, 출처, 플로팅 조작부의 비겹침을 확인합니다. 오프라인에서 HTML을 열고 피드백을 작성해 복사합니다. 승인받은 수정은 데이터나 편집 가능한 템플릿에 반영한 뒤 같은 명령으로 재생성합니다.
+3. [브라우저 검증](../../tk-verify/references/browser/workflow.md)으로 데스크톱·모바일과 밝은·어두운 화면을 열어 봅니다. High 라벨, 겹친 점의 상세, 포인터·터치·키보드, 필터 적용 후 파레토 경계와 저비용·고지능 영역의 기준값·해당 설정 목록을 확인합니다. 파레토 표시를 끄면 같은 모델의 effort 연결선이 나타납니다. 공급자는 색 계열과 도형으로 구분합니다. 모델 ID에서 정한 색조는 점, effort 연결선, 모델 필터, 저비용·고지능 목록에 일관되게 적용합니다. 표 정렬과 [수치 비교표](../../tk-explain/references/html/references/html-output.md#comparison-table)의 열별 색, 출처, 플로팅 조작부의 비겹침을 확인합니다. 오프라인에서 HTML을 열고 피드백을 작성해 복사합니다. 승인받은 수정은 데이터나 편집 가능한 템플릿에 반영한 뒤 같은 명령으로 재생성합니다.
 4. 검증된 `studio.html`을 묶음의 진입 파일로, `source.html`을 내보낼 깨끗한 원본으로 등록합니다. 원고와 JSON, 편집 가능한 템플릿은 묶음에 보존합니다. 개인 Page의 실제 열람 URL을 열어 최신 내용과 조작을 확인한 뒤 전달합니다. 등록이나 Page 확인이 막히면 로컬 원본·전달본과 실패 원인을 안내합니다.
 
 벤치마크의 지수와 비용 정의는 [Artificial Analysis 방법론](https://artificialanalysis.ai/methodology/intelligence-benchmarking)을 따릅니다. 데이터 이용 범위는 [Data API 안내](https://artificialanalysis.ai/data-api)에서 확인합니다.

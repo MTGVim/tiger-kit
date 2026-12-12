@@ -21,6 +21,7 @@ class DeliveryShell(HTMLParser):
         super().__init__()
         self.count = self.studio = self.template_depth = 0
         self.body_end = self.head_start = self.body_start = None
+        self.report = False
         self.component_start = None
         self.component_spans = []
         self.line_offsets = [0, *(match.end() for match in re.finditer("\\n", page))]
@@ -32,6 +33,8 @@ class DeliveryShell(HTMLParser):
         if self.template_depth:
             return
         attrs = dict(attrs)
+        if tag == "html" and "data-tk-report" in attrs:
+            self.report = True
         if tag == "head" and self.head_start is None:
             self.head_start = self.absolute_offset() + len(self.get_starttag_text())
         if tag == "body" and self.body_start is None:
@@ -119,8 +122,18 @@ def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra=
     start = parser.head_start or parser.body_start
     if start is None:
         raise ValueError("delivery content requires a head or body tag")
+    report_boot = ""
+    if parser.report and feedback:
+        report_boot = """<script>
+document.documentElement.setAttribute('data-tk-report-pending', '');
+document.addEventListener('DOMContentLoaded', () => {
+  // A broken or delayed studio must not leave the original report controls hidden.
+  setTimeout(() => document.documentElement.removeAttribute('data-tk-report-pending'), 2500);
+}, {once: true});
+</script>
+"""
     edits = [(begin, page.index(">", close) + 1, "") for begin, close in parser.component_spans]
-    edits += [(end, end, shell), (start, start, "\n" + component_assets())]
+    edits += [(end, end, shell), (start, start, "\n" + report_boot + component_assets())]
     for begin, finish, replacement in sorted(edits, reverse=True):
         page = page[:begin] + replacement + page[finish:]
     return theme_default(page, theme)

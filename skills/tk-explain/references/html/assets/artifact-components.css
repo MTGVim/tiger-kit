@@ -117,7 +117,11 @@
 [data-tk-ui~="button"][data-tk-variant~="icon"] {
   flex: none; inline-size: var(--tk-control-height); padding: 0; border-radius: 50%;
 }
-[data-tk-ui~="button"][data-tk-floating]:not([data-tk-report-controls] *) {
+[data-tk-report-pending] [data-tk-report-controls] { display: none; }
+html.fs-reading-scroll [data-tk-report-controls] {
+  --rp-tools-end: calc(max(12px, env(safe-area-inset-right, 0px)) + var(--tk-report-scrollbar, 0px));
+}
+[data-tk-ui~="button"][data-tk-floating] {
   box-shadow: 0 2px 6px rgb(0 0 0/.16), 0 8px 24px rgb(0 0 0/.19);
 }
 [data-tk-ui~="button"][data-tk-floating] {

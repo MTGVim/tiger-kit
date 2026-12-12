@@ -19,7 +19,7 @@ h3{font-size:1rem}
 .model-menu{position:absolute;z-index:4;top:100%;left:0;min-width:215px;max-height:320px;overflow:auto;padding:6px;background:var(--cmp-paper);border:1px solid var(--cmp-line);border-radius:8px;box-shadow:0 12px 30px #1113}
 .model-menu label{display:flex;border:0;min-height:38px;white-space:nowrap}
 [data-company=openai]{--company:var(--cmp-openai)}[data-company=anthropic]{--company:var(--cmp-anthropic)}[data-company=google]{--company:var(--cmp-google)}
-.swatch{width:.72em;height:.72em;display:inline-block;background:var(--company);border-radius:50%;flex:none}
+.swatch{width:.72em;height:.72em;display:inline-block;background:var(--model-color,var(--company));border-radius:50%;flex:none}
 .swatch[data-company=anthropic]{border-radius:1px}.swatch[data-company=google]{border-radius:1px;transform:rotate(45deg);margin-inline:2px}
 .chart-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,255px);align-items:stretch}
 .chart-plot{min-width:0;padding:8px 9px 0;position:relative}
@@ -30,13 +30,13 @@ h3{font-size:1rem}
 #plot .grid{stroke:var(--cmp-line);stroke-width:1}
 #plot .area{fill:var(--cmp-efficient)}
 #plot .quadrant-label{fill:var(--cmp-efficient-ink);font-weight:700;pointer-events:none}
-#plot .series{fill:none;stroke:var(--company);stroke-width:1.45;opacity:.59}
+#plot .series{fill:none;stroke:var(--model-color,var(--company));stroke-width:1.45;opacity:.59}
 #plot .frontier{stroke:var(--cmp-frontier);stroke-width:2;fill:none;pointer-events:none}
 #plot .point{cursor:pointer;outline:none}#plot .hit{fill:transparent}
-#plot .mark{fill:var(--company);stroke:var(--cmp-paper);stroke-width:1.4}
+#plot .mark{fill:var(--model-color,var(--company));stroke:var(--cmp-paper);stroke-width:1.4}
 #plot .point[data-effort=high] .mark{stroke:var(--cmp-ink);stroke-width:2.4}
 #plot .point:focus-visible .mark,#plot .point[aria-current=true] .mark{stroke:var(--cmp-ink);stroke-width:4}
-#plot .leader{stroke:var(--company);opacity:.65;pointer-events:none}
+#plot .leader{stroke:var(--model-color,var(--company));opacity:.65;pointer-events:none}
 .chart-details{background:var(--cmp-soft);border-left:1px solid var(--cmp-line);padding:17px 16px;min-width:0;overflow-wrap:anywhere}
 .chart-details h3{margin-bottom:9px}
 .chart-details dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 9px;margin:12px 0;font-size:.85rem}
@@ -141,6 +141,20 @@ const data = JSON.parse(document.getElementById("research-data").textContent);
 const lookup = selector => document.querySelector(selector);
 const providerById = new Map(data.providers.map(provider => [provider.id, provider]));
 const modelById = new Map(data.models.map(model => [model.id, model]));
+const providerHue = {openai: 206, anthropic: 22, google: 267};
+const modelShades = [
+  [-26, 72, 31, 58], [-13, 63, 44, 76], [22, 67, 43, 78], [16, 58, 36, 69],
+  [4, 79, 34, 63], [-2, 91, 42, 73], [9, 57, 42, 74], [-1, 53, 35, 66],
+];
+const supportsModelColors = CSS.supports("color", "light-dark(black, white)");
+const modelColors = new Map(data.models.map(model => {
+  let hash = 2166136261; // FNV-1a over the ASCII model ID.
+  for (const character of model.id) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  const [offset, saturation, light, dark] = modelShades[(hash >>> 12) % modelShades.length];
+  const hue = providerHue[model.provider] + offset;
+  const color = `light-dark(hsl(${hue} ${saturation}% ${light}%), hsl(${hue} ${saturation}% ${dark}%))`;
+  return [model.id, color];
+}));
 const svg = lookup("#plot");
 const details = lookup("#point-body");
 const quadrantList = lookup("#quadrant-list");
@@ -163,6 +177,13 @@ function svgNode(tag, attributes, text) {
   if (text) element.textContent = text;
   return element;
 }
+function modelInk(element, modelId) {
+  if (supportsModelColors) element.style.setProperty("--model-color", modelColors.get(modelId));
+  return element;
+}
+function swatch(company) {
+  return node("span", "", {class:"swatch","data-company":company,"aria-hidden":"true"});
+}
 function checkbox(container, type, key, label, company) {
   const wrapper = node("label", "");
   const input = node("input", "", {type:"checkbox",value:key,name:type});
@@ -173,7 +194,8 @@ function checkbox(container, type, key, label, company) {
     redraw();
     filterTable();
   });
-  const icon = node("span", "", {class:"swatch","data-company":company,"aria-hidden":"true"});
+  const icon = swatch(company);
+  if (type === "models") modelInk(icon, key);
   wrapper.append(input, icon, document.createTextNode(label));
   container.append(wrapper);
 }
@@ -258,6 +280,7 @@ function pointMarker(point,x,y) {
   const group = svgNode("g",{class:"point",tabindex:"-1",role:"button","aria-label":label,
     "data-company":point.model.provider,"data-effort":point.effort,"data-key":point.key,
     "aria-current":String(point.key === pinned),transform:"translate("+x+" "+y+")"});
+  modelInk(group, point.model.id);
   const radius = point.effort === "high" ? 6.5 : 4.4;
   group.append(svgNode("circle",{class:"hit",r:10.5}));
   if (point.model.provider === "openai") group.append(svgNode("circle",{class:"mark",r:radius}));
@@ -312,7 +335,10 @@ function addLabels(points, position, width, top, bottom) {
     text.setAttribute("y",placed.y);
     occupied.push(placed);
     const edge = Math.min(Math.max(x,placed.x),placed.x+length);
-    if (Math.hypot(x-edge,y-placed.y)>18) svg.insertBefore(svgNode("line",{class:"leader","data-company":point.model.provider,x1:x,y1:y,x2:edge,y2:placed.y-4}),text);
+    if (Math.hypot(x-edge,y-placed.y)>18) {
+      const leader = svgNode("line",{class:"leader","data-company":point.model.provider,x1:x,y1:y,x2:edge,y2:placed.y-4});
+      svg.insertBefore(modelInk(leader, point.model.id), text);
+    }
   }
 }
 function focusPoint(point) {
@@ -330,7 +356,7 @@ function renderQuadrant(members) {
   for (const point of [...members].sort((a,b)=>b.score-a.score || a.cost-b.cost)) {
     const entry = node("li","");
     const button = node("button","",{type:"button","data-tk-ui":"button","data-member":point.key});
-    button.append(node("span",pointName(point)),
+    button.append(modelInk(swatch(point.model.provider), point.model.id), node("span",pointName(point)),
       node("span",point.score + "점 · " + money(point.cost)));
     button.addEventListener("click", () => {
       setPinned(point);
@@ -408,8 +434,11 @@ function redraw() {
   } else {
     for (const model of data.models) {
       const series=plotPoints.filter(point=>point.model.id===model.id);
-      if (series.length>1) svg.append(svgNode("polyline",{class:"series","data-company":model.provider,
-        "data-model":model.id,points:series.map(position).join(" ")}));
+      if (series.length>1) {
+        const line = svgNode("polyline",{class:"series","data-company":model.provider,
+          "data-model":model.id,points:series.map(position).join(" ")});
+        svg.append(modelInk(line, model.id));
+      }
     }
   }
   const inOrder = [...plotPoints].sort((a,b)=>a.cost-b.cost||a.score-b.score);
