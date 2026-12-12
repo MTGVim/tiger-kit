@@ -24,7 +24,7 @@ metadata:
 
 - `alias` · 터미널 alias를 미리보고 승인 후 설정합니다. 단독 인자나 명시적인 셸 alias 배치 요청에서 적용합니다.
 
-도움말 요청에는 위 사용법을 표시합니다. `tk-writing`이 설치되어 있으면 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+도움말 요청에는 위 사용법과 터미널에서 실행하는 방법을 안내합니다. `tk-writing`이 설치되어 있으면 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 동기화
 
@@ -38,6 +38,8 @@ https://raw.githubusercontent.com/MTGVim/tiger-kit/main/skills/tk-sync/scripts/s
 - 선택 설치는 `--agent <호스트> --skill <ID...> --scope <global|project> --dry-run --output details`로 미리봅니다. 프로젝트에는 `--target <절대 경로>`를 전달합니다. 승인 후 같은 인수에서 `--dry-run`을 `--apply --approval <계획 지문> --revision <미리보기 리비전>`으로 바꿉니다. 미리보기와 리비전이 달라지면 다시 확인합니다.
 - 명령이 실패하면 종료 상태와 실제 오류를 확인합니다. 출처나 사용자 수정이 충돌하는 경우 사본을 보존하고 충돌 경로와 승인된 복구 방법을 전달합니다. 일반 갱신 중 제안된 외부 도구 작업은 해당 도구 소유 스킬의 조건을 따릅니다.
 - 호스트의 필수 승인 형식을 사용합니다. 설치된 `tk-questioning` 공통 참조가 있으면 사용자에게 묻기 전에 읽습니다. 직접 다운로드로 처음 시작할 때도 적용할 대상과 변경을 보여 주고 승인받습니다.
+
+미리보기와 적용 결과에는 `sync.py`를 실행했는지 한 문장으로 적습니다. 실행을 시작하지 못했거나 실행 중 실패하면 확인한 단계와 실제 오류를 적습니다. 설치·갱신 미리보기 또는 도움말을 전달할 때는 “터미널에서도 같은 스크립트를 실행하고 싶다면 `/tk-sync alias`로 요청할 수 있습니다.”라고 안내합니다.
 
 ## 터미널 alias
 
