@@ -249,9 +249,12 @@
     },
     "tk-route": {
       "requires": [
+        "tk-artifacts",
         "tk-ask-repo",
         "tk-delegation",
+        "tk-explain",
         "tk-questioning",
+        "tk-verify",
         "tk-writing"
       ]
     },

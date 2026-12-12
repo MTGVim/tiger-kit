@@ -1,0 +1,25 @@
+[data-tk-comparison-table]{max-width:100%;overflow-x:auto}
+[data-tk-comparison-table] table{
+  width:100%;min-width:var(--tk-comparison-min-width,0);border:1px solid var(--tk-line);
+  border-radius:12px;border-collapse:separate;border-spacing:0;background:var(--tk-canvas);
+  font-variant-numeric:tabular-nums;font-size:.94rem
+}
+[data-tk-comparison-table] caption{text-align:start;padding:4px 0 10px;color:var(--tk-muted);font-size:.88rem}
+[data-tk-comparison-table] :is(th,td){padding:8px clamp(8px,1.2vw,16px);vertical-align:middle;border-bottom:0}
+[data-tk-comparison-table] tbody tr:not(:first-child)>*{border-top:1px solid var(--tk-line)}
+[data-tk-comparison-table] thead th{background:var(--tk-panel);font-size:.88rem}
+[data-tk-comparison-table] thead th:first-child{border-start-start-radius:11px}
+[data-tk-comparison-table] thead th:last-child{border-start-end-radius:11px}
+[data-tk-comparison-table] tbody tr:last-child>:first-child{border-end-start-radius:11px}
+[data-tk-comparison-table] tbody tr:last-child>:last-child{border-end-end-radius:11px}
+[data-tk-comparison-table] tbody tr:is(:hover,:focus-within){background:var(--tk-paper)}
+[data-tk-comparison-table] :where(td:not(:first-child),th:not(:first-child)){text-align:end}
+[data-tk-comparison-table] tr[hidden]{display:none}
+[data-tk-comparison-sort]{
+  display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0;border:0;
+  color:inherit;background:transparent;font:inherit;cursor:pointer;white-space:nowrap
+}
+[data-tk-comparison-sort] span{opacity:.8;font-size:.8em}
+[data-tk-comparison-table] td.tk-ot-rank[data-band]{
+  background:light-dark(hsl(var(--tk-ot-hue) 67% 91%),hsl(var(--tk-ot-hue) 34% 22%))
+}

@@ -1,0 +1,35 @@
+# 모델 비교
+
+## 조사와 데이터
+
+`/tk-route compare`는 최신 공개 데이터를 조사하고 날짜별 독립 HTML을 만든 뒤 개인 Open Artifacts Page에 등록합니다. 이 호출의 등록 대상은 개인 라이브러리입니다. 공유 대상이나 계정·인증·유료 사용을 바꾸려면 해당 범위의 승인을 확인합니다.
+
+- OpenAI, Anthropic, Google의 현재 주력·일반·경량 모델을 찾아 모델 ID, 공식 API effort·가격, Codex·Claude Code·Antigravity 공식 모델 목록을 확인합니다. 공식 목록과 현재 계정의 지원은 별개입니다. 계정에서 직접 확인하지 못한 값은 미확인으로 전달합니다.
+- [Artificial Analysis 모델 비교](https://artificialanalysis.ai/models/) 또는 이미 승인해 사용할 수 있는 [공식 Data API](https://artificialanalysis.ai/data-api/docs/reference)에서 원본 값을 확인합니다. 벤치마크는 같은 Intelligence Index 버전, 공개된 모델 변형과 effort, 표준 제공 조건으로 맞춥니다. 타사 제공 경로와 Flex·할증 수치는 별도 조건으로 기록하고 비교점에서 제외합니다.
+- 가로축은 Artificial Analysis가 공개한 작업당 가중평균 비용입니다. 전체 평가 비용, 토큰 단가와 구독 한도 소모량은 각각의 단위로 구분합니다. 시간도 해당 벤치마크의 작업당 공개 분 단위 값을 사용합니다. 가격은 공식 표준 텍스트 입력·출력 요금을 USD/100만 토큰으로 기록합니다.
+- 각 조사에 실제 조회 시각과 지수 버전을 기록합니다. 원문이 밝힌 행별 측정일이 있으면 함께 기록합니다. 원문에 적힌 모델 이름과 effort를 사용합니다. 출처에서 정확히 High로 확인된 행의 effort는 `high`, 원문에 설정명이 없으면 `unspecified`로 기록합니다. 수치가 없으면 `null`을 사용하고 측정 조건이나 배제 이유는 `coverage`에 남깁니다. 모든 핵심 수치가 누락되면 그 원인을 보고합니다.
+
+`research.json`은 다음 필드를 사용합니다. URL은 인증 정보가 없는 실제 HTTPS 원본을 기록합니다.
+
+| 위치 | 필드 |
+| --- | --- |
+| 루트 | `collected_at`은 `+09:00`이 포함된 ISO 8601 시각, `benchmark`, `providers`, `models`, `coverage` |
+| `benchmark` | `name`, `version`, `source`, 고정 `metric: "cost_per_task"` |
+| `providers[]` | `id`는 `openai`, `anthropic`, `google`을 각각 한 번 사용. `name`, `bench`, `pricing`, `effort`, `host`, `hostSource` |
+| `models[]` | `provider`, 정확한 `id`, 표시명 `name`, 입력·출력 순서의 `pricing` 배열, `hostStatus`는 `listed`, `not-listed`, `unverified` 중 하나, `rows` |
+| `rows[]` | 실제 비교 순서의 `effort`, `score`, `cost`, `minutes`. 공급사 공통 벤치마크 URL과 다르면 `source`. 확인 가능한 날에 한해 `measuredOn`을 `YYYY-MM-DD`로 기록 |
+| `coverage[]` | 누락 또는 제외 이유 `text`와 근거 `url` |
+
+## 생성과 전달
+
+1. 설치된 [산출물 경로 계약](../../tk-artifacts/references/artifact-paths.md)과 [Page 등록](../../tk-artifacts/references/library.md)을 읽습니다. 시작 시 출처를 캡처하고 `data` 유형에서 KST 날짜·시각이 들어간 고유한 slug로 새 묶음을 확보합니다. 생성 작업 경로는 [worktree 상태 경로](../../tk-ask-repo/references/repository/references/worktree-state.md)를 사용합니다.
+2. 새 묶음에 검증할 `research.json`과 [모델 비교 템플릿](../assets/model-comparison.html)의 사본 `template.html`을 둡니다. 설치된 `tk-route`와 `tk-explain`의 경로를 확인하고, 아래 명령으로 아직 생성되지 않은 작업 경로에 HTML을 만듭니다. 생성기는 데이터 형식을 검증한 뒤 `build_page.py`로 보고서를 만들고 `deliver_page.py`로 Feedback Studio와 플로팅 테마를 적용합니다.
+
+   ~~~bash
+   python3 <tk-route>/scripts/render_comparison.py <bundle>/research.json <bundle>/template.html <tk-explain>/references/html/scripts <run-dir>/build
+   ~~~
+
+3. [브라우저 검증](../../tk-verify/references/browser/workflow.md)으로 데스크톱·모바일과 밝은·어두운 화면을 열어 봅니다. High 라벨, 겹친 점의 상세, 포인터·터치·키보드, 필터 적용 후 파레토 경계와 저비용·고지능 영역의 기준값·해당 설정 목록을 확인합니다. 파레토 표시를 끄면 같은 모델의 effort 연결선이 나타납니다. 표 정렬과 [수치 비교표](../../tk-explain/references/html/references/html-output.md#comparison-table)의 열별 색, 출처, 플로팅 조작부의 비겹침을 확인합니다. 오프라인에서 HTML을 열고 피드백을 작성해 복사합니다. 승인받은 수정은 데이터나 편집 가능한 템플릿에 반영한 뒤 같은 명령으로 재생성합니다.
+4. 검증된 `studio.html`을 묶음의 진입 파일로, `source.html`을 내보낼 깨끗한 원본으로 등록합니다. 원고와 JSON, 편집 가능한 템플릿은 묶음에 보존합니다. 개인 Page의 실제 열람 URL을 열어 최신 내용과 조작을 확인한 뒤 전달합니다. 등록이나 Page 확인이 막히면 로컬 원본·전달본과 실패 원인을 안내합니다.
+
+벤치마크의 지수와 비용 정의는 [Artificial Analysis 방법론](https://artificialanalysis.ai/methodology/intelligence-benchmarking)을 따릅니다. 데이터 이용 범위는 [Data API 안내](https://artificialanalysis.ai/data-api)에서 확인합니다.

@@ -84,7 +84,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 위임 모드
 
-`tk-route`로 모델 대응표를 확인·추천합니다. `/tk-route set standard`로 현재 worktree의 위임 티어를 지정하고 `/tk-route unset`으로 지정을 해제합니다. [사용법](skills/tk-route/SKILL.md)을 참고하세요.
+`tk-route`로 모델 대응표를 확인·추천합니다. `/tk-route compare`는 OpenAI, Anthropic, Google 모델의 지능과 작업당 벤치마크 비용을 인터랙티브 HTML로 비교합니다. `/tk-route set standard`로 현재 worktree의 위임 티어를 지정하고 `/tk-route unset`으로 지정을 해제합니다. [사용법](skills/tk-route/SKILL.md)을 참고하세요.
 
 ## 스킬 구성
 

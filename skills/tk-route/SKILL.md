@@ -1,7 +1,7 @@
 ---
 name: tk-route
-description: "위임 모델 대응표를 조회·추천·초기화하고 현재 worktree의 실제 위임에만 적용할 티어 정책을 설정합니다."
-argument-hint: "[recommend | set <inherit|light|standard|top> | unset | map reset]"
+description: "최신 모델의 지능과 비용을 비교하는 HTML을 등록하고, 위임 모델 대응표와 현재 worktree의 위임 정책을 관리합니다."
+argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset | map reset]"
 ---
 
 명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
@@ -9,9 +9,10 @@ argument-hint: "[recommend | set <inherit|light|standard|top> | unset | map rese
 ## 사용법
 
 ```text
-/tk-route [recommend | set <inherit|light|standard|top> | unset | map reset]
+/tk-route [compare | recommend | set <inherit|light|standard|top> | unset | map reset]
 ```
 
+- `compare` · 최신 모델 측정값을 조사해 지능과 비용을 비교하는 HTML을 만들고 개인 Open Artifacts Page에 등록합니다.
 - `recommend` · 근거를 조사해 대응표 변경을 제안합니다.
 - `set <inherit|light|standard|top>` · 현재 worktree의 위임 정책을 지정합니다.
 - `unset` · 현재 worktree의 위임 정책 파일을 제거합니다.
@@ -21,11 +22,12 @@ argument-hint: "[recommend | set <inherit|light|standard|top> | unset | map rese
 
 ```text
 /tk-route
+/tk-route compare
 /tk-route set standard
 /tk-route map reset
 ```
 
-사용자 대응표와 현재 worktree의 위임 정책을 관리합니다. 실제 역할 선택과 위임은 해당 업무의 tk-delegation 기준을 따릅니다.
+모델 비교, 사용자 대응표와 현재 worktree의 위임 정책을 담당합니다. 실제 역할 선택과 위임은 해당 업무의 tk-delegation 기준을 따릅니다.
 
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
@@ -37,7 +39,11 @@ argument-hint: "[recommend | set <inherit|light|standard|top> | unset | map rese
 
 사용자 호출은 **`tk-route`**입니다. `tk-route`는 사용자 모델 대응표와 현재 worktree의 위임 티어 정책을 관리합니다. 기본 능력 티어는 `light`, `standard`, `top`이며 `tier-light`, `tier-standard`, `tier-top` 이름을 유지합니다. 메인 세션 모델이나 자동 라우터는 변경하지 않습니다.
 
-실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-delegation/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. [선정 원칙](references/selection.md)을 조회와 분석 전에 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-ask-repo/references/output-paths.md)을 확인합니다.
+실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-delegation/references/delegation.md)입니다. 모델 설정의 정본은 [단일 기본 대응표](references/route-defaults.json)와 사용자 대응표입니다. 대응표를 조회하거나 추천할 때 [선정 원칙](references/selection.md)을 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-ask-repo/references/output-paths.md)을 확인합니다.
+
+## 모델 비교
+
+`compare`를 호출하면 [모델 비교](references/compare.md)를 읽고 최신 자료 조사부터 개인 Page 등록과 확인까지 진행합니다. 비교 화면의 결측과 측정 조건을 표시하고, 티어 추천과 설정 변경은 `recommend`의 승인 절차에서 처리합니다.
 
 ## worktree 위임 정책
 

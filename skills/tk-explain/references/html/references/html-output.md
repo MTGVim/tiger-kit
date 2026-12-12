@@ -38,6 +38,13 @@
 
 한글을 포함한 문서의 공용 서체는 Pretendard입니다. 기준 배포본은 [Pretendard v1.3.9](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9), revision `5c41199ea0024a9e0b2cb31735265056e5472d76`의 [SIL Open Font License 1.1](https://github.com/orioncactus/pretendard/blob/5c41199ea0024a9e0b2cb31735265056e5472d76/LICENSE)을 따릅니다. 문서 빌더는 영상 자막에 쓰는 것과 같은 Pretendard Regular WOFF2와 라이선스 고지를 HTML에 포함합니다. 별도로 제작하는 HTML도 Pretendard를 우선하며 기기에 글꼴이 없고 HTML에 포함하지 않은 경우 시스템 한글 서체로 표시합니다.
 
+<a id="comparison-table"></a>
+### 수치 비교표
+
+여러 후보의 같은 조건에서 측정한 지표를 표로 비교할 때 `scripts/comparison_table.py`의 `TABLE_STYLE`, `rank_bands`, `colored`를 사용합니다. `data-tk-comparison-table`로 표를 감싸면 좁은 화면에서 표 안으로 가로 스크롤을 제한합니다. 비교가 가능한 열에서만 색을 계산합니다. 점수처럼 높을수록 좋으면 `higher_is_better=True`를 사용합니다. 순위 0은 초록, 9는 빨강입니다. 동률에는 같은 색을, 측정값이 없거나 모두 같으면 중립색을 씁니다. 숫자·단위·범례를 색과 함께 보입니다.
+
+표만 정렬할 때는 `table[data-tk-sortable-table]`과 `sorting_script()`를 사용합니다. 머리글의 `data-sort`와 행의 `data-<키>`를 맞추고, 텍스트 열에 `data-sort-type="text"`를 지정합니다. 기본 내림차순은 `data-sort-default="desc"`를 사용합니다. 초기 순서와 `aria-sort`는 생성자가 함께 설정합니다. 카드와 표를 같은 순서로 바꾸는 갤러리는 기존 정렬을 사용합니다. 블라인드 비교에서는 공개하기로 한 결과에만 측정값과 색을 표시합니다.
+
 <a id="document-navigation"></a>
 ### 문서 목차와 상단 조작
 

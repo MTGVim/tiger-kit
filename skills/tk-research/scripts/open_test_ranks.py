@@ -7,35 +7,22 @@ from html import escape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import runpy
 
 
-HUES = (145, 130, 111, 89, 69, 53, 42, 31, 17, 4)
-PALETTE = (
-    '<style>.tk-ot-rank[data-band]{color:hsl(var(--tk-ot-hue) 82% 24%);font-weight:700}'
-    'html[data-theme=dark] .tk-ot-rank[data-band]{color:hsl(var(--tk-ot-hue) 92% 72%)}'
-    '@media(prefers-color-scheme:dark){html:not([data-theme=light]) '
-    '.tk-ot-rank[data-band]{color:hsl(var(--tk-ot-hue) 92% 72%)}}</style>'
-)
+WRITING = Path(__file__).resolve().parents[2] / "tk-explain/references/html"
+TABLE = runpy.run_path(str(WRITING / "scripts/comparison_table.py"))
+HUES = TABLE["HUES"]
+PALETTE = TABLE["TABLE_STYLE"]
+LEGACY_PALETTE = TABLE["LEGACY_PALETTE"]
+colored = TABLE["colored"]
+rank_bands = TABLE["rank_bands"]
 
 
 def text(value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("labels, units and reasons must be nonempty strings")
     return escape(" ".join(value.split()))
-
-
-def colored(tag, label, band):
-    attributes = (f' class="tk-ot-rank" data-band="{band}" style="--tk-ot-hue:{HUES[band]}"'
-                  if band is not None else "")
-    return f'<{tag}{attributes}>{label}</{tag}>'
-
-
-def rank_bands(values):
-    levels = sorted(set(values))
-    if len(levels) < 2:
-        return {}
-    return {value: round(index * (len(HUES) - 1) / (len(levels) - 1))
-            for index, value in enumerate(levels)}
 
 
 def token_count(number):
@@ -50,7 +37,7 @@ def token_count(number):
     return format(value.normalize(), "f")
 
 
-def ranking_figure(groups):
+def ranking_figure(groups, *, shared_table=True):
     if not isinstance(groups, list) or not groups:
         raise ValueError("provide a nonempty list of comparison groups")
     seen = set()
@@ -86,8 +73,12 @@ def ranking_figure(groups):
             shown = token_count(value) if unit in {"토큰", "tokens"} else f'{Decimal(value):f} {unit}'
             number = colored('td', shown, bands.get(value))
             rows.append(f'<tr><th scope="row">{text(label)}</th>{number}</tr>')
-        sections.append(f'<table><caption>{title} ({unit})</caption><tbody>{"".join(rows)}</tbody></table>{legend}')
-    return PALETTE + '<div data-tk-open-test-ranks>' + ''.join(sections) + '</div>'
+        table = f'<table><caption>{title} ({unit})</caption><tbody>{"".join(rows)}</tbody></table>'
+        if shared_table:
+            table = f'<div data-tk-comparison-table>{table}</div>'
+        sections.append(table + legend)
+    palette = PALETTE if shared_table else LEGACY_PALETTE
+    return palette + '<div data-tk-open-test-ranks>' + ''.join(sections) + '</div>'
 
 
 class RankingPlacement(HTMLParser):
@@ -143,7 +134,11 @@ def main():
         figure = ranking_figure(groups)
         if args.check:
             page = args.check.read_text(encoding="utf-8")
-            check_figure(page, figure, "data-tk-open-test-ranks", len(PALETTE))
+            try:
+                check_figure(page, figure, "data-tk-open-test-ranks", len(PALETTE))
+            except ValueError:
+                legacy = ranking_figure(groups, shared_table=False)
+                check_figure(page, legacy, "data-tk-open-test-ranks", len(LEGACY_PALETTE))
             print("Open-test rank markup: PASS")
         else:
             print(figure)

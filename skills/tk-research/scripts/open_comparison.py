@@ -10,13 +10,13 @@ from pathlib import Path, PurePosixPath
 import re
 import runpy
 
-from open_test_ranks import PALETTE, check_figure, colored, rank_bands, text, token_count
+from open_test_ranks import LEGACY_PALETTE, PALETTE, check_figure, colored, rank_bands, text, token_count
 
 
 MARKER = "data-tk-open-comparison"
 METRICS = {"time": "제작 시간", "cost": "모델 비용", "tokens": "캐시 제외 토큰"}
 SORT_LABELS = {"time": "빠른 순", "cost": "낮은 비용순", "tokens": "적은 토큰순"}
-CSS = PALETTE + """<style>
+GALLERY_STYLE = """<style>
 html:has([data-tk-gallery]){
   --tk-oc-canvas:var(--tk-canvas);
   --tk-oc-surface:var(--tk-paper);
@@ -74,6 +74,8 @@ html:has([data-tk-gallery]) body{background:var(--tk-oc-canvas)}
 .tk-oc-summary td.tk-oc-result-rank[data-ranked] span{display:inline-block;padding:.12em .45em;border-radius:6px;background:var(--tk-oc-quiet);color:var(--tk-accent);font-size:.78rem;font-weight:720}
 @media(max-width:410px){.tk-oc-summary table{font-size:.8rem}.tk-oc-summary :is(th,td){padding-inline:.35rem}.tk-oc-summary th[scope="row"] svg{width:10px;height:10px}}
 </style>"""
+CSS = PALETTE + GALLERY_STYLE
+LEGACY_CSS = LEGACY_PALETTE + GALLERY_STYLE
 WRITING = Path(__file__).resolve().parents[2] / "tk-explain/references/html"
 
 
@@ -162,7 +164,7 @@ def metric_values(candidates, groups, metrics, default_control):
     return assignments, "".join(legends), sorts
 
 
-def figure(data):
+def figure(data, *, shared_table=True):
     rows = data["candidates"]
     if not isinstance(rows, list) or not rows:
         raise ValueError("at least one candidate is required")
@@ -289,7 +291,8 @@ def figure(data):
     columns = len(metrics) + bool(ranks)
     wide = (f' data-wide tabindex="0" role="region" aria-label="기법별 지표 비교" style="--tk-oc-table-width:{8 + 5 * columns}rem"'
             if columns > 4 else "")
-    table = (f'<div class="tk-oc-summary"{wide}><table><caption><strong>기법별 요약</strong>{ratio_note}</caption>'
+    shared = " data-tk-comparison-table" if shared_table else ""
+    table = (f'<div class="tk-oc-summary"{shared}{wide}><table><caption><strong>기법별 요약</strong>{ratio_note}</caption>'
              f'<thead><tr><th scope="col">기법</th>{headers}</tr></thead>'
              f'<tbody>{"".join(summary)}</tbody></table></div>')
     controls = ""
@@ -308,7 +311,8 @@ def figure(data):
     result = {"metrics": {key: unescape(label) for key, label in metrics.items()},
               "candidates": results, "baseline": baseline}
     actions = html_controls["result_actions"]("comparison-results.json", result)
-    return (CSS + f'<div {MARKER} data-tk-gallery>{actions}{controls}{legend}{table}'
+    style = CSS if shared_table else LEGACY_CSS
+    return (style + f'<div {MARKER} data-tk-gallery>{actions}{controls}{legend}{table}'
             f'<div class="tk-oc-grid">{"".join(cards)}</div>{behavior}</div>')
 
 
@@ -321,7 +325,12 @@ def main():
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"), parse_float=Decimal, parse_constant=Decimal)
         fragment = figure(manifest)
         if args.check:
-            check_figure(args.check.read_text(encoding="utf-8"), fragment, MARKER, len(CSS))
+            page = args.check.read_text(encoding="utf-8")
+            try:
+                check_figure(page, fragment, MARKER, len(CSS))
+            except ValueError:
+                legacy = figure(manifest, shared_table=False)
+                check_figure(page, legacy, MARKER, len(LEGACY_CSS))
             print("Open comparison gallery markup: PASS")
         else:
             print(fragment)
