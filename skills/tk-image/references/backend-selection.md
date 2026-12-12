@@ -33,7 +33,19 @@
 | 다이어그램 | [baoyu-diagram](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-diagram) | Code-only. 흐름도·시퀀스·구조·개념·클래스 다이어그램을 SVG로 작성하고 필요한 테마별 SVG·PNG를 렌더링합니다. |
 | 이미지 슬라이드 | [baoyu-slide-deck](https://github.com/JimLiu/baoyu-skills/tree/main/skills/baoyu-slide-deck) | Image generation. 읽기와 공유를 위한 페이지별 슬라이드 이미지입니다. 편집형 PPTX와 구분합니다. |
 
-일반 이미지 생성·편집, 아이콘, 마스코트와 포스터는 [현재 호스트의 이미지 도구](../SKILL.md)를 먼저 확인합니다. 표에서 다이어그램은 SVG를, 나머지는 래스터 이미지를 만듭니다. 기획 스킬과 이미지 생성 도구를 구분합니다. 도구를 바꿀 때는 필수 비율과 실제 참조 입력, 편집 가능 여부를 다시 확인합니다.
+다이어그램은 SVG를 만들고, 나머지 후보는 래스터 이미지 제작에 사용합니다.
+
+<a id="specialized-image-backends"></a>
+### 아이콘·캐릭터 로고·포스터
+
+| 카테고리 | 백엔드 | 제작 방식과 범위 |
+| --- | --- | --- |
+| 복셀 아이콘 | [voxel-icon](https://github.com/BIAsia/voxel-icon) | 낮은 밀도의 정사영 복셀 아이콘을 생성합니다. 설치본이 요구하는 이미지 모델과 후처리 도구를 확인합니다. |
+| 캐릭터 로고·마스코트 | [ip-as-logo](https://github.com/s1dashu/ip-as-logo-skill) | 단순한 실루엣의 정사각형 캐릭터 로고를 제작합니다. 실제로 사용할 수 있는 이미지 모델을 확인합니다. |
+| 단색 이미지·포스터 | [mono-color](https://github.com/yanliudesign/mono-color-skill) | 한 가지 잉크 색과 종이 바탕을 사용하는 편집 이미지와 포스터를 제작합니다. |
+| 지역 문화 포스터 | [regional-culture-poster](https://github.com/dacnay816y62-hub/regional-culture-poster) | 지역의 공간·재료·문화를 바탕으로 포스터를 설계합니다. 실제 이미지는 호스트의 이미지 도구로 만듭니다. |
+
+Baoyu와 위 네 도구는 같은 기준으로 검토하는 외부 제작 후보입니다. 각 도구가 제공하는 표현과 요청한 결과가 맞을 때 추천합니다. 일반 이미지 생성·편집에는 [현재 호스트의 이미지 도구](../SKILL.md)도 후보로 확인합니다. 도구를 선택할 때 실제 참조 입력, 출력 형식, 편집 가능 여부와 이미지 생성 기능을 확인합니다.
 
 <a id="baoyu-discovery"></a>
 ### Baoyu 추가 탐색
