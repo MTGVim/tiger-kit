@@ -287,7 +287,8 @@ class RouteModeTests(unittest.TestCase):
             b'developer_instructions = "keep me"\r\n'
             b"model = 'gpt-6-luna' # keep this comment\r\n"
             b'model_reasoning_effort = "max"\r\n'
-            b'[other]\r\nkey = 7\r\n'
+            b" [other]\r\nmodel = 'gpt-6-luna'\r\n"
+            b'model_reasoning_effort = "max"\r\nkey = 7\r\n'
         )
         target.write_bytes(original)
         target.chmod(0o640)
@@ -381,7 +382,8 @@ for line in sys.stdin:
         self.assertNotIn("tier-light", sync.stdout)
         self.assertEqual(other.read_bytes(), original.replace(b"tier-standard", b"custom"))
         self.assertEqual(target.read_bytes(), original.replace(
-            b"'gpt-6-luna'", b'"gpt-6.2-sol"').replace(b'"max"', b'"low"'))
+            b"model = 'gpt-6-luna' #", b"model = 'gpt-6.2-sol' #").replace(
+            b'model_reasoning_effort = "max"\r\n [other]', b'model_reasoning_effort = "low"\r\n [other]'))
         self.assertEqual(target.stat().st_mode & 0o777, 0o640)
         saved, = backups.glob("*/tier-standard.toml")
         self.assertEqual(saved.read_bytes(), original)

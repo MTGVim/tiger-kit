@@ -9,21 +9,20 @@ h3{font-size:1rem}
 .card{background:var(--cmp-paper);border:1px solid var(--cmp-line);border-radius:15px;overflow:hidden}
 .card-header{padding:18px 20px 10px;display:flex;gap:10px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
 .subtle,.notice{color:var(--cmp-muted);font-size:.88rem}.notice{padding:0 20px 15px}
-.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 20px 12px;border-bottom:1px solid var(--cmp-line)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:3px 20px 6px;border-bottom:1px solid var(--cmp-line)}
 .controls fieldset{margin:0;padding:0;border:0;display:contents}.controls legend{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
-.controls label{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 9px;cursor:pointer;border:1px solid var(--cmp-line);border-radius:7px}
-.controls input{accent-color:var(--cmp-openai)}
-.controls .compact-toggle{min-height:28px;padding:0 6px;gap:4px;font-size:.85rem}
-.compact-toggle input{margin:0}
+.controls label,.model-tags button{box-sizing:border-box;min-block-size:20px;padding:0 5px;gap:3px;font-size:.75rem;line-height:1.1}
+.controls label{display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--cmp-line);border-radius:5px}
+.controls input{inline-size:12px;block-size:12px;margin:0;accent-color:var(--cmp-openai)}
+@media(pointer:coarse){.controls label,.model-tags button{min-block-size:24px}}
 [data-company=openai]{--company:var(--cmp-openai)}[data-company=anthropic]{--company:var(--cmp-anthropic)}[data-company=google]{--company:var(--cmp-google)}
 .swatch{width:.72em;height:.72em;display:inline-block;background:var(--company);border-radius:50%;flex:none}
 .model-swatch{display:block;inline-size:.85em;block-size:.85em;flex:none;fill:var(--model-color,var(--company))}
 .chart-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,255px);align-items:stretch}
-.model-tags{grid-column:1/-1;list-style:none;margin:0;padding:6px 8px 0;gap:4px 5px}
+.model-tags{grid-column:1/-1;list-style:none;margin:0;padding:4px 8px 0;gap:4px}
 .model-tags[hidden]{display:none}
 .model-tags li{display:flex;min-inline-size:0;max-inline-size:100%}
-.model-tags button{box-sizing:border-box;max-inline-size:100%;min-block-size:28px;padding:2px 7px;gap:4px;border-radius:999px;font-size:.85rem;line-height:1.1;overflow-wrap:anywhere}
-@media(pointer:coarse){.controls .compact-toggle,.model-tags button{min-block-size:32px}}
+.model-tags button{max-inline-size:100%;border-radius:999px;overflow-wrap:anywhere}
 .model-tags button[aria-pressed=false] .model-swatch{fill:none;stroke:var(--model-color,var(--company));stroke-width:1.4px}
 .point-summary{display:none}
 .point-summary-name{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -75,11 +74,11 @@ h3{font-size:1rem}
 noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
 @media(max-width:820px){
   .chart-columns{grid-template-columns:minmax(0,1fr)}
-  .model-tags{padding-block:4px 8px}
+  .model-tags{padding-block:4px 5px}
   .point-summary{display:grid;grid-template-rows:repeat(2,1lh);gap:2px;align-content:center;min-inline-size:0;padding:8px 12px;background:var(--tk-paper);border-block-end:1px solid var(--tk-line);color:var(--tk-ink);font:500 .875rem/1.35 var(--tk-font)}
   .chart-details{border-top:1px solid var(--cmp-line);border-left:0}
 }
-@media(max-width:480px){.card-header,.controls,.chart-note{padding-left:12px;padding-right:12px}.controls{gap:5px}.controls label{padding-inline:6px;font-size:.9rem}.chart-plot{padding-inline:3px}.chart-details{padding:12px}.model-tags{padding-inline-end:28px}}
+@media(max-width:480px){.card-header,.controls,.chart-note{padding-left:12px;padding-right:12px}.chart-plot{padding-inline:3px}.chart-details{padding:12px}.model-tags{padding-inline-end:28px}}
 .card :is(p,h3,figure){margin:0}
 .card :is(label,summary) {line-height:1.35}
 .card-header{min-height:35px;justify-content:flex-end;padding-block:7px}
@@ -96,7 +95,7 @@ noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);hei
 <noscript><p>그래프 필터와 점 상세는 JavaScript가 필요합니다. 아래 High 비교표와 출처는 그대로 읽을 수 있습니다.</p></noscript>
 <div class="controls" id="filters" hidden>
 <fieldset><legend>회사별 모델 전체 전환</legend><span id="companies" style="display:contents"></span></fieldset>
-<label class="compact-toggle"><input id="medium-high-only" type="checkbox">Medium · High</label>
+<label><input id="medium-high-only" type="checkbox">Medium · High</label>
 <label><input id="show-frontier" type="checkbox" checked>파레토 경계</label>
 </div>
 <div class="chart-columns" id="chart" hidden>
@@ -244,7 +243,7 @@ const modelToggles = modelsByProvider.map(([model])=>{
 const companies = lookup("#companies");
 for (const provider of data.providers) {
   const models = modelToggles.filter(({model})=>model.provider === provider.id);
-  const wrapper = node("label","",{class:"compact-toggle"});
+  const wrapper = node("label","");
   const input = node("input","",{type:"checkbox",value:provider.id,name:"companies"});
   input.checked = models.length > 0;
   input.disabled = models.length === 0;

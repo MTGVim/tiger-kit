@@ -764,8 +764,13 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False, expecte
             for key, value in desired.items():
                 if profile[key] == value:
                     continue
-                pattern = rf"""(?m)^([ \t]*{key}[ \t]*=[ \t]*)(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|'[^'\r\n]*')(?=[ \t]*(?:#|\r?$))"""
-                updated, count = re.subn(pattern, lambda match: match[1] + json.dumps(value, ensure_ascii=False), updated)
+                pattern = rf"""(?m)^([ \t]*{key}[ \t]*=[ \t]*)(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|(?P<literal>'[^'\r\n]*'))(?=[ \t]*(?:#|\r?$))"""
+                def replace_value(match):
+                    literal = match["literal"] and "'" not in value and value.isprintable()
+                    encoded = f"'{value}'" if literal else json.dumps(value, ensure_ascii=False)
+                    return match[1] + encoded
+
+                updated, count = re.subn(pattern, replace_value, updated, count=1)
                 if count != 1:
                     raise ValueError("unsupported formatting for managed key")
             if tomllib.loads(updated) != {**profile, **desired}:
