@@ -1,6 +1,6 @@
 # Motionmaxxing으로 2D·3D 영상 만들기
 
-[제작 준비](../external-production.md)를 마친 뒤 현재 호스트가 사용자 전역에서 로드한 `motionmaxxing/SKILL.md`를 읽습니다. 음향은 [TigerKit의 음원 점검과 선택](../external-production.md)을 우선합니다. 공식 스킬의 제공자 탐색과 `voice.py` 생성 단계는 앞서 확인한 결과와 음원으로 대체합니다. 기존 파일을 재사용하거나 [tk-tts](../../../tk-tts/SKILL.md), [tk-sfx](../../../tk-sfx/SKILL.md), [tk-music](../../../tk-music/SKILL.md)에서 만든 WAV를 `mix.py`에 전달합니다. ElevenLabs 키가 없어도 선택한 내레이션과 음향을 유지합니다.
+[Motionmaxxing 기획과 본 제작 승인](workflow.md#video-planning-frontier)을 마치면 승인된 콘티로 공식 제작 절차를 이어갑니다. 기획에서 정한 음향은 기존 파일을 재사용하거나 [tk-tts](../../../tk-tts/SKILL.md), [tk-sfx](../../../tk-sfx/SKILL.md), [tk-music](../../../tk-music/SKILL.md)에서 만든 WAV를 `mix.py`에 전달합니다. ElevenLabs 키가 없어도 선택한 내레이션과 음향을 유지합니다.
 
 아래 명령은 제작 작업공간에서 실행합니다. `SKILL`은 해당 설치본의 절대 경로입니다. 새 프로젝트에만 템플릿을 복사합니다.
 
@@ -12,7 +12,7 @@ cp -R "$SKILL/runtime" film/runtime
 
 ## 도입과 전개
 
-공식 `references/director.md`와 `references/transitions.md`를 적용합니다. 시청자가 가진 의문, 대상, 보고 나서 설명할 수 있어야 할 내용과 감정 변화를 정합니다. 서로 다른 구상을 짧게 검토하고 선택한 하나의 이유와 장면별 역할을 `film/STORYBOARD.md`에 남깁니다.
+콘티의 장면별 역할과 전환을 구현할 때 공식 `references/director.md`와 `references/transitions.md`를 적용합니다.
 
 - 첫 3~6초에는 결과가 궁금해지는 구체적인 사건을 보여 줍니다. 영상 길이와 내용에 맞게 조절합니다.
 - 장면마다 새로 알게 될 사실 하나와 그 사실을 보여 주는 변화를 정합니다. 앞 장면의 대상·시선·움직임이 다음 장면으로 어떻게 이어지는지 기록합니다.

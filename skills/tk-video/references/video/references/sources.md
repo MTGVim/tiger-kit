@@ -112,6 +112,8 @@ Manim — 제거됨, 사유: 신규 제작에서 제외.
 
 ## 음원 생성과 믹싱
 
+[Motionmaxxing의 공식 기획 절차](https://github.com/Tejashmakwana/motionmaxxing/blob/8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c/SKILL.md#how-you-work)에서 사용자 반응, 아이디어 비교와 콘티 설계를 유지합니다(keep). TigerKit의 도구 점검 직후 이 절차를 시작하고, 여기서 고른 콘셉트로 기존 본 제작 승인을 받도록 연결합니다(adapt).
+
 [Motionmaxxing의 음원 도구](https://github.com/Tejashmakwana/motionmaxxing/blob/8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c/references/tools.md)와 [환경 검사기](https://github.com/Tejashmakwana/motionmaxxing/blob/8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c/scripts/providers.sh)를 확인했습니다. 파일 배치와 믹싱은 유지하고(keep), 준비 상태는 각 음원 생성 도구의 검사 결과까지 확인하도록 조정합니다(adapt). 로컬 음원 경로에서는 ElevenLabs를 통한 생성과 키 설정을 제외합니다(omit).
 
 ## 내레이션 자막의 크기와 위치
