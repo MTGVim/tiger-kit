@@ -48,21 +48,27 @@ FAMILIES = {"openai": ("terra", "sol", "astra"), "anthropic": ("sonnet", "opus",
 def candidates(models):
     """Select the Standard reference before any interactive model filtering."""
     rows = []
-    for provider, families in FAMILIES.items():
+    for provider, families in {**FAMILIES, "google": ()}.items():
         group = []
         seen = set()
         for model in models:
             if model["provider"] != provider:
                 continue
-            family = next((name for name in families if name in model["id"].split("-")), None)
-            if not family:
-                continue
-            if family in seen:
-                raise ValueError(f"provide one current version of {family}")
-            seen.add(family)
+            if provider == "google":
+                role = model.get("candidateRole")
+                if role is None:
+                    continue
+            else:
+                family = next((name for name in families if name in model["id"].split("-")), None)
+                if not family:
+                    continue
+                if family in seen:
+                    raise ValueError(f"provide one current version of {family}")
+                seen.add(family)
+                role = "top" if family == families[-1] else "standard"
             for row in model["rows"]:
                 if row["effort"] in ("medium", "high"):
-                    row["role"] = "top" if family == families[-1] else "standard"
+                    row["role"] = role
                     group.append((model, row))
         # Keep missing measurements out of both the median and price ranking.
         for metric, cost in (("coding", "codingCost"), ("accuracy", "cost")):
@@ -89,17 +95,24 @@ def validate(data):
         raise ValueError("benchmark name and version must be specified")
     if benchmark["metric"] != "cost_per_task":
         raise ValueError("this template plots benchmark cost per task only")
+    scope = data.get("scope")
+    if "scope" in data and scope not in ("subscriptions", "recommendation"):
+        raise ValueError("unknown model comparison scope")
+    supported_providers = {"openai", "anthropic", "google"}
     providers = {provider["id"]: provider for provider in data["providers"]}
-    if set(providers) != {"openai", "anthropic", "google"} or len(data["providers"]) != len(providers):
+    if len(data["providers"]) != len(providers):
+        raise ValueError("duplicate provider record")
+    if scope == "recommendation":
+        if not providers or not providers.keys() <= supported_providers:
+            raise ValueError("expected at least one configured provider")
+    elif providers.keys() != supported_providers:
         raise ValueError("expected one provider record for each of the three providers")
     for provider in providers.values():
         for key in ("bench", "pricing", "hostSource", "effort"):
             url(provider[key])
         if "plansSource" in provider:
             url(provider["plansSource"])
-    if "scope" in data and data["scope"] != "subscriptions":
-        raise ValueError("unknown model comparison scope")
-    subscription_scope = data.get("scope") == "subscriptions"
+    subscription_scope = scope in ("subscriptions", "recommendation")
     keys = set()
     plottable = 0
     for model in data["models"]:
@@ -109,6 +122,11 @@ def validate(data):
         keys.add(model_id)
         if model["provider"] not in providers:
             raise ValueError("unknown model provider")
+        if "candidateRole" in model and (
+            scope != "recommendation" or model["provider"] != "google"
+            or model["candidateRole"] not in ("standard", "top")
+        ):
+            raise ValueError("candidateRole must be standard or top for a configured Google model")
         if model.get("hostStatus", "unverified") not in {"listed", "not-listed", "unverified"}:
             raise ValueError(f"unexpected host status: {model_id}")
         input_rate, output_rate = model["pricing"]
@@ -171,7 +189,7 @@ def validate(data):
 
 def prepare(data, template, table_assets):
     timestamp, providers = validate(data)
-    subscription_scope = data.get("scope") == "subscriptions"
+    subscription_scope = data.get("scope") in ("subscriptions", "recommendation")
     excluded = []
     visible_models = []
     for model in data["models"]:

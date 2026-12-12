@@ -14,6 +14,11 @@
 
 선택 이름은 tier-light, tier-standard, tier-top이며 Hermes의 선택지형 호스트는 light, standard, top을 사용합니다. 지원되지 않는 effort는 unverified로 남깁니다.
 
+<a id="configured-hosts"></a>
+## 추천에 포함할 호스트
+
+현재 실행 중인 호스트와 사용자가 연결한 실행 환경을 읽기 전용으로 확인합니다. 현재 사용 중인 호스트, 또는 설치와 계정·프로필의 사용 가능 상태를 확인한 호스트만 추천에 포함합니다. T3 Code의 공급자 목록이나 모델 카탈로그, 과거 위임 대응표만으로 설정 여부를 판단하지 않습니다. T3 Code에서 Antigravity를 사용할 때도 설치와 실제 연결 상태를 확인합니다. 근거가 없는 호스트는 비교 문서와 추천 메시지의 후보·보류 목록에서도 생략합니다. 설정한 호스트가 하나도 확인되지 않으면 그 사실만 알립니다.
+
 ## Codex의 프로필 로드와 실제 선택
 
 [Codex subagents 공식 문서](https://learn.chatgpt.com/docs/agent-configuration/subagents)에 따르면 사용자 custom agent는 `~/.codex/agents/`의 standalone TOML 파일로 정의할 수 있습니다. 필수 키는 `name`, `description`, `developer_instructions`이며 모델과 effort는 `model`, `model_reasoning_effort`를 사용합니다. 이름의 정본은 `name`입니다. 파일에 지정한 모델과 effort의 우선순위 및 지원 범위를 현재 문서와 대조합니다.

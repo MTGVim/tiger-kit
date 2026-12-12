@@ -27,6 +27,13 @@ Top 후보 영역에서 공급사와 Standard 기준을 바꾸고 파레토 후�
 
 차트의 점 상세와 Top 후보 원자료 표에서 해당 설정을 제공하는 요금제를 원본 링크와 함께 표시합니다. 요금제 문서의 무료 사용, 구독 가격, 한도와 작업당 API 비용은 각각의 조건으로 읽습니다.
 
+<a id="recommendation-evidence"></a>
+## 추천용 비교 문서
+
+`recommend`에서 이 절을 사용할 때는 [설정한 호스트](hosts.md#configured-hosts)의 공급자만 조사하고, 사용자에게 문서 생성과 개인 Page 등록을 먼저 승인받습니다. 이때 `research.json`의 범위는 `scope: "recommendation"`을 쓰고 `providers`, `models`, `coverage`에 해당 공급자 자료만 넣습니다. Antigravity에서 확인한 Google 모델을 Standard 또는 Top 비교 후보로 삼으면 해당 모델에 `candidateRole: "standard"` 또는 `"top"`을 기록합니다. 나머지 필드, 출처 및 렌더 명령은 위 계약을 따릅니다. 사용자 계정 상태와 설정값은 등록할 HTML이나 공개 부속 자료에 넣지 않습니다.
+
+비교 문서를 먼저 생성·검증·등록한 뒤 같은 `research.json`에서 최신성과 같은 호스트·버전·effort 조건을 검사하고 관점별 후보를 계산합니다. 코딩 벤치의 호스트, 버전, 측정일 또는 공식 공개일, 작업당 시간과 성공당 비용이 확인되면 근거와 함께 기록합니다. 비교에 필요한 측정이 없으면 해당 값을 비워 두고 이유를 남깁니다. 확인 가능한 코딩 실험과 커뮤니티 결과도 조건과 한계를 기록합니다. 생성이나 등록이 막히면 실패 범위와 확인한 자료를 전달하고, 근거가 준비될 때까지 추천을 보류합니다.
+
 ## 생성과 전달
 
 1. 설치된 [산출물 경로 계약](../../tk-artifacts/references/artifact-paths.md)과 [Page 등록](../../tk-artifacts/references/library.md)을 읽습니다. 시작 시 출처를 캡처하고 `data` 유형에서 KST 날짜·시각이 들어간 고유한 slug로 새 묶음을 확보합니다. 생성 작업 경로는 [worktree 상태 경로](../../tk-ask-repo/references/repository/references/worktree-state.md)를 사용합니다.
