@@ -159,6 +159,16 @@ def prepare(data, template, table_assets):
         for model in data["models"] for row in model["rows"]
         if "measuredOn" in row and (row["score"] is None or row["cost"] is None)
     ]
+    host_statuses = {"listed": "공식 목록에서 확인", "not-listed": "공식 목록에 없음"}
+    host_notes = []
+    for model in data["models"]:
+        status = host_statuses.get(model.get("hostStatus"))
+        if status:
+            provider = providers[model["provider"]]
+            host_notes.append({
+                "text": f'{model["name"]} · {provider["host"]} {status}',
+                "url": provider["hostSource"],
+            })
     date_note = ("좌표가 있는 행의 측정일은 점 상세에, 좌표가 없는 행의 측정일은 위 목록에 표시합니다."
                  if unplotted_dates else "확인한 행별 측정일은 점 상세에 표시합니다.")
     replacements = {
@@ -170,7 +180,7 @@ def prepare(data, template, table_assets):
         "TABLE_SCALE": colored("span", "좋음", 0) + " → " + colored("span", "나쁨", 9),
         "SOURCES": "\n".join(sources),
         "COVERAGE": "\n".join(f'<li>{link(item["text"], item["url"])}</li>'
-                              for item in data["coverage"] + excluded + unplotted_dates),
+                              for item in data["coverage"] + excluded + host_notes + unplotted_dates),
         "DATE_NOTE": date_note,
         "DATA": encoded_data,
     }
