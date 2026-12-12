@@ -26,6 +26,7 @@ html:has([data-tk-gallery]){
   background:var(--tk-oc-canvas)
 }
 html:has([data-tk-gallery]) body{background:var(--tk-oc-canvas)}
+[data-tk-open-comparison]>[data-tk-result-actions]{margin-block-end:16px}
 .tk-oc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:16px}
 .tk-oc-card{min-width:0;border:1px solid var(--tk-oc-edge);border-radius:16px;padding:16px;scroll-margin-top:18px;background:var(--tk-oc-surface);transition:border-color .18s ease,box-shadow .18s ease}
 .tk-oc-card:has(mark){border-top:3px solid var(--tk-oc-accent);padding-top:14px}

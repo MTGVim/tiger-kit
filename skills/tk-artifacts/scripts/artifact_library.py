@@ -371,6 +371,50 @@ def page_directory(root, ident):
     return safe(root / ".open-artifacts" / key)
 
 
+def prepare_page_video(path):
+    """Make optional fMP4 segments beside a Page copy without modifying its download."""
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        return
+    with tempfile.TemporaryDirectory(prefix="media-", dir=path.parent) as temp:
+        folder = Path(temp)
+        try:
+            info = subprocess.run(
+                [ffprobe, "-v", "error", "-show_entries", "stream=codec_name,codec_type,profile",
+                 "-of", "json", str(path)], capture_output=True, check=True, timeout=10)
+            streams = json.loads(info.stdout)["streams"]
+            video = next((s for s in streams if s["codec_type"] == "video"), {})
+            audio = next((s for s in streams if s["codec_type"] == "audio"), None)
+            if video.get("codec_name") != "h264" or (audio and (
+                    audio.get("codec_name") != "aac" or audio.get("profile") != "LC")):
+                return
+            subprocess.run(
+                [ffmpeg, "-nostdin", "-v", "error", "-i", str(path), "-map", "0:v:0", "-map", "0:a:0?",
+                 "-c", "copy", "-f", "hls", "-hls_time", "3", "-hls_playlist_type", "vod",
+                 "-hls_segment_type", "fmp4", "-hls_fmp4_init_filename", "init.mp4",
+                 "-hls_segment_filename", "part-%03d.m4s", "index.m3u8"],
+                cwd=folder, capture_output=True, check=True, timeout=60)
+            init = (folder / "init.mp4").read_bytes()
+            marker = init.find(b"avcC")
+            if marker < 0 or marker + 8 > len(init) or init[marker + 4] != 1:
+                return
+            codecs = "avc1." + init[marker + 5:marker + 8].hex()
+            if audio:
+                codecs += ", mp4a.40.2"
+            listing = (folder / "index.m3u8").read_text(encoding="utf-8")
+            parts = [{"file": name, "seconds": float(seconds)} for seconds, name in
+                     re.findall(r"#EXTINF:([\d.]+),\n(part-\d{3,}\.m4s)", listing)]
+            if not parts or any(not (folder / part["file"]).stat().st_size for part in parts):
+                return
+            (folder / "index.json").write_bytes(json_bytes({"codecs": codecs, "parts": parts}))
+            target = path.with_name(path.name + ".segments")
+            if not target.exists():
+                folder.rename(target)
+        except (OSError, KeyError, ValueError, subprocess.SubprocessError):
+            # Some MP4 codecs and non-video fixtures remain downloadable as regular files.
+            return
+
+
 def register_page(root, folder, manifest, missing_primary, requested_assets):
     page_type = "open-artifacts://type/page"
     entry = (None if missing_primary else manifest.get("primary")) or manifest["entry"]
@@ -419,6 +463,8 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
             target = within(prepared, name)
             private_dir(target.parent)
             shutil.copyfile(regular(within(folder, name)), target)
+            if target.suffix.lower() == ".mp4" and manifest["type"] in {"motions", "videos", "comparisons"}:
+                prepare_page_video(target)
         href = version + "/" + quote(entry)
         title = escape(manifest["title"])
         # Commit the selected assets with the active entry even if the local manifest write is interrupted.

@@ -77,6 +77,114 @@
     return offlineSources[source];
   }
 
+  async function openSegmentedVideo(video, source, signal) {
+    if (!window.MediaSource || !AbortSignal.any || !source.pathname.toLowerCase().endsWith('.mp4')) return null;
+    const base = new URL(source.href);
+    base.pathname += '.segments/';
+    base.search = '';
+    base.hash = '';
+    const controller = new AbortController();
+    const lifetime = AbortSignal.any([signal, controller.signal]);
+    async function read(file) {
+      const response = await fetch(new URL(file, base), {
+        mode:'same-origin', redirect:'error', signal:lifetime,
+      });
+      if (!response.ok) throw new Error('Video segment unavailable');
+      return response;
+    }
+
+    let index;
+    try { index = await (await read('index.json')).json(); }
+    catch { lifetime.throwIfAborted(); return null; }
+    if (!/^(avc1\.[\da-f]{6})(, mp4a\.40\.2)?$/i.test(index?.codecs)
+        || !Array.isArray(index.parts) || !index.parts.length) return null;
+    const type = `video/mp4; codecs="${index.codecs}"`;
+    if (!MediaSource.isTypeSupported(type)) return null;
+
+    let end = 0;
+    for (const part of index.parts) {
+      if (!part || !/^part-\d{3,}\.m4s$/.test(part.file) ||
+          !Number.isFinite(part.seconds) || part.seconds <= 0) return null;
+      part.start = end;
+      end += part.seconds;
+      part.end = end;
+    }
+    if (!Number.isFinite(end)) return null;
+
+    const media = new MediaSource();
+    const url = URL.createObjectURL(media);
+    let pending = Promise.resolve();
+    const waitForOpen = new Promise((resolve,reject) => {
+      media.addEventListener('sourceopen', resolve, {once:true,signal:lifetime});
+      lifetime.addEventListener('abort', () => reject(lifetime.reason), {once:true});
+    });
+    const append = async (buffer, file) => {
+      const bytes = await (await read(file)).arrayBuffer();
+      lifetime.throwIfAborted();
+      return new Promise((resolve,reject) => {
+        const listeners = new AbortController();
+        function finish(callback, result) { listeners.abort(); callback(result); }
+        const options = {once:true,signal:listeners.signal};
+        lifetime.addEventListener('abort', () => finish(reject,lifetime.reason), options);
+        buffer.addEventListener('updateend', () => finish(resolve), options);
+        buffer.addEventListener('error', () => finish(reject,new Error('Invalid video segment')), options);
+        try { buffer.appendBuffer(bytes); } catch (error) { finish(reject,error); }
+      });
+    };
+    const ready = waitForOpen.then(async () => {
+      const buffer = media.addSourceBuffer(type);
+      media.duration = end;
+      await append(buffer,'init.mp4');
+      return buffer;
+    });
+    ready.catch(() => {});
+
+    function prepare(seconds = 0) {
+      const part = index.parts.find(item => item.end > Math.min(seconds,end-.001));
+      pending = pending.catch(() => {}).then(async () => {
+        const buffer = await ready;
+        lifetime.throwIfAborted();
+        const middle = (part.start + part.end) / 2;
+        const buffered = Array.from({length:buffer.buffered.length}, (_,i) =>
+          buffer.buffered.start(i) <= middle && buffer.buffered.end(i) > middle).some(Boolean);
+        if (!buffered) await append(buffer,part.file);
+        if (part === index.parts.at(-1) && media.readyState === 'open') media.endOfStream();
+        return part;
+      });
+      return pending;
+    }
+
+    let filling = false, queued = false;
+    async function fill() {
+      if (lifetime.aborted) return;
+      if (filling) {
+        queued = true;
+        return;
+      }
+      filling = true;
+      try {
+        do {
+          queued = false;
+          const part = await prepare(video.currentTime);
+          if (!queued && part.end < end && part.end-video.currentTime <= 2) await prepare(part.end);
+        } while (queued && !lifetime.aborted);
+      } catch {
+        if (!lifetime.aborted) video.dispatchEvent(new Event('segment-error'));
+      } finally { filling = false; }
+    }
+    for (const event of ['timeupdate','waiting','seeking']) video.addEventListener(event,fill,{signal:lifetime});
+    return {url, prepare, close() { controller.abort(); URL.revokeObjectURL(url); }};
+  }
+
+  async function supportsByteRanges(url, signal) {
+    const response = await fetch(url, {
+      mode:'same-origin', redirect:'error', cache:'no-store', signal, headers:{Range:'bytes=0-0'},
+    });
+    const partial = response.status === 206 && /^bytes 0-0\/\d+$/.test(response.headers.get('Content-Range') || '');
+    await response.body?.cancel();
+    return partial;
+  }
+
   function bindMediaPlayback(media, source) {
     const video = media.tagName === 'VIDEO';
     const url = new URL(source, document.baseURI);
@@ -108,11 +216,13 @@
 
     const audioPlayer = !video && media.matches('[data-tk-audio-player]')
       ? mountAudio(media, panel, status) : null;
-    let request, objectURL, ready = false;
+    let request, objectURL, segments, ready = false, skipSegments = false;
     let seekTo, playAfterLoad;
 
     function reset() {
       ready = false;
+      segments?.close();
+      segments = undefined;
       media.controls = false;
       media.removeAttribute('src');
       media.load();
@@ -138,7 +248,19 @@
         playAfterLoad = play;
       }
       if (ready && !file) {
-        if (seconds !== undefined) media.currentTime = seconds;
+        if (seconds !== undefined) {
+          const active = segments;
+          try {
+            await active?.prepare(seconds);
+            if (active !== segments || seekTo !== seconds || !ready) return;
+            media.currentTime = seconds;
+          } catch {
+            if (active !== segments || seekTo !== seconds || !ready) return;
+            skipSegments = true;
+            reset();
+            return start({seconds,play});
+          }
+        }
         if (play) media.play().catch(() => {});
         return;
       }
@@ -155,7 +277,18 @@
         let playbackURL = url.href;
         // Browsers block fetch for adjacent file: URLs. Native controls support local seeking.
         const embedded = dataURL ?? readOfflineSource(source);
-        if (file || embedded || !local) {
+        let direct = local;
+        if (!file && !embedded && !local && video) {
+          const candidate = skipSegments ? null : await openSegmentedVideo(media,url,controller.signal);
+          if (controller.signal.aborted) {
+            candidate?.close();
+            return;
+          }
+          segments = candidate;
+          direct = segments || await supportsByteRanges(url,controller.signal);
+          if (segments) playbackURL = segments.url;
+        }
+        if (file || embedded || !direct) {
           let blob = file;
           if (!blob && embedded) {
             const comma = embedded.indexOf(',');
@@ -174,22 +307,31 @@
           objectURL = URL.createObjectURL(blob);
           playbackURL = objectURL;
         }
-        await new Promise((resolve, reject) => {
-          const listeners = new AbortController();
-          const finish = (callback, value) => {
-            listeners.abort();
-            callback(value);
-          };
-          const options = {signal: listeners.signal};
-          media.addEventListener('loadedmetadata', () => finish(resolve), options);
-          media.addEventListener('error', () => finish(reject, media.error), options);
-          controller.signal.addEventListener('abort', () => finish(reject, controller.signal.reason), options);
-          media.preload = 'metadata';
-          media.src = playbackURL;
-          media.load();
-        });
+        const listeners = new AbortController();
+        try {
+          const metadata = new Promise((resolve, reject) => {
+            const options = {signal:listeners.signal,once:true};
+            media.addEventListener('loadedmetadata', resolve, options);
+            media.addEventListener('error', () => reject(media.error), options);
+            controller.signal.addEventListener('abort', () => reject(controller.signal.reason), options);
+            media.preload = 'metadata';
+            media.src = playbackURL;
+            media.load();
+          });
+          await Promise.all([metadata, segments?.prepare(seekTo ?? 0)]);
+        } finally {
+          listeners.abort();
+        }
         controller.signal.throwIfAborted();
-        if (seekTo !== undefined) media.currentTime = seekTo;
+        if (seekTo !== undefined) {
+          let target;
+          do {
+            target = seekTo;
+            await segments?.prepare(target);
+          } while (target !== seekTo);
+          controller.signal.throwIfAborted();
+          if (target !== undefined) media.currentTime = target;
+        }
         const restoreFocus = document.activeElement === button;
         media.controls = !audioPlayer;
         ready = true;
@@ -205,7 +347,14 @@
           }
         }
       } catch {
-        if (!controller.signal.aborted) failed();
+        if (!controller.signal.aborted) {
+          if (segments) {
+            skipSegments = true;
+            request = undefined;
+            return start({seconds:seekTo,play:playAfterLoad});
+          }
+          failed();
+        }
       } finally {
         if (request === controller) {
           request = undefined;
@@ -223,10 +372,21 @@
       else if (media.paused) media.play().catch(failed);
       else media.pause();
     });
-    media.addEventListener('error', () => { if (ready && !request) failed(); });
+    function handlePlaybackError() {
+      if (!ready || request) return;
+      if (segments) {
+        const {currentTime, paused} = media;
+        skipSegments = true;
+        reset();
+        void start({seconds:currentTime,play:!paused});
+      } else failed();
+    }
+    media.addEventListener('error', handlePlaybackError);
+    media.addEventListener('segment-error', handlePlaybackError);
     addEventListener('pagehide', event => {
       if (event.persisted) return;
       request?.abort();
+      segments?.close();
       if (objectURL) URL.revokeObjectURL(objectURL);
     });
     return start;

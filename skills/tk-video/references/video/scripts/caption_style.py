@@ -43,7 +43,7 @@ def caption_layout(height: int, evidence: bool, size: float | None, lines: int =
     elif evidence or width is None:  # Standard SRT slides and padded bands use the original scale.
         pixels = final * BAND_SIZE
     elif width < height:
-        pixels = min(width * 68 / 1080, height * 52 / 1080)
+        pixels = min(width * 44 / 1080, height * 52 / 1080)
     else:
         pixels = height * 52 / 1080
     band = final - height
@@ -73,7 +73,7 @@ def overlay_geometry(width, height, size, *, legacy=False):
     pad = size * (.5 if legacy else PAD_X)
     return dict(pad=pad, pad_y=size * (.5 if legacy else PAD_Y),
                 wrap_width=width * (.78 if portrait else .90) - 2 * pad,
-                center_x=.45 if portrait else .5, box_bottom=.77 if portrait else .94,
+                center_x=.5, box_bottom=.965 if portrait else .94,
                 box_top=.12 if portrait else .06, recommended_chars=13 if portrait else 18)
 
 
@@ -145,10 +145,10 @@ def selftest():
     assert math.isclose(s["wrap_width"] * 1080, 1920 * .9 - 46.8)
     assert s["box_bottom"] == .94 and s["center_x"] == .5 and s["font"]["file"] == FONT_FILE
     vertical = spec(1080, 1920)
-    assert math.isclose(vertical["size"] * 1920, 68)
-    assert vertical["box_bottom"] == .77 and vertical["center_x"] == .45
-    assert math.isclose(vertical["wrap_width"] * 1920, 1080 * .78 - 61.2)
-    assert math.isclose(spec(540, 960)["size"] * 960, 34)
+    assert math.isclose(vertical["size"] * 1920, 44)
+    assert vertical["box_bottom"] == .965 and vertical["center_x"] == .5
+    assert math.isclose(vertical["wrap_width"] * 1920, 1080 * .78 - 39.6)
+    assert math.isclose(spec(540, 960)["size"] * 960, 22)
     assert math.isclose(spec(3840, 2160)["size"] * 2160, 104)
     assert math.isclose(spec(1080, 1920, size_px=60)["size"] * 1920, 60)
     receipt = {"subtitles": "hard", "width": 1920, "height": 1080, "caption_band_px": 0, "caption_size_px": 54.0,

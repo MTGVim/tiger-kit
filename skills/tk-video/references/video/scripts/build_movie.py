@@ -729,6 +729,9 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             right, bottom = width-margin-ink_width, output_height-bottom_margin-ink_height
             corners = [(right,bottom,"bottom-right"), (margin,bottom,"bottom-left"),
                        (right,margin,"top-right"), (margin,margin,"top-left")]
+            if animation and width < height and caption_style in {"overlay", "overlay-rounded", "none"}:
+                # Leave the lower subtitle area clear in both the MP4 and its feedback source.
+                corners = corners[2:] + corners[:2]
             bounds = [(x-2,y-2,ink_width+4,ink_height+4) for x,y,_ in corners]
             blocked = presentation.disclosure_blocked(presentation_receipt, width, height, float(rate), set(bounds))
             band_boxes = band_caption_boxes(captions, band_filter, width, output_height, ffmpeg, stage, env) if (
@@ -934,7 +937,7 @@ def main() -> int:
     parser.add_argument("--ffmpeg", help="Use this installed ffmpeg; overrides TIGERKIT_FFMPEG and discovery")
     parser.add_argument("--fps", type=float, help="Override output fps (positive; capture/stills at most 30); scene times stay unchanged")
     parser.add_argument("--crf", type=int, help="MP4 H.264 quality, 0-51 (default 18); lower values retain more detail and may increase size")
-    parser.add_argument("--caption-size", type=float, help="Nominal hard-caption size in pixels (overlay: 52 at 1920x1080, 68 at 1080x1920; band: 5%% of final height)")
+    parser.add_argument("--caption-size", type=float, help="Nominal hard-caption size in pixels (overlay: 52 at 1920x1080, 44 at 1080x1920; band: 5%% of final height)")
     parser.add_argument("--check-only", action="store_true", help="Validate media tools, timing, fonts and overlay geometry without movie encoding")
     parser.add_argument("--diagnose-ffmpeg", action="store_true", help="Check the installed FFmpeg/FFprobe and video capabilities without installing")
     args = parser.parse_args()
