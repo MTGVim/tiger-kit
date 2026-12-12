@@ -36,7 +36,9 @@ metadata:
 <a id="production-approval"></a>
 ## 제작과 검증 계획 승인
 
-본 제작 또는 위임 전에 기획, 대표 장면, 전달 MP4·HTML, Page 등록 범위, 확인할 화면·재생·음성·자막과 독립 리뷰 여부를 제시합니다. [공통 질문 기준](../tk-questioning/references/questions.md)에 따라 범위가 확정된 승인을 받습니다. 같은 범위의 기존 승인은 재사용합니다. 시각·모션 검증을 위임할 때는 [위임 기준](../tk-delegation/references/delegation.md)을 적용합니다.
+본 제작 또는 위임 전에 기획, 대표 장면, 전달 MP4·HTML, Page 등록 범위, 확인할 화면·재생·음성·자막과 독립 리뷰 여부를 제시합니다. 새 모션의 제작안에는 선택한 제작 스킬과 실행 도구, 형식, 내레이션 방식과 사용할 음원을 명시합니다. [공통 질문 기준](../tk-questioning/references/questions.md)에 따라 범위가 확정된 승인을 받습니다. 같은 범위의 기존 승인은 재사용합니다. 시각·모션 검증을 위임할 때는 [위임 기준](../tk-delegation/references/delegation.md)을 적용합니다.
+
+새 모션을 직접 만들거나 위임받은 제작자는 첫 제작 명령을 실행하기 전에 승인된 스킬의 절차와 도구·형식에 맞는지 대조합니다. 명령이 다르면 승인된 방식에 맞게 고칩니다. 제작 방식을 바꿔야 한다면 달라지는 범위만 다시 확인받습니다.
 
 내레이션 선택을 확인하고 새 음성은 [tk-tts](../tk-tts/SKILL.md)에 맡깁니다. 승인된 배경음악·효과음은 각각 tk-music과 tk-sfx를 사용합니다. 최종 조립 및 음성·자막 동기 검수는 영상 제작자가 수행합니다. 실제 브라우저 재생 검사에서는 [검증 세션 음소거](../tk-verify/references/browser/workflow.md#media-playback-mute)를 적용합니다. 발음과 음질의 청취 검사는 별도로 수행합니다.
 
