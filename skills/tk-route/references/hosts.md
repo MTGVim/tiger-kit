@@ -34,3 +34,15 @@ OpenAI 공용 API의 `/v1/models`, `codex debug models --bundled`, 저장된 `mo
 
 
 Hermes의 `model_map`에는 위임 대상 이름을 `option`으로, `profile_routes`에는 `profile`로 전달합니다. 현 연동 도구의 스키마 제한과 Hermes CLI의 기능 지원은 분리합니다. 현재 세션에 옛 스키마가 남아 있으면 새 세션으로 확인합니다.
+
+
+<a id="session-defaults"></a>
+## 새 세션 기본값 설정
+
+현재 호스트의 `top` 변경을 제안할 때 현재 세션 기본값과 이번에 제안하는 정확한 모델 ID·effort, 설정 파일을 함께 표시합니다. 같은 승인 화면에서 현재 값을 유지할지, 제안한 `top`과 맞출지 선택하게 합니다. 같은 값이면 이미 일치한다고 표시합니다. 제안한 `top`이 승인되지 않았거나 설정 저장·호스트 적용에 실패하면 현재 기본값을 유지합니다. 호스트에서 그 조합을 확인할 수 없을 때도 현재 기본값을 유지합니다. 사용자가 기존 `top`과 맞춰 달라고 요청한 경우에는 저장된 값을 사용합니다. 필요하면 더 높은 우선순위의 프로젝트 설정·프로필·실행 옵션이 저장한 값에 어떤 영향을 주는지 안내합니다.
+
+- **Codex**는 `$CODEX_HOME/config.toml`(기본 `~/.codex/config.toml`)의 최상위 `model`과 `model_reasoning_effort`를 사용합니다. `route_mode.py codex-session-default --model <모델 ID> --effort <effort>`로 미리보고, 승인 후 같은 명령에 `--apply <미리보기의 approval 값>`을 붙입니다. 도우미는 적용 직전에 승인한 값과 저장된 `top`이 일치하는지 확인하고 두 키만 갱신합니다. 기존 파일의 백업은 미리보기에 표시하는 사용자 홈의 `~/.config/route-mode/backups` 아래에 저장합니다. Codex가 설치 파일과 별도로 모델을 지정하는 호스트에서 시작된다면 실제 시작 설정도 확인합니다. [Codex 설정 문서](https://learn.chatgpt.com/docs/config-file/config-reference)
+- **Claude Code**는 사용자 `settings.json`(기본 `~/.claude/settings.json`)의 `model`과 `modelSettings.<정규 모델 ID>.effortLevel`을 사용합니다. 모델별 키는 Claude Code v2.1.251 이상에서 지원합니다. 최신 Claude 모델의 사용자 범위 effort는 모델별 키로 지정합니다. 기존 JSON의 다른 모델별 키, 프로젝트 설정과 관리 설정을 보존합니다. [Claude Code 설정 문서](https://code.claude.com/docs/en/settings-reference#modelsettings)
+- **Hermes Agent**는 활성 프로필 `config.yaml`의 `model.default`에 모델을, `agent.reasoning_overrides`에서 그 모델에 해당하는 항목에 effort를 지정합니다. 모델별 설정이 전역 `agent.reasoning_effort`보다 우선합니다. 제안한 `top`에 다른 공급자 경로가 필요하면 적용 전에 현재 프로필에서 지원되는지 확인하고 공급자 변경도 승인에 포함합니다. 다른 모델의 override, 위임 경로, 인증 설정을 보존합니다. [Hermes 설정 문서](https://hermesagent.com/docs/user-guide/configuration#reasoning-effort)
+
+백업 후 승인된 파일만 쓰고, 다음 새 세션에서 기본값을 확인하도록 안내합니다. 확인에는 모델이나 effort를 명시적으로 넘기지 않은 새 세션을 사용합니다. 파일에 저장된 값과 새 세션에서 호스트가 읽은 값을 구분해 보고합니다.

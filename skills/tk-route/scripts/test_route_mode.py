@@ -348,6 +348,65 @@ for line in sys.stdin:
         self.assertIn("TIGERKIT_ROUTE_MODE_BEGIN", guidance)
         self.assertIn("해당 프로필이 없으면 현재 호스트나 사용자가 정한 기존 위임 설정을 따른다", guidance)
 
+    def test_codex_session_default_preserves_unrelated_settings_and_backs_up(self):
+        target, profile = self.setup_codex_profile()
+        config = target.parents[1] / "config.toml"
+        original = (b"# User settings\r\nmodel = 'gpt-6-luna' # keep comment\r\n"
+                    b'[profiles.manual]\r\nmodel = "manual"\r\nmodel_reasoning_effort = "max"\r\n')
+        config.write_bytes(original)
+        config.chmod(0o640)
+        args = ("codex-session-default", "--model", "gpt-6.2-sol", "--effort", "low")
+        plan = json.loads(self.run_cli(*args).stdout)
+        self.assertEqual(plan["before"], {"model": "gpt-6-luna", "model_reasoning_effort": None})
+        self.assertFalse(plan["applied"])
+        self.assertEqual(config.read_bytes(), original)
+
+        self.assertNotEqual(self.run_cli(*args, "--apply", "invalid", ok=False).returncode, 0)
+        mismatched = self.run_cli(*args, "--apply", plan["approval"], ok=False)
+        self.assertIn("저장된 Codex top", mismatched.stderr)
+        self.assertEqual(config.read_bytes(), original)
+        self.run_cli("apply", "--set", "openai.top=gpt-6.2-sol:low")
+        saved = json.loads(self.run_cli(*args, "--apply", plan["approval"]).stdout)
+        self.assertTrue(saved["applied"])
+        backup = Path(saved["backup"])
+        self.assertEqual(backup.parents[1], self.root / ".config" / "route-mode" / "backups")
+        self.assertEqual(backup.read_bytes(), original)
+        self.assertEqual(Path(saved["backup"]).stat().st_mode & 0o777, 0o600)
+        self.assertEqual(config.stat().st_mode & 0o777, 0o640)
+        self.assertEqual(config.read_bytes(), b'model_reasoning_effort = "low"\r\n' + original.replace(
+            b"'gpt-6-luna'", b"'gpt-6.2-sol'"))
+        self.assertEqual(target.read_bytes(), profile)
+        self.assertNotEqual(self.run_cli(*args, "--apply", plan["approval"], ok=False).returncode, 0)
+
+    def test_codex_session_default_creates_only_a_verified_config(self):
+        target, profile = self.setup_codex_profile()
+        config = target.parents[1] / "config.toml"
+        unsupported = self.run_cli("codex-session-default", "--model", "gpt-test-top",
+                                   "--effort", "high", ok=False)
+        self.assertNotEqual(unsupported.returncode, 0)
+        self.assertFalse(config.exists())
+        args = ("codex-session-default", "--model", "gpt-test-top", "--effort", "medium")
+        plan = json.loads(self.run_cli(*args).stdout)
+        self.assertFalse(config.exists())
+
+        config.write_bytes(b"# other writer\n")
+        self.assertNotEqual(self.run_cli(*args, "--apply", plan["approval"], ok=False).returncode, 0)
+        self.assertEqual(config.read_bytes(), b"# other writer\n")
+        config.unlink()
+        self.run_cli(*args, "--apply", plan["approval"])
+        self.assertEqual(config.read_bytes(), b'model = "gpt-test-top"\nmodel_reasoning_effort = "medium"\n')
+        self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(target.read_bytes(), profile)
+
+    def test_codex_session_default_refuses_a_shared_codex_directory(self):
+        target, _ = self.setup_codex_profile()
+        codex = target.parents[1]
+        codex.chmod(0o777)
+        result = self.run_cli("codex-session-default", "--model", "gpt-test-top",
+                              "--effort", "medium", ok=False)
+        self.assertIn("디렉터리 쓰기 권한", result.stderr)
+        self.assertFalse((codex / "config.toml").exists())
+
     def test_codex_sync_preserves_profiles_and_requires_complete_catalog(self):
         target, original = self.setup_codex_profile()
         agents = target.parent

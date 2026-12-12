@@ -150,7 +150,7 @@ def read_json(path):
     return parse_json(safe_path(path).read_bytes())
 
 
-def atomic_write(path, data, mode=0o600, *, expected=None):
+def atomic_write(path, data, mode=0o600, *, expected=None, create_only=False):
     p = safe_path(path)
     p.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if p.exists():
@@ -169,7 +169,10 @@ def atomic_write(path, data, mode=0o600, *, expected=None):
                 # shortcut: same-user metadata changes after this check can race rename;
                 # coordinate with other writers if concurrent profile edits are supported.
                 check_profile_write(p, expected, replacement=stream.fileno())
-        os.replace(name, p)
+        if create_only:
+            os.link(name, p)
+        else:
+            os.replace(name, p)
     finally:
         if os.path.exists(name):
             os.unlink(name)
@@ -585,15 +588,16 @@ def rule_apply(path, action, host, prefix="tier-", config=None):
     return action
 
 
-def codex_catalog(home):
+def codex_catalog(home, *, codex_home=None):
     """Read the active provider's entire catalog without logging server output."""
     from queue import Empty, Queue
     import subprocess
     from threading import Thread
     from time import monotonic
 
+    env = {**os.environ, "CODEX_HOME": str(codex_home)} if codex_home else None
     try:
-        with subprocess.Popen(["codex", "app-server"], cwd=home,
+        with subprocess.Popen(["codex", "app-server"], cwd=home, env=env,
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL) as server:
             lines = Queue()
@@ -661,6 +665,114 @@ def read_codex_profile(path):
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:
             raise ValueError("unsafe profile file")
         return stream.read(), info
+
+
+def replace_codex_top_level_settings(source, profile, desired):
+    import tomllib
+
+    updated = source
+    for key, value in desired.items():
+        if key not in profile or profile[key] == value:
+            continue
+        pattern = rf"""(?m)^([ \t]*{key}[ \t]*=[ \t]*)(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|(?P<literal>'[^'\r\n]*'))(?=[ \t]*(?:#|\r?$))"""
+        def replace_value(match):
+            literal = match["literal"] and "'" not in value and value.isprintable()
+            encoded = f"'{value}'" if literal else json.dumps(value, ensure_ascii=False)
+            return match[1] + encoded
+
+        updated, count = re.subn(pattern, replace_value, updated, count=1)
+        if count != 1:
+            raise ValueError("unsupported formatting for managed key")
+    if missing := {key: value for key, value in desired.items() if key not in profile}:
+        newline = "\r\n" if "\r\n" in source else "\n"
+        updated = "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}{newline}"
+                          for key, value in missing.items()) + updated
+    if tomllib.loads(updated) != {**profile, **desired}:
+        raise ValueError("profile contains unsupported managed key placement")
+    return updated
+
+
+def check_config_directory(directory):
+    info = directory.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or not owned_by_current_user(directory, info)
+            or info.st_mode & 0o022):
+        raise ValueError(f"{directory}: 사용자 소유와 디렉터리 쓰기 권한을 확인하세요")
+
+
+def codex_session_default(*, config, model, effort, approval):
+    from datetime import datetime, timezone
+    import tomllib
+
+    home = Path.home()
+    codex_home = Path(os.environ.get("CODEX_HOME") or home / ".codex").expanduser()
+    if not codex_home.is_absolute():
+        raise ValueError("CODEX_HOME에 절대 경로를 지정해야 합니다")
+    path = safe_path(codex_home / "config.toml")
+    check_config_directory(next(folder for folder in path.parents if folder.exists()))
+    backup_root = home / ".config" / "route-mode" / "backups"
+    original, info = read_codex_profile(path) if path.exists() else (b"", None)
+    source = original.decode("utf-8")
+    try:
+        current = tomllib.loads(source)
+        desired = {"model": model, "model_reasoning_effort": effort}
+        updated = replace_codex_top_level_settings(source, current, desired).encode("utf-8")
+    except tomllib.TOMLDecodeError:
+        raise ValueError("잘못된 Codex 설정 TOML 형식") from None
+
+    fingerprint = hashlib.sha256(json.dumps(
+        [str(path), str(config), hashlib.sha256(original).hexdigest() if info else None, desired],
+        ensure_ascii=False).encode("utf-8")).hexdigest()
+    if approval is not None and approval != fingerprint:
+        raise ValueError("미리보기 이후 Codex 설정이나 적용할 모델·effort가 변경되었습니다")
+
+    changed = original != updated
+    if changed:
+        if info is not None:
+            safe_path(backup_root / "config.toml")
+            for directory in (home, home / ".config", backup_root.parent, backup_root):
+                if directory.exists():
+                    check_config_directory(directory)
+            check_profile_write(path, info)
+            if hasattr(os, "listxattr") and os.listxattr(path, follow_symlinks=False):
+                raise ValueError("Codex 설정의 확장 속성이나 ACL을 보존할 수 없습니다")
+        try:
+            supported = (model, effort) in codex_catalog(home, codex_home=codex_home)
+        except RuntimeError:
+            raise ValueError("Codex 모델 지원 미확인 (model/list)") from None
+        if not supported:
+            raise ValueError("Codex 카탈로그에서 지정한 모델·effort 조합을 확인할 수 없습니다")
+
+    result = {"path": str(path), "before": {key: current.get(key) for key in desired},
+              "after": desired, "approval": fingerprint, "changed": changed, "applied": False}
+    if info is not None and changed:
+        result["backup_root"] = str(backup_root)
+    if approval is None:
+        return result
+    mapping, meta = load_config(config)
+    errors, _ = validate(mapping)
+    approved_top = mapping["providers"].get("openai", {}).get("top") if not errors else None
+    if (meta["legacy"] or not approved_top
+            or (approved_top["model"], approved_top["effort"]) != (model, effort)):
+        raise ValueError("저장된 Codex top이 승인한 모델·effort와 일치하지 않습니다")
+    if not changed:
+        return result
+    if info is None:
+        atomic_write(path, updated, create_only=True)
+    else:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
+        backup = backup_root / stamp / path.name
+        atomic_write(backup, original, create_only=True)
+        if safe_path(backup).read_bytes() != original:
+            raise ValueError("원본 백업 검증 실패")
+        try:
+            write_codex_profile(path, original, updated, info)
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"{exc}. 원본 백업 {backup}") from exc
+        result["backup"] = str(backup)
+    if safe_path(path).read_bytes() != updated:
+        raise ValueError("저장한 Codex 설정을 다시 읽어 확인하지 못했습니다")
+    result["applied"] = True
+    return result
 
 
 def sync_codex_profiles(table, *, config, dry_run, create_missing=False, expected_profiles=None):
@@ -760,21 +872,7 @@ def sync_codex_profiles(table, *, config, dry_run, create_missing=False, expecte
                 continue
             cell = table[tier]
             desired = {"model": cell["model"], "model_reasoning_effort": cell["effort"]}
-            updated = source
-            for key, value in desired.items():
-                if profile[key] == value:
-                    continue
-                pattern = rf"""(?m)^([ \t]*{key}[ \t]*=[ \t]*)(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|(?P<literal>'[^'\r\n]*'))(?=[ \t]*(?:#|\r?$))"""
-                def replace_value(match):
-                    literal = match["literal"] and "'" not in value and value.isprintable()
-                    encoded = f"'{value}'" if literal else json.dumps(value, ensure_ascii=False)
-                    return match[1] + encoded
-
-                updated, count = re.subn(pattern, replace_value, updated, count=1)
-                if count != 1:
-                    raise ValueError("unsupported formatting for managed key")
-            if tomllib.loads(updated) != {**profile, **desired}:
-                raise ValueError("profile contains unsupported managed key placement")
+            updated = replace_codex_top_level_settings(source, profile, desired)
             if updated == source:
                 results.append(f"{name}: unchanged")
                 continue
@@ -822,6 +920,10 @@ def main(argv=None):
     profile_state = profiles.add_mutually_exclusive_group()
     profile_state.add_argument("--snapshot", action="store_true", help="대응표와 대상 프로필의 승인용 지문 출력")
     profile_state.add_argument("--expected-state", help="미리 확인한 대상 지문 JSON")
+    defaults = sub.add_parser("codex-session-default", help="새 Codex 세션의 모델·effort 미리보기 및 승인 후 적용")
+    defaults.add_argument("--model", required=True)
+    defaults.add_argument("--effort", required=True)
+    defaults.add_argument("--apply", metavar="APPROVAL_SHA256")
     sub.add_parser("effective", help="저장된 사용자 대응표 출력 (읽기 전용 JSON)")
     resolve = sub.add_parser("resolve", help="실제 위임 경계에서 업무 티어를 적용")
     resolve.add_argument("--tier", required=True, choices=TIERS)
@@ -866,6 +968,10 @@ def main(argv=None):
         print(rule_apply(args.file, args.action, args.host, args.prefix, args.config))
         return 0
     pth = safe_path(args.config or config_path())
+    if args.cmd == "codex-session-default":
+        result = codex_session_default(config=pth, model=args.model, effort=args.effort, approval=args.apply)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
     if args.cmd == "migrate":
         source = safe_path(args.source or _legacy_source(pth))
         if not source.exists():
