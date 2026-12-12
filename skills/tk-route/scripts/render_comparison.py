@@ -32,7 +32,7 @@ def number(value, *, positive=False, upper=None):
 
 
 def link(title, href):
-    return f'<a href="{url(href)}">{escape(title)}</a>'
+    return f'<a href="{url(href)}" target="_blank" rel="noopener noreferrer">{escape(title)}</a>'
 
 
 def money(value):
@@ -89,8 +89,9 @@ def validate(data):
                 measurement = date.fromisoformat(measured_on)
                 if measurement > timestamp.date():
                     raise ValueError(f"measurement after snapshot date: {model_id}/{effort}")
-            if "source" in row:
-                url(row["source"])
+            for field in ("source", "personalUnavailableSource"):
+                if field in row:
+                    url(row[field])
     if not plottable:
         raise ValueError("no measured cost and score pairs to plot")
     return timestamp, providers
@@ -98,6 +99,24 @@ def validate(data):
 
 def prepare(data, template, table_assets):
     timestamp, providers = validate(data)
+    excluded = []
+    visible_models = []
+    for model in data["models"]:
+        visible_rows = []
+        for row in model["rows"]:
+            if "personalUnavailableSource" not in row:
+                visible_rows.append(row)
+                continue
+            excluded.append({
+                "text": f'확인한 {providers[model["provider"]]["host"]} 구독 선택 목록에서 제외 · {model["name"]} · {row["effort"]}',
+                "url": row["personalUnavailableSource"],
+            })
+        if visible_rows:
+            visible_models.append({**model, "rows": visible_rows})
+    if not any(row["score"] is not None and row["cost"] is not None
+               for model in visible_models for row in model["rows"]):
+        raise ValueError("no measured cost and score pairs after personal subscription exclusions")
+    data = {**data, "models": visible_models}
     rows = [(model, row) for model in data["models"] for row in model["rows"] if row["effort"] == "high"]
     rows.sort(key=lambda item: (item[1]["score"] is None, -(item[1]["score"] or 0), item[0]["name"]))
     ranked = table_assets["rank_bands"]
@@ -140,6 +159,16 @@ def prepare(data, template, table_assets):
         for model in data["models"] for row in model["rows"]
         if "measuredOn" in row and (row["score"] is None or row["cost"] is None)
     ]
+    host_statuses = {"listed": "공식 목록에서 확인", "not-listed": "공식 목록에 없음"}
+    host_notes = []
+    for model in data["models"]:
+        status = host_statuses.get(model.get("hostStatus"))
+        if status:
+            provider = providers[model["provider"]]
+            host_notes.append({
+                "text": f'{model["name"]} · {provider["host"]} {status}',
+                "url": provider["hostSource"],
+            })
     date_note = ("좌표가 있는 행의 측정일은 점 상세에, 좌표가 없는 행의 측정일은 위 목록에 표시합니다."
                  if unplotted_dates else "확인한 행별 측정일은 점 상세에 표시합니다.")
     replacements = {
@@ -151,7 +180,7 @@ def prepare(data, template, table_assets):
         "TABLE_SCALE": colored("span", "좋음", 0) + " → " + colored("span", "나쁨", 9),
         "SOURCES": "\n".join(sources),
         "COVERAGE": "\n".join(f'<li>{link(item["text"], item["url"])}</li>'
-                              for item in data["coverage"] + unplotted_dates),
+                              for item in data["coverage"] + excluded + host_notes + unplotted_dates),
         "DATE_NOTE": date_note,
         "DATA": encoded_data,
     }
