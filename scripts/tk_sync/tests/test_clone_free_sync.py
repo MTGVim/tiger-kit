@@ -7,6 +7,7 @@ import json
 import os
 import runpy
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -283,6 +284,18 @@ class CloneFreeSync(unittest.TestCase):
         self.assertFalse((self.home / "skills-called").exists())
         self.assertFalse((self.home / "git-called").exists())
 
+        if os.name == "nt":
+            return
+        pretty = self.sync(source, "--pretty", "--full")
+        self.assertEqual(pretty.returncode, 0, pretty.stderr)
+        args = shlex.split(pretty.stdout.splitlines()[-1])[3:]
+        self.assertEqual(args[:2], ["--pretty", "--full"])
+        (lock.parent / (lock.name + ".lock")).touch()
+        blocked = self.sync(source, *args)
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn("동기화 실패", blocked.stdout)
+        self.assertIn(lock.name + ".lock", blocked.stdout)
+
     def test_approval_refuses_new_guidance_and_an_extension_added_after_preview(self):
         source = self.fixture()
         preview = self.sync(source, "--full", "--output", "details")
@@ -309,6 +322,28 @@ class CloneFreeSync(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("지문", result.stderr)
         self.assertFalse((self.home / ".config").exists())
+
+    @unittest.skipIf(os.name == "nt", "POSIX terminal command")
+    def test_pretty_preview_prints_an_approved_command_for_the_same_project(self):
+        source = self.fixture()
+        project = self.home / "project with spaces"
+        project.mkdir()
+        options = ("--agent", "codex", "--skill", "tk-sync", "--scope", "project",
+                   "--target", str(project))
+        preview = self.sync(source, "--pretty", *options, "--dry-run")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        collection = project / ".agents/skills"
+        self.assertFalse(collection.exists())
+        python, bytecode_flag, launcher, *args = shlex.split(preview.stdout.splitlines()[-1])
+        self.assertEqual((python, bytecode_flag, launcher), (sys.executable, "-B", str(self.launcher)))
+        self.assertEqual(args[:len(options) + 2], ["--pretty", *options, "--apply"])
+        details = self.sync(source, "--pretty", *options, "--dry-run", "--output", "details")
+        self.assertEqual(details.returncode, 0, details.stderr)
+        self.assertEqual(args[-1], json.loads(details.stdout)["approval"])
+        applied = self.sync(source, *args)
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertTrue((collection / "tk-sync/scripts/sync.py").is_file())
+        self.assertIn("동기화 확인 완료", applied.stdout)
 
     @unittest.skipUnless(shutil.which("zsh"), "zsh required")
     def test_alias_backs_up_original_bytes_and_refuses_stale_approval(self):
@@ -339,9 +374,10 @@ class CloneFreeSync(unittest.TestCase):
         self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
         self.assertEqual(rc.stat().st_mode & 0o777, 0o640)
         self.assertTrue(rc.read_bytes().startswith(original))
-        executed = subprocess.run(["zsh", "-i", "-c", "tk-sync --help"],
+        executed = subprocess.run(["zsh", "-i", "-c", "alias tk-sync && tk-sync --help"],
                                   env={**self.env, "ZDOTDIR": str(self.home)}, text=True, capture_output=True)
         self.assertEqual(executed.returncode, 0, executed.stderr)
+        self.assertTrue(executed.stdout.splitlines()[0].endswith("--pretty'"))
         self.assertIn("--dry-run", executed.stdout)
 
 

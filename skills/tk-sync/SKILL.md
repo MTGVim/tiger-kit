@@ -50,6 +50,8 @@ https://raw.githubusercontent.com/MTGVim/tiger-kit/main/skills/tk-sync/scripts/s
 
 사용자가 요청하면 실제 셸 설정 파일과 기존 `tk-sync` 명령의 출처를 확인합니다. 기존 명령이나 스크립트를 실행하거나 교체할 필요가 있으면 대상과 백업을 먼저 확인합니다.
 
+터미널 alias는 `sync.py --pretty`를 사용합니다. 미리보기에서 대상과 변경 사항을 확인하고 적용 명령을 복사할 수 있습니다. 상세 정보는 `tk-sync --output details`로 확인합니다.
+
 진입 문서만 설치되어 있다면 먼저 같은 호스트와 범위에 `tk-sync` 전체 패키지를 설치합니다. 같은 직접 설치본을 여러 호스트가 사용하면 일반 갱신에서 해당 호스트를 함께 확인합니다. 이후에는 설치한 패키지의 `scripts/sync.py`와 `scripts/shell_alias.py`를 사용합니다.
 
 `python3 -B <shell_alias.py 절대 경로> --shell <zsh|bash> --rc <설정 파일 절대 경로> --launcher <sync.py 절대 경로>`로 미리봅니다. 정확한 대상과 alias, 백업 계획을 승인받은 후 `--apply <승인 지문>`을 전달합니다. 설치기는 셸 설정 파일 전체를 사용자 홈에 영구 백업하고 구문을 확인한 다음 관리 구역을 갱신합니다. 설정 파일의 다른 줄과 기존 스크립트를 보존합니다. 적용 결과와 백업 경로를 전달합니다.

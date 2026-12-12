@@ -17,6 +17,11 @@ BEGIN = b"# BEGIN TigerKit tk-sync alias\n"
 END = b"# END TigerKit tk-sync alias\n"
 
 
+def alias_line(launcher):
+    command = shlex.join([sys.executable, "-B", str(launcher), "--pretty"])
+    return f"alias tk-sync={shlex.quote(command)}"
+
+
 def user_path(path):
     home = Path.home().resolve()
     if not path.is_absolute() or ".." in path.parts or not path.is_relative_to(home):
@@ -47,8 +52,7 @@ def plan(rc, launcher, shell):
     runner, _ = existing(launcher)
     if runner is None:
         raise ValueError(f"설치되어 있는 tk-sync 실행 파일을 지정하세요. {launcher}")
-    command = shlex.join([sys.executable, "-B", str(launcher)])
-    content = BEGIN + f"alias tk-sync={shlex.quote(command)}\n".encode() + END
+    content = BEGIN + (alias_line(launcher) + "\n").encode() + END
     data = before or b""
     matches = tuple(re.finditer(rb"(?m)^" + re.escape(BEGIN) + rb".*?^" + re.escape(END), data, re.S))
     if data.count(BEGIN) != len(matches) or data.count(END) != len(matches) or len(matches) > 1:
@@ -72,7 +76,7 @@ def install(args):
         raise ValueError(f"설치되어 있는 tk-sync 실행 파일을 지정하세요. {launcher}")
     before, mode, proposed, approval = plan(rc, launcher, args.shell)
     if not args.apply:
-        print(f"대상 {rc}\nalias tk-sync → {launcher}\n"
+        print(f"대상 {rc}\n{alias_line(launcher)}\n"
               f"기존 파일 {'백업 후 변경' if before is not None else '없음'}\n승인 지문 {approval}")
         return
     if args.apply != approval:
