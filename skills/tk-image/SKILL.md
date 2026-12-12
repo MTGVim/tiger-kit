@@ -33,7 +33,7 @@ metadata:
 2. 인포그래픽·만화·카드뉴스 등은 [제작 백엔드 목록](references/backend-selection.md#목적별-기준)을 확인합니다. 복셀 아이콘, 캐릭터 로고, 단색 이미지와 지역 문화 포스터도 [해당 제작 후보](references/backend-selection.md#specialized-image-backends)에서 같은 기준으로 검토합니다. 목록과 현재 도구로 요청을 충족하지 못하면 [Baoyu 추가 탐색](references/backend-selection.md#baoyu-discovery)에서 압축·변환 등 빠진 기능을 확인합니다. 필요한 패키지는 [설치와 현재 세션 사용](references/external-production.md)을 거칩니다. 지원하는 경로가 없으면 한계와 대안을 알립니다. 모델이나 API를 명시한 경우 실제 제공자, 입출력과 실행 권한을 확인합니다. 새 API 클라이언트나 상주 서버를 구현하지 않습니다.
 3. 새 설치·다운로드·인증·비용·외부 전송은 [외부 제작 도구](references/external-production.md) 및 [비밀 보호](../tk-wizard/references/protected-input.md#secret-safe-inspection)의 경계를 따릅니다. 선택이 위임되었으면 승인 범위 내에서 진행하고 실패 시 몰래 다른 모델로 변경하지 않습니다.
    - 요청에 맞는 경로가 없으면 [로컬 이미지 폴백](references/local-image-fallback.md)을 읽고 기존 선택과 승인을 적용합니다. 로컬 텍스트→이미지 폴백은 MOSS 4-step v2.0입니다. 승인된 Apple Silicon 구성에서는 [MOSS 실행기](scripts/generate_moss.py)로 `sd-cli`를 직접 실행합니다. 명시적으로 선택한 다른 백엔드는 해당 경로의 기존 계약을 따릅니다. 사용 선택, 환경과 기능 확인, 설치 계획 및 프롬프트 인계는 공통 참조를 따릅니다.
-4. 실제 호출 전 입력 기능 및 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 확인합니다. 생성 파일을 디코딩하고 실제 픽셀·크기·비율·요청 요소·편집 제약을 검사합니다. 프롬프트만 만들었거나 파일을 확인하지 못했다면 이미지 생성 완료로 보고하지 않습니다.
+4. 실제 호출 전 입력 기능 및 [산출물 경로](../tk-artifacts/references/artifact-paths.md)를 확인합니다. 생성 파일을 디코딩하고 실제 픽셀·크기·비율·요청 요소·편집 제약을 검사합니다. 최종 래스터는 [래스터 공유 형식](references/image/references/verification.md#raster-sharing)에 따라 압축한 WebP로 전달합니다. 사용자가 지정한 형식과 상위 작업에 필요한 입력 형식은 우선합니다. 프롬프트만 만들었거나 파일을 확인하지 못했다면 이미지 생성 완료로 보고하지 않습니다.
 5. 실제 파일 경로, 선택된 백엔드·모델(확인 가능한 경우), 검증 결과와 차단·미검증 범위를 반환합니다. 부모의 제작·발행 책임은 유지합니다.
 
 질문 전에는 [질문 정본](../tk-questioning/references/questions.md)을, 저작에는 [저작 관문](../tk-writing/references/authoring-gate.md)을 적용합니다.
