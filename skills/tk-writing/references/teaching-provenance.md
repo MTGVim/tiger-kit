@@ -142,6 +142,10 @@ TigerKit fixture는 사용할 수 없음, 부분 제공, 의도적 누락, 전�
 
 upstream 증류를 위한 유지보수 기록이며 스킬의 읽기 경로에 포함되지 않습니다.
 
+## clear-writing.md의 짧은 후속 대화
+
+[한국어 화용 평가 자료](https://github.com/DojunPark/pragmatic_eval_korean/tree/2675a1907db651c9dddd854b576c0fefa7d5cbcd)와 [Google 대화 설계](https://developers.google.com/assistant/conversation-design/learn-about-conversation)의 맥락·관련성·정보량 기준을 참고합니다. 앞선 대화에서 지시 대상을 찾고 이번 질문에 필요한 만큼만 답하는 기준을 유지(`keep`)하고, 짧은 정정·판단·후속 질문의 한국어 채팅 예시로 적용(`adapt`)합니다. 외부 평가 말뭉치, 음성 인터페이스의 차례 제어와 새 검사기는 적용 범위에서 제외(`omit`)합니다.
+
 ## clear-writing.md
 
 - `docwriter-org/plain-writing-skill`, `f0d3630983ac7a82aa580f1c1509d72df739ee12`: 관련 배경, 구체적인 주어, 일관된 설명과 용어를 참고합니다. 규칙 3과 15는 한국어의 내용 없는 강조와 가운뎃점 요건에도 활용합니다. 무관한 서식 금지를 가져오지 않고 뒷받침되는 구체적 내용과 보호 literal에 맞게 적응합니다.

@@ -41,7 +41,7 @@ metadata:
 <a id="production-approval"></a>
 ## 제작과 검증 계획 승인
 
-본 제작 또는 위임 전에 기획, 대표 장면, 전달 MP4·HTML, Page 등록 범위, 확인할 화면·재생·음성·자막과 독립 리뷰 여부를 제시합니다. 새 모션의 제작안에는 선택한 제작 스킬과 실행 도구, 형식, 내레이션 방식과 사용할 음원을 명시합니다. [공통 질문 기준](../tk-questioning/references/questions.md)에 따라 범위가 확정된 승인을 받습니다. 같은 범위의 기존 승인은 재사용합니다. 시각·모션 검증을 위임할 때는 [위임 기준](../tk-delegation/references/delegation.md)을 적용합니다.
+본 제작 또는 위임 전에 기획, 대표 장면, 전달 MP4·HTML, Page 등록 범위, 확인할 화면·재생·음성·자막과 독립 리뷰 여부를 제시합니다. 새 모션의 제작안에는 선택한 제작 스킬과 실행 도구, 형식, 내레이션 방식과 사용할 음원을 명시합니다. [콘티 검토](references/motion/workflow.md#video-planning-frontier)에서 실제 대사나 화면 문구를 함께 보여 줍니다. [공통 질문 기준](../tk-questioning/references/questions.md)에 따라 범위가 확정된 승인을 받습니다. 같은 범위의 기존 승인은 재사용합니다. 시각·모션 검증을 위임할 때는 [위임 기준](../tk-delegation/references/delegation.md)을 적용합니다.
 
 제작자는 첫 명령 전에 승인된 도구와 실제 프로젝트의 스킬 경로, 입력, 출력 형식을 대조합니다. 변경이 필요한 경우 기존 승인을 벗어나는 범위만 확인합니다.
 
