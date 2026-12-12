@@ -43,6 +43,16 @@
 
 여러 후보의 같은 조건에서 측정한 지표를 표로 비교할 때 `scripts/comparison_table.py`의 `TABLE_STYLE`, `rank_bands`, `colored`를 사용합니다. `data-tk-comparison-table`로 표를 감싸면 좁은 화면에서 표 안으로 가로 스크롤을 제한합니다. 비교가 가능한 열에서만 색을 계산합니다. 점수처럼 높을수록 좋으면 `higher_is_better=True`를 사용합니다. 순위 0은 초록, 9는 빨강입니다. 동률에는 같은 색을, 측정값이 없거나 모두 같으면 중립색을 씁니다. 숫자·단위·범례를 색과 함께 보입니다.
 
+일반 Markdown 표의 숫자 정렬은 순위색을 만들지 않습니다. 같은 부문과 측정 범위에 속한 원값을 열별로 모아 표시 단위로 반올림하기 전에 순위를 계산합니다. 시간과 토큰은 작을수록 유리합니다. 집계 범위가 다른 재시도 횟수는 중립으로 두고 이유를 표시합니다. 빌더에서는 `TABLE_STYLE`을 한 번 포함하고, 표 조각을 `--figures`와 `[[figure:이름]]`으로 삽입합니다. 각 표에 고유한 `id`를 주고 `caption`에 초록과 빨강의 의미를 설명합니다. 다른 언어에서도 범례의 양 끝은 해당 언어의 표현을 담은 `colored('span', …, 0)`과 `colored('span', …, 9)`로 표시합니다. `colored`에는 이스케이프한 숫자와 단위를 함께 넘겨 `td` 자체나 그 안의 `span`에 적용합니다.
+
+정적 수치 비교표를 만들 때는 **원자료에서 먼저** 검사할 표와 열을 정합니다. 다음 예시는 첫 열에 후보 이름이 있고 두 번째 열에 작업 시간이 있는 표의 검사 파일입니다.
+
+```json
+{"tables":[{"id":"cost","columns":[{"index":1,"higher_is_better":false,"values":[10,20,20,null,30]}]}]}
+```
+
+`index`는 0부터 시작합니다. `values`에는 본문 행 순서대로 원값을 쓰고 순위에서 제외한 칸에만 `null`을 씁니다. [최종 검사](#comparison-verification) 때 이 파일을 사용합니다. 지표를 비교하지 않는 일반 표는 검사 파일에서 제외합니다.
+
 표만 정렬할 때는 `table[data-tk-sortable-table]`과 `sorting_script()`를 사용합니다. 머리글의 `data-sort`와 행의 `data-<키>`를 맞추고, 텍스트 열에 `data-sort-type="text"`를 지정합니다. 기본 내림차순은 `data-sort-default="desc"`를 사용합니다. 초기 순서와 `aria-sort`는 생성자가 함께 설정합니다. 카드와 표를 같은 순서로 바꾸는 갤러리는 기존 정렬을 사용합니다. 블라인드 비교에서는 공개하기로 한 결과에만 측정값과 색을 표시합니다.
 
 <a id="document-navigation"></a>
@@ -250,6 +260,9 @@ studio 등 후처리까지 마친 최종 전달본을 같은 허용 목록으로
 
 <a id="static-checks-and-render-verification"></a>
 ## 정적 검사와 렌더링 검증
+
+<a id="comparison-verification"></a>
+[수치 비교표](#comparison-table)가 있는 정적 문서는 아래 검사 명령에 `--comparison-spec <검사.json> --browser --evidence <근거 폴더>`를 추가합니다. 예상한 표·셀·범례가 빠지거나 순위가 다르면 수정합니다. 밝은 테마와 어두운 테마 모두 실제 글자색을 확인해야 전달할 수 있습니다. 표시 숫자와 단위는 원자료와 별도로 대조합니다. 결과 공개 후 동적으로 만든 표는 공개 동작을 실행한 화면에서 같은 기준으로 검사합니다.
 
 빌더와 직접 작성 경로 모두 최종 바이트에서 아래 기준을 확인합니다. `tk-explain/references/html/scripts/check_page.py <최종.html> --require-feedback-studio`를 실행합니다. 빌더 출력에는 기본 `report` 프로필로 빌더의 본문 제목과 목차를 확인합니다. 직접 작성한 공용 셸 전달본에는 빌더 고유 구조를 요구하지 않는 기존 `--profile gallery`를 사용합니다. 명시적 셸 제외 또는 문서화된 원본 전달 분기는 `--allow-no-feedback-studio`로 검사합니다. 다운로드 버튼을 제공하면 [패키징 검사](#download-and-file-sharing)도 수행합니다.
 

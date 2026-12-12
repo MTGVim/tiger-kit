@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Check final report/gallery HTML. No installation or remote requests.
 
-Without --browser, checks are static only. --browser requires an already
-installed Python Playwright and Chromium. It serves a fixed allowlist through an
-owned temporary loopback server and shuts it down before returning. Browser screenshots still require
+Without --browser, checks are static only. --browser uses installed Python
+Playwright with Chromium over loopback, or the offline Chrome pipe fallback. Browser screenshots still require
 human/visual inspection; this tool does not declare that inspection complete.
 """
 import argparse
@@ -360,7 +359,7 @@ def serve_snapshot(resources):
 
 
 
-def chrome_fallback(path, evidence, widths, dom_only=False):
+def chrome_fallback(path, evidence, widths, dom_only=False, runtime=RUNTIME):
     """Use the installed Chrome pipe with no dependency installation."""
     import shutil
     import subprocess
@@ -373,11 +372,11 @@ def chrome_fallback(path, evidence, widths, dom_only=False):
     evidence.mkdir(parents=True, exist_ok=True)
     script = Path(__file__).with_name('check-page-chrome.mjs')
     with tempfile.TemporaryDirectory(prefix='tk-page-runtime-') as temp:
-        runtime = Path(temp) / 'runtime.js'
-        runtime.write_text(json.dumps({'inspect': RUNTIME, 'scroll': SCROLL_RUNTIME}), encoding='utf-8')
+        runtime_file = Path(temp) / 'runtime.js'
+        runtime_file.write_text(json.dumps({'inspect': runtime, 'scroll': SCROLL_RUNTIME}), encoding='utf-8')
         proc = subprocess.run(
             [node, str(script), str(path.resolve()), str(evidence.resolve()),
-             json.dumps(widths), str(runtime)],
+             json.dumps(widths), str(runtime_file)],
             capture_output=True, text=True, timeout=180)
         if proc.returncode:
             raise RuntimeError('Chrome pipe browser check failed: ' + proc.stderr[-2000:])
@@ -387,11 +386,11 @@ def chrome_fallback(path, evidence, widths, dom_only=False):
             raise RuntimeError('Chrome pipe returned invalid browser results') from error
 
 
-def browser_check(path, evidence, executable, widths, dom_only=False):
+def browser_check(path, evidence, executable, widths, dom_only=False, runtime=RUNTIME):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        return chrome_fallback(path, evidence, widths, dom_only)
+        return chrome_fallback(path, evidence, widths, dom_only, runtime)
     evidence.mkdir(parents=True, exist_ok=True)
     results, network = [], []
     resources = snapshot_resources(path)
@@ -441,7 +440,7 @@ def browser_check(path, evidence, executable, widths, dom_only=False):
                         for ratio in (0, .25, .5, .75, 1):
                             page.evaluate(SCROLL_RUNTIME, ratio)
                             page.wait_for_timeout(60)
-                            row = page.evaluate(RUNTIME)
+                            row = page.evaluate(runtime)
                             row.update({'theme':theme,'ratio':ratio,'page_errors':page_errors.copy()})
                             results.append(row)
                             if ratio in (0,.5,1) and width in (375,1440):
@@ -470,6 +469,8 @@ def main():
     studio = parser.add_mutually_exclusive_group()
     studio.add_argument('--require-feedback-studio', action='store_true')
     studio.add_argument('--allow-no-feedback-studio', action='store_true', help='explicitly approved studio omission or documented delivery fallback')
+    parser.add_argument('--comparison-spec', type=Path, metavar='PATH',
+                        help='check comparison tables against JSON column values and ranking directions')
     parser.add_argument('--browser', action='store_true')
     parser.add_argument('--dom-only', action='store_true', help='render known self-contained bytes without URL navigation; does not test origin storage or file delivery')
     parser.add_argument('--chromium', default='/usr/bin/chromium', help='existing Chromium executable')
@@ -490,10 +491,21 @@ def main():
         result = {'path':str(args.html.resolve()),'sha256':hashlib.sha256(raw).hexdigest(),
                   'static_errors':static_check(raw.decode('utf-8'), args.profile,require_studio),
                   'browser':'not run','studio_behavior':'not verified by marker check'}
+        runtime = RUNTIME
+        if args.comparison_spec:
+            from check_comparison import load_spec, static_errors, browser_runtime
+            expected = load_spec(args.comparison_spec)
+            result['static_errors'].extend(static_errors(raw.decode('utf-8'), expected))
+            runtime = browser_runtime(RUNTIME, expected)
         if args.browser:
             if args.evidence is None or any(w < 200 for w in args.widths):
                 raise ValueError('--browser requires --evidence and widths >= 200')
-            result['browser'] = browser_check(args.html,args.evidence,args.chromium,args.widths,args.dom_only)
+            result['browser'] = browser_check(args.html, args.evidence, args.chromium, args.widths, args.dom_only, runtime)
+            if args.comparison_spec:
+                views = result['browser']['views']
+                checked = {(v['width'], v['theme']) for v in views if v.get('comparison_theme') == v['theme']}
+                if any((w, t) not in checked for w in args.widths for t in ('light', 'dark')):
+                    raise RuntimeError('comparison colors could not be verified in both themes at every width')
         print(json.dumps(result,ensure_ascii=False,indent=2))
         failure = bool(result['static_errors'])
         if isinstance(result['browser'], dict):
