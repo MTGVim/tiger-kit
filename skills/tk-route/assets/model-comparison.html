@@ -303,6 +303,13 @@ function setPinned(point) {
   if (pinned) detail(point);
   else showDefaultDetail();
 }
+lookup("#point-details").addEventListener("focusout",event=>{
+  const next = event.relatedTarget;
+  if (!(next instanceof Element) || next.closest("#point-details,#plot .point")) return;
+  const selected = plotPoints.find(candidate=>candidate.key===pinned);
+  if (selected) detail(selected);
+  else highlightModel(null);
+});
 function pointMarker(point,x,y) {
   const label = pointName(point) + ", 지능 " + point.score + ", 작업당 " + money(point.cost);
   const group = svgNode("g",{class:"point",tabindex:"-1",role:"button","aria-label":label,
