@@ -27,6 +27,10 @@ HOST_CONFIG = {"claude-code": ("CLAUDE_CONFIG_DIR", ".claude"),
 HERMES_UNVERIFIED = ("unverified (hermes-agent): project context files are working-directory scoped. "
                      "No supported global policy file verified; existing SOUL.md and profiles preserved.")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+MARKDOWN_LINE = re.compile(r"[^\r\n]*(?:\r\n|[\r\n]|$)")
+HTML_COMMENT_START = re.compile(r"^ {0,3}<!--")
+HTML_TAG_START = re.compile(r"^ {0,3}</?[A-Za-z][A-Za-z0-9-]*(?=[ \t/>])")
+RAW_HTML_START = re.compile(r"^ {0,3}<(script|pre|style|textarea)(?=[ \t>]|$)", re.I)
 
 
 def marker_range(text: str, start: str, end: str) -> tuple[int, int] | None:
@@ -67,18 +71,48 @@ def managed_spans(text: str) -> dict[str, tuple[str, tuple[int, int]] | None]:
             if max(a, c) < min(b, d):
                 raise ValueError(f"overlapping managed regions: {left}, {right}")
     fence = None
-    offset = 0
-    for line in text.splitlines(keepends=True):
-        if fence and any(offset == start or offset <= end - 1 < offset + len(line)
-                         for _, (start, end) in active):
-            raise ValueError("managed marker inside fenced code")
-        if match := FENCE.match(line.rstrip("\r\n")):
+    fence_indent = 0
+    comment = False
+    possible_html_block = False
+    raw_html_end = None
+    ambiguous_fence = False
+    for match_line in MARKDOWN_LINE.finditer(text):
+        offset = match_line.start()
+        line = match_line.group()
+        if (fence or comment or ambiguous_fence) and any(
+                offset == start or offset <= end - 1 < offset + len(line)
+                for _, (start, end) in active):
+            raise ValueError("managed marker inside fenced code" if fence or ambiguous_fence
+                             else "managed marker inside HTML comment")
+        line_at_start = line.removeprefix("\ufeff") if offset == 0 else line
+        if comment or (fence is None and HTML_COMMENT_START.match(line_at_start)):
+            comment = "-->" not in line_at_start
+            continue
+        line_at_start = line_at_start.rstrip("\r\n")
+        if not fence and raw_html_end is None and (raw := RAW_HTML_START.match(line_at_start)):
+            raw_html_end = f"</{raw[1].lower()}>"
+        if raw_html_end:
+            ambiguous_fence |= FENCE.match(line_at_start) is not None
+            if raw_html_end in line_at_start.lower():
+                raw_html_end = None
+                possible_html_block = False
+            continue
+        if not line_at_start.strip(" \t"):
+            possible_html_block = False
+        elif not fence and HTML_TAG_START.match(line_at_start):
+            possible_html_block = True
+        if fence and line_at_start.strip(" \t") and len(line_at_start) - len(line_at_start.lstrip(" ")) < fence_indent:
+            ambiguous_fence = True
+        if match := FENCE.match(line_at_start):
             marker, rest = match.groups()
+            indent = match.start(1)
             if fence is None and (marker[0] == "~" or "`" not in rest):
+                ambiguous_fence |= possible_html_block
                 fence = marker
-            elif fence and marker.startswith(fence) and not rest.strip():
+                fence_indent = indent
+            elif fence and marker.startswith(fence) and not rest.strip(" \t"):
+                ambiguous_fence |= indent < fence_indent
                 fence = None
-        offset += len(line)
     return found
 
 
@@ -230,7 +264,8 @@ def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool, m
         print("skipped (TigerKit guidance not registered):", target)
         return []
     if spans["route-mode"] and spans["route-mode"][0] == "old" and not migrate_route:
-        print("route-mode marker migration available (requires --migrate-route-mode):", target)
+        print("route-mode marker migration available via tk-route's route_mode.py rule migrate "
+              f"--file <path> --host {agent} (requires separate approval):", target)
     changes = []
     if agent == "claude-code":
         payload = target.with_name("TK.md")

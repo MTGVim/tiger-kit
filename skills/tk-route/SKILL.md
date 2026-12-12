@@ -132,6 +132,8 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 <a id="route-host-setup"></a>
 ## 호스트 설정 적용
 
+일반 `tk-update`는 기존 위임 규칙과 프로필을 보존합니다. 사용자 설정에 위임 규칙을 추가하거나 바꿀 때는 아래 호스트별 적용 절차를 따릅니다. 관리 구역이 겹치거나 마커가 Markdown 코드 블록 안에 있으면 파일을 보존하고 적용을 중단합니다. 목록·HTML과 섞여 코드 블록의 경계가 불분명하면 코드 예시를 명시적으로 닫고 마커를 문서 최상위에 둡니다.
+
 Codex에서는 Python 3.11 이상과 Codex App Server가 필요합니다. 먼저 정확한 모델 ID·effort, 실제 지침 파일, 대상 TOML을 읽기 전용으로 확인합니다. 승인 후 `route_mode.py apply --set PROVIDER.TIER=MODEL:EFFORT`로 승인된 칸만 저장합니다.
 
 - `route_mode.py codex-profiles --create-missing --tier <티어>`로 변경 대상을 확인한 뒤 같은 명령에 `--apply`를 붙여 반영합니다. 승인된 티어마다 `--tier`를 지정합니다. 파일을 적용하기 전 `plan --provider openai`로 승인된 모델·effort와 저장값이 일치하는지 대조하고 `codex-profiles --snapshot --tier <티어>`로 대상 지문을 받습니다. 미리보기와 실제 적용에 같은 `--expected-state '<지문 JSON>'`을 전달합니다. 기존 관리 프로필은 모델과 effort만 변경하고, 파일이 없으면 지원을 확인한 뒤 생성합니다. 기존 비관리 프로필과 사용자 지정 `CODEX_HOME`은 승인한 파일을 직접 편집하고 확인합니다.

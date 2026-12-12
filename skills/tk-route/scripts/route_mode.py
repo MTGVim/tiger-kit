@@ -497,6 +497,16 @@ def edit(data, sets, unsets):
 
 BEGIN, END = "<!-- TIGERKIT_ROUTE_MODE_BEGIN -->", "<!-- TIGERKIT_ROUTE_MODE_END -->"
 OLD_BEGIN, OLD_END = "<!-- route-mode:begin -->", "<!-- route-mode:end -->"
+GUIDANCE_MARKERS = (
+    ("<!-- TIGERKIT_USER_GUIDANCE_BEGIN -->", "<!-- TIGERKIT_USER_GUIDANCE_END -->"),
+    ("<!-- MTGVIM_SHARED_AGENT_BASE_START -->", "<!-- MTGVIM_SHARED_AGENT_BASE_END -->"),
+    ("<!-- MTGVIM_FLUENT_KOREAN_START -->", "<!-- MTGVIM_FLUENT_KOREAN_END -->"),
+)
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+MARKDOWN_LINE = re.compile(r"[^\r\n]*(?:\r\n|[\r\n]|$)")
+HTML_COMMENT_START = re.compile(r"^ {0,3}<!--")
+HTML_TAG_START = re.compile(r"^ {0,3}</?[A-Za-z][A-Za-z0-9-]*(?=[ \t/>])")
+RAW_HTML_START = re.compile(r"^ {0,3}<(script|pre|style|textarea)(?=[ \t>]|$)", re.I)
 
 
 def rule_block(prefix="tier-"):
@@ -510,20 +520,83 @@ def rule_block(prefix="tier-"):
             f"실행기 표식을 확인할 수 없다면 Ralph 세션이라고 추측하지 않는다.\n{END}\n")
 
 
+def marker_span(text, start, end):
+    begin_count, end_count = text.count(start), text.count(end)
+    if begin_count == end_count == 0:
+        return None
+    if begin_count != 1 or end_count != 1 or text.index(start) >= text.index(end):
+        raise ValueError(f"관리 마커가 손상됐거나 여러 개입니다: {start}")
+    a, b = text.index(start), text.index(end)
+    for position, marker in ((a, start), (b, end)):
+        if ((position and text[position - 1] != "\n" and (position, text[0]) != (1, "\ufeff"))
+                or text[position + len(marker):].partition("\n")[0] not in ("", "\r")):
+            raise ValueError(f"관리 마커를 독립된 줄에 둡니다: {marker}")
+    fence = None
+    fence_indent = 0
+    comment = False
+    possible_html_block = False
+    raw_html_end = None
+    ambiguous_fence = False
+    for match_line in MARKDOWN_LINE.finditer(text):
+        offset = match_line.start()
+        if offset > b:
+            break
+        if (fence or ambiguous_fence) and (offset == a or offset == b):
+            raise ValueError("마크다운 코드 블록 안의 관리 마커를 변경할 수 없습니다")
+        if comment and (offset == a or offset == b):
+            raise ValueError("HTML 주석 안의 관리 마커를 변경할 수 없습니다")
+        line = match_line.group()
+        line_at_start = line.removeprefix("\ufeff") if offset == 0 else line
+        if comment or (fence is None and HTML_COMMENT_START.match(line_at_start)):
+            comment = "-->" not in line_at_start
+            continue
+        line_at_start = line_at_start.rstrip("\r\n")
+        if not fence and raw_html_end is None and (raw := RAW_HTML_START.match(line_at_start)):
+            raw_html_end = f"</{raw[1].lower()}>"
+        if raw_html_end:
+            ambiguous_fence |= FENCE.match(line_at_start) is not None
+            if raw_html_end in line_at_start.lower():
+                raw_html_end = None
+                possible_html_block = False
+            continue
+        if not line_at_start.strip(" \t"):
+            possible_html_block = False
+        elif not fence and HTML_TAG_START.match(line_at_start):
+            possible_html_block = True
+        if fence and line_at_start.strip(" \t") and len(line_at_start) - len(line_at_start.lstrip(" ")) < fence_indent:
+            ambiguous_fence = True
+        if match := FENCE.match(line_at_start):
+            delimiter, suffix = match.groups()
+            indent = match.start(1)
+            if fence is None and (delimiter[0] == "~" or "`" not in suffix):
+                ambiguous_fence |= possible_html_block
+                fence = delimiter
+                fence_indent = indent
+            elif fence and delimiter.startswith(fence) and not suffix.strip(" \t"):
+                ambiguous_fence |= indent < fence_indent
+                fence = None
+    e = b + len(end)
+    if text.startswith("\r\n", e):
+        e += 2
+    elif text.startswith("\n", e):
+        e += 1
+    return a, e
+
+
 def rule_span_details(text):
-    """Return block span and marker version; reject mixed, partial or duplicate pairs."""
+    """Return an isolated route block and its marker version."""
     result = []
     for kind, start, end in (("current", BEGIN, END), ("old", OLD_BEGIN, OLD_END)):
-        begin_count, end_count = text.count(start), text.count(end)
-        if begin_count == end_count == 0:
-            continue
-        if begin_count != 1 or end_count != 1 or text.index(start) >= text.index(end):
-            raise ValueError(f"route-mode 표시가 깨졌거나 여러 개임 ({kind}: begin {begin_count}, end {end_count})")
-        e = text.index(end) + len(end)
-        result.append((text.index(start), e + (1 if text[e:e + 1] == "\n" else 0), kind))
+        if span := marker_span(text, start, end):
+            result.append((*span, kind))
     if len(result) > 1:
         raise ValueError("route-mode 이전/신규 표시가 동시에 존재합니다")
-    return result[0] if result else None
+    rule = result[0] if result else None
+    for start, end in GUIDANCE_MARKERS:
+        other = marker_span(text, start, end)
+        if rule and other and max(rule[0], other[0]) < min(rule[1], other[1]):
+            raise ValueError("위임 규칙과 사용자 지침의 관리 구역이 겹칩니다")
+    return rule
 
 
 def rule_span(text):
@@ -550,12 +623,15 @@ def rule_apply(path, action, host, prefix="tier-", config=None):
         new_block = old_block.replace(OLD_BEGIN, BEGIN, 1).replace(OLD_END, END, 1)
         new = text[:a] + new_block + text[b:]
     elif action == "on":
-        block = rule_block(prefix)
+        newline = "\r\n" if text.partition("\n")[0].endswith("\r") else "\n"
+        block = rule_block(prefix).replace("\n", newline)
         new = text[:span[0]] + block + text[span[1]:] if span else \
-            text + ("" if not text or text.endswith("\n") else "\n") + block
+            text + ("" if not text or text.endswith("\n") else newline) + block
     else:
         new = text[:span[0]] + text[span[1]:] if span else text
 
+    if action in ("on", "migrate"):
+        rule_span_details(new)
     if new == text:
         return "unchanged"
     root = safe_path(config or config_path()).parent
@@ -566,10 +642,14 @@ def rule_apply(path, action, host, prefix="tier-", config=None):
     from datetime import datetime, timezone
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
     if action == "off" and span and span[0] == len(new) and new.endswith("\n"):
+        trims = (2, 1) if new.endswith("\r\n") else (1,)
         for entry in reversed(rec.get("rule", [])):
             if entry.get("file") == str(path) and entry.get("action") == "on":
-                if entry.get("before_sha256") == hashlib.sha256(new[:-1].encode()).hexdigest():
-                    new = new[:-1]
+                for trim in trims:
+                    restored = new[:-trim]
+                    if entry.get("before_sha256") == hashlib.sha256(restored.encode()).hexdigest():
+                        new = restored
+                        break
                 break
     backup = None
     if path.exists():

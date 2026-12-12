@@ -251,26 +251,118 @@ class RouteModeTests(unittest.TestCase):
         self.assertFalse(local.exists())
         self.assertEqual(json.loads(legacy.read_text(encoding="utf-8")), original)
 
-    def test_doctor_sync_skips_route_updates_when_tk_route_is_not_installed(self):
-        doctor_scripts = SCRIPT.parents[3] / "scripts" / "tk_sync"
-        env = {**self.env, "HOME": str(self.root)}
-        helper = subprocess.run(
-            [sys.executable, "-B", "-c", "import sync; print(sync.route_helper())"],
-            cwd=doctor_scripts, env=env, capture_output=True, text=True,
-        )
-        self.assertEqual(helper.returncode, 0, helper.stderr)
-        self.assertEqual(helper.stdout.strip(), str(SCRIPT))
-        check = subprocess.run(
-            [sys.executable, "-B", "-c",
-             "import sync; from pathlib import Path; sync.SOURCE_ROOT=Path('missing'); "
-             "print(sync.route(['claude-code', 'codex'])); print(sync.codex_profiles(True))"],
-            cwd=doctor_scripts, env=env, capture_output=True, text=True,
-        )
-        self.assertEqual(check.returncode, 0, check.stderr)
-        self.assertEqual(check.stdout.splitlines(), [
-            "skip: tk-route is not installed", "skip: tk-route is not installed",
-        ])
+    def test_rule_refuses_guidance_overlap_without_writes(self):
+        from route_mode import BEGIN, END, OLD_BEGIN, OLD_END
 
+        path = self.root / "AGENTS.md"
+        shared = ("<!-- TIGERKIT_USER_GUIDANCE_BEGIN -->",
+                  "<!-- TIGERKIT_USER_GUIDANCE_END -->")
+        legacy = ("<!-- MTGVIM_SHARED_AGENT_BASE_START -->",
+                  "<!-- MTGVIM_SHARED_AGENT_BASE_END -->")
+        fluent = ("<!-- MTGVIM_FLUENT_KOREAN_START -->",
+                  "<!-- MTGVIM_FLUENT_KOREAN_END -->")
+        for rb, re in [(BEGIN, END), (OLD_BEGIN, OLD_END)]:
+            for sb, se in [shared, legacy, fluent]:
+                for markers in [(rb, sb, se, re), (sb, rb, re, se), (rb, sb, re, se)]:
+                    original = ("\n".join(("personal", *markers, ""))).encode()
+                    path.write_bytes(original)
+                    for action in ("status", "on", "off", "migrate"):
+                        with self.subTest(markers=markers, action=action):
+                            result = self.run_cli("rule", action, "--file", str(path), ok=False)
+                            self.assertNotEqual(result.returncode, 0)
+                            self.assertIn("겹칩니다", result.stderr)
+                            self.assertEqual(path.read_bytes(), original)
+                            self.assertFalse((self.root / "applied").exists())
+                            self.assertFalse((self.root / "backups").exists())
+
+    def test_rule_preserves_adjacent_guidance_when_updated_or_removed(self):
+        from route_mode import BEGIN, END, OLD_BEGIN, OLD_END
+
+        path = self.root / "AGENTS.md"
+        shared = b"<!-- TIGERKIT_USER_GUIDANCE_BEGIN -->\r\nPersonal\r\n<!-- TIGERKIT_USER_GUIDANCE_END -->\r\n"
+        old_rule = f"{OLD_BEGIN}\r\nold rule\r\n{OLD_END}\r\n".encode()
+        path.write_bytes(shared + old_rule + b"After\r\n")
+        self.run_cli("rule", "migrate", "--file", str(path))
+        self.assertEqual(path.read_bytes(), shared + f"{BEGIN}\r\nold rule\r\n{END}\r\n".encode() + b"After\r\n")
+        self.run_cli("rule", "on", "--file", str(path))
+        self.assertTrue(path.read_bytes().startswith(shared))
+        self.run_cli("rule", "off", "--file", str(path))
+        self.assertEqual(path.read_bytes(), shared + b"After\r\n")
+        original = shared + b"Without final newline"
+        path.write_bytes(original)
+        self.run_cli("rule", "on", "--file", str(path))
+        self.run_cli("rule", "off", "--file", str(path))
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_rule_refuses_markers_in_fenced_examples(self):
+        from route_mode import OLD_BEGIN, OLD_END
+
+        path = self.root / "AGENTS.md"
+        for fence, false_close in (("````", "```"), ("~~~", "~~~\u00a0"), ("~~~", "code\v~~~")):
+            original = (f"{fence}markdown\n{false_close}\n{OLD_BEGIN}\nexample\n"
+                        f"{OLD_END}\n{fence}\n").encode()
+            path.write_bytes(original)
+            for action in ("on", "off", "migrate"):
+                with self.subTest(fence=fence, action=action):
+                    result = self.run_cli("rule", action, "--file", str(path), ok=False)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("코드 블록", result.stderr)
+                    self.assertEqual(path.read_bytes(), original)
+                    self.assertFalse((self.root / "applied").exists())
+                    self.assertFalse((self.root / "backups").exists())
+        original = b"~~~markdown\nexample\n"
+        path.write_bytes(original)
+        result = self.run_cli("rule", "on", "--file", str(path), ok=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("코드 블록", result.stderr)
+        self.assertEqual(path.read_bytes(), original)
+        self.assertFalse((self.root / "applied").exists())
+
+        for prelude in ("- item\n\n  ~~~\n  example\n", "<div>\n~~~\n</div>\n\n",
+                        "- item\n\n  ~~~\n  example\noutside\n  ", "<script>\n\n~~~\n</script>\n\n"):
+            original = f"{prelude}~~~\n{OLD_BEGIN}\nexample\n{OLD_END}\n~~~\n".encode()
+            path.write_bytes(original)
+            for action in ("on", "off", "migrate"):
+                with self.subTest(prelude=prelude, action=action):
+                    result = self.run_cli("rule", action, "--file", str(path), ok=False)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(path.read_bytes(), original)
+                    self.assertFalse((self.root / "applied").exists())
+
+    def test_rule_allows_fence_text_inside_an_html_comment(self):
+        path = self.root / "AGENTS.md"
+        original = b"<!--\n~~~\n-->\n"
+        path.write_bytes(original)
+        self.run_cli("rule", "on", "--file", str(path))
+        self.run_cli("rule", "off", "--file", str(path))
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_codex_profiles_reject_partial_guidance_before_creating_profile(self):
+        target, _ = self.setup_codex_profile()
+        target.unlink()
+        guide = target.parent.parent / "AGENTS.md"
+        guide.write_text("<!-- TIGERKIT_USER_GUIDANCE_BEGIN -->\nPersonal\n", encoding="utf-8")
+        for args in ((), ("--apply",)):
+            result = self.run_cli("codex-profiles", "--create-missing", "--tier", "standard",
+                                  *args, ok=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("관리 마커", result.stderr)
+            self.assertFalse(target.exists())
+
+    def test_rule_off_restores_file_ending_in_cr_from_earlier_install(self):
+        from route_mode import rule_block
+
+        path = self.root / "AGENTS.md"
+        original = b"Personal\r"
+        path.write_bytes(original + b"\n" + rule_block().encode())
+        journal = self.root / "applied" / "codex.json"
+        journal.parent.mkdir()
+        journal.write_text(json.dumps({"rule": [{
+            "file": str(path), "action": "on",
+            "before_sha256": hashlib.sha256(original).hexdigest(),
+        }]}), encoding="utf-8")
+        self.run_cli("rule", "off", "--host", "codex", "--file", str(path))
+        self.assertEqual(path.read_bytes(), original)
 
     def setup_codex_profile(self):
         from route_mode import rule_block
@@ -407,7 +499,7 @@ for line in sys.stdin:
         self.assertIn("디렉터리 쓰기 권한", result.stderr)
         self.assertFalse((codex / "config.toml").exists())
 
-    def test_codex_sync_preserves_profiles_and_requires_complete_catalog(self):
+    def test_codex_profiles_preserve_unmanaged_profiles_and_require_complete_catalog(self):
         target, original = self.setup_codex_profile()
         agents = target.parent
         top = agents / "tier-top.toml"
@@ -428,17 +520,11 @@ for line in sys.stdin:
 
         other = agents / "tier-light.toml"
         other.write_bytes(original.replace(b"tier-standard", b"custom"))
-        sync = subprocess.run(
-            [sys.executable, "-B", "-c",
-             "import sync; print(sync.codex_profiles(False)); print(sync.codex_profiles(True))"],
-            cwd=SCRIPT.parents[3] / "scripts" / "tk_sync", env=self.env, capture_output=True, text=True,
-        )
-        self.assertEqual(sync.returncode, 0, sync.stderr)
-        self.assertIn("skip: Codex is outside", sync.stdout)
-        self.assertIn("tier-standard: updated", sync.stdout)
-        self.assertIn("tier-top: created", sync.stdout)
+        applied = self.run_cli("codex-profiles", "--apply", "--create-missing")
+        self.assertIn("tier-standard: updated", applied.stdout)
+        self.assertIn("tier-top: created", applied.stdout)
         self.assertEqual(top.stat().st_mode & 0o777, 0o600)
-        self.assertNotIn("tier-light", sync.stdout)
+        self.assertNotIn("tier-light", applied.stdout)
         self.assertEqual(other.read_bytes(), original.replace(b"tier-standard", b"custom"))
         self.assertEqual(target.read_bytes(), original.replace(
             b"model = 'gpt-6-luna' #", b"model = 'gpt-6.2-sol' #").replace(
@@ -498,16 +584,9 @@ for line in sys.stdin:
                 after = target.stat()
                 self.assertEqual((after.st_ino, after.st_mode), (before.st_ino, before.st_mode))
                 self.assertFalse((self.root / "backups").exists())
-        sync = subprocess.run(
-            [sys.executable, "-B", "-c", "import sync; sync.codex_profiles(True)"],
-            cwd=SCRIPT.parents[3] / "scripts" / "tk_sync", env=self.env, capture_output=True, text=True,
-        )
-        self.assertNotEqual(sync.returncode, 0)
-        self.assertIn("RuntimeError:", sync.stderr)
-        self.assertIn("tier-standard: failed profile validation or write", sync.stderr)
 
     @unittest.skipUnless(sys.platform == "darwin", "macOS extended ACL")
-    def test_codex_sync_preserves_extended_acl(self):
+    def test_codex_profiles_preserve_extended_acl(self):
         target, original = self.setup_codex_profile()
         subprocess.run(["/bin/chmod", "+a", "everyone deny write", target], check=True)
         command = ["/bin/ls", "-lde", target]
@@ -516,7 +595,7 @@ for line in sys.stdin:
         self.assert_protected_profile(target, original)
         self.assertEqual(subprocess.check_output(command), before)
 
-    def test_codex_sync_preserves_owner_read_only_file(self):
+    def test_codex_profiles_preserve_owner_read_only_file(self):
         target, original = self.setup_codex_profile()
         target.chmod(0o400)
         self.assert_protected_profile(target, original)

@@ -34,6 +34,23 @@ def run_installer(home: Path, *args: str, check=True, **overrides) -> subprocess
 
 
 class UserGuidanceInstallTests(unittest.TestCase):
+    def test_marker_scope_uses_markdown_lines_and_ignores_fences_in_html_comments(self):
+        original = "<!--\n~~~\n-->\n"
+        updated = installer.updated_text(original, BODY)
+        self.assertTrue(updated.startswith(original))
+        self.assertIsNotNone(installer.managed_spans(updated)["user-guidance"])
+        for false_close in ("~~~\u00a0", "code\v~~~"):
+            text = f"~~~\n{false_close}\n{BEGIN}\nexample\n{END}\n~~~\n"
+            with self.subTest(false_close=false_close):
+                with self.assertRaisesRegex(ValueError, "inside fenced code"):
+                    installer.managed_spans(text)
+        for prelude in ("- item\n\n  ~~~\n  example\n", "<div>\n~~~\n</div>\n\n",
+                        "- item\n\n  ~~~\n  example\noutside\n  ", "<script>\n\n~~~\n</script>\n\n"):
+            text = f"{prelude}~~~\n{BEGIN}\nexample\n{END}\n~~~\n"
+            with self.subTest(prelude=prelude):
+                with self.assertRaisesRegex(ValueError, "inside fenced code"):
+                    installer.managed_spans(text)
+
     def test_all_skips_unconfigured_hosts(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp).resolve()

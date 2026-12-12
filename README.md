@@ -65,6 +65,8 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 공통 사용자 지침은 처음 한 번 [`/tk-update setup-guidance`](skills/tk-update/SKILL.md#사용자-공통-지침)로 등록합니다. 이후 `/tk-update`가 등록된 관리 구역을 갱신합니다. Claude Code는 `CLAUDE.md`에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 구역에서 정본 내용을 읽습니다.
 
+위임 규칙과 티어 프로필을 설정하거나 갱신할 때는 [`/tk-route recommend`](skills/tk-route/SKILL.md#호스트-설정-적용)의 호스트 적용 절차를 사용합니다.
+
 ### 세션 인수인계
 
 현재 작업을 저장하려면 `using tk-handoff`, 다음 세션에서 이어가려면 `using tk-handoff, resume`을 요청하세요. 인계 파일은 worktree에 저장되므로 삭제 전에 필요한 파일을 보존하세요.

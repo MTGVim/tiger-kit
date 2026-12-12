@@ -114,11 +114,18 @@ class ShellUpdate(unittest.TestCase):
         self.assertEqual(self.events.read_bytes(), before)
         original = target.read_text()
         self.assertIn('TIGERKIT_USER_GUIDANCE_BEGIN', original)
-        target.write_text(original.replace('사용자 공통 지침', 'stale guide'))
+        route = ("\n<!-- TIGERKIT_ROUTE_MODE_BEGIN -->\nCustom rule\n"
+                 "<!-- TIGERKIT_ROUTE_MODE_END -->\n")
+        agents = profile / 'agents'
+        agents.mkdir()
+        tier = agents / 'tier-standard.toml'
+        tier.write_bytes(b'model = "custom"\n')
+        target.write_text(original.replace('사용자 공통 지침', 'stale guide') + route)
         self.assertEqual(self.update('--dry-run').returncode, 0)
         self.assertIn('stale guide', target.read_text())
         self.assertEqual(self.update().returncode, 0)
-        self.assertEqual(target.read_text(), original)
+        self.assertEqual(target.read_text(), original + route)
+        self.assertEqual(tier.read_bytes(), b'model = "custom"\n')
 
     def test_failed_skill_add_leaves_managed_guidance_untouched(self):
         (self.home / '.codex').mkdir()

@@ -39,6 +39,8 @@ Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 �
 
 일반 갱신은 설치 패키지에 포함된 [TK.md](scripts/TK.md)를 기존 관리 구역에 적용합니다. Claude Code는 `CLAUDE.md` 안의 관리된 `@TK.md` 참조와 `TK.md`를 확인합니다. Codex는 현재 활성 사용자 지침 파일의 관리 구역을 갱신합니다. 관리 구역 바깥의 사용자 글은 보존하고 변경하는 기존 파일만 백업합니다. Hermes Agent는 전역 지침 파일을 확인할 수 없어 현재 설정을 보존합니다. Python 3.10 이상을 사용합니다.
 
+공통 지침의 관리 구역은 `TIGERKIT_USER_GUIDANCE_BEGIN/END`입니다. 일반 갱신과 최초 공통 지침 등록은 기존 `TIGERKIT_ROUTE_MODE_BEGIN/END`와 호스트 티어 프로필을 보존합니다. 위임 규칙과 프로필의 신규 설정·변경은 `/tk-route recommend`의 승인된 호스트 적용 절차를 따릅니다.
+
 명시적으로 처음 등록하는 경우에는 `bash <실제 스크립트 경로>/tk-update.sh --setup-guidance --dry-run`으로 변경할 파일과 승인 지문을 확인합니다. 사용자가 계획을 승인하면 `--setup-guidance=<승인 지문>`으로 적용합니다. 대상이나 내용이 바뀌면 다시 미리봅니다. 터미널에서 사용자가 직접 등록할 때는 `tk-update --setup-guidance`를 실행할 수 있습니다.
 
 ## 터미널 별칭
