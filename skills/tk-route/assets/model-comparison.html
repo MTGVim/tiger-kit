@@ -71,6 +71,7 @@ h3{font-size:1rem}
 #high-comparison table :is(th,td){white-space:nowrap}
 .comparison-scale{padding:8px 14px;color:var(--cmp-muted);font-size:.88rem}
 .model-company{font-size:.79rem;color:var(--cmp-muted);margin-left:.5em}
+#high-comparison .model-plans{display:block;font-weight:400;white-space:normal;margin-top:.25em}
 .sources{padding:18px 20px}.sources p{margin-top:8px}.source-list{padding-left:1.25em;margin:10px 0}
 .sources details{margin-top:12px}.sources summary{cursor:pointer;min-height:44px;align-content:center}
 noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
@@ -159,7 +160,7 @@ noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);hei
 <ul class="source-list">@@SOURCES@@</ul>
 <details><summary>데이터 누락과 해석</summary>
 <ul class="source-list">@@COVERAGE@@</ul>
-<p class="subtle">@@DATE_NOTE@@ 호스트 목록은 공식 문서에서 확인했으며, 이 페이지의 벤치마크는 각 호스트 세션의 실측값이 아닙니다. 계정에서 확인한 지원 범위와 표시 제외 항목은 근거와 함께 기록했습니다.</p>
+<p class="subtle">@@DATE_NOTE@@ 호스트 목록은 공식 문서에서 확인했습니다. 벤치마크는 API에서 측정했습니다. @@SUBSCRIPTION_NOTE@@ 제외 항목의 출처는 위 목록에서 확인할 수 있습니다.</p>
 </details>
 </div><script id="research-data" type="application/json">@@DATA@@</script>
 <script>
@@ -302,10 +303,21 @@ function detail(point) {
   for (const [label,value] of lines) metrics.append(node("dt",label),node("dd",value));
   const links = node("p","");
   const external = {target:"_blank",rel:"noopener noreferrer"};
+  const content = [metrics];
+  const subscription = point.subscription;
+  if (subscription) {
+    const plans = node("a",subscription.plans.join(", "),{...external,href:subscription.source});
+    const availability = node("p","");
+    availability.append(node("strong","구독 요금제"),node("br",""),plans);
+    if (subscription.effortSource) {
+      availability.append(node("br",""),node("a","호스트 추론 설정",{...external,href:subscription.effortSource}));
+    }
+    content.push(availability);
+  }
   links.append(node("a","벤치마크",{...external,href:point.source || provider.bench}),document.createTextNode(" · "),
     node("a","API 요금",{...external,href:provider.pricing}),document.createTextNode(" · "),
     node("a",provider.host + " 모델",{...external,href:provider.hostSource}));
-  details.replaceChildren(metrics,links);
+  details.replaceChildren(...content,links);
   const peers = plotPoints.filter(other => other.key !== point.key &&
     Math.hypot(other.screenX - point.screenX, other.screenY - point.screenY) <= 12);
   if (peers.length) {

@@ -55,6 +55,11 @@ def validate(data):
     for provider in providers.values():
         for key in ("bench", "pricing", "hostSource", "effort"):
             url(provider[key])
+        if "plansSource" in provider:
+            url(provider["plansSource"])
+    if "scope" in data and data["scope"] != "subscriptions":
+        raise ValueError("unknown model comparison scope")
+    subscription_scope = data.get("scope") == "subscriptions"
     keys = set()
     plottable = 0
     for model in data["models"]:
@@ -89,9 +94,28 @@ def validate(data):
                 measurement = date.fromisoformat(measured_on)
                 if measurement > timestamp.date():
                     raise ValueError(f"measurement after snapshot date: {model_id}/{effort}")
-            for field in ("source", "personalUnavailableSource"):
-                if field in row:
-                    url(row[field])
+            if "source" in row:
+                url(row["source"])
+            if not subscription_scope and "personalUnavailableSource" in row:
+                url(row["personalUnavailableSource"])
+            subscription = row.get("subscription")
+            exclusion = row.get("subscriptionExclusion")
+            if subscription is not None:
+                plans = subscription["plans"]
+                if (not isinstance(plans, list) or not plans
+                        or any(not isinstance(plan, str) or not plan.strip() for plan in plans)):
+                    raise ValueError(f"expected subscription plans: {model_id}/{effort}")
+                url(subscription["source"])
+                if "effortSource" in subscription:
+                    url(subscription["effortSource"])
+            if exclusion is not None:
+                if not isinstance(exclusion["reason"], str) or not exclusion["reason"].strip():
+                    raise ValueError(f"expected a subscription exclusion reason: {model_id}/{effort}")
+                url(exclusion["source"])
+            if subscription is not None and exclusion is not None:
+                raise ValueError(f"conflicting subscription coverage: {model_id}/{effort}")
+            if subscription_scope and subscription is None and exclusion is None:
+                raise ValueError(f"subscription coverage is required: {model_id}/{effort}")
     if not plottable:
         raise ValueError("no measured cost and score pairs to plot")
     return timestamp, providers
@@ -99,23 +123,28 @@ def validate(data):
 
 def prepare(data, template, table_assets):
     timestamp, providers = validate(data)
+    subscription_scope = data.get("scope") == "subscriptions"
     excluded = []
     visible_models = []
     for model in data["models"]:
         visible_rows = []
         for row in model["rows"]:
-            if "personalUnavailableSource" not in row:
-                visible_rows.append(row)
-                continue
-            excluded.append({
-                "text": f'확인한 {providers[model["provider"]]["host"]} 구독 선택 목록에서 제외 · {model["name"]} · {row["effort"]}',
-                "url": row["personalUnavailableSource"],
-            })
+            exclusion = row.get("subscriptionExclusion")
+            if not subscription_scope and "personalUnavailableSource" in row:
+                exclusion = {"reason": "이전 보고서에서 계정 기준으로 제외한 설정입니다.",
+                             "source": row["personalUnavailableSource"]}
+            if exclusion:
+                excluded.append({
+                    "text": f'{model["name"]} · {row["effort"]} 제외. {exclusion["reason"]}',
+                    "url": exclusion["source"],
+                })
+            else:
+                visible_rows.append({key: value for key, value in row.items() if key != "personalUnavailableSource"})
         if visible_rows:
             visible_models.append({**model, "rows": visible_rows})
     if not any(row["score"] is not None and row["cost"] is not None
                for model in visible_models for row in model["rows"]):
-        raise ValueError("no measured cost and score pairs after personal subscription exclusions")
+        raise ValueError("no measured cost and score pairs after subscription exclusions")
     data = {**data, "models": visible_models}
     rows = [(model, row) for model in data["models"] for row in model["rows"] if row["effort"] == "high"]
     rows.sort(key=lambda item: (item[1]["score"] is None, -(item[1]["score"] or 0), item[0]["name"]))
@@ -143,11 +172,20 @@ def prepare(data, template, table_assets):
                      money(input_rate), money(output_rate))
         cells = "".join(colored("td", escape("미측정" if label is None else str(label)), levels.get(value))
                         for value, label, levels in zip(values, displayed, bands))
-        table.append(f'<tr {attributes}><th scope="row">{label}<span class="model-company">{company}</span></th>{cells}</tr>')
+        plans = ""
+        if "subscription" in row:
+            subscription = row["subscription"]
+            links = [link(", ".join(subscription["plans"]), subscription["source"])]
+            if "effortSource" in subscription:
+                links.append(link("호스트 추론 설정", subscription["effortSource"]))
+            plans = f'<small class="model-plans">{" · ".join(links)}</small>'
+        table.append(f'<tr {attributes}><th scope="row">{label}<span class="model-company">{company}</span>{plans}</th>{cells}</tr>')
     sources = []
     for provider in providers.values():
         links = [link("벤치마크", provider["bench"]), link("API 요금", provider["pricing"]),
                  link("API effort", provider["effort"]), link(provider["host"] + " 모델 목록", provider["hostSource"])]
+        if "plansSource" in provider:
+            links.append(link(provider["host"] + " 구독 요금제", provider["plansSource"]))
         sources.append(f'<li><strong>{escape(provider["name"])}</strong> · {" · ".join(links)}</li>')
 
     encoded_data = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -185,6 +223,11 @@ def prepare(data, template, table_assets):
         "DATA": encoded_data,
     }
     tags = re.findall(r"@@([A-Z_]+)@@", template)
+    if subscription_scope and "@@SUBSCRIPTION_NOTE@@" not in template:
+        raise ValueError("subscription comparison requires the current template")
+    if "@@SUBSCRIPTION_NOTE@@" in template:
+        replacements["SUBSCRIPTION_NOTE"] = ("공식 요금제에서 제공하는 모델과 추론 설정의 출처를 기록했습니다."
+                                             if subscription_scope else "")
     if set(tags) != replacements.keys():
         raise ValueError("the template placeholder set changed")
     content = re.sub(r"@@([A-Z_]+)@@", lambda match: replacements[match[1]], template)
@@ -196,9 +239,12 @@ def prepare(data, template, table_assets):
     version = data["benchmark"]["name"] + " v" + data["benchmark"]["version"]
     measured_providers = {model["provider"] for model in data["models"]
                           if any(row["score"] is not None and row["cost"] is not None for row in model["rows"])}
+    scope_note = ("공식 구독 요금제에서 제공하는 모델과 추론 설정을 비교합니다. "
+                  "표시된 작업당 비용은 벤치마크의 API 사용 비용입니다.\n\n"
+                  if subscription_scope else "")
     manuscript = (
         f"# {title}\n\n{version} · 공급사 {len(measured_providers)}곳의 공개 모델 측정값\n\n"
-        "## 비용 대비 지능\n\n[[figure-wide:scatter]]\n\n"
+        f"## 비용 대비 지능\n\n{scope_note}[[figure-wide:scatter]]\n\n"
         "## High effort 비교\n\n[[figure-wide:high-table]]\n\n"
         "## 출처 및 측정 조건\n\n[[figure-wide:sources]]\n"
     )

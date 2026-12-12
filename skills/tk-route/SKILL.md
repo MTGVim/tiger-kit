@@ -12,7 +12,7 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 /tk-route [compare | recommend | set <inherit|light|standard|top> | unset | map reset]
 ```
 
-- `compare` · 최신 모델 측정값을 조사해 지능과 비용을 비교하는 HTML을 만들고 개인 Open Artifacts Page에 등록합니다.
+- `compare` · 공식 구독 요금제에서 제공하는 모델의 지능과 비용을 비교하는 HTML을 만들어 개인 Open Artifacts Page에 등록합니다.
 - `recommend` · 근거를 조사해 대응표 변경을 제안합니다.
 - `set <inherit|light|standard|top>` · 현재 worktree의 위임 정책을 지정합니다.
 - `unset` · 현재 worktree의 위임 정책 파일을 제거합니다.
