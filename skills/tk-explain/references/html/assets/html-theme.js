@@ -240,6 +240,53 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});
   else start();
 })();
+// Row marks belong to this view. Never write them to ballots, ranks or exports.
+(() => {
+  const enhance = (root, marked) => {
+    const selector = '[data-tk-comparison-table] table, .tk-oc-summary table, table[data-tk-sortable-table], table[data-tk-row-toggle], [data-tk-result-tables] > table';
+    for (const [index, table] of root.querySelectorAll(selector).entries()) {
+      if ((table.closest('[data-tk-result-tables]') || document) !== root) continue;
+      const group = table.id || table.dataset.tkGroup || index;
+      for (const body of table.tBodies) for (const row of body.rows) {
+        const cell = row.querySelector('[data-tk-row-name]') || row.cells[0];
+        if (!cell || cell.querySelector('[data-tk-row-toggle]')) continue;
+        const name = cell.textContent.trim();
+        const key = JSON.stringify([group, row.dataset.candidate || row.rowIndex, name]);
+        const label = document.createElement('span');
+        label.className = 'tk-row-label';
+        label.append(...cell.childNodes);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('data-tk-row-toggle', '');
+        button.setAttribute('aria-label', name + ' 행 흐리게 표시');
+        button.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="tk-row-slash" d="M3 3L21 21"/></svg>';
+        const paint = () => {
+          const off = marked.has(key);
+          row.toggleAttribute('data-tk-muted', off);
+          button.setAttribute('aria-pressed', String(off));
+          button.title = off ? '이 행 다시 강조하기' : '이 행 흐리게 표시하기';
+        };
+        button.addEventListener('click', () => {
+          if (!marked.delete(key)) marked.add(key);
+          paint();
+        });
+        paint();
+        cell.append(button, label);
+      }
+    }
+  };
+  const start = () => {
+    enhance(document, new Set());
+    for (const results of document.querySelectorAll('[data-tk-result-tables]')) {
+      const marked = new Set();
+      enhance(results, marked);
+      new MutationObserver(() => enhance(results, marked)).observe(results, {childList:true});
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});
+  else start();
+})();
+
 // link-policy:start
 // Shared by reports, galleries and the delivery shell, including late result links.
 (() => {

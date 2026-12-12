@@ -99,6 +99,21 @@ pre { max-width: 100%; overflow-x: auto; }
 .ht-theme-buttons { background:var(--bg, #fafaf8); border-color:var(--line, #aaa); }
 .ht-theme-option > span { color:var(--text, var(--ink, inherit)); }
 .ht-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+button[data-tk-row-toggle] {
+  display:inline-grid;place-items:center;vertical-align:middle;box-sizing:border-box;
+  width:30px;height:30px;min-width:30px;min-height:30px;margin:0 5px 0 0;padding:0;
+  border:1px solid transparent;border-radius:8px;background:transparent;color:var(--tk-muted,var(--muted,currentColor));cursor:pointer
+}
+button[data-tk-row-toggle]:is(:hover,[aria-pressed=true]) {
+  color:var(--tk-ink,var(--ink,currentColor));background:color-mix(in srgb,currentColor 9%,transparent)
+}
+button[data-tk-row-toggle]:focus-visible { outline:2px solid currentColor;outline-offset:1px }
+button[data-tk-row-toggle][aria-pressed=false] .tk-row-slash { display:none }
+@media screen {
+  tr[data-tk-muted] > :not(:has(> button[data-tk-row-toggle])), tr[data-tk-muted] .tk-row-label { opacity:.55 }
+  tr[data-tk-muted] .tk-row-label, tr[data-tk-muted] .tk-row-label :is(a,.video-title) { text-decoration:line-through }
+}
+@media print { button[data-tk-row-toggle] { display:none } }
 /* link-policy:start */
 a[data-tk-new-tab]::after { content:"\00a0↗"; content:"\00a0↗" / ""; font-size:.85em; white-space:nowrap; }
 /* theme-control:end */

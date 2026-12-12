@@ -95,9 +95,9 @@
         const name = escape(resultName(publicItem.id, card.candidate));
         const title = card.kind === 'video' && !card.failed && jointVideos.size
           ? `<span class="video-title">${name} · ${escape(publicItem.title || card.label)}</span>` : name;
-        return `<tr><th scope="row">${escape(card.label)}</th><td>${title}</td><td>${escape(stage)}</td></tr>`;
+        return `<tr><th scope="row">${escape(card.label)}</th><td data-tk-row-name>${title}</td><td>${escape(stage)}</td></tr>`;
       }).join('');
-      summary.innerHTML = `<h2>${escape(publicItem.title || '비교 결과')}</h2><table><caption>선택 기록으로 재생한 도달 라운드</caption><thead><tr><th scope="col">표본</th><th scope="col">${hasJointVideo ? '영상 제목' : '기법'}</th><th scope="col">도달 라운드</th></tr></thead><tbody>${rows}</tbody></table>`;
+      summary.innerHTML = `<h2>${escape(publicItem.title || '비교 결과')}</h2><table data-tk-group="${escape(publicItem.id)}"><caption>선택 기록으로 재생한 도달 라운드</caption><thead><tr><th scope="col">표본</th><th scope="col">${hasJointVideo ? '영상 제목' : '기법'}</th><th scope="col">도달 라운드</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
     if (hasJointVideo) explainJoint(summary);
   };
