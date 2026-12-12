@@ -240,6 +240,60 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});
   else start();
 })();
+// link-policy:start
+// Shared by reports, galleries and the delivery shell, including late result links.
+(() => {
+  if (window.__tigerkitLinks) return;
+  window.__tigerkitLinks = true;
+  const selector = 'a,area';
+  const saved = new WeakMap();
+  const update = link => {
+    const href = (link.getAttribute('href') || link.getAttribute('xlink:href') || '').trim();
+    const otherScheme = /^[a-z][a-z0-9+.-]*:/i.test(href) && !/^https?:/i.test(href);
+    if (link.hasAttribute('download') || !href || /^[#?]/.test(href) || otherScheme) {
+      if (saved.has(link)) {
+        for (const [name, value] of saved.get(link)) {
+          if (value === null) link.removeAttribute(name);
+          else link.setAttribute(name, value);
+        }
+        saved.delete(link);
+      }
+      return;
+    }
+    if (!saved.has(link)) {
+      const names = ['target', 'rel', 'data-tk-new-tab', 'aria-description'];
+      const previous = new Map(names.map(name => [name, link.getAttribute(name)]));
+      // A generated _blank must not follow a reused link back to a local anchor.
+      if (previous.get('target') === '_blank') previous.set('target', null);
+      saved.set(link, previous);
+    }
+    if (link.getAttribute('target') !== '_blank') link.setAttribute('target', '_blank');
+    const tokens = (link.getAttribute('rel') || '').split(/\s+/).filter(t => t && !/^(?:opener|noopener|noreferrer)$/i.test(t));
+    const rel = [...tokens, 'noopener', 'noreferrer'].join(' ');
+    if (link.getAttribute('rel') !== rel) link.setAttribute('rel', rel);
+    if (!link.hasAttribute('data-tk-new-tab')) link.setAttribute('data-tk-new-tab', '');
+    const description = link.getAttribute('aria-description') || '';
+    if (!description.includes('새 탭에서 열림')) link.setAttribute('aria-description', (description + ' 새 탭에서 열림').trim());
+  };
+  const visit = node => {
+    if (node.matches?.(selector)) update(node);
+    node.querySelectorAll?.(selector).forEach(update);
+  };
+  visit(document);
+  new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === 'childList') record.addedNodes.forEach(visit);
+      else if (record.target.matches(selector)) update(record.target);
+    }
+  }).observe(document, {subtree:true, childList:true, attributes:true, attributeFilter:['href','xlink:href','download','target','rel']});
+  // A newly inserted link can be activated before the observer runs.
+  const activate = event => {
+    const link = event.target.closest?.(selector);
+    if (link) update(link);
+  };
+  document.addEventListener('click', activate, true);
+  document.addEventListener('auxclick', activate, true);
+})();
 // theme-control:end
 
 (() => {
@@ -610,18 +664,4 @@
   document.addEventListener('scroll', settled, {passive: true, capture: true});
   addEventListener('hashchange', () => show(location.hash));
   if (location.hash) show(location.hash);
-
-  for (const link of root.querySelectorAll('a[href]')) {
-    let url;
-    try { url = new URL(link.getAttribute('href'), document.baseURI); } catch { continue; }
-    if (!['http:', 'https:'].includes(url.protocol) || url.origin === location.origin) continue;
-    link.target = '_blank';
-    link.relList.add('noopener', 'noreferrer');
-    const mark = document.createElement('span');
-    mark.className = 'ht-external-mark';
-    mark.innerHTML = '<span aria-hidden="true"> ↗</span><span class="ht-visually-hidden"> (새 탭에서 열림)</span>';
-    link.append(mark);
-    const label = link.getAttribute('aria-label');
-    if (label) link.setAttribute('aria-label', label + ' (새 탭에서 열림)');
-  }
 })();

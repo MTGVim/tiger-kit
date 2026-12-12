@@ -214,16 +214,28 @@ def figure(data, *, shared_table=True):
     cards = []
     summary = []
     results = []
+    has_joint_video = False
     jump_icon = ('<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" '
                  'stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10m-4-4 4 4 4-4"/></svg>')
     for row in rows:
         identifier = row["id"]
-        name = text(row["name"])
+        media = row.get("media")
+        display_name = row["name"]
+        if media and "competed_in" in media:
+            divisions = media["competed_in"]
+            if (media.get("kind") != "video" or not isinstance(divisions, list)
+                    or any(d not in ("2D", "3D") for d in divisions)):
+                raise ValueError("video competed_in must list successful 2D or 3D entries")
+            if set(divisions) == {"2D", "3D"}:
+                has_joint_video = True
+                if "🔁" not in display_name:
+                    display_name = "🔁 " + display_name
+        name = text(display_name)
         rank = ranks.get(identifier)
         rank_text = (f"공동 {rank}위" if rank_counts[rank] > 1 else f"{rank}위") if rank is not None else None
         badge_text = row.get("badge") or rank_text
         badge = f'<mark>{text(badge_text)}</mark>' if badge_text else ""
-        player, link = make_media(row.get("media"), row["name"], download)
+        player, link = make_media(media, display_name, download)
         caption = text(row.get("label", identifier))
         values = row.get("metrics", {})
         cells = []
@@ -311,6 +323,8 @@ def figure(data, *, shared_table=True):
     result = {"metrics": {key: unescape(label) for key, label in metrics.items()},
               "candidates": results, "baseline": baseline}
     actions = html_controls["result_actions"]("comparison-results.json", result)
+    if has_joint_video:
+        legend += '<p>🔁 표시가 있는 참가자는 2D와 3D 두 부문에 모두 영상을 출품했습니다.</p>'
     style = CSS if shared_table else LEGACY_CSS
     return (style + f'<div {MARKER} data-tk-gallery>{actions}{controls}{legend}{table}'
             f'<div class="tk-oc-grid">{"".join(cards)}</div>{behavior}</div>')

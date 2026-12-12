@@ -16,6 +16,32 @@ DOWNLOAD_ICON = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" '
                  '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>')
 
 
+def external_link(tag, attrs):
+    """Web destinations include other pages on the local artifact host."""
+    if tag not in ("a", "area") or "download" in attrs:
+        return False
+    href = (attrs.get("href") or attrs.get("xlink:href") or "").strip()
+    if not href or href.startswith(("#", "?")):
+        return False
+    return not re.match(r"^[a-z][a-z0-9+.-]*:", href, re.I) or href.lower().startswith(("http:", "https:"))
+
+
+def safe_link(attrs):
+    rel = (attrs.get("rel") or "").lower().split()
+    return (attrs.get("target") == "_blank" and "opener" not in rel
+            and {"noopener", "noreferrer"}.issubset(rel))
+
+
+def new_tab_tag(tag, attrs, original):
+    # Preserve link labels, unrelated attributes and existing rel tokens.
+    rel = [t for t in (attrs.get("rel") or "").split()
+           if t.lower() not in ("opener", "noopener", "noreferrer")]
+    attrs.update(target="_blank", rel=" ".join([*rel, "noopener", "noreferrer"]))
+    fields = "".join(f' {k}="{escape(v, quote=True)}"' if v is not None else f" {k}"
+                     for k, v in attrs.items())
+    return f"<{tag}{fields}" + (" />" if original.endswith("/>") else ">")
+
+
 class DeliveryShell(HTMLParser):
     def __init__(self, page):
         super().__init__()
@@ -24,6 +50,7 @@ class DeliveryShell(HTMLParser):
         self.report = False
         self.component_start = None
         self.component_spans = []
+        self.link_edits = []
         self.line_offsets = [0, *(match.end() for match in re.finditer("\\n", page))]
         self.feed(page)
 
@@ -33,6 +60,10 @@ class DeliveryShell(HTMLParser):
         if self.template_depth:
             return
         attrs = dict(attrs)
+        if external_link(tag, attrs) and not safe_link(attrs):
+            start = self.absolute_offset()
+            original = self.get_starttag_text()
+            self.link_edits.append((start, start + len(original), new_tab_tag(tag, attrs, original)))
         if tag == "html" and "data-tk-report" in attrs:
             self.report = True
         if tag == "head" and self.head_start is None:
@@ -60,6 +91,21 @@ class DeliveryShell(HTMLParser):
     def handle_comment(self, comment):
         if not self.template_depth and comment.strip() == "feedback-studio":
             self.studio += 1
+
+
+def apply_edits(page, edits):
+    chunks = []
+    cursor = 0
+    for start, end, text in sorted(edits):
+        chunks.extend((page[cursor:start], text))
+        cursor = end
+    chunks.append(page[cursor:])
+    return "".join(chunks)
+
+
+def normalize_links(page):
+    """Apply the same policy to standalone reports, including raw figures."""
+    return apply_edits(page, DeliveryShell(page).link_edits)
 
 
 def has_delivery_shell(page):
@@ -99,6 +145,9 @@ def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra=
     if end is None:
         raise ValueError("delivery content requires a closing body tag")
     shared_theme = "" if "<!-- tk-writing:shared-theme -->" in page else theme_assets()
+    if not shared_theme and "window.__tigerkitLinks" not in page:
+        # Reports built before external links were part of the shared controls.
+        shared_theme = theme_assets(links_only=True)
     base = '<style>:where(body){color:CanvasText}</style>\n'
     playback = (WRITING / "assets/media-playback.js").read_text(encoding="utf-8")
     if feedback:
@@ -133,10 +182,9 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 """
     edits = [(begin, page.index(">", close) + 1, "") for begin, close in parser.component_spans]
+    edits += parser.link_edits
     edits += [(end, end, shell), (start, start, "\n" + report_boot + component_assets())]
-    for begin, finish, replacement in sorted(edits, reverse=True):
-        page = page[:begin] + replacement + page[finish:]
-    return theme_default(page, theme)
+    return theme_default(apply_edits(page, edits), theme)
 
 
 def theme_default(page, value):
@@ -156,7 +204,7 @@ def component_assets():
     return f"<style data-tk-components>{css}</style>\n"
 
 
-def theme_assets():
+def theme_assets(*, links_only=False):
     assets = Path(__file__).resolve().parent.parent / "assets"
     def section(name, start, end):
         text = (assets / name).read_text(encoding="utf-8")
@@ -165,6 +213,9 @@ def theme_assets():
         return text.split(start, 1)[1].split(end, 1)[0]
     css = section("html-theme.css", "/* theme-control:start */", "/* theme-control:end */")
     js = section("html-theme.js", "// theme-control:start", "// theme-control:end")
+    if links_only:
+        js = js.split("// link-policy:start", 1)[1]
+        css = css.split("/* link-policy:start */", 1)[1]
     return f"<style>{css}</style>\n<script>{js}</script>\n"
 
 

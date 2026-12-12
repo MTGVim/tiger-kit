@@ -73,15 +73,33 @@
   };
   const names = () => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(answerCode), c=>c.charCodeAt(0)))).candidates;
   const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const renderResults = (item, current) => {
+  const {jointVideos, displayName, explainJoint} = videoTitles(data.items);
+  const renderResults = (item, current, identity) => {
     const summary = node('summary'); summary.hidden = !showing;
     if (!showing) {summary.innerHTML = ''; return;}
-    const publicItem = data.items[state.active], identity = names();
-    const rows = publicItem.cards.map(card => {
-      const stage = card.failed ? '생성 실패' : current.incomparable ? '비교 불가' : current.reached.get(card.candidate) || '미대결';
-      return `<tr><th scope="row">${escape(card.label)}</th><td>${escape(identity[card.candidate].name)}</td><td>${escape(stage)}</td></tr>`;
-    }).join('');
-    summary.innerHTML = `<h2>${escape(publicItem.title || '비교 결과')}</h2><table><caption>선택 기록으로 재생한 도달 라운드</caption><thead><tr><th scope="col">표본</th><th scope="col">기법</th><th scope="col">도달 라운드</th></tr></thead><tbody>${rows}</tbody></table>`;
+    let hasJointVideo = false;
+    const resultName = (itemId, candidate) => {
+      hasJointVideo ||= jointVideos.has(itemId + ':' + candidate);
+      return displayName(identity, itemId, candidate);
+    };
+    if (state.active === FINAL) {
+      const winners = state.final.skipped ? '건너뜀' : !current.done ? '미완료' : current.survivors.map(id => {
+        const card = item.cards.find(c => c.candidate === id);
+        return resultName(card.itemId, card.original);
+      }).join(', ');
+      summary.innerHTML = `<h2>통합 결승 결과</h2><p>${escape(winners)}</p>`;
+    } else {
+      const publicItem = data.items[state.active];
+      const rows = publicItem.cards.map(card => {
+        const stage = card.failed ? '생성 실패' : current.incomparable ? '비교 불가' : current.reached.get(card.candidate) || '미대결';
+        const name = escape(resultName(publicItem.id, card.candidate));
+        const title = card.kind === 'video' && !card.failed && jointVideos.size
+          ? `<span class="video-title">${name} · ${escape(publicItem.title || card.label)}</span>` : name;
+        return `<tr><th scope="row">${escape(card.label)}</th><td>${title}</td><td>${escape(stage)}</td></tr>`;
+      }).join('');
+      summary.innerHTML = `<h2>${escape(publicItem.title || '비교 결과')}</h2><table><caption>선택 기록으로 재생한 도달 라운드</caption><thead><tr><th scope="col">표본</th><th scope="col">${hasJointVideo ? '영상 제목' : '기법'}</th><th scope="col">도달 라운드</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    if (hasJointVideo) explainJoint(summary);
   };
   const previews = new Map();
   for (const sample of document.querySelectorAll('.sample')) {
@@ -184,6 +202,7 @@
     delete progress.dataset.transition;
     const focused = document.activeElement;
     const atFinal=state.active===FINAL, item=scope(), current=replay(item,item.events); if(atFinal&&state.final.skipped) current.done=true;
+    const identity = showing ? names() : null;
     const activeIds = new Set(current.done ? current.survivors : current.incomparable ? item.cards.map(c=>c.candidate) : current.pair);
     document.querySelectorAll('section').forEach((section,index) => {section.hidden = atFinal || index !== state.active || showing;});
     const finalSection=node('grand-final');finalSection.hidden=!atFinal||showing||state.final.skipped;
@@ -204,7 +223,7 @@
       if (!hidden && side >= 0 && current.pair.length === 2) {
         choiceContainer(sample).append(node(side === 0 ? 'choose-left' : 'choose-right'));
       }
-      sample.querySelector('.identity').textContent = showing ? names()[sample.dataset.candidate].name : '';
+      sample.querySelector('.identity').textContent = showing ? displayName(identity, sample.dataset.item, sample.dataset.candidate) : '';
     }
     node('choose-left').hidden = node('choose-right').hidden = current.pair.length !== 2;
     node('choose-left').disabled = current.done || current.incomparable;
@@ -233,7 +252,7 @@
     if (focused && ['choose-left','choose-right'].includes(focused.id)) {
       (current.pair.length === 1 ? node('bye') : current.done ? (nextStage()>=0?node('next-stage'):node('result-reveal')) : focused).focus();
     }
-    if(atFinal){const summary=node('summary');summary.hidden=!showing;if(showing){const identity=names();summary.innerHTML='<h2>통합 결승 결과</h2><p>'+escape(state.final.skipped?'건너뜀':current.done?current.survivors.map(id=>identity[item.cards.find(c=>c.candidate===id).original].name).join(', '):'미완료')+'</p>';}}else renderResults(item,current);
+    renderResults(item, current, identity);
     status.textContent = notice; status.hidden = !notice;
     node('reveal').setAttribute('aria-pressed',String(showing)); (node('reveal').querySelector('[data-reveal-label]') || node('reveal')).textContent = showing ? '결과 가리기' : '결과 보기';
     scheduleStackedVideos();

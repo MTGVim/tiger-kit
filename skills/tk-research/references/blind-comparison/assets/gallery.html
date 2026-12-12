@@ -39,4 +39,30 @@ select,button{font:inherit;min-height:40px;padding:8px 12px;border:1px solid var
 <div id="summary" class="summary-scroll" hidden></div>@@SECTIONS@@
 <footer><p>브라우저의 로컬 저장소에 평가를 저장합니다. 파일 이동·브라우저 변경 전에 JSON으로 내보내 주세요. 저장이 차단되면 JSON 백업을 사용해 주세요.</p></footer></main>
 <script id="comparison-data" type="application/json">@@DATA@@</script>
-<script>const answerCode = "@@ANSWER@@";</script><script>@@THEME_JS@@</script>@@RESULT_JS@@<script>@@APP_JS@@</script></body></html>
+<script>const answerCode = "@@ANSWER@@";</script><script>@@THEME_JS@@</script>@@RESULT_JS@@<script>
+function videoTitles(items) {
+  const entries = [];
+  const candidates = new Map();
+  for (const item of items) {
+    const dimensions = new Set(item.title?.toUpperCase().match(/\b[23]D\b/g));
+    if (dimensions.size !== 1) continue;
+    const [dimension] = dimensions;
+    for (const card of item.cards) {
+      if (card.kind !== 'video' || card.failed) continue;
+      if (!candidates.has(card.candidate)) candidates.set(card.candidate, new Set());
+      candidates.get(card.candidate).add(dimension);
+      entries.push([item.id, card.candidate]);
+    }
+  }
+  const joint = id => candidates.get(id)?.size === 2;
+  const jointVideos = new Set(entries.filter(([, id]) => joint(id)).map(([item, id]) => item + ':' + id));
+  const displayName = (identity, itemId, candidate) => {
+    const name = identity[candidate].name;
+    const marked = itemId === null ? joint(candidate) : jointVideos.has(itemId + ':' + candidate);
+    return marked && !name.includes('🔁') ? '🔁 ' + name : name;
+  };
+  const explainJoint = node => node.insertAdjacentHTML('beforeend',
+    '<p>🔁 표시가 있는 참가자는 2D와 3D 두 부문에 모두 영상을 출품했습니다.</p>');
+  return {jointVideos, displayName, explainJoint};
+}
+@@APP_JS@@</script></body></html>

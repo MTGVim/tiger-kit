@@ -31,6 +31,7 @@
     catch {status.textContent = '브라우저 저장이 차단되거나 용량이 부족합니다. 평가 JSON을 내보내 주세요.';}
   };
   const entry = key => state.entries[key] || {score: null, note: '', favorite: false};
+  const {jointVideos, displayName, explainJoint} = videoTitles(data.items);
   const candidateNames = () => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(answerCode), x => x.charCodeAt(0)))).candidates;
   const renderSummary = () => {
     const box = document.getElementById('summary');
@@ -42,13 +43,14 @@
     const head = table.createTHead().insertRow();
     for (const title of ['후보', '평균', '평가 수', '미평가', '실패']) {const th = document.createElement('th'); th.scope = 'col'; th.textContent = title; head.append(th);}
     const body = table.createTBody();
-    for (const [token, name] of Object.entries(names)) {
+    for (const token of Object.keys(names)) {
       const cards = data.items.flatMap(item => item.cards.filter(card => card.candidate === token).map(card => ({...card, key: tuple(item.id, card)})));
       const values = cards.filter(card => !card.failed).map(card => entry(card.key).score).filter(value => value !== null);
       const row = body.insertRow();
-      for (const value of [name.name, values.length ? (values.reduce((a,b) => a+b,0) / values.length).toFixed(2) : '미평가', values.length, cards.filter(c => !c.failed).length - values.length, cards.filter(c => c.failed).length]) row.insertCell().textContent = value;
+      for (const value of [displayName(names, null, token), values.length ? (values.reduce((a,b) => a+b,0) / values.length).toFixed(2) : '미평가', values.length, cards.filter(c => !c.failed).length - values.length, cards.filter(c => c.failed).length]) row.insertCell().textContent = value;
     }
     box.append(table);
+    if (jointVideos.size) explainJoint(box);
   };
   function restoreControls() {
     for (const node of document.querySelectorAll('.sample')) {
@@ -89,7 +91,7 @@
     showing = !showing;
     if (showing) {state.revealed = true; save();}
     const names = showing ? candidateNames() : null;
-    for (const node of document.querySelectorAll('.sample')) node.querySelector('.identity').textContent = showing ? names[node.dataset.candidate].name : '';
+    for (const node of document.querySelectorAll('.sample')) node.querySelector('.identity').textContent = showing ? displayName(names, node.dataset.item, node.dataset.candidate) : '';
     const button = document.getElementById('reveal');
     button.setAttribute('aria-pressed', String(showing)); (button.querySelector('[data-reveal-label]') || button).textContent = showing ? '결과 가리기' : '결과 공개';
     renderSummary();

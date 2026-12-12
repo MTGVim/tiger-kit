@@ -154,7 +154,7 @@ class ReportPageTests(unittest.TestCase):
         )
         page = build_page.build(manuscript, self.args)
         self.assertIn('<header id="top"><h1>보고서</h1><p class="meta">기존 부제</p>'
-                      '<dl class="rp-properties"><dt>프론트</dt><dd><a href="https://example.test/repo">'
+                      '<dl class="rp-properties"><dt>프론트</dt><dd><a href="https://example.test/repo" target="_blank" rel="noopener noreferrer">'
                       '저장소</a></dd><dt>확인일</dt><dd>2026-12-10</dd>'
                       '<dt>&lt;키&gt;</dt><dd>&lt;script&gt;alert(1)&lt;/script&gt;</dd></dl></header>', page)
         self.assertEqual(check_page.static_check(page), [])

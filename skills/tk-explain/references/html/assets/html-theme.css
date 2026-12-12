@@ -99,6 +99,8 @@ pre { max-width: 100%; overflow-x: auto; }
 .ht-theme-buttons { background:var(--bg, #fafaf8); border-color:var(--line, #aaa); }
 .ht-theme-option > span { color:var(--text, var(--ink, inherit)); }
 .ht-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+/* link-policy:start */
+a[data-tk-new-tab]::after { content:"\00a0↗"; content:"\00a0↗" / ""; font-size:.85em; white-space:nowrap; }
 /* theme-control:end */
 .ht-token { white-space: nowrap; overflow-wrap: normal; }
 @media (prefers-reduced-motion: reduce) {
@@ -197,7 +199,6 @@ body[data-ht-image-reader] :is(main, article, section, figure) img, .ht-reader-i
 .ht-arrival { background-color: var(--hover); box-shadow: 0 0 0 2px var(--accent); border-radius: 2px; }
 .ht-arrival.ht-arrival-fade { background-color: transparent; box-shadow: 0 0 0 2px transparent; transition: background-color .4s, box-shadow .4s; }
 @media (prefers-reduced-motion: reduce) { .ht-arrival.ht-arrival-fade { transition: none; } }
-.ht-external-mark { font-size: .85em; white-space: nowrap; }
 .ht-code-toolbar button { font-size: var(--font-small); min-height: 44px; min-width: 44px; padding: .25rem .5rem; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 
 /* Text scales independently of page, media and fixed control geometry. */

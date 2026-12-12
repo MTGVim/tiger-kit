@@ -17,7 +17,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit, unquote
 
-from html_controls import component_assets
+from html_controls import component_assets, external_link, safe_link
 
 STUDIO_MARK = 'feedback-studio'
 REPORT_TOKENS = ('--text', '--panel')
@@ -55,6 +55,8 @@ class Document(HTMLParser):
             self.inert += 1
         if self.inert:
             return
+        if external_link(tag, attrs) and not safe_link(attrs):
+            self.errors.append(f'line {self.getpos()[0]}: external link requires target="_blank" and rel="noopener noreferrer"')
         if tag == 'html' and 'data-tk-report' in attrs:
             self.built_report = True
         if tag == 'style':
@@ -139,6 +141,14 @@ SCROLL_RUNTIME = '(ratio) => { const scroller = (' + READING_SCROLLER + r''')();
 RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
   const visible = element => element.checkVisibility({checkOpacity: true, checkVisibilityCSS: true});
   const errors = [], warnings = [];
+  for (const link of document.querySelectorAll('a[href],area[href]')) {
+    const href = link.getAttribute('href').trim();
+    if (link.hasAttribute('download') || !href || /^[#?]/.test(href) ||
+        (/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^https?:/i.test(href))) continue;
+    const rel = (link.getAttribute('rel') || '').toLowerCase().split(/\s+/);
+    if (link.getAttribute('target') !== '_blank' || rel.includes('opener') ||
+        !rel.includes('noopener') || !rel.includes('noreferrer')) errors.push('external link can replace the current page');
+  }
   if (scroller.scrollWidth > innerWidth + 1)
     errors.push('horizontal overflow');
   if (document.documentElement.hasAttribute("data-tk-report") ||
