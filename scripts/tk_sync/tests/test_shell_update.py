@@ -26,7 +26,7 @@ class ShellUpdate(unittest.TestCase):
         self.env = {**os.environ, 'HOME': str(self.home), 'ZDOTDIR': str(self.home),
                     'PATH': str(self.bin), 'XDG_CACHE_HOME': str(self.home / 'cache'),
                     'EVENTS': str(self.events)}
-        for variable in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "HERMES_HOME"):
+        for variable in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "HERMES_HOME", "HERMES_DATA_DIR_SUFFIX"):
             self.env.pop(variable, None)
         self.bash = shutil.which('bash')
         (self.bin / 'dirname').symlink_to(shutil.which('dirname'))
@@ -92,47 +92,67 @@ class ShellUpdate(unittest.TestCase):
         self.assertIn('사용법: tk-update', output)
         self.assertNotIn('alias tk-sync=', rc.read_text())
 
-    def test_guidance_setup_preview_and_cached_updates(self):
+    def test_update_previews_then_registers_and_refreshes_guidance(self):
         profile = self.home / '.codex'
         profile.mkdir()
         target = profile / 'AGENTS.md'
-        target.write_text('Personal instruction\n')
-        self.assertEqual(self.update().returncode, 0)
-        self.assertEqual(target.read_text(), 'Personal instruction\n')
-        self.assertEqual(self.update('--setup-guidance=').returncode, 2)
-        preview = self.update('--setup-guidance', '--dry-run')
+        original = b'Personal instruction\n'
+        target.write_bytes(original)
+        claude = self.home / '.claude'
+        claude.mkdir()
+        hermes = self.home / '.hermes'
+        hermes.mkdir()
+        soul = hermes / 'SOUL.md'
+        soul.write_bytes(b'Personal identity\n')
+        preview = self.update('--dry-run')
         self.assertEqual(preview.returncode, 0, preview.stderr)
-        approval = next(line.split()[-1] for line in preview.stdout.splitlines() if line.startswith('승인 지문:'))
-        self.assertEqual(target.read_text(), 'Personal instruction\n')
-        before = self.events.read_bytes()
-        target.write_text('Personal edit after preview\n')
-        rejected = self.update(f'--setup-guidance={approval}')
-        self.assertEqual(rejected.returncode, 1)
-        self.assertEqual(target.read_text(), 'Personal edit after preview\n')
-        target.write_text('Personal instruction\n')
-        self.assertEqual(self.update(f'--setup-guidance={approval}').returncode, 0)
-        self.assertEqual(self.events.read_bytes(), before)
-        original = target.read_text()
-        self.assertIn('TIGERKIT_USER_GUIDANCE_BEGIN', original)
+        self.assertIn(f'would update: {target}', preview.stdout)
+        self.assertIn(f'would create: {claude / "CLAUDE.md"}', preview.stdout)
+        self.assertIn(f'would update: {soul}', preview.stdout)
+        self.assertEqual(target.read_bytes(), original)
+        self.assertEqual(soul.read_bytes(), b'Personal identity\n')
+        self.assertFalse((claude / 'CLAUDE.md').exists())
+        self.assertFalse(self.events.exists())
+        self.assertEqual(self.update('--setup-guidance').returncode, 2)
+        result = self.update()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        registered = target.read_text()
+        self.assertTrue(registered.startswith(original.decode()))
+        self.assertIn('TIGERKIT_USER_GUIDANCE_BEGIN', registered)
+        self.assertIn('@TK.md', (claude / 'CLAUDE.md').read_text())
+        self.assertIn('TIGERKIT_USER_GUIDANCE_BEGIN', (claude / 'TK.md').read_text())
+        self.assertTrue(soul.read_bytes().startswith(b'Personal identity\n'))
+        self.assertIn('TIGERKIT_USER_GUIDANCE_BEGIN', soul.read_text())
+        backup, = profile.glob('AGENTS.md.bak-*')
+        self.assertEqual(backup.read_bytes(), original)
+        backup, = hermes.glob('SOUL.md.bak-*')
+        self.assertEqual(backup.read_bytes(), b'Personal identity\n')
         route = ("\n<!-- TIGERKIT_ROUTE_MODE_BEGIN -->\nCustom rule\n"
                  "<!-- TIGERKIT_ROUTE_MODE_END -->\n")
         agents = profile / 'agents'
         agents.mkdir()
         tier = agents / 'tier-standard.toml'
         tier.write_bytes(b'model = "custom"\n')
-        target.write_text(original.replace('사용자 공통 지침', 'stale guide') + route)
-        self.assertEqual(self.update('--dry-run').returncode, 0)
-        self.assertIn('stale guide', target.read_text())
-        self.assertEqual(self.update().returncode, 0)
-        self.assertEqual(target.read_text(), original + route)
+        target.write_text(registered.replace('사용자 공통 지침', 'stale guide') + route)
+        refresh = self.update('--full')
+        self.assertEqual(refresh.returncode, 0, refresh.stderr)
+        self.assertEqual(target.read_text(), registered + route)
         self.assertEqual(tier.read_bytes(), b'model = "custom"\n')
+
+    def test_full_registers_guidance_on_the_first_run(self):
+        (self.home / '.codex').mkdir()
+        result = self.update('--full')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('TIGERKIT_USER_GUIDANCE_BEGIN', (self.home / '.codex/AGENTS.md').read_text())
+        self.assertIn('brew update', self.events.read_text())
 
     def test_failed_skill_add_leaves_managed_guidance_untouched(self):
         (self.home / '.codex').mkdir()
-        self.assertEqual(self.update('--setup-guidance').returncode, 0)
+        self.assertEqual(self.update().returncode, 0)
         target = self.home / '.codex/AGENTS.md'
         stale = target.read_text().replace('사용자 공통 지침', 'stale guide')
         target.write_text(stale)
         self.command('npx', 'exit 3')
+        self.command('git', 'printf "changed\\trefs/heads/main\\n"')
         self.assertEqual(self.update().returncode, 1)
         self.assertEqual(target.read_text(), stale)

@@ -14,7 +14,7 @@ TigerKit의 공식 실행 환경은 macOS와 Linux입니다. Windows에서는 Ub
 npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y
 ```
 
-새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit, 설치된 전역 스킬과 등록된 공통 사용자 지침을 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
+새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit과 전역 스킬을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
 
 ## 시작하기
 
@@ -63,7 +63,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 사용자 공통 한국어 지침
 
-공통 사용자 지침은 처음 한 번 [`/tk-update setup-guidance`](skills/tk-update/SKILL.md#사용자-공통-지침)로 등록합니다. 이후 `/tk-update`가 등록된 관리 구역을 갱신합니다. Claude Code는 `CLAUDE.md`에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일의 관리 구역에서 정본 내용을 읽습니다.
+[`/tk-update`](skills/tk-update/SKILL.md#사용자-공통-지침)와 `/tk-update full`은 공통 사용자 지침을 처음 등록하고 이후 갱신합니다. Claude Code는 `CLAUDE.md`에서 `@TK.md`를 읽고, Codex는 활성 사용자 지침 파일에서, Hermes는 초기화된 로컬 프로필의 `SOUL.md`에서 읽습니다. 바뀌는 기존 파일은 백업합니다.
 
 위임 규칙과 티어 프로필을 설정하거나 갱신할 때는 [`/tk-route recommend`](skills/tk-route/SKILL.md#호스트-설정-적용)의 호스트 적용 절차를 사용합니다.
 

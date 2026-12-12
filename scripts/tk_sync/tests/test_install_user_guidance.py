@@ -44,6 +44,15 @@ class UserGuidanceInstallTests(unittest.TestCase):
             with self.subTest(false_close=false_close):
                 with self.assertRaisesRegex(ValueError, "inside fenced code"):
                     installer.managed_spans(text)
+
+    def test_update_refuses_markers_inside_raw_html(self):
+        for start, end in (("<pre>", "</pre>"), ("<div>", "</div>"),
+                           ("<![CDATA[", "]]>"), ("<?example", "?>")):
+            example = f"{start}\n{BEGIN}\nLiteral example\n{END}\n{end}\n"
+            with self.subTest(start=start), self.assertRaisesRegex(ValueError, "inside an HTML"):
+                installer.updated_text(example, BODY)
+        with self.assertRaisesRegex(ValueError, "inside an HTML"):
+            installer.updated_text("<pre>\nexample\n", BODY)
         for prelude in ("- item\n\n  ~~~\n  example\n", "<div>\n~~~\n</div>\n\n",
                         "- item\n\n  ~~~\n  example\noutside\n  ", "<script>\n\n~~~\n</script>\n\n"):
             text = f"{prelude}~~~\n{BEGIN}\nexample\n{END}\n~~~\n"
@@ -165,7 +174,7 @@ class UserGuidanceInstallTests(unittest.TestCase):
             target = directory / "AGENTS.md"
             legacy = f"{installer.LEGACY_START}\nSeparate custom content\n{installer.LEGACY_END}\n"
             target.write_text(f"{legacy}\n{BEGIN}\nStale guidance\n{END}\n", encoding="utf-8")
-            run_installer(home, "--apply", "--managed-only")
+            run_installer(home, "--apply")
             self.assertEqual(target.read_text(encoding="utf-8"), f"{legacy}\n{BEGIN}\n{BODY}\n{END}\n")
 
     def test_claude_refreshes_only_changed_payload_and_preserves_user_mentions(self) -> None:
@@ -186,25 +195,92 @@ class UserGuidanceInstallTests(unittest.TestCase):
             self.assertEqual(backup.read_text(encoding="utf-8"), previous)
             self.assertEqual(list(profile.glob("CLAUDE.md.bak-*")), [])
 
-    def test_hermes_leaves_identity_and_legacy_guidance_in_all_profiles(self) -> None:
+    def test_hermes_updates_only_selected_profile_and_preserves_identity(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp).resolve()
             default = home / ".hermes"
             profile = default / "profiles" / "work"
             profile.mkdir(parents=True)
             active = default / "active_profile"
-            active.write_text("work\n", encoding="utf-8")
+            active.write_text("Work\n", encoding="utf-8")
             identity = f"Hermes identity\n{BEGIN}\nLegacy rules\n{END}\n".encode()
             for directory in (default, profile):
                 (directory / "SOUL.md").write_bytes(identity)
-            before = sorted(default.rglob("*"))
-            for env in ({}, {"HERMES_HOME": str(profile)}):
-                result = run_installer(home, "--apply", "--agent", "hermes-agent", **env)
-                self.assertIn("unverified (hermes-agent):", result.stdout)
-                self.assertEqual(sorted(default.rglob("*")), before)
-                self.assertEqual(active.read_text(encoding="utf-8"), "work\n")
-                for directory in (default, profile):
-                    self.assertEqual((directory / "SOUL.md").read_bytes(), identity)
+            run_installer(home, "--apply", "--agent", "hermes-agent")
+            self.assertEqual((default / "SOUL.md").read_bytes(), identity)
+            self.assertEqual((profile / "SOUL.md").read_text(), f"Hermes identity\n{BEGIN}\n{BODY}\n{END}\n")
+            backup, = profile.glob("SOUL.md.bak-*")
+            self.assertEqual(backup.read_bytes(), identity)
+            self.assertEqual(active.read_text(), "Work\n")
+            other = default / "profiles" / "other"
+            other.mkdir()
+            run_installer(home, "--apply", "--agent", "hermes-agent", HERMES_HOME=str(other))
+            self.assertFalse((other / "SOUL.md").exists())
+            (other / "SOUL.md").write_text("Other identity\n")
+            run_installer(home, "--apply", "--agent", "hermes-agent", HERMES_HOME=str(other))
+            self.assertTrue((other / "SOUL.md").read_text().startswith("Other identity\n"))
+            self.assertIn(BEGIN, (other / "SOUL.md").read_text())
+            self.assertEqual((default / "SOUL.md").read_bytes(), identity)
+            active.write_text("Default\n")
+            run_installer(home, "--apply", "--agent", "hermes-agent")
+            self.assertEqual((default / "SOUL.md").read_text(), f"Hermes identity\n{BEGIN}\n{BODY}\n{END}\n")
+
+    def test_hermes_does_not_seed_legacy_scaffold_or_revive_deleted_profiles(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp).resolve()
+            root = home / ".hermes"
+            profile = root / "profiles" / "work"
+            profile.mkdir(parents=True)
+            target = profile / "SOUL.md"
+            original = b"# Hermes Agent Persona\n\n<!-- stock scaffold -->\n"
+            target.write_bytes(original)
+            result = run_installer(home, "--apply", "--agent", "hermes-agent", HERMES_HOME=str(profile))
+            self.assertIn("identity not initialized", result.stdout)
+            self.assertEqual(target.read_bytes(), original)
+            marker = profile.parent / ".deleted" / "work"
+            marker.parent.mkdir()
+            marker.touch()
+            target.write_text("Archived identity\n")
+            result = run_installer(home, "--apply", "--agent", "hermes-agent", HERMES_HOME=str(profile))
+            self.assertIn("deleted Hermes profile", result.stdout)
+            self.assertEqual(target.read_text(), "Archived identity\n")
+
+    def test_hermes_leaves_old_identity_text_outside_current_block(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp).resolve()
+            profile = home / ".hermes"
+            profile.mkdir()
+            target = profile / "SOUL.md"
+            original = f"{installer.LEGACY_START}\nMy Hermes identity\n{installer.LEGACY_END}\n"
+            target.write_text(original)
+            run_installer(home, "--apply", "--agent", "hermes-agent")
+            self.assertTrue(target.read_text().startswith(original))
+            self.assertIn(BEGIN, target.read_text())
+
+    def test_old_launcher_can_refresh_existing_registration_but_cannot_create_one(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp).resolve()
+            profile = home / ".codex"
+            profile.mkdir()
+            target = profile / "AGENTS.md"
+            result = run_installer(home, "--apply", "--managed-only")
+            self.assertIn("TigerKit guidance not registered", result.stdout)
+            self.assertFalse(target.exists())
+            target.write_text(f"{BEGIN}\nOld guidance\n{END}\n")
+            run_installer(home, "--apply", "--managed-only")
+            self.assertEqual(target.read_text(), f"{BEGIN}\n{BODY}\n{END}\n")
+
+    def test_hermes_skips_distribution_owned_profile(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp).resolve()
+            profile = home / ".hermes"
+            profile.mkdir()
+            (profile / "distribution.yaml").write_text("distribution_owned: [SOUL.md]\n")
+            soul = profile / "SOUL.md"
+            soul.write_bytes(b"Distribution identity\n")
+            result = run_installer(home, "--apply", "--agent", "hermes-agent")
+            self.assertIn("distribution", result.stdout)
+            self.assertEqual(soul.read_bytes(), b"Distribution identity\n")
 
     def test_unsafe_claude_payload_or_markers_refuse_all_writes(self) -> None:
         for case in ("unowned", "symlink", "duplicate", "embedded", "fenced", "end fenced", "unmanaged import"):

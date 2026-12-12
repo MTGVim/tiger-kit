@@ -39,6 +39,8 @@ TigerKit의 `tk-writing/references/clear-writing.md`는 스킬을 실행할 때 
 
 현재 공통 지침은 [tk-update](../../skills/tk-update/SKILL.md#사용자-공통-지침)가 등록·갱신합니다. 기존 `tk-sync`의 위임 규칙 및 프로필 갱신 단계는 일반 업데이트에서 제외됐습니다. [tk-route](../../skills/tk-route/SKILL.md#호스트-설정-적용)가 별도 승인으로 위임 규칙과 프로필을 적용하며, 구 마커만 바꿀 때는 `rule migrate`를 사용합니다.
 
+처음 등록하는 절차도 일반 갱신과 `full`에 포함합니다. 이전 최초 등록 옵션은 종료합니다. 기존 파일은 백업하고 안전성 확인을 거친 관리 구역에만 공통 지침을 적용합니다. Hermes는 [프로필 선택](https://github.com/NousResearch/hermes-agent/blob/07ff4c21706bff404d6de7fc4d7b8bdd932e4e21/hermes_cli/main.py#L431)과 [정체성 로더](https://github.com/NousResearch/hermes-agent/blob/07ff4c21706bff404d6de7fc4d7b8bdd932e4e21/agent/prompt_builder.py#L1527)를 기준으로 Hermes가 초기화한 로컬 프로필의 `SOUL.md`에 관리 구역을 추가합니다. 기존 정체성 본문은 보존합니다. 기본 정체성 초기화와 배포형 프로필의 관리 책임은 Hermes에 둡니다.
+
 ## 2026-11-22 후속 결정: 공통 지침 축약과 호스트 권한 보존
 
 - 사용자 공통 지침은 짧은 일반 채팅·판단·실행·도구 원칙을 소유하고, 자연스러운 한국어와 AI Slop 세부 기준은 설치된 `tk-writing`의 `authoring-gate.md` 및 `clear-writing.md`를 조건부로 참조합니다. 일반 채팅에서 불필요한 참조 파일 로딩을 강제하지 않습니다.

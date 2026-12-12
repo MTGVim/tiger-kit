@@ -4,8 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import os
 from pathlib import Path
 import re
@@ -23,14 +21,14 @@ OLD_ROUTE_END = "<!-- route-mode:end -->"
 LEGACY_START = "<!-- MTGVIM_FLUENT_KOREAN_START -->"
 LEGACY_END = "<!-- MTGVIM_FLUENT_KOREAN_END -->"
 HOST_CONFIG = {"claude-code": ("CLAUDE_CONFIG_DIR", ".claude"),
-               "codex": ("CODEX_HOME", ".codex")}
-HERMES_UNVERIFIED = ("unverified (hermes-agent): project context files are working-directory scoped. "
-                     "No supported global policy file verified; existing SOUL.md and profiles preserved.")
+               "codex": ("CODEX_HOME", ".codex"),
+               "hermes-agent": ("HERMES_HOME", ".hermes")}
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 MARKDOWN_LINE = re.compile(r"[^\r\n]*(?:\r\n|[\r\n]|$)")
 HTML_COMMENT_START = re.compile(r"^ {0,3}<!--")
 HTML_TAG_START = re.compile(r"^ {0,3}</?[A-Za-z][A-Za-z0-9-]*(?=[ \t/>])")
 RAW_HTML_START = re.compile(r"^ {0,3}<(script|pre|style|textarea)(?=[ \t>]|$)", re.I)
+HTML_SPECIAL_END = (("<![CDATA[", "]]>"), ("<?", "?>"))
 
 
 def marker_range(text: str, start: str, end: str) -> tuple[int, int] | None:
@@ -79,11 +77,14 @@ def managed_spans(text: str) -> dict[str, tuple[str, tuple[int, int]] | None]:
     for match_line in MARKDOWN_LINE.finditer(text):
         offset = match_line.start()
         line = match_line.group()
-        if (fence or comment or ambiguous_fence) and any(
+        if not line.strip(" \t\r\n"):
+            possible_html_block = False
+        if (fence or comment or raw_html_end or possible_html_block or ambiguous_fence) and any(
                 offset == start or offset <= end - 1 < offset + len(line)
                 for _, (start, end) in active):
-            raise ValueError("managed marker inside fenced code" if fence or ambiguous_fence
-                             else "managed marker inside HTML comment")
+            if fence or ambiguous_fence:
+                raise ValueError("managed marker inside fenced code")
+            raise ValueError("managed marker inside an HTML block or comment")
         line_at_start = line.removeprefix("\ufeff") if offset == 0 else line
         if comment or (fence is None and HTML_COMMENT_START.match(line_at_start)):
             comment = "-->" not in line_at_start
@@ -91,15 +92,17 @@ def managed_spans(text: str) -> dict[str, tuple[str, tuple[int, int]] | None]:
         line_at_start = line_at_start.rstrip("\r\n")
         if not fence and raw_html_end is None and (raw := RAW_HTML_START.match(line_at_start)):
             raw_html_end = f"</{raw[1].lower()}>"
+        if not fence and raw_html_end is None:
+            prefix = line_at_start.lstrip(" ")
+            if len(line_at_start) - len(prefix) <= 3:
+                raw_html_end = next((end for start, end in HTML_SPECIAL_END if prefix.startswith(start)), None)
         if raw_html_end:
             ambiguous_fence |= FENCE.match(line_at_start) is not None
             if raw_html_end in line_at_start.lower():
                 raw_html_end = None
                 possible_html_block = False
             continue
-        if not line_at_start.strip(" \t"):
-            possible_html_block = False
-        elif not fence and HTML_TAG_START.match(line_at_start):
+        if not fence and HTML_TAG_START.match(line_at_start):
             possible_html_block = True
         if fence and line_at_start.strip(" \t") and len(line_at_start) - len(line_at_start.lstrip(" ")) < fence_indent:
             ambiguous_fence = True
@@ -199,6 +202,11 @@ def file_identity(info: os.stat_result | None):
 def guidance_target(home: Path, agent: str) -> Path | None:
     variable, default = HOST_CONFIG[agent]
     override = os.environ.get(variable)
+    if agent == "hermes-agent" and not override:
+        suffix = os.environ.get("HERMES_DATA_DIR_SUFFIX", "")
+        if not re.fullmatch(r"[A-Za-z0-9_.-]*", suffix):
+            raise ValueError("Hermes 데이터 디렉터리를 HERMES_HOME의 절대 경로로 지정하세요")
+        default += suffix
     directory = Path(override) if override else home / default
     if not directory.is_absolute() or ".." in directory.parts:
         raise ValueError(f"{variable} must be an absolute path without parent traversal")
@@ -208,6 +216,20 @@ def guidance_target(home: Path, agent: str) -> Path | None:
         return None
     if agent == "claude-code":
         return directory / "CLAUDE.md"
+    if agent == "hermes-agent":
+        if not (override and directory.parent.name == "profiles"):
+            active = read_target(directory / "active_profile")
+            profile = (active or b"").decode("utf-8-sig").strip().lower()
+            if profile and profile != "default":
+                if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", profile):
+                    raise ValueError("Hermes 활성 프로필 이름을 확인하세요")
+                directory = directory / "profiles" / profile
+                if not safe_directory(directory):
+                    raise ValueError("Hermes 활성 프로필 디렉터리를 찾을 수 없습니다")
+        if directory.parent.name == "profiles" and os.path.lexists(directory.parent / ".deleted" / directory.name):
+            print("skipped (deleted Hermes profile):", directory)
+            return None
+        return directory / "SOUL.md"
     override_file = directory / "AGENTS.override.md"
     contents = read_target(override_file)
     return override_file if contents and contents.decode("utf-8").strip() else directory / "AGENTS.md"
@@ -253,7 +275,10 @@ def atomic_write(target: Path, content: bytes, original: bytes | None) -> None:
             tmp.unlink()
 
 
-def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool, managed_only: bool = False):
+def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool, managed_only: bool):
+    if agent == "hermes-agent" and os.path.lexists(target.with_name("distribution.yaml")):
+        print("skipped (Hermes distribution profile):", target)
+        return []
     original = read_target(target)
     # Keep an existing UTF-8 BOM outside the managed block.
     current = (original or b"").decode("utf-8")
@@ -262,7 +287,14 @@ def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool, m
     spans = managed_spans(current)
     if managed_only and spans["user-guidance"] is None:
         print("skipped (TigerKit guidance not registered):", target)
+        print("  최초 등록은 갱신된 tk-update를 다시 실행하면 진행됩니다.")
         return []
+    if agent == "hermes-agent" and spans["user-guidance"] is None:
+        identity = re.sub(r"<!--.*?-->", "", current, flags=re.S).strip()
+        if not identity or identity == "# Hermes Agent Persona":
+            print("skipped (Hermes identity not initialized):", target)
+            print("  Hermes에서 프로필의 SOUL.md를 초기화한 후 tk-update를 다시 실행하세요.")
+            return []
     if spans["route-mode"] and spans["route-mode"][0] == "old" and not migrate_route:
         print("route-mode marker migration available via tk-route's route_mode.py rule migrate "
               f"--file <path> --host {agent} (requires separate approval):", target)
@@ -286,7 +318,8 @@ def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool, m
             raise ValueError(f"existing unmanaged TK.md import in {target}")
         changes.append((payload, previous, updated_text("", body).encode("utf-8")))
         body = "@TK.md"
-    updated = prefix + updated_text(current, body, migrate_route=migrate_route, clean_legacy=not managed_only)
+    updated = prefix + updated_text(current, body, migrate_route=migrate_route,
+                                    clean_legacy=agent != "hermes-agent" and spans["user-guidance"] is None)
     return changes + [(target, original, updated.encode("utf-8"))]
 
 
@@ -299,39 +332,22 @@ def main() -> int:
                         default="all", help="target one agent or all")
     parser.add_argument("--migrate-route-mode", action="store_true",
                         help="also migrate legacy route-mode marker names without changing their content")
-    parser.add_argument("--expected-plan", help=argparse.SUPPRESS)
-    parser.add_argument("--managed-only", action="store_true", help="update only an existing TigerKit block")
+    parser.add_argument("--managed-only", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     home = Path.home().absolute()
     source = Path(__file__).resolve().with_name("TK.md")
     body = source.read_text(encoding="utf-8")
-    selected = [*HOST_CONFIG, "hermes-agent"] if args.agent == "all" else [args.agent]
+    selected = HOST_CONFIG if args.agent == "all" else [args.agent]
     pending: list[tuple[Path, bytes | None, bytes]] = []
     # Preflight all selected files before modifying any of them.
     for agent in selected:
-        if agent == "hermes-agent":
-            profile = Path(os.environ.get("HERMES_HOME") or home / ".hermes")
-            if profile.is_dir():
-                print(HERMES_UNVERIFIED)
-            else:
-                print("skipped (hermes-agent not configured):", profile)
-            continue
         target = guidance_target(home, agent)
         if target is None:
             print(f"skipped ({agent} not configured):", home / HOST_CONFIG[agent][1])
             continue
         pending.extend(plan_guidance(target, agent, body, migrate_route=args.migrate_route_mode,
                                      managed_only=args.managed_only))
-
-    if not args.managed_only or args.expected_plan is not None:
-        plan = [(str(path), hashlib.sha256(original).hexdigest() if original is not None else None,
-                 hashlib.sha256(changed).hexdigest()) for path, original, changed in pending]
-        digest = hashlib.sha256(json.dumps(plan).encode("utf-8")).hexdigest()
-        if args.expected_plan is not None and args.expected_plan != digest:
-            raise ValueError("사용자 지침 대상이나 내용이 미리보기 이후 바뀌었습니다")
-        if not args.apply:
-            print("승인 지문:", digest)
 
     # Publish Claude's import payload before the referencing file. A retry can reuse the marked payload.
     for target, original, changed in pending:
