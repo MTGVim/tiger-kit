@@ -51,9 +51,9 @@ TigerKit의 `tk-writing/references/clear-writing.md`는 스킬을 실행할 때 
 
 ## 2026-12-09 후속 결정
 
-[Doctor의 TK.md](../../skills/tk-sync/references/TK.md)를 정본으로 유지하고, 위 결정의 설치 경로와 형식은 [호스트별 배포와 복구](../../skills/tk-sync/references/sync.md#user-guidance)로 갱신합니다.
+[공통 사용자 지침 TK.md](../../skills/tk-update/scripts/TK.md)를 정본으로 유지하고, 위 결정의 설치 경로와 형식은 [호스트별 공통 지침 안내](../../skills/tk-update/SKILL.md#사용자-공통-지침)로 갱신합니다.
 
-설치된 Doctor는 신뢰한 출처를 임시 checkout에 고정하고, 그 revision의 Doctor에 [sync 실행](../../skills/tk-sync/references/sync.md)을 넘깁니다. 실행을 넘겨받은 Doctor는 해당 checkout에서 카탈로그와 `TK.md`를 읽습니다.
+당시 설치된 Doctor는 신뢰한 출처를 임시 checkout에 고정하고, 그 리비전의 Doctor에 동기화 실행을 넘겼습니다. 실행을 넘겨받은 Doctor는 해당 checkout에서 카탈로그와 `TK.md`를 읽습니다.
 
 - `keep` RTK는 Claude Code의 `CLAUDE.md`에서 같은 폴더의 `RTK.md`를 참조하고 기존 인라인 영역을 이전합니다. TigerKit도 상대 import를 사용하고 두 파일을 각각 관리 마커로 식별합니다. [RTK Claude Code 소스](https://github.com/rtk-ai/rtk/blob/15bbde24ccd73d2c823edafad5037915133fed47/src/hooks/init/claude.rs), [Claude Code 설정 경로](https://code.claude.com/docs/en/settings)
 - `adapt` RTK의 Codex 통합에는 `AGENTS.md` 참조 추가와 관리 블록 갱신이 모두 있습니다. Codex 공식 지침에서 파일 import를 확인하지 못해 활성 사용자 지침에 본문을 삽입합니다. 고정 소스에서 비어 있지 않은 override의 우선순위와 `CODEX_HOME` 디렉터리 검사를 확인했습니다. Doctor는 호출 위치에 따라 달라질 수 있는 상대 경로와 심볼릭 링크를 거절합니다. [RTK Codex 초기화](https://github.com/rtk-ai/rtk/blob/15bbde24ccd73d2c823edafad5037915133fed47/src/hooks/init/codex.rs), [RTK AGENTS.md 갱신](https://github.com/rtk-ai/rtk/blob/15bbde24ccd73d2c823edafad5037915133fed47/src/hooks/init/agents_md.rs), [Codex 사용자 지침 선택](https://github.com/openai/codex/blob/0861c8e3c48f330876110607552f5af486013f7f/codex-rs/codex-home/src/instructions/mod.rs), [Codex 홈 선택](https://github.com/openai/codex/blob/0861c8e3c48f330876110607552f5af486013f7f/codex-rs/utils/home-dir/src/lib.rs)

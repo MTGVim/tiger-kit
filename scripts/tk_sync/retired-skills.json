@@ -552,6 +552,15 @@
       "fingerprints": {
         "tk-scaffold": "c3c39f7ef618fcaf695e6a8f2fc37f357b6533adb64de146569b0d9834854f8f"
       }
+    },
+    {
+      "revision": "d3bfe6bf36f16583c390eeddd252468a9aaa75fd",
+      "packages": [
+        "tk-sync"
+      ],
+      "fingerprints": {
+        "tk-sync": "84954291fffb1fa202e43bb3d3c710d4936d269a31a7547557126064e4ee5b25"
+      }
     }
   ],
   "replacements": {
@@ -602,7 +611,7 @@
       "tk-ask-repo"
     ],
     "tk-setup-skills": [
-      "tk-sync"
+      "tk-update"
     ],
     "tk-ui-evidence": [
       "tk-verify"
@@ -623,16 +632,16 @@
       "tk-develop"
     ],
     "tk-doctor": [
-      "tk-sync"
+      "tk-update"
     ],
     "tk-image-gen": [
       "tk-image"
     ],
     "tk-sync": [
-      "tk-sync"
+      "tk-update"
     ],
     "tk-init": [
-      "tk-sync"
+      "tk-update"
     ],
     "tk-scaffold": []
   }

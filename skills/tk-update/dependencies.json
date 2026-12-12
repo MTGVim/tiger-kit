@@ -1,4 +1,4 @@
 {
   "version": 1,
-  "requires": ["tk-sync", "tk-writing"]
+  "requires": ["tk-writing"]
 }

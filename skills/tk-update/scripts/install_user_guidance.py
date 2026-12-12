@@ -93,11 +93,11 @@ def migrate_route_markers(text: str) -> str:
     return text[:a] + replacement + text[b:]
 
 
-def updated_text(original: str, body: str, *, migrate_route: bool = False) -> str:
+def updated_text(original: str, body: str, *, migrate_route: bool = False, clean_legacy: bool = True) -> str:
     spans = managed_spans(original)
     text = original
     fluent = spans["fluent-korean"]
-    if fluent:
+    if fluent and clean_legacy:
         a, b = fluent[1]
         text = text[:a] + text[b:]
 
@@ -219,13 +219,16 @@ def atomic_write(target: Path, content: bytes, original: bytes | None) -> None:
             tmp.unlink()
 
 
-def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool):
+def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool, managed_only: bool = False):
     original = read_target(target)
     # Keep an existing UTF-8 BOM outside the managed block.
     current = (original or b"").decode("utf-8")
     prefix = "\ufeff" if current.startswith("\ufeff") else ""
     current = current.removeprefix(prefix)
     spans = managed_spans(current)
+    if managed_only and spans["user-guidance"] is None:
+        print("skipped (TigerKit guidance not registered):", target)
+        return []
     if spans["route-mode"] and spans["route-mode"][0] == "old" and not migrate_route:
         print("route-mode marker migration available (requires --migrate-route-mode):", target)
     changes = []
@@ -248,13 +251,8 @@ def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool):
             raise ValueError(f"existing unmanaged TK.md import in {target}")
         changes.append((payload, previous, updated_text("", body).encode("utf-8")))
         body = "@TK.md"
-    updated = prefix + updated_text(current, body, migrate_route=migrate_route)
+    updated = prefix + updated_text(current, body, migrate_route=migrate_route, clean_legacy=not managed_only)
     return changes + [(target, original, updated.encode("utf-8"))]
-
-
-def guidance_fingerprint(inputs):
-    return sorted([str(path), hashlib.sha256(original).hexdigest() if original is not None else None]
-                  for path, original in inputs)
 
 
 def main() -> int:
@@ -266,7 +264,8 @@ def main() -> int:
                         default="all", help="target one agent or all")
     parser.add_argument("--migrate-route-mode", action="store_true",
                         help="also migrate legacy route-mode marker names without changing their content")
-    parser.add_argument("--expected-inputs", help=argparse.SUPPRESS)
+    parser.add_argument("--expected-plan", help=argparse.SUPPRESS)
+    parser.add_argument("--managed-only", action="store_true", help="update only an existing TigerKit block")
     args = parser.parse_args()
 
     home = Path.home().absolute()
@@ -287,12 +286,17 @@ def main() -> int:
         if target is None:
             print(f"skipped ({agent} not configured):", home / HOST_CONFIG[agent][1])
             continue
-        pending.extend(plan_guidance(target, agent, body, migrate_route=args.migrate_route_mode))
+        pending.extend(plan_guidance(target, agent, body, migrate_route=args.migrate_route_mode,
+                                     managed_only=args.managed_only))
 
-    if args.expected_inputs is not None:
-        before = guidance_fingerprint([(path, original) for path, original, _ in pending])
-        if before != json.loads(args.expected_inputs):
-            raise ValueError("승인 뒤 사용자 지침 대상 또는 내용이 바뀌었습니다")
+    if not args.managed_only or args.expected_plan is not None:
+        plan = [(str(path), hashlib.sha256(original).hexdigest() if original is not None else None,
+                 hashlib.sha256(changed).hexdigest()) for path, original, changed in pending]
+        digest = hashlib.sha256(json.dumps(plan).encode("utf-8")).hexdigest()
+        if args.expected_plan is not None and args.expected_plan != digest:
+            raise ValueError("사용자 지침 대상이나 내용이 미리보기 이후 바뀌었습니다")
+        if not args.apply:
+            print("승인 지문:", digest)
 
     # Publish Claude's import payload before the referencing file. A retry can reuse the marked payload.
     for target, original, changed in pending:

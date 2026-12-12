@@ -250,8 +250,8 @@ npx skills remove tk-autoresearch tk-discover --global --agent claude-code codex
 ## 기존 tk-sync 설치에서 tk-update로 이전
 
 1. [README 설치 명령](README.md#설치)으로 사용하는 호스트에 TigerKit을 설치하고 새 세션에서 `/tk-update`를 엽니다.
-2. 터미널 명령은 `/tk-update alias`로 설정합니다. 적용 전에 기존 셸 설정을 백업합니다. 프로젝트 선택 설치나 사용자 지침 복구는 [기존 도우미](scripts/tk_sync/usage.md)를 사용합니다.
-3. 구 전역 명령이나 `tk-init`의 정리가 필요하면 새 스킬의 실행을 확인한 뒤 기존 파일의 출처와 변경 여부를 확인합니다. 기존 사본을 보관하려면 정확한 설치 경로와 다른 사용처가 있는지 확인합니다. 이동할 대상과 백업 위치를 승인받은 뒤 스킬 검색 경로 밖의 사용자 소유 디렉터리로 옮기고 원본 위치와 내용을 확인합니다.
+2. 터미널 명령은 `/tk-update alias`로 설정합니다. 적용 전에 기존 셸 설정을 백업합니다. 셸 설정에 Python `tk-sync`를 직접 호출하는 별칭이 있으면 `tk-update` 전환을 확인한 뒤 제거합니다.
+3. 기존 전역 `tk-sync` 패키지가 Skills CLI로 관리되며 사용자 수정이 없는지 확인합니다. 해당 사본의 제거를 승인받았으면 `npx -y skills remove tk-sync -g -y`로 정리합니다. 사용자가 수정한 사본을 보관하려면 다른 사용처와 백업 경로를 먼저 확인합니다.
 
 ## 글 재작성과 시각 설명 스킬 개편
 
@@ -265,7 +265,7 @@ npx skills remove tk-autoresearch tk-discover --global --agent claude-code codex
 남은 `tk-plain-writing`, `tk-humanizer-kr`, `tk-eli5` 설치를 제거합니다. 전역 설치 예시는 다음과 같습니다.
 
 ```bash
-# tk-sync로 tk-rewrite tk-explain과 의존성의 설치를 완료한 뒤 확인합니다.
+# README 방식으로 TigerKit의 설치를 완료한 뒤 확인합니다.
 npx skills list --global
 npx skills remove tk-plain-writing tk-humanizer-kr tk-eli5 --global --agent claude-code codex hermes-agent
 ```
@@ -408,7 +408,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 질문 규약과 위임 설정 통합 (2026-12-04)
 
-당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. `/tk-sync`로 지원되는 호스트의 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 보관 미리보기는 `--skill tk-route-mode --replacement tk-route --preview`를 사용합니다. `tk-route`와 선언된 의존성의 전체 설치본이 검증되면 구 사본의 지문과 외부 소비자를 확인해 승인받습니다.
+당시에는 `tk-questioning`과 `tk-route-mode`를 Doctor에 통합했습니다. 현재는 [tk-questioning](skills/tk-questioning/SKILL.md)이 질문 정본과 검사기를, [tk-route](skills/tk-route/SKILL.md)가 사용자 대응표와 worktree 위임 정책을 담당합니다. `/tk-update`로 등록된 사용자 지침을 갱신한 후 새 세션을 시작합니다. 기존 대응표와 호스트 설정은 보존합니다. 구 `tk-route-mode`를 보관하기 전에 같은 범위에 설치한 `tk-route`에서 기존 대응표를 읽을 수 있는지 확인합니다. 보관 미리보기는 `--skill tk-route-mode --replacement tk-route --preview`를 사용합니다. `tk-route`와 선언된 의존성의 전체 설치본이 검증되면 구 사본의 지문과 외부 소비자를 확인해 승인받습니다.
 
 ## UI 배치 비교 통합
 
@@ -428,7 +428,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 ## 설명·영상 제작과 Page 등록 분리
 
-채팅 설명은 tk-writing을 사용합니다. 기존 tk-explain 설치는 같은 호스트 범위에서 갱신하며, 명시 호출의 출력은 HTML 설명으로 바뀝니다. `/tk-video`는 새 영상 제작 진입점입니다. 옛 조립용 동명 사본은 등록된 지문과 출처가 일치할 때만 새 패키지로 갱신하며 은퇴 도우미로 옮기지 않습니다. 기존 선택에 없으면 [현재 선택 설치 절차](scripts/tk_sync/usage.md)에 `--skill tk-video`를 지정해 추가합니다.
+채팅 설명은 tk-writing을 사용합니다. 기존 tk-explain 설치는 같은 호스트 범위에서 갱신하며, 명시 호출의 출력은 HTML 설명으로 바뀝니다. `/tk-video`는 새 영상 제작 진입점입니다. 옛 조립용 동명 사본은 등록된 지문과 출처가 일치할 때만 새 패키지로 갱신하며 은퇴 도우미로 옮기지 않습니다. 현재 설치에는 [README 설치 절차](README.md#설치)를 사용합니다.
 
 등록·조회는 계속 tk-artifacts를 사용합니다. 기존 묶음 ID·Page ID와 경로는 보존합니다. 도감은 tk-explain에서 제작합니다. `/tk-artifacts --playground`는 `/tk-explain playground`로 옮겼습니다.
 

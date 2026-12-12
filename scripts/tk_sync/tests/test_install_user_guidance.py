@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-import io
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -12,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 
-PACKAGE = Path(__file__).resolve().parents[1]
+PACKAGE = Path(__file__).resolve().parents[3] / "skills/tk-update/scripts"
 SCRIPT = PACKAGE / "install_user_guidance.py"
 BODY = (PACKAGE / "TK.md").read_text(encoding="utf-8").rstrip("\n")
 BEGIN = "<!-- TIGERKIT_USER_GUIDANCE_BEGIN -->"
@@ -20,7 +18,6 @@ END = "<!-- TIGERKIT_USER_GUIDANCE_END -->"
 PROFILE_VARS = ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "HERMES_HOME", "HERMES_DATA_DIR_SUFFIX")
 sys.path.insert(0, str(SCRIPT.parent))
 import install_user_guidance as installer
-import sync
 
 
 def run_installer(home: Path, *args: str, check=True, **overrides) -> subprocess.CompletedProcess[str]:
@@ -37,212 +34,6 @@ def run_installer(home: Path, *args: str, check=True, **overrides) -> subprocess
 
 
 class UserGuidanceInstallTests(unittest.TestCase):
-    def test_scoped_sync_only_applies_guidance_to_requested_host(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            state = Path(tmp).resolve()
-            profile = state / ".claude"
-            profile.mkdir()
-            with (
-                patch.object(sync, "STATE", state),
-                patch.object(sync, "HOME", state),
-                patch.dict(os.environ, {name: "" for name in PROFILE_VARS}),
-                patch.object(sync, "bootstrap_sync", return_value="a" * 40),
-                patch.object(sync, "global_lock_path", return_value=state / ".skill-lock.json"),
-                patch.object(sync, "read_global_lock", return_value={"skills": {}}),
-                patch.object(sync, "tigerkit_plan", return_value=({}, {}, {})) as plan,
-                patch.object(sync, "guidance", return_value="updated") as guidance,
-                patch.object(sync, "pending_dependencies", return_value=([], [])) as dependencies,
-                patch.object(sync.shutil, "which", return_value=None),
-                patch.object(sys, "argv", ["sync.py", "--agent", "codex"]),
-            ):
-                self.assertEqual(sync.main(), 0)
-            self.assertEqual(plan.call_args.args[-1], {"codex": sync.HOSTS["codex"]})
-            dependencies.assert_not_called()
-            guidance.assert_called_once_with("codex")
-            history = [json.loads(line) for line in (state / "sync-history.jsonl").read_text().splitlines()]
-            excluded = next(row for row in history if row["stage"] == "user-guidance:claude-code")
-            self.assertEqual(excluded["status"], "skipped")
-            self.assertIn("sync.py", excluded["detail"])
-            self.assertIn("--agent", excluded["detail"])
-            self.assertIn("--dry-run", excluded["detail"])
-            self.assertEqual(list(profile.iterdir()), [])
-
-    def test_modified_manifest_helper_is_rejected_before_execution(self) -> None:
-        import skill_dependencies
-
-        with tempfile.TemporaryDirectory() as tmp:
-            package = Path(tmp).resolve()
-            helper, marker = package / "skill_manifest.py", package / "unexpected"
-            helper.write_text(f"from pathlib import Path\nPath({str(marker)!r}).touch()\n")
-            with patch.object(skill_dependencies, "MANIFEST_HELPER", helper):
-                with self.assertRaisesRegex(ValueError, "differs from this tk-sync release"):
-                    skill_dependencies.load_manifest_helper()
-            self.assertFalse(marker.exists())
-
-    def test_global_inventory_resolves_commit_hash_for_root_skill(self) -> None:
-        from skill_dependencies import git_tree_hash
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp).resolve()
-            name, source, commit = "root-skill", "example/root-skill", "a" * 40
-            package = root / name
-            package.mkdir()
-            (package / "SKILL.md").write_text("verified root skill")
-            tree = git_tree_hash(package)
-            entry = {"source": source, "sourceType": "github", "skillPath": "SKILL.md",
-                     "commit": commit, "skillFolderHash": commit}
-            row = {"name": name, "scope": "global", "path": str(package), "agents": ["Codex"]}
-            self.addCleanup(sync.github_commit_tree.cache_clear)
-            with (
-                patch.object(sync, "HOSTS", {"codex": root}),
-                patch.object(sync, "run", return_value=json.dumps([row])),
-                patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(
-                    {"sha": commit, "tree": {"sha": tree}}).encode())) as remote,
-            ):
-                self.assertEqual(sync.installed_global_skills({name: entry}), ({name: {"codex"}}, {name}, []))
-                self.assertEqual(remote.call_args.args[0], f"https://api.github.com/repos/{source}/git/commits/{commit}")
-                (package / "SKILL.md").write_text("modified root skill")
-                installed, _, unresolved = sync.installed_global_skills({name: entry})
-                self.assertFalse(installed)
-                self.assertIn("GitHub 트리 해시", unresolved[0]["reason"])
-                remote.assert_called_once()
-
-                sync.github_commit_tree.cache_clear()
-                remote.side_effect = OSError("offline")
-                installed, _, unresolved = sync.installed_global_skills({name: entry})
-                self.assertFalse(installed)
-                self.assertIn("루트 트리를 확인할 수 없어요", unresolved[0]["reason"])
-
-    def test_scoped_plan_preserves_proof_for_independent_old_copy(self) -> None:
-        from skill_dependencies import git_tree_hash
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp).resolve()
-            codex = root / "codex"
-            claude = root / "claude"
-            staged = root / "source"
-            name = "tk-writing"
-            for path, contents in ((codex, "old"), (claude, "old"), (staged, "new")):
-                (path / name).mkdir(parents=True)
-                (path / name / "SKILL.md").write_text(contents)
-            entry = {"sourceType": "github", "source": sync.REPO,
-                     "skillFolderHash": git_tree_hash(codex / name)}
-            with patch.object(sync, "HOSTS", {"codex": codex, "claude-code": claude}):
-                for lock_entry in (entry, {**entry, "skillFolderHash": "b" * 40, "commit": "b" * 40}):
-                    with (
-                        self.subTest(commit="commit" in lock_entry),
-                        patch("sync.github_commit_tree", return_value=entry["skillFolderHash"]) as remote,
-                    ):
-                        with self.assertRaisesRegex(ValueError, "independent copy relies on the current global lock"):
-                            sync.tigerkit_plan({name: []}, {name: lock_entry}, staged, False, {"codex": codex})
-                        _, changes, _ = sync.tigerkit_plan({name: []}, {name: lock_entry}, staged, False)
-                        self.assertIn(name, changes["codex"])
-                        self.assertIn(name, changes["claude-code"])
-                        self.assertEqual(remote.called, "commit" in lock_entry)
-
-    def test_sync_adopts_verified_prior_copy_without_origin_marker(self) -> None:
-        from skill_dependencies import fingerprint
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp).resolve()
-            installed = root / "installed"
-            staged = root / "staged"
-            for base, description in ((installed, "old"), (staged, "new")):
-                skill = base / "tk-route"
-                skill.mkdir(parents=True)
-                (skill / "SKILL.md").write_text(f"---\nname: tk-route\ndescription: {description}\n---\n")
-            previous = {"fingerprints": {"tk-route": fingerprint(installed / "tk-route")}}
-            with patch("skill_dependencies.previous_release", return_value=previous):
-                selected, changes, _ = sync.tigerkit_plan({"tk-route": []}, {}, staged, False, {"codex": installed})
-            self.assertEqual(selected, {"codex": ["tk-route"]})
-            self.assertIn("tk-route", changes["codex"])
-            (installed / "tk-route/personal-link").symlink_to(root / "personal-document")
-            with patch("skill_dependencies.previous_release", return_value=previous):
-                self.assertEqual(
-                    sync.tigerkit_plan({"tk-route": []}, {}, staged, False, {"codex": installed}),
-                    ({}, {}, {}),
-                )
-                with self.assertRaisesRegex(ValueError, "symlink boundary"):
-                    sync.tigerkit_plan({"tk-route": []}, {}, staged, False, {"codex": installed},
-                                       requested=["tk-route"])
-
-    def test_sync_verifies_known_shared_packages_and_rejects_foreign_aliases(self) -> None:
-        from skill_dependencies import check_installed, git_tree_hash
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp).resolve()
-            codex, claude, staged, foreign = (root / name for name in ("codex", "claude", "staged", "foreign"))
-            name, consumer = "tk-writing", "tk-rewrite"
-            graph = {name: [], consumer: [name]}
-            for collection, package in ((codex, name), (staged, name), (claude, consumer),
-                                        (staged, consumer), (foreign, name)):
-                target = collection / package
-                target.mkdir(parents=True)
-                (target / "SKILL.md").write_text(f"---\nname: {package}\ndescription: example\n---\n")
-                (target / "dependencies.json").write_text(json.dumps({"version": 1, "requires": graph[package]}))
-            alias = claude / name
-            alias.symlink_to(Path("..") / "codex" / name)
-            entries = {package: {"sourceType": "github", "source": sync.REPO}
-                       for package in graph}
-            hosts = {"claude-code": claude, "codex": codex}
-            with patch.object(sync, "HOSTS", hosts):
-                selections, changes, _ = sync.tigerkit_plan(graph, entries, staged, False)
-                self.assertEqual(selections["claude-code"], [consumer, name])
-                self.assertFalse(changes["claude-code"])
-                self.assertEqual(check_installed(claude, [consumer], package_root=lambda item:
-                    sync.shared_skill_root(claude, item) or claude)["closure"], [consumer, name])
-
-                (codex / name / "SKILL.md").write_text("old")
-                entries[name]["skillFolderHash"] = git_tree_hash(codex / name)
-                _, changes, _ = sync.tigerkit_plan(graph, entries, staged, False)
-                self.assertIn(name, changes["codex"])
-                self.assertNotIn(name, changes["claude-code"])
-                with self.assertRaisesRegex(ValueError, "requires sync of its owning host"):
-                    sync.tigerkit_plan(graph, entries, staged, False, {"claude-code": claude})
-
-                alias.unlink()
-                (foreign / "subdir").mkdir()
-                (codex / "jump").symlink_to(foreign / "subdir")
-                alias.symlink_to(Path("..") / "codex/jump/.." / name)
-                self.assertEqual(alias.resolve(), foreign / name)
-                with self.assertRaisesRegex(ValueError, "symlink boundary"):
-                    sync.tigerkit_plan(graph, entries, staged, False)
-
-                alias.unlink()
-                alias.symlink_to(foreign / name)
-                with self.assertRaisesRegex(ValueError, "symlink boundary"):
-                    sync.tigerkit_plan(graph, entries, staged, False)
-
-    def test_sync_replaces_previous_package_with_generated_python_cache(self) -> None:
-        from skill_dependencies import fingerprint
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp).resolve()
-            installed, source = root / "skills/tk-example", root / "source/tk-example"
-            for package, content in ((installed, "old"), (source, "new")):
-                package.mkdir(parents=True)
-                (package / "helper.py").write_text(content)
-            before = fingerprint(installed)
-            cache = installed / "__pycache__"
-            cache.mkdir()
-            (cache / "helper.cpython-312.pyc").write_bytes(b"generated")
-            sync.replace_tigerkit_copy(source, installed, before, fingerprint(source))
-            self.assertEqual((installed / "helper.py").read_text(), "new")
-            self.assertFalse(list(root.glob(".tigerkit-sync-*")))
-
-    def test_sync_extension_reports_skip_and_preserves_failures(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp).resolve()
-            script = root / "example"
-            script.write_text("#!/bin/sh\nprintf 'skip: tool unavailable\\n'\n")
-            script.chmod(0o755)
-            with patch.object(sync, "HOME", root):
-                self.assertEqual(sync.run_sync_extension(script), "skip: sync.d step reported no work")
-                script.write_text("#!/bin/sh\nexit 7\n")
-                with self.assertRaises(subprocess.CalledProcessError) as result:
-                    sync.run_sync_extension(script)
-                self.assertEqual(result.exception.returncode, 7)
-
     def test_all_skips_unconfigured_hosts(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp).resolve()
@@ -348,6 +139,17 @@ class UserGuidanceInstallTests(unittest.TestCase):
             run_installer(home, "--apply", "--agent", "codex", "--migrate-route-mode")
             self.assertIn("<!-- TIGERKIT_ROUTE_MODE_BEGIN -->\nCustom route\n<!-- TIGERKIT_ROUTE_MODE_END -->",
                           target.read_text(encoding="utf-8"))
+
+    def test_managed_update_preserves_separate_legacy_block(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            directory = home / ".codex"
+            directory.mkdir()
+            target = directory / "AGENTS.md"
+            legacy = f"{installer.LEGACY_START}\nSeparate custom content\n{installer.LEGACY_END}\n"
+            target.write_text(f"{legacy}\n{BEGIN}\nStale guidance\n{END}\n", encoding="utf-8")
+            run_installer(home, "--apply", "--managed-only")
+            self.assertEqual(target.read_text(encoding="utf-8"), f"{legacy}\n{BEGIN}\n{BODY}\n{END}\n")
 
     def test_claude_refreshes_only_changed_payload_and_preserves_user_mentions(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -472,25 +274,6 @@ class UserGuidanceInstallTests(unittest.TestCase):
             self.assertEqual(payload.stat().st_mtime_ns, previous_payload)
             self.assertEqual(target.stat().st_mode & 0o777, 0o640)
             self.assertEqual(target.read_bytes(), original + f"\n{BEGIN}\n@TK.md\n{END}\n".encode())
-
-    def test_sync_guidance_reports_check_success_unsafe_target_and_hermes_gap(self) -> None:
-        with tempfile.TemporaryDirectory() as temp:
-            home = Path(temp).resolve()
-            profile = home / ".codex"
-            profile.mkdir()
-            target = profile / "AGENTS.md"
-            with patch.object(sync, "HOME", home), patch.dict(os.environ, {"HOME": str(home)}, clear=True):
-                self.assertIn("would create:", sync.guidance("codex", apply=False))
-                self.assertFalse(target.exists())
-                self.assertIn("created:", sync.guidance("codex"))
-                self.assertIn("unchanged:", sync.guidance("codex"))
-                self.assertTrue(sync.guidance("hermes-agent").startswith("skip:"))
-                (home / ".hermes").mkdir()
-                self.assertTrue(sync.guidance("hermes-agent").startswith("warning: unverified"))
-                target.write_text(BEGIN, encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "unbalanced"):
-                    sync.guidance("codex")
-                self.assertEqual(target.read_text(encoding="utf-8"), BEGIN)
 
 
 if __name__ == "__main__":

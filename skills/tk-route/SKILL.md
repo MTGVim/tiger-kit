@@ -101,7 +101,7 @@ python3 scripts/route_mode.py rule status --file /absolute/path/to/AGENTS.md    
 python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --host codex  # 별도 승인 후 마커만 이전
 ```
 
-내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`, `rule status`, `resolve`는 읽기 전용입니다. 네 정책 명령은 `.tigerkit/route.json`만 저장하고 `clear`는 그 파일만 제거합니다. `reset`, `apply`, `migrate --save`, `rule on/off/migrate`는 각자 소유한 범위만 변경합니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`도 인식하며 `rule migrate`는 승인 후 본문을 보존하고 마커만 바꿉니다. `tk-sync` CLI는 `tk-route`가 설치된 경우에만 기존 관리 규칙과 host profile을 다시 적용합니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>`는 지원하지 않습니다.
+내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`, `rule status`, `resolve`는 읽기 전용입니다. 네 정책 명령은 `.tigerkit/route.json`만 저장하고 `clear`는 그 파일만 제거합니다. `reset`, `apply`, `migrate --save`, `rule on/off/migrate`는 각자 소유한 범위만 변경합니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`도 인식하며 `rule migrate`는 승인 후 본문을 보존하고 마커만 바꿉니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>`는 지원하지 않습니다.
 
 사용자 대응표는 `ROUTE_MODE_CONFIG` 또는 `$XDG_CONFIG_HOME/route-mode/routes.json` (XDG 설정이 없으면 `~/.config/route-mode/routes.json`)입니다. **v2 설정**에는 `version`, `tiers`, `efforts`, 단일 `providers`와 `overrides`만 둡니다. 기존 `providers`에 저장된 칸을 그대로 읽고, 승인받은 칸만 추가하거나 바꿉니다. `standard`라는 **티어 키**는 유지하지만 `active`, `modes.standard`, `modes.economy`, `extends`는 저장하지 않습니다. 기존 `modes.json`을 발견해도 자동 전환하지 않습니다. 선택된 과거 활성 모드의 실효값과 사용자 override를 읽기 전용으로 미리 보고하고, 사용하지 않을 과거 모드 목록과 그 설정이 새 파일로 이동하지 않는다는 점을 승인받습니다. 이전 시 원본은 보존하고 지속 백업을 만든 뒤 새 파일에 저장합니다. 이미 존재하는 새 파일은 덮어쓰지 않습니다.
 
@@ -140,4 +140,4 @@ Codex에서는 Python 3.11 이상과 Codex App Server가 필요합니다. 먼저
 
 새 세션 기본값 적용은 [호스트별 기본값 설정](references/hosts.md#session-defaults)을 따릅니다. 사용자가 기존 `top`에 맞춰 달라고 명시하면 저장된 `top`과 실제 실행 앱의 지원을 확인한 뒤 승인된 범위의 세션 기본값을 적용합니다.
 
-`route_mode.py effective`는 저장된 대응표를 읽기 전용으로 출력합니다. `tk-sync`는 저장된 대응표와 관리 규칙을 재적용합니다. 새 세션 기본값은 승인한 `tk-route` 호출에서 한 번 적용하며, 이후 위임 티어가 바뀔 때마다 따라가게 설정하지 않습니다.
+`route_mode.py effective`는 저장된 대응표를 읽기 전용으로 출력합니다. 저장된 대응표와 위임 설정은 이 스킬의 명시적인 설정 절차에서 적용합니다. 새 세션 기본값은 승인한 `tk-route` 호출에서 한 번 적용하며, 이후 위임 티어가 바뀔 때마다 따라가게 설정하지 않습니다.

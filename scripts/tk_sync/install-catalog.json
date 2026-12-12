@@ -269,12 +269,6 @@
         "tk-writing"
       ]
     },
-    "tk-sync": {
-      "requires": [
-        "tk-questioning",
-        "tk-writing"
-      ]
-    },
     "tk-tts": {
       "requires": [
         "tk-artifacts",
@@ -286,7 +280,6 @@
     },
     "tk-update": {
       "requires": [
-        "tk-sync",
         "tk-writing"
       ]
     },

@@ -1,7 +1,7 @@
 <a id="illustration-workflow"></a>
 # 입력과 제작 결정
 
-사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 `tk-sync` CLI로 복구할 패키지를 안내합니다.
+사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../../tk-questioning/references/questions.md)을 실제로 읽고 적용합니다. 확인할 수 없으면 해당 분기를 중단하고 `tk-update dry-run`로 복구할 패키지를 안내합니다.
 
 이 참조는 새 제작을 시작하거나 준비된 패키지를 재개할 때 읽습니다. 부분 실행의 정확한 선행 조건은 [옵션](options.md)을 사용합니다.
 

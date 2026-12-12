@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repository shim; the standalone tk-sync CLI owns the implementation."""
+"""Repository entry point for skill catalog validation and maintenance."""
 import importlib.util
 from pathlib import Path
 import sys

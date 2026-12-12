@@ -34,7 +34,7 @@ def load_manifest_helper():
         raise ValueError('missing or unsafe tk-skill-vet skill manifest helper')
     content = MANIFEST_HELPER.read_bytes().replace(b"\r\n", b"\n")
     if hashlib.sha256(content).hexdigest() != MANIFEST_HELPER_SHA256:
-        raise ValueError('tk-skill-vet skill manifest helper differs from this tk-sync release')
+        raise ValueError('tk-skill-vet skill manifest helper differs from this TigerKit release')
     namespace = {'__name__': 'tk_skill_manifest'}
     exec(compile(content, str(MANIFEST_HELPER), 'exec'), namespace)
     return namespace
@@ -961,8 +961,8 @@ def main(argv=None):
         return 1 if errors else 0
     except (DependencyError, OSError, UnicodeError, RuntimeError) as exc:
         print(json.dumps({'errors': [str(exc)], 'guidance':
-                          'Stop the affected action. Invoke tk-sync explicitly to plan missing dependencies; '
-                          'if unavailable, obtain tk-sync alone from the trusted source. Do not install automatically.'},
+                          'Stop the affected action and check the TigerKit installation instructions. '
+                          'Obtain approval before installing missing packages.'},
                          indent=2), file=sys.stderr)
         return 1
 
