@@ -5,6 +5,7 @@ import argparse
 import base64
 import contextlib
 import hashlib
+import hmac
 import importlib.util
 from html import escape
 from html.parser import HTMLParser
@@ -13,8 +14,10 @@ import os
 from pathlib import Path
 import posixpath
 import re
+import secrets
 import runpy
 import shutil
+import stat
 import subprocess
 import tempfile
 import uuid
@@ -30,6 +33,9 @@ HTML_TYPES = {".html", ".htm"}
 VIDEO_TYPES = {".mp4", ".webm", ".m4v", ".mov"}
 KINDS = {"explanations","documents","slides","motions","videos","audio","images","comics","atlases","whiteboards","data","comparisons","lab"}
 MANIFEST = "artifact.json"
+GC_RECEIPT = ".tigerkit-owner.json"
+OA_URL = re.compile(r"open-artifacts://artifact/(art_[a-zA-Z0-9]+)")
+GC_ERRORS = (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError)
 
 def safe(path):
     p = Path(os.path.abspath(path))
@@ -144,7 +150,7 @@ def bundle(root, ident, trash=False):
 def read_manifest(root, ident, trash=False, *, require_primary=False):
     folder = bundle(root, ident, trash)
     m = json.loads(regular(folder / MANIFEST).read_text(encoding="utf-8"))
-    if m.get("id") != ident or m.get("type") != ident.split("/")[0]:
+    if not isinstance(m, dict) or m.get("id") != ident or m.get("type") != ident.split("/")[0]:
         raise ValueError("manifest identity mismatch")
     for key in ("title", "entry", "created", "updated"):
         if not isinstance(m.get(key), str) or not m[key]:
@@ -286,6 +292,12 @@ def parse_source(snapshot):
     raise ValueError("--source requires the capture-source output")
 
 
+class OAResponseError(ValueError):
+    def __init__(self, action, error):
+        super().__init__(f"{action}: {error}")
+        self.code = error.get("code") if isinstance(error, dict) else None
+
+
 def oa_call(action, **arguments):
     response = subprocess.run(
         ["open-artifacts", "artifact", json.dumps({"action": action, **arguments})],
@@ -298,7 +310,7 @@ def oa_call(action, **arguments):
     if not isinstance(result, dict):
         raise ValueError(f"{action}: expected a CLI response object")
     if response.returncode or "error" in result:
-        raise ValueError(f"{action}: {result.get('error') or response.returncode}")
+        raise OAResponseError(action, result.get("error") or response.returncode)
     return result
 
 
@@ -349,18 +361,36 @@ def page_link(item, page):
     return {"url": item["url"], "view_url": item["view_url"]}
 
 
-def oa_inventory():
-    page = oa_call("list", scope="all")
-    artifacts = list(page["artifacts"])
-    total = page.get("total", 0)
-    seen = set()
-    while cursor := page.get("next_cursor"):
-        if not isinstance(cursor, str) or cursor in seen:
+def oa_inventory(*, strict=False):
+    artifacts, cursors, urls = [], set(), set()
+    cursor, total = None, None
+    while True:
+        page = oa_call("list", scope="all", **({"cursor": cursor} if cursor else {}))
+        items = page["artifacts"]
+        if total is None:
+            total = page.get("total", 0)
+        if strict:
+            if (type(total) is not int or total < 0 or type(page.get("total")) is not int
+                    or page["total"] != total or not isinstance(items, list)):
+                raise ValueError("Open Artifacts returned an invalid inventory")
+            for item in items:
+                url, path = item["url"], Path(item["root"])
+                if (not OA_URL.fullmatch(url) or url in urls or not path.is_absolute()
+                        or str(path) != item["root"] or ".." in path.parts
+                        or not isinstance(item["type"], str) or not isinstance(item.get("updatedAt"), str)):
+                    raise ValueError("Open Artifacts returned an invalid or duplicate inventory row")
+                urls.add(url)
+        artifacts.extend(items)
+        cursor = page.get("next_cursor")
+        if not cursor:
+            if strict and "next_cursor" in page and cursor is not None:
+                raise ValueError("Open Artifacts returned an invalid inventory cursor")
+            break
+        if (not isinstance(cursor, str) or cursor in cursors
+                or strict and (not items or len(artifacts) >= total)):
             raise ValueError("Open Artifacts returned an invalid inventory cursor")
-        seen.add(cursor)
-        page = oa_call("list", scope="all", cursor=cursor)
-        artifacts.extend(page["artifacts"])
-    if len(artifacts) < total:
+        cursors.add(cursor)
+    if (len(artifacts) != total if strict else len(artifacts) < total):
         raise ValueError("Open Artifacts returned an incomplete inventory")
     return artifacts
 
@@ -417,6 +447,10 @@ def prepare_page_video(path):
 
 def register_page(root, folder, manifest, missing_primary, requested_assets):
     page_type = "open-artifacts://type/page"
+    try:
+        source_snapshot, _ = tree_snapshot(folder, exclude={MANIFEST})
+    except GC_ERRORS:
+        source_snapshot = None
     entry = (None if missing_primary else manifest.get("primary")) or manifest["entry"]
     page = page_directory(root, manifest["id"])
     matches = [item for item in oa_inventory()
@@ -424,6 +458,14 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
     if len(matches) > 1 or (matches and matches[0].get("type") != "page"):
         raise ValueError("conflicting Open Artifacts registration")
     link = page_link(matches[0], page) if matches else None
+    owned = link is None
+    if link is not None:
+        try:
+            page_receipt(root, page, link["url"])
+            owned = True
+        except GC_ERRORS:
+            # Reusing a folder and OA ID is not proof that TigerKit registered it.
+            pass
     index = safe(page / "index.html")
     assets = requested_assets if requested_assets is not None else manifest.get("page_assets", [])
     if requested_assets is None and link and index.exists():
@@ -522,7 +564,7 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
     for old in page.iterdir():
         if old.name != version and re.fullmatch(r"files-[0-9a-f]{32}", old.name):
             shutil.rmtree(safe(old))
-    return link, assets
+    return link, assets, page, owned, source_snapshot
 
 
 def registration_files(manifest):
@@ -650,7 +692,7 @@ def register(root, args):
             raise
     result = {"id": args.id, "entry": str(within(folder, m["entry"])), "manifest": str(path)}
     try:
-        link, assets = register_page(root, folder, m, missing_primary, requested_assets)
+        link, assets, page, owned, source_snapshot = register_page(root, folder, m, missing_primary, requested_assets)
         m.update(open_artifacts=link, page_assets=assets)
         entry = (None if missing_primary else m.get("primary")) or m["entry"]
         suffix = Path(entry).suffix.lower()
@@ -663,6 +705,17 @@ def register(root, args):
             }
         atomic(path, json_bytes(m))
         result["open_artifacts"] = link
+        if owned:
+            try:
+                # Registration replaces the manifest once it has the OA result.
+                before, _ = tree_snapshot(folder, exclude={MANIFEST})
+                if before != source_snapshot:
+                    raise ValueError("TigerKit source changed during registration")
+                seal_page(root, page, m, link, before)
+            except GC_ERRORS as error:
+                result["gc_protection_reason"] = str(error)
+        else:
+            result["gc_protection_reason"] = "existing OA registration ownership could not be confirmed"
         if "page_verification" in m:
             result["page_verification"] = m["page_verification"]
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
@@ -682,7 +735,8 @@ def record_page_verification(root, args):
             or receipt["view_url"] != args.view_url or link.get("view_url") != args.view_url):
         raise ValueError("video Page verification requires the current registered revision and view URL")
 
-    published_files = page_directory(root, args.id) / ("files-" + args.revision)
+    page = page_directory(root, args.id)
+    published_files = page / ("files-" + args.revision)
     if not safe(published_files).is_dir():
         raise ValueError("registered Page files are no longer current")
 
@@ -709,8 +763,31 @@ def record_page_verification(root, args):
             result.update(status="pass", muted_playback=args.playback,
                           download={"original": args.original, "sha256": expected.hex()})
     manifest["page_verification"] = result
-    atomic(folder / MANIFEST, json_bytes(manifest))
-    return {"id": args.id, "manifest": str(folder / MANIFEST), "page_verification": result}
+    gc_warning = None
+    owner = None
+    try:
+        owner = page_receipt(root, page, link["url"])
+    except GC_ERRORS:
+        pass
+    if owner is not None and owner["revision"] == args.revision:
+        if result["status"] == "fail" and owner["ready"]:
+            owner["ready"] = False
+            write_page_receipt(root, page, owner)
+        # Preserve existing verification behavior for an OA Page without trusted provenance.
+        atomic(folder / MANIFEST, json_bytes(manifest))
+        if result["status"] == "pass" and not owner["ready"]:
+            try:
+                fingerprint, _ = tree_snapshot(page, exclude={GC_RECEIPT}, content=True)
+                if fingerprint != owner["tree"]:
+                    raise ValueError("published files changed after registration")
+                owner["ready"] = True
+                write_page_receipt(root, page, owner)
+            except GC_ERRORS as error:
+                gc_warning = str(error)
+    else:
+        atomic(folder / MANIFEST, json_bytes(manifest))
+    return {"id": args.id, "manifest": str(folder / MANIFEST), "page_verification": result,
+            **({"gc_protection_reason": gc_warning} if gc_warning else {})}
 
 
 def selected(root, request):
@@ -770,6 +847,449 @@ def apply(root, request, confirmed):
             dest.rename(folder)
         raise
 
+def exists(path):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def gc_state(root):
+    path = private_dir(root / ".gc")
+    if path.stat().st_mode & 0o077:
+        raise ValueError("GC state must be private")
+    return path
+
+
+def gc_sign(root, value, *, create=False):
+    path = (gc_state(root) if create else safe(root / ".gc")) / "key"
+    if create and not exists(path):
+        atomic(path, secrets.token_bytes(32))
+    key = regular(safe(path))
+    if key.stat().st_mode & 0o077:
+        raise ValueError("GC signing key must be private")
+    secret = key.read_bytes()
+    if len(secret) != 32:
+        raise ValueError("invalid GC signing key")
+    return hmac.digest(secret, json_bytes(value), "sha256").hex()
+
+
+def tree_snapshot(path, *, exclude=(), content=False, entries=None):
+    """Fingerprint a private tree without following links or crossing a filesystem."""
+    base = safe(path).lstat()
+    entries = {} if entries is None else entries
+    size = 0
+
+    def identity(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
+                info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+    def scan(current):
+        nonlocal size
+        info = current.lstat()
+        rel = current.relative_to(path).as_posix()
+        if info.st_dev != base.st_dev or info.st_uid != base.st_uid:
+            raise ValueError("foreign filesystem or owner: " + str(current))
+        if stat.S_ISDIR(info.st_mode):
+            entries[rel] = None if content else [info.st_dev, info.st_ino,
+                                                   0 if exclude and current == path else info.st_ctime_ns]
+            for child in sorted(current.iterdir()):
+                if current != path or child.name not in exclude:
+                    scan(child)
+            if identity(current.lstat()) != identity(info):
+                raise ValueError("directory changed during inspection: " + str(current))
+        elif stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+            size += info.st_size
+            entries[rel] = file_digest(current).hex() if content else [
+                info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns,
+            ]
+            if identity(current.lstat()) != identity(info):
+                raise ValueError("file changed during inspection: " + str(current))
+        else:
+            raise ValueError("linked, shared or non-regular path: " + str(current))
+
+    if (not stat.S_ISDIR(base.st_mode) or base.st_dev != path.parent.stat().st_dev
+            or hasattr(os, "getuid") and base.st_uid != os.getuid()):
+        raise ValueError("expected a user-owned directory on the library filesystem: " + str(path))
+    scan(path)
+    return hashlib.sha256(json_bytes(entries)).hexdigest(), size
+
+
+def ready_for_gc(manifest):
+    verification = manifest.get("page_verification", {})
+    return (isinstance(verification, dict) and verification.get("status", "pass") == "pass"
+            and (manifest["type"] != "explanations" or manifest.get("review_status") == "pass"))
+
+
+def seal_page(root, page, manifest, link, source_snapshot):
+    generation = "files-" + manifest["revision"]
+    allowed = {"index.html", generation, ".artifact.json", GC_RECEIPT}
+    if any(child.name not in allowed for child in page.iterdir()):
+        raise ValueError("Page contains files outside the TigerKit publication: " + ", ".join(sorted(child.name for child in page.iterdir() if child.name not in allowed)))
+    fingerprint, _ = tree_snapshot(page, exclude={GC_RECEIPT}, content=True)
+    payload = {"version": 1, "id": manifest["id"], "url": link["url"],
+               "root": str(page), "revision": manifest["revision"], "tree": fingerprint,
+               "source_tree": source_snapshot,
+               "ready": ready_for_gc(manifest)}
+    write_page_receipt(root, page, payload)
+
+
+def write_page_receipt(root, page, payload):
+    atomic(page / GC_RECEIPT, json_bytes({"payload": payload, "signature": gc_sign(root, payload, create=True)}))
+
+
+def oa_trash_path():
+    result = subprocess.run(["open-artifacts", "home"], capture_output=True, text=True,
+                            encoding="utf-8", timeout=30, check=True)
+    home = Path(result.stdout.strip())
+    if not home.is_absolute() or "\n" in result.stdout.strip() or not safe(home).is_dir():
+        raise ValueError("invalid Open Artifacts home")
+    return safe(home / "trash")
+
+
+def deleted_registration(trash, url, page):
+    key = OA_URL.fullmatch(url)[1]
+    path = safe(trash / (key + ".json"))
+    if not exists(path):
+        raise ValueError("OA deletion record could not be confirmed")
+    raw = regular(path).read_bytes()
+    record = json.loads(raw)
+    if (not isinstance(record, dict)
+            or (record.get("id"), record.get("type"), record.get("root")) != (key, "page", str(page))):
+        raise ValueError("OA deletion record does not match this Page")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def page_receipt(root, page, url):
+    receipt_path = safe(page / GC_RECEIPT)
+    if not exists(receipt_path):
+        raise ValueError("TigerKit registration ownership record is missing")
+    regular(receipt_path)
+    receipt = json.loads(receipt_path.read_bytes())
+    body = receipt["payload"]
+    if (not isinstance(body, dict) or not hmac.compare_digest(gc_sign(root, body), receipt["signature"])
+            or body.get("version") != 1 or body.get("url") != url
+            or body.get("root") != str(page) or page_directory(root, body["id"]) != page):
+        raise ValueError("TigerKit Page ownership could not be verified")
+    return body
+
+
+class OAInspectionError(RuntimeError):
+    """The OA backend did not complete a requested inspection."""
+
+
+def gc_oa_inventory():
+    try:
+        return oa_inventory(strict=True)
+    except GC_ERRORS as error:
+        raise OAInspectionError(f"Open Artifacts inventory failed: {error}") from error
+
+
+def verified_page(root, page, url):
+    body = page_receipt(root, page, url)
+    if body.get("ready") is not True:
+        raise ValueError("production or registration verification is pending or failed")
+    try:
+        answer = oa_call("read", url=url, path=GC_RECEIPT)
+    except GC_ERRORS as error:
+        raise OAInspectionError(f"Open Artifacts ownership lookup failed: {error}") from error
+    if answer.get("path") != GC_RECEIPT or answer.get("sha256") != file_digest(page / GC_RECEIPT).hex():
+        raise ValueError("OA did not confirm the TigerKit ownership record")
+    return body
+
+
+def path_identity(path):
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino
+
+
+def related_oa_root(rows, path, url):
+    target = path_identity(path)
+    ancestors = {identity for parent in path.parents if (identity := path_identity(parent)) is not None}
+    for row in rows:
+        if row["url"] == url:
+            continue
+        other = Path(row["root"]).resolve()
+        if path == other or path in other.parents or other in path.parents:
+            return True
+        other_id = path_identity(other)
+        if target == other_id and target is not None or other_id in ancestors:
+            return True
+        if target is not None and any(path_identity(parent) == target for parent in other.parents):
+            return True
+    return False
+
+
+def gc_inventory(root, trash):
+    rows = gc_oa_inventory()
+    by_url = {row["url"]: row for row in rows}
+    copies = root / ".open-artifacts"
+    candidates, protected, known = [], [], set()
+    counts = {"normal": 0, "local_orphans": 0, "oa_orphans": 0, "protected": 0}
+
+    def protect(name, path, reason):
+        protected.append({"name": name, "path": str(path), "reason": str(reason)})
+
+    for kind in sorted(KINDS):
+        parent = safe(root / kind)
+        if not exists(parent):
+            continue
+        for folder in sorted(parent.iterdir()):
+            if folder.name.startswith("."):
+                continue
+            ident = f"{kind}/{folder.name}"
+            name = ident
+            try:
+                _, manifest, _ = read_manifest(root, ident, require_primary=True)
+                name = manifest["title"]
+                page = page_directory(root, ident)
+                link = manifest.get("open_artifacts")
+                url = link.get("url") if isinstance(link, dict) else None
+                if not isinstance(url, str) or not OA_URL.fullmatch(url) or not ready_for_gc(manifest):
+                    raise ValueError("production or registration not confirmed")
+                if url in by_url:
+                    row = by_url[url]
+                    if row["type"] != "page" or related_oa_root(rows, page, url):
+                        raise ValueError("OA registration has an invalid or shared root")
+                    page_link(row, page)
+                    counts["normal"] += 1
+                    known.add(url)
+                    continue
+                assets = manifest.get("page_assets", [])
+                if not isinstance(assets, list):
+                    raise ValueError("invalid Page asset list")
+                for asset in assets:
+                    regular(within(folder, asset))
+                evidence = deleted_registration(trash, url, page)
+                owner = page_receipt(root, page, url)
+                if owner["revision"] != manifest["revision"] or owner.get("ready") is not True:
+                    raise ValueError("current TigerKit revision was not successfully registered")
+                destination = bundle(root, ident, True)
+                if (related_oa_root(rows, page, url) or related_oa_root(rows, folder, url)
+                        or related_oa_root(rows, destination, url) or exists(destination)):
+                    raise ValueError("shared Page path or TigerKit trash destination already exists")
+                if tree_snapshot(folder, exclude={MANIFEST})[0] != owner.get("source_tree"):
+                    raise ValueError("TigerKit source changed after registration")
+                snapshot, size = tree_snapshot(folder)
+                counts["local_orphans"] += 1
+                candidates.append({"id": ident, "url": url, "name": name, "path": str(folder),
+                                   "reason": "OA deletion record matched", "action": "trash_local",
+                                   "bytes": size, "reclaim_bytes": 0, "snapshot": snapshot,
+                                   "revision": manifest["revision"], "deletion": evidence})
+            except GC_ERRORS as error:
+                protect(name, folder, error)
+
+    for row in sorted(rows, key=lambda row: row["url"]):
+        url, page = row["url"], Path(row["root"])
+        if url in known or not page.is_relative_to(copies):
+            continue
+        name = row.get("title", url)
+        try:
+            if page.parent != copies or row["type"] != "page" or related_oa_root(rows, page, url):
+                raise ValueError("Page root is not exclusive to the TigerKit publication")
+            page_link(row, safe(page))
+            body = page_receipt(root, page, url)
+            if body.get("ready") is not True:
+                raise ValueError("production or registration verification is pending or failed")
+            ident = body["id"]
+            if exists(bundle(root, ident)) or exists(bundle(root, ident, True)):
+                raise ValueError("TigerKit original exists or is in its trash")
+            published, _ = tree_snapshot(page, exclude={GC_RECEIPT}, content=True)
+            if published != body["tree"]:
+                raise ValueError("published files changed after registration")
+            files = {}
+            snapshot, size = tree_snapshot(page, entries=files)
+            counts["oa_orphans"] += 1
+            candidates.append({"id": ident, "url": url, "name": name, "path": str(page),
+                               "reason": "verified TigerKit Page without an original",
+                               "action": "unregister_and_remove_copy", "bytes": size,
+                               "reclaim_bytes": size, "snapshot": snapshot,
+                               "oa_updated": row["updatedAt"], "files": files})
+        except GC_ERRORS as error:
+            protect(name, page, error)
+
+    counts["protected"] = len(protected)
+    return {"counts": counts, "protected": protected, "items": candidates,
+            "estimated_reclaim_bytes": sum(item["reclaim_bytes"] for item in candidates)}
+
+
+def confirm_inactive_registration(url):
+    try:
+        oa_call("read", url=url, limit=1)
+    except OAResponseError as error:
+        if error.code == "not_found":
+            return
+        raise OAInspectionError(f"Open Artifacts registration lookup failed: {error}") from error
+    except GC_ERRORS as error:
+        raise OAInspectionError(f"Open Artifacts registration lookup failed: {error}") from error
+    raise ValueError("OA registration was restored or is still active")
+
+
+def gc_apply_item(root, trash, state, plan_id, item, current_items):
+    token = OA_URL.fullmatch(item["url"])[1]
+    checkpoint = state / f"{plan_id}-{token}.json"
+    previous = json.loads(regular(safe(checkpoint)).read_bytes()) if exists(checkpoint) else {}
+    if previous.get("done"):
+        return {"status": "already_processed", "reclaimed_bytes": 0}
+
+    path, action, url = Path(item["path"]), item["action"], item["url"]
+    rows = gc_oa_inventory()
+    registration = next((row for row in rows if row["url"] == url), None)
+    page = page_directory(root, item["id"])
+    if related_oa_root(rows, page, url) or related_oa_root(rows, path, url):
+        raise ValueError("path is shared by another OA registration")
+    if action == "trash_local":
+        destination = bundle(root, item["id"], True)
+        if related_oa_root(rows, destination, url):
+            raise ValueError("TigerKit trash destination is shared by another OA registration")
+        if previous.get("moving") and not exists(path) and exists(destination):
+            if read_manifest(root, item["id"], True)[1]["revision"] != item["revision"]:
+                raise ValueError("TigerKit trash destination changed")
+            rebuild(root)
+        else:
+            confirm_inactive_registration(url)
+            owner = page_receipt(root, page, url)
+            if (registration or current_items.get((action, url)) != item
+                    or tree_snapshot(path)[0] != item["snapshot"]
+                    or deleted_registration(trash, url, page) != item["deletion"]
+                    or owner["revision"] != item["revision"] or owner.get("ready") is not True):
+                raise ValueError("item changed since approval")
+            selection = {"action": "trash", "version": 1,
+                         "items": [{"id": item["id"], "revision": item["revision"]}]}
+            atomic(checkpoint, json_bytes({"moving": True}))
+            apply(root, selection, True)
+        atomic(checkpoint, json_bytes({"done": True}))
+        return {"status": "processed", "reclaimed_bytes": 0}
+
+    if not shutil.rmtree.avoids_symlink_attacks:
+        raise ValueError("safe recursive removal is unavailable")
+    if exists(bundle(root, item["id"])) or exists(bundle(root, item["id"], True)):
+        raise ValueError("TigerKit original reappeared")
+    web_share = previous.get("web_share")
+    if registration:
+        if (previous.get("unregistered") or current_items.get((action, url)) != item
+                or registration["type"] != "page" or registration.get("updatedAt") != item["oa_updated"]
+                or tree_snapshot(path)[0] != item["snapshot"]):
+            raise ValueError("item changed since approval")
+        page_link(registration, page)
+        verified_page(root, page, url)
+        rows = gc_oa_inventory()
+        current = next((row for row in rows if row["url"] == url), {})
+        identity_fields = ("root", "type", "updatedAt", "owner")
+        if (any(current.get(key) != registration.get(key) for key in identity_fields)
+                or related_oa_root(rows, path, url)
+                or exists(bundle(root, item["id"])) or exists(bundle(root, item["id"], True))
+                or tree_snapshot(path)[0] != item["snapshot"]):
+            raise ValueError("item changed before OA unregistration")
+        atomic(checkpoint, json_bytes({"attempted": True}))
+        try:
+            reply = oa_call("delete", url=url)
+        except GC_ERRORS as error:
+            if isinstance(error, OAResponseError) and error.code in {"not_found", "not_granted"}:
+                raise
+            raise OAInspectionError(f"Open Artifacts unregistration failed: {error}") from error
+        if reply.get("deleted") != url:
+            raise OAInspectionError("OA did not confirm unregistration")
+        web_share = reply.get("web_share")
+        atomic(checkpoint, json_bytes({"unregistered": True, "web_share": web_share}))
+    elif not previous.get("unregistered"):
+        if not previous.get("attempted"):
+            raise ValueError("OA registration changed since approval")
+        # Recover a delete whose reply was lost only with a positive deletion record.
+        deleted_registration(trash, url, page)
+        atomic(checkpoint, json_bytes({"unregistered": True}))
+    pending = safe(state / f"{plan_id}-{token}-copy")
+    rows = gc_oa_inventory()
+    if (any(row["url"] == url for row in rows) or related_oa_root(rows, pending, "")
+            or related_oa_root(rows, path, "")):
+        raise ValueError("OA registration reappeared or copy is shared")
+    confirm_inactive_registration(url)
+    if exists(bundle(root, item["id"])) or exists(bundle(root, item["id"], True)):
+        raise ValueError("TigerKit original reappeared after OA unregistration")
+    if exists(path):
+        if exists(pending) or tree_snapshot(path)[0] != item["snapshot"]:
+            raise ValueError("published copy changed after approval")
+        atomic(checkpoint, json_bytes({"unregistered": True, "web_share": web_share}))
+        path.rename(pending)
+
+    reclaimed = 0
+    if exists(pending):
+        remaining = {}
+        _, reclaimed = tree_snapshot(pending, entries=remaining)
+        for name, identity in remaining.items():
+            approved = item["files"].get(name)
+            # Renames and partial removal change directory times, but preserve directory IDs.
+            if approved is None or (identity[:2] != approved[:2] if len(identity) == 3
+                                    else identity != approved):
+                raise ValueError("held copy changed: " + name)
+        if exists(bundle(root, item["id"])) or exists(bundle(root, item["id"], True)):
+            raise ValueError("TigerKit original reappeared before removing the copy")
+        shutil.rmtree(pending)
+    atomic(checkpoint, json_bytes({"done": True}))
+    return {"status": "processed", "reclaimed_bytes": reclaimed,
+            **({"web_share": web_share} if web_share else {})}
+
+
+def gc_summary(item):
+    internal = {"files", "snapshot", "revision", "deletion", "oa_updated"}
+    return {key: value for key, value in item.items() if key not in internal}
+
+
+def gc_command(root, plan_id, confirmed):
+    if confirmed != bool(plan_id):
+        raise ValueError("GC apply requires both the displayed plan ID and --confirm")
+    trash = oa_trash_path()
+    current = gc_inventory(root, trash)
+    candidates = current["items"]
+    current["items"] = [gc_summary(item) for item in candidates]
+    if not plan_id:
+        if candidates:
+            plan = {"version": 1, "root": str(root), "oa_trash": str(trash), "items": candidates}
+            plan_id = gc_sign(root, plan, create=True)
+            target = gc_state(root) / (plan_id + ".json")
+            if not exists(target):
+                atomic(target, json_bytes(plan))
+            current["plan_id"] = plan_id
+        return current
+
+    if not re.fullmatch(r"[0-9a-f]{64}", plan_id):
+        raise ValueError("invalid GC plan ID")
+    state = gc_state(root)
+    plan = json.loads(regular(safe(state / (plan_id + ".json"))).read_bytes())
+    if (not hmac.compare_digest(gc_sign(root, plan), plan_id) or plan["root"] != str(root)
+            or plan["oa_trash"] != str(trash) or plan["version"] != 1):
+        raise ValueError("GC plan or environment changed")
+
+    items = {(item["action"], item["url"]): item for item in candidates}
+    succeeded, failed = [], []
+    blocked = None
+    for item in plan["items"]:
+        if blocked:
+            failed.append({**gc_summary(item), "error": blocked})
+            continue
+        try:
+            result = gc_apply_item(root, trash, state, plan_id, item, items)
+            succeeded.append({**gc_summary(item), **result})
+        except GC_ERRORS as error:
+            if isinstance(error, (OAInspectionError, subprocess.TimeoutExpired)):
+                blocked = str(error)
+            token = OA_URL.fullmatch(item["url"])[1]
+            checkpoint = state / f"{plan_id}-{token}.json"
+            unregistered = False
+            if exists(checkpoint):
+                try:
+                    unregistered = bool(json.loads(regular(safe(checkpoint)).read_bytes()).get("unregistered"))
+                except GC_ERRORS:
+                    pass
+            failed.append({**gc_summary(item), "error": str(error), "unregistered": unregistered})
+    return {**current, "plan_id": plan_id, "succeeded": succeeded, "failed": failed,
+            "reclaimed_bytes": sum(item["reclaimed_bytes"] for item in succeeded)}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
@@ -802,6 +1322,9 @@ def main():
     for name in ("inspect","apply"):
         q=sub.add_parser(name);q.add_argument("request",type=Path)
         if name=="apply":q.add_argument("--confirm",action="store_true")
+    gc = sub.add_parser("gc", help="preview or apply a fixed artifact garbage collection plan")
+    gc.add_argument("--apply", metavar="PLAN_ID", help="apply the previously displayed plan")
+    gc.add_argument("--confirm", action="store_true", help="confirm the exact previously displayed plan")
     a=p.parse_args()
     try:
         if a.command == "capture-source":
@@ -811,6 +1334,7 @@ def main():
         with locked(root):
             if a.command=="rebuild":result=rebuild(root)
             elif a.command=="register":result=register(root,a)
+            elif a.command == "gc":result=gc_command(root, a.apply, a.confirm)
             elif a.command=="record-page-verification":result=record_page_verification(root,a)
             else:
                 req=json.loads(regular(safe(a.request)).read_text(encoding="utf-8"))
@@ -818,9 +1342,11 @@ def main():
                 if a.command=="inspect":result={"action":req["action"],"items":[{"path":str(f),"title":m["title"],"type":m["type"]} for f,m in selected(root,req)]}
                 else:result=apply(root,req,a.confirm)
         print(json.dumps(result,ensure_ascii=False))
+        if a.command == "gc" and result.get("failed"):
+            return 1
         if a.command == "record-page-verification" and result["page_verification"]["status"] == "fail":
             return 1
-    except (OSError,ValueError,KeyError,TypeError) as e:
+    except GC_ERRORS as e:
         p.exit(1,str(e)+"\n")
 
 if __name__=="__main__":raise SystemExit(main())

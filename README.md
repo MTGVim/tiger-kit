@@ -35,7 +35,7 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 | 코드·개념의 채팅 설명 | [tk-writing](skills/tk-writing/SKILL.md) |
 | 설명 HTML·지식 도감 | [tk-explain](skills/tk-explain/SKILL.md) |
 | 설명 영상·모션·데모 | [tk-video](skills/tk-video/SKILL.md) |
-| 완성한 자료의 Page 등록·조회 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
+| 완성한 자료의 Page 등록·조회와 고아 항목 정리 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
 | 새 배경음악·보컬곡 생성과 WAV 검증 | [tk-music](skills/tk-music/SKILL.md) |
 | 새 효과음·폴리·환경음과 효과음 세트 생성 | [tk-sfx](skills/tk-sfx/SKILL.md) |
 | 웹·데스크톱 앱 확인 | [tk-verify](skills/tk-verify/SKILL.md) |
@@ -46,7 +46,7 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 
 Seed·인수인계·검증 근거는 현재 worktree의 `.tigerkit/`에 저장합니다. 기존 설치의 자료가 필요하면 [레거시 자료 이전과 복구](MIGRATION.md#worktree-state-migration)를 참고합니다.
 
-새 독립 제작물과 Lab 실험은 `~/.tigerkit/artifacts/`에 보관하고 Open Artifacts 라이브러리에서 Page로 엽니다. Page 등록을 완료할 수 없으면 tk-artifacts가 실제 파일 경로와 실패 이유를 안내합니다. 기존 `index.html`은 원본 ZIP과 휴지통 관리에 사용할 수 있습니다. 관리 목록이 필요하면 `using tk-artifacts, 라이브러리 갱신`으로 재생성합니다. [등록 및 관리](skills/tk-artifacts/references/library.md)
+새 독립 제작물과 Lab 실험은 `~/.tigerkit/artifacts/`에 보관하고 Open Artifacts 라이브러리에서 Page로 엽니다. Page 등록을 완료할 수 없으면 tk-artifacts가 실제 파일 경로와 실패 이유를 안내합니다. 기존 `index.html`은 원본 ZIP과 휴지통 관리에 사용할 수 있습니다. 고아 항목을 확인하려면 `/tk-artifacts gc`를 실행합니다. 관리 목록이 필요하면 `using tk-artifacts, 라이브러리 갱신`으로 재생성합니다. [등록 및 관리](skills/tk-artifacts/references/library.md)
 
 ### 대표 사용 예시
 
@@ -115,7 +115,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
 | [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Motionmaxxing으로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. |
-| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신과 전달을 맡습니다. |
+| [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신·전달과 고아 항목 정리를 맡습니다. |
 | [tk-music](skills/tk-music/SKILL.md) | `hybrid` | 승인된 ACE-Step 로컬 실행기로 새 배경음악과 보컬곡을 합성하고 WAV 및 실행기·모델을 검증합니다. |
 | [tk-sfx](skills/tk-sfx/SKILL.md) | `hybrid` | 전용 가상환경의 Earshot으로 효과음·폴리·반복 환경음·기본 세트를 CPU에서 만들고 WAV를 검증합니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거를 조사하고 접근법을 비교합니다. |

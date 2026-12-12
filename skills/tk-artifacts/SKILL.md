@@ -1,8 +1,8 @@
 ---
 name: tk-artifacts
-description: "완성된 로컬 산출물을 Open Artifacts Page에 등록·갱신하거나 등록 결과를 조회하고 전달합니다."
+description: "완성된 로컬 산출물을 Open Artifacts Page에 등록·갱신하고, 등록 결과를 조회하거나 고아 항목을 정리합니다."
 disable-model-invocation: false
-argument-hint: "<등록·갱신·조회 요청>"
+argument-hint: "<등록·갱신·조회 요청 | gc>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -15,12 +15,13 @@ metadata:
 ## 사용법
 
 ```text
-/tk-artifacts <등록·갱신·조회 요청>
+/tk-artifacts <등록·갱신·조회 요청 | gc>
 ```
 
 ```text
 /tk-artifacts 이 완성된 설명 HTML을 Page로 등록해 줘
 /tk-artifacts 등록한 페이지의 열람 경로를 찾아 줘
+/tk-artifacts gc
 ```
 
 <!-- tigerkit:universal-authoring-gate -->
@@ -34,5 +35,7 @@ metadata:
 [등록과 조회](references/library.md)에서 기존 묶음 ID와 등록 범위를 확인합니다. 제작자가 검증한 HTML 진입 파일, 원본과 공개 부속 파일을 받아 Open Artifacts의 `page` 타입으로 등록합니다. 별도로 지정한 네이티브 타입의 제작은 해당 공식 Open Artifacts 흐름을 따릅니다.
 
 등록 결과로 실제 Page를 열고 리비전과 파일의 연결을 확인합니다. 영상은 제작자 또는 검증자가 확보한 재생·다운로드 결과를 같은 리비전에 기록합니다. 등록과 확인을 마친 뒤 열람 경로를 전달합니다. 실패한 경우에는 로컬 원본·manifest·열람 경로와 오류를 보존하고 동일 묶음의 재시도를 안내합니다. 사용자 소유 결정은 [공통 질문 기준](../tk-questioning/references/questions.md), 별도 외부 공유는 그 대상의 승인을 따릅니다.
+
+`/tk-artifacts gc`는 [고아 항목 정리](references/library.md#고아-항목-정리)를 적용합니다. 스크립트가 출력한 대상과 예상 회수 용량을 보여 주고, 해당 계획을 승인받은 뒤 실행합니다. 검사가 정상적으로 끝났는데 대상이 0건이면 최신 Open Artifacts에서 삭제 기록 방식이 바뀌었는지 확인할지 묻습니다. 조회 오류는 검사 실패로 보고합니다.
 
 기존 로컬 목록의 ZIP, 휴지통, 복구는 라이브러리의 호환 절차를 사용합니다. 예전 `--playground`와 `template` 호출에는 `/tk-explain playground`를 안내합니다. 옛 제작 요청을 받으면 지정된 매체의 담당자를 안내합니다. HTML 설명은 tk-explain, 영상은 tk-video, 비교는 tk-research, 그 밖의 네이티브 자료 제작은 공식 Open Artifacts 방식으로 연결합니다.

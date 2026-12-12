@@ -236,7 +236,13 @@ def resolve(repo,kind,slug,explicit=None,create=False,resolver=None):
         else:
             candidate = bundle_path(state / 'teach', slug, False)
         return {'path':str(candidate),'source':'worktree','repo_key':key,'settings':setting}
-    candidate = bundle_path(Path.home() / '.tigerkit' / 'artifacts' / kind, slug, create)
+    from artifact_library import ROOT, locked, private_dir
+
+    if create:
+        with locked(private_dir(ROOT)):
+            candidate = bundle_path(ROOT / kind, slug, True)
+    else:
+        candidate = bundle_path(ROOT / kind, slug, False)
     target = candidate / (slug + '.html') if kind in FILE_KINDS else candidate
     return {'path':str(target),'bundle':str(candidate),'source':'home','repo_key':key,'settings':setting}
 
