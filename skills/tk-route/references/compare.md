@@ -4,7 +4,7 @@
 
 `/tk-route compare`는 최신 공개 데이터를 조사하고 날짜별 독립 HTML을 만든 뒤 개인 Open Artifacts Page에 등록합니다. 이 호출의 등록 대상은 개인 라이브러리입니다. 공유 대상이나 계정·인증·유료 사용을 바꾸려면 해당 범위의 승인을 확인합니다.
 
-- OpenAI, Anthropic, Google의 현재 주력·일반·경량 모델을 찾아 모델 ID, 공식 API effort·가격, Codex·Claude Code·Antigravity 공식 모델 목록을 확인합니다. 공식 목록과 현재 계정의 지원은 별개입니다. 확인된 공식 목록 상태는 출처 및 측정 조건에 기록합니다. 공식 호스트의 전체 선택 목록이나 현재 개인 구독 계정의 모델 목록에서 선택할 수 없다고 확인한 모델·effort는 근거를 남기고 차트와 비교표에서 제외합니다. API의 지원 여부는 구독 화면과 별도로 확인합니다.
+- OpenAI, Anthropic, Google의 현재 주력·일반·경량 모델을 찾아 모델 ID, 공식 API effort·가격, Codex·Claude Code·Antigravity 공식 모델 목록을 확인합니다. 공식 목록과 현재 계정의 지원은 별개입니다. 확인된 공식 목록 상태는 출처 및 측정 조건에 기록합니다. 현재 개인 구독 계정에서 호스트의 모델·effort 선택 목록을 직접 확인하고, 선택할 수 없는 항목은 근거를 남긴 뒤 차트와 비교표에서 제외합니다. API의 지원 여부는 구독 화면과 별도로 확인합니다.
 - [Artificial Analysis 모델 비교](https://artificialanalysis.ai/models/) 또는 이미 승인해 사용할 수 있는 [공식 Data API](https://artificialanalysis.ai/data-api/docs/reference)에서 원본 값을 확인합니다. 벤치마크는 같은 Intelligence Index 버전, 공개된 모델 변형과 effort, 표준 제공 조건으로 맞춥니다. 타사 제공 경로와 Flex·할증 수치는 별도 조건으로 기록하고 비교점에서 제외합니다.
 - 가로축은 Artificial Analysis가 공개한 작업당 가중평균 비용입니다. 전체 평가 비용, 토큰 단가와 구독 한도 소모량은 각각의 단위로 구분합니다. 시간도 해당 벤치마크의 작업당 공개 분 단위 값을 사용합니다. 가격은 공식 표준 텍스트 입력·출력 요금을 USD/100만 토큰으로 기록합니다.
 - 각 조사에 실제 조회 시각과 지수 버전을 기록합니다. 원문이 밝힌 행별 측정일이 있으면 함께 기록합니다. 원문에 적힌 모델 이름과 effort를 사용합니다. 출처에서 정확히 High로 확인된 행의 effort는 `high`, 원문에 설정명이 없으면 `unspecified`로 기록합니다. 수치가 없으면 `null`을 사용하고 측정 조건이나 배제 이유는 `coverage`에 남깁니다. 모든 핵심 수치가 누락되면 그 원인을 보고합니다.
@@ -17,7 +17,7 @@
 | `benchmark` | `name`, `version`, `source`, 고정 `metric: "cost_per_task"` |
 | `providers[]` | `id`는 `openai`, `anthropic`, `google`을 각각 한 번 사용. `name`, `bench`, `pricing`, `effort`, `host`, `hostSource` |
 | `models[]` | `provider`, 정확한 `id`, 표시명 `name`, 입력·출력 순서의 `pricing` 배열, `hostStatus`는 `listed`, `not-listed`, `unverified` 중 하나, `rows` |
-| `rows[]` | 실제 비교 순서의 `effort`, `score`, `cost`, `minutes`. 공급사 공통 벤치마크 URL과 다르면 `source`. 확인 가능한 날에 한해 `measuredOn`을 `YYYY-MM-DD`로 기록. 개인 구독에서 선택할 수 없다고 확인한 행은 `personalUnavailableSource`에 확인 근거의 HTTPS URL을 기록 |
+| `rows[]` | 실제 비교 순서의 `effort`, `score`, `cost`, `minutes`. 공급사 공통 벤치마크 URL과 다르면 `source`. 확인 가능한 날에 한해 `measuredOn`을 `YYYY-MM-DD`로 기록. 현재 개인 구독 계정의 선택 목록에서 확인한 제외 행은 `personalUnavailableSource`에 근거의 HTTPS URL을 기록 |
 | `coverage[]` | 누락 또는 제외 이유 `text`와 근거 `url` |
 
 ## 생성과 전달
