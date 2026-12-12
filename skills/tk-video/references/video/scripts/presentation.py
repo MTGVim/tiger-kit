@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 import re
 import subprocess
+import unicodedata
 
 _style_spec = importlib.util.spec_from_file_location("movie_caption_style", Path(__file__).with_name("caption_style.py"))
 style_module = importlib.util.module_from_spec(_style_spec)
@@ -124,8 +125,6 @@ def document(width, height, events):
             "Alignment, MarginL, MarginR, MarginV, Encoding\n"
             f"Style: Default,{style_module.FONT_NAME},24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
             "-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n"
-            f"Style: Square,{style_module.FONT_NAME},24,&H00FFFFFF,&H00FFFFFF,&HFF000000,&H80000000,"
-            "-1,0,0,0,100,100,0,0,4,8,0,7,0,0,0,1\n"
             f"Style: Disclosure,{style_module.FONT_NAME},34,&H00E6E1DE,&H00E6E1DE,&H00373230,&H00373230,"
             "600,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1\n"
             "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
@@ -242,14 +241,15 @@ def highlight_events(rows, width, height):
     return events, receipts
 
 
-def text_events(block, x, y, start, stop, color="FFFFFF", center=False, square=False):
+def text_events(block, x, y, start, stop, color="FFFFFF", center=False, shadow=False):
     events = []
     for line in block["lines"]:
         w,h,dx,dy = line["metrics"]
         left = x+(block["width"]-w)/2 if center else x
+        shade = f"\\4c&H000000&\\4a&H40&\\shad{block['size']*.045:.3f}" if shadow else "\\shad0"
         tags = (f"{{\\an7\\pos({left-dx:.4f},{y-dy:.4f})\\q2\\fs{block['size']:.4f}"
-                f"\\1c&H{color}&" + (f"\\bord{block['size']*.35:.4f}" if square else "\\bord0") + "\\shad0}")
-        events.append(event(start, stop, 2, tags+literal(line["text"]), "Square" if square else "Default"))
+                f"\\1c&H{color}&\\bord0{shade}}}")
+        events.append(event(start, stop, 2, tags+literal(line["text"])))
         y += h+block["gap"]
     return events
 
@@ -410,6 +410,7 @@ def zoom_filter(plans, width, height, fps):
 
 def caption_events(captions, style, metrics, width, height, size, plans, calls, fps, warnings, box_color="000000", box_alpha=.5):
     events, boxes = [], []
+    g = style_module.overlay_geometry(width, height, size)
     previous_end = 0
     for row in captions:
         interval(row, float("inf"))
@@ -417,12 +418,22 @@ def caption_events(captions, style, metrics, width, height, size, plans, calls, 
         if start < previous_end: raise ValueError("overlay captions must be ordered and nonoverlapping")
         previous_end = stop
         if not row["text"].strip(): continue
-        block = metrics.wrap(row["text"],size,style_module.wrap_limit(width,size))
-        pad = size*style_module.PAD[style]
-        w,h = block["width"]+pad*2,block["height"]+pad*2
+        block = metrics.wrap(style_module.caption_body(row["text"]), size, g["wrap_width"])
+        lines = block["lines"]
+        if len(lines) > 2:
+            raise ValueError(f"caption at {start}ms exceeds two lines; split at a spoken phrase boundary")
+        # Warn instead of inventing new timecodes or clipping a long name.
+        units = max(sum(2 if unicodedata.east_asian_width(c) in "WF" else 1
+                        for c in line["text"]) for line in lines)
+        if units > 2 * g["recommended_chars"] or len(lines) > 1:
+            warnings.append(f"caption at {start}ms: {len(lines)} lines, longest {units / 2:g} full-width characters; "
+                            f"prefer one spoken phrase per cue (up to {g['recommended_chars']} for Korean)")
+        w = block["width"] + 2 * g["pad"]
+        h = max(size, block["height"]) + 2 * g["pad_y"]
         if h > height*.4: raise ValueError("overlay caption is too tall; split its text or reduce caption size")
-        bottom = [(width-w)/2,height*style_module.BOX_BOTTOM-h,w,h]
-        top = [(width-w)/2,height*style_module.BOX_TOP,w,h]
+        x = width * g["center_x"] - w / 2
+        bottom = [x, height * g["box_bottom"] - h, w, h]
+        top = [x, height * g["box_top"], w, h]
         # Check every encoded frame, including partial overlaps and transitions, not just midpoint.
         first,last = math.floor(start*fps/1000),math.ceil(stop*fps/1000)
         occupied = []
@@ -438,10 +449,15 @@ def caption_events(captions, style, metrics, width, height, size, plans, calls, 
             if any(intersects(top,r) for r in occupied):
                 raise ValueError("caption overlaps protected content at both top and bottom; use band or reframe the capture")
             warnings.append(f"caption moved to top to keep highlights visible: {row['start_ms']:g}ms")
-        if style == "overlay-rounded": events.append(event(start,stop,0,shape(box,size*style_module.RADIUS,box_color[4:6]+box_color[2:4]+box_color[0:2],f"{round(255*(1-box_alpha)):02X}")))
-        events += text_events(block,box[0]+pad,box[1]+pad,start,stop,center=True,square=style=="overlay")
+        if box_alpha:
+            radius = size * style_module.RADIUS if style == "overlay-rounded" else 0
+            bgr = box_color[4:6] + box_color[2:4] + box_color[0:2]
+            events.append(event(start, stop, 0, shape(box, radius, bgr, f"{round(255*(1-box_alpha)):02X}")))
+        events += text_events(block, x + g["pad"], box[1] + (h - block["height"]) / 2,
+                              start, stop, center=True, shadow=not box_alpha)
         boxes.append({"start_ms":row["start_ms"],"end_ms":row["end_ms"],"render_start_ms":start,"render_end_ms":stop,
-                      "rect":box,"position":"top" if moved else "bottom","lines":len(block["lines"])})
+                      "rect":box,"position":"top" if moved else "bottom","lines":len(lines),
+                      "first_line_chars":len(lines[0]["text"]), "height_ratio":h/height})
     return events,boxes
 
 

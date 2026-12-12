@@ -117,9 +117,16 @@ def check_caption_style(style):
         return (type(value) in (int, float) and minimum <= value <= maximum)
 
     ratios = ("pad", "radius", "line_gap", "box_bottom", "box_top", "box_alpha")
+    if style.get("version") == 2:
+        ratios += ("pad_y", "center_x")
+        breaks = style.get("breaks")
+        if breaks is not None and (not isinstance(breaks, dict) or not all(
+                isinstance(key, str) and key.isascii() and key.isdecimal()
+                and type(value) is int and 0 < value <= 2000 for key, value in breaks.items())):
+            raise ValueError("invalid caption line breaks")
     tops = style.get("top_cues_ms")
     if not (
-        style.get("version") == style_module.VERSION
+        type(style.get("version")) is int and style["version"] in (1, style_module.VERSION)
         and style.get("style") == "overlay-rounded"
         and font.get("family") == style_module.FONT_NAME
         and font.get("file") == style_module.FONT_FILE
@@ -259,6 +266,11 @@ def main(argv=None):
                 style_data = json.load(f)
             if isinstance(style_data, dict) and "caption_style_spec" in style_data:
                 style_data = style_data["caption_style_spec"]
+            elif isinstance(style_data, dict) and "presentation" in style_data:
+                try:
+                    style_data = style_module.from_receipt(style_data)
+                except (KeyError, TypeError, AttributeError) as exc:
+                    raise ValueError("invalid legacy caption receipt") from exc
             overlay_style = check_caption_style(style_data)
         digest = hashlib.sha256()
         with open(video, 'rb') as stream:
@@ -320,7 +332,9 @@ def selftest():
     data = json.loads(re.search(r'<script id="fp-data" type="application/json">(.*?)</script>', overlay, re.S).group(1))
     assert data["caption_style"]["size"] == style["size"] and not data["native_captions"] and 'base64,d09GMg==' in overlay
     assert "video::cue" not in overlay and "capOverlay" in overlay and 'SIL OPEN FONT LICENSE' in overlay
-    for bad in ({**style, "box_color": "red;x"}, {**style, "font": {**style["font"], "family": "x\"}"}}, {**style, "size": float("nan")}):
+    check_caption_style(style_module.spec(1080, 1920, legacy=True))
+    for bad in ({**style, "pad_y": -1}, {**style, "center_x": None}, {**style, "version": 3},
+                {**style, "box_color": "red;x"}, {**style, "font": {**style["font"], "family": "x\"}"}}, {**style, "size": float("nan")}):
         try:
             check_caption_style(bad)
             raise AssertionError(f"accepted bad caption style: {bad}")

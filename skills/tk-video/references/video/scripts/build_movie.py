@@ -341,7 +341,7 @@ caption_layout = style_module.caption_layout
 
 def caption_text(value: str) -> str:
     # Keep authored line breaks without allowing blank lines to split subtitle cues.
-    return html.escape("\n".join(line.strip() for line in value.splitlines() if line.strip()), quote=False)
+    return html.escape(style_module.caption_body(value), quote=False)
 
 
 def caption_srt(captions):
@@ -509,11 +509,13 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         warnings.append("odd source dimensions padded to even dimensions for yuv420p")
     caption_style, callouts, highlights = presentation.validate(data, source_width, source_height, end)
     band = caption_style == "band" and (mode == "evidence" or (animation and burn))
-    layout = caption_layout(source_height, band, caption_size, lines=3 if animation and burn else 1)
+    overlay = caption_style in {"overlay", "overlay-rounded"}
+    layout = caption_layout(source_height, band, caption_size, lines=3 if animation and burn else 1,
+                            width=width if overlay else None)
     band_filter = (f"subtitles=filename=captions.srt:fontsdir=fonts:force_style='FontName={style_module.FONT_NAME},"
                    f"FontSize={layout['font_size']:.6f},MarginV={layout['margin_v']:.6f},"
                    f"Alignment=2,Outline={0 if band else 1},Bold=1'")
-    enhanced = (burn and caption_style not in {"band", "none"}) or bool(callouts) or bool(highlights)
+    enhanced = (burn and overlay) or bool(callouts) or bool(highlights)
     if enhanced:
         for image, _ in frames[1:]:
             geometry = next(s for s in probe(image, ffprobe)["streams"] if s["codec_type"] == "video")
@@ -526,11 +528,13 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     presentation_receipt = {"caption_style": caption_style, "caption_boxes": [], "callout_boxes": [], "zoom_plan": []}
     # Conservative estimate only: font metrics and line breaking vary by renderer.
     for index, caption in enumerate(captions, 1):
+        if not burn or caption_style != "band":
+            continue
+        lines = style_module.caption_body(caption["text"]).split("\n")
         units = max(sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in line)
-                    for line in caption["text"].split("\n"))
-        estimated_lines = max(len(caption["text"].split("\n")),
-                              math.ceil(units * layout["size_px"] / 2 / (source_width * .9)))
-        if burn and estimated_lines > 1:
+                    for line in lines)
+        estimated_lines = max(len(lines), math.ceil(units * layout["size_px"] / 2 / (source_width * .9)))
+        if estimated_lines > 1:
             warnings.append(f"caption {index}: caption_lines_estimate > 1 ({estimated_lines}); inspect decoded frames and split or resize it")
     sidecar = output.with_suffix(".srt") if captions else None
     vtt_sidecar = output.with_suffix(".vtt") if captions and delivery == "soft" else None
@@ -843,7 +847,8 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             # The feedback player draws the same captions over the captionless copy from this spec.
             "caption_style_spec": style_module.spec(width, height, caption_style, layout["size_px"],
                 presentation_receipt.get("caption_box_color") or "000000", presentation_receipt.get("caption_box_alpha", .5),
-                [b["start_ms"] for b in presentation_receipt["caption_boxes"] if b["position"] == "top"])
+                [b["start_ms"] for b in presentation_receipt["caption_boxes"] if b["position"] == "top"],
+                boxes=presentation_receipt["caption_boxes"])
                 if burn and caption_style == "overlay-rounded" else None,
             "tts_receipts": receipt_paths}
 
@@ -856,7 +861,7 @@ def main() -> int:
     parser.add_argument("--ffmpeg", help="Use this installed ffmpeg; overrides TIGERKIT_FFMPEG and discovery")
     parser.add_argument("--fps", type=float, help="Override output fps (positive; capture/stills at most 30); scene times stay unchanged")
     parser.add_argument("--crf", type=int, help="MP4 H.264 quality, 0-51 (default 18); lower values retain more detail and may increase size")
-    parser.add_argument("--caption-size", type=float, help="Nominal hard-caption size in output pixels (default 5%% of final height)")
+    parser.add_argument("--caption-size", type=float, help="Nominal hard-caption size in pixels (overlay: 52 at 1920x1080, 68 at 1080x1920; band: 5%% of final height)")
     parser.add_argument("--check-only", action="store_true", help="Validate media tools, timing, fonts and overlay geometry without movie encoding")
     parser.add_argument("--diagnose-ffmpeg", action="store_true", help="Check the installed FFmpeg/FFprobe and subtitles filter without installing")
     args = parser.parse_args()

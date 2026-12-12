@@ -249,6 +249,8 @@ __SHARED_HTML_CONTROLS__
   if (STYLE && CUES.length) {
     let showCaptions = true;
     const W = STYLE.video.width, H = STYLE.video.height, size = STYLE.size * H, pad = STYLE.pad * H;
+    const modern = STYLE.version === 2;
+    const padY = modern ? STYLE.pad_y * H : pad, centerX = modern ? STYLE.center_x * W : W / 2;
     // libass fits ascender+descender into the size; CSS sizes the em, so scale by the font's em/(ascent+descent)
     const font = `${STYLE.font.weight} ${size * STYLE.font.em_per_size}px "${STYLE.font.family}"`;
     const overlay = document.createElement('div');
@@ -259,7 +261,15 @@ __SHARED_HTML_CONTROLS__
     const ink = (text) => { measure.font = font; const m = measure.measureText(text);
       return { w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
                left: m.actualBoundingBoxLeft, ascent: m.actualBoundingBoxAscent, fontAscent: m.fontBoundingBoxAscent, fontDescent: m.fontBoundingBoxDescent }; };
-    function wrap(text) { // same greedy ink-width wrap as presentation.TextMetrics.wrap
+    function wrap(cue) {
+      const text = cue.text;
+      // Use the measured ASS split when available. Python offsets count code points.
+      if (modern && STYLE.breaks) {
+        const at = STYLE.breaks[cue.start_ms], chars = Array.from(text.trim());
+        if (!at && !text.includes('\n')) return [text.trim()];
+        if (at && at < chars.length) return [chars.slice(0, at).join(''), chars.slice(at).join('').trimStart()];
+      }
+      // Older receipts and standalone styles need browser measurements.
       const lines = [], limit = STYLE.wrap_width * H;
       for (const paragraph of text.replace(/\r/g, ' ').split('\n')) {
         let rest = paragraph.trim();
@@ -279,20 +289,22 @@ __SHARED_HTML_CONTROLS__
     const layouts = new Map();
     function layout(cue) {
       if (layouts.has(cue)) return layouts.get(cue);
-      const lines = wrap(cue.text).map((text) => ({ text, ...ink(text) })), gap = STYLE.line_gap * H;
+      const lines = wrap(cue).map((text) => ({ text, ...ink(text) })), gap = STYLE.line_gap * H;
       const blockW = Math.max(...lines.map((l) => l.w)), blockH = lines.reduce((a, l) => a + l.h, 0) + gap * (lines.length - 1);
-      const w = blockW + 2 * pad, h = blockH + 2 * pad, x = (W - w) / 2;
+      const cellH = modern ? Math.max(size, blockH) : blockH;
+      const w = blockW + 2 * pad, h = cellH + 2 * padY, x = centerX - w / 2;
       const y = STYLE.top_cues_ms.includes(cue.start_ms) ? STYLE.box_top * H : STYLE.box_bottom * H - h;
       const nodes = [], box = document.createElement('div');
       const alpha = STYLE.box_alpha, rgb = STYLE.box_color.match(/../g).map((x) => parseInt(x, 16));
       Object.assign(box.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px',
         borderRadius: STYLE.radius * H + 'px', background: `rgba(${rgb.join(',')},${alpha})` });
       nodes.push(box);
-      let top = y + pad;
+      let top = y + (h - blockH) / 2;
       for (const l of lines) { // place each line so its ink box starts where libass put it
         const el = document.createElement('div'); el.className = 'cap-line'; el.textContent = l.text;
         Object.assign(el.style, { font, lineHeight: (l.fontAscent + l.fontDescent) + 'px', color: '#' + STYLE.text_color,
           left: (x + pad + (blockW - l.w) / 2 + l.left) + 'px', top: (top + l.ascent - l.fontAscent) + 'px' });
+        if (modern && !alpha) el.style.textShadow = `${size*.045}px ${size*.045}px 0 rgba(0,0,0,.75)`;
         nodes.push(el); top += l.h + gap;
       }
       const result = { nodes, rect: [x, y, w, h], lines: lines.length };
