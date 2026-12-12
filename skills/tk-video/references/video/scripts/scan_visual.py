@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Sample a clean rendered video for empty narration, edge ink and content bounds."""
+"""Inspect video layout, brief brightness spikes or selected frame times."""
 from __future__ import annotations
 import argparse
 from collections import Counter
 import json
 import math
+import os
 from pathlib import Path
 import re
 import statistics
@@ -102,19 +103,117 @@ def scan(video, captions, fps=2., top=0., bottom=.80, threshold=.004, min_second
             'limitation':'Background/ink heuristic; inspect candidates and use beat-end samples for layout approval.'}
 
 
+def flash_candidates(video, ffmpeg, delta, return_frames):
+    if not 0 < delta <= 255 or not 1 <= return_frames <= 30:
+        raise ValueError("flash delta must be in (0, 255] and return frames in [1, 30]")
+    frame_limit = 216_001
+    result = subprocess.run(
+        [ffmpeg, "-v", "error", "-nostdin", "-i", str(video), "-map", "0:v:0",
+         "-vf", "format=yuv420p,signalstats,metadata=mode=print:key=lavfi.signalstats.YAVG:file=-",
+         "-frames:v", str(frame_limit), "-an", "-f", "null", "-"],
+        capture_output=True, text=True, check=True, timeout=300,
+    )
+    frames = [
+        (float(seconds), float(brightness))
+        for seconds, brightness in re.findall(
+            r"^frame:[^\n]*?pts_time:(\S+)\n"
+            r"lavfi\.signalstats\.YAVG=(\S+)$",
+            result.stdout, re.MULTILINE,
+        )
+    ]
+    if not frames or len(frames) >= frame_limit or any(
+        not math.isfinite(t) or not math.isfinite(y) for t, y in frames
+    ):
+        raise ValueError("missing, invalid or over-budget brightness samples")
+
+    candidates = []
+    for i in range(1, len(frames) - 1):
+        base = frames[i - 1][1]
+        time, changed = frames[i]
+        jump = changed - base
+        if abs(jump) < delta:
+            continue
+        for end_time, end in frames[i + 1:i + return_frames + 1]:
+            recovery = 1 - abs(end - base) / abs(jump)
+            if recovery >= 0.8:
+                candidates.append({
+                    "time_s": time, "return_s": end_time,
+                    "luma_delta": jump, "return_fraction": recovery,
+                })
+                break
+    return {"frames": len(frames), "flash_candidates": candidates}
+
+
+def contact_sheet(video, times_path, output, ffmpeg):
+    times = json.loads(times_path.read_text(encoding="utf-8"))
+    if not isinstance(times, list) or not 1 <= len(times) <= 120 or any(
+        type(t) not in (int, float) or not 0 <= t < 7200 for t in times
+    ):
+        raise ValueError("supply a JSON array of 1 to 120 times in [0, 7200) seconds")
+    if output.suffix.lower() != ".png" or output.exists() or output.is_symlink():
+        raise ValueError("sheet must be a new PNG path")
+
+    with tempfile.TemporaryDirectory(prefix=".frames-", dir=output.parent) as tmp:
+        stage = Path(tmp)
+        for index, time in enumerate(times):
+            frame = stage / f"{index:04d}.png"
+            subprocess.run(
+                [ffmpeg, "-v", "error", "-nostdin", "-ss", f"{time:.6f}", "-i", str(video),
+                 "-map", "0:v:0", "-frames:v", "1", "-vf",
+                 "scale=320:240:force_original_aspect_ratio=decrease,"
+                 "pad=320:240:(ow-iw)/2:(oh-ih)/2,setsar=1",
+                 "-update", "1", str(frame)],
+                capture_output=True, check=True, timeout=30,
+            )
+            if not frame.is_file():
+                raise ValueError(f"no video frame at {time} seconds")
+
+        columns = min(4, len(times))
+        rows = math.ceil(len(times) / columns)
+        staged = stage / "sheet.png"
+        subprocess.run(
+            [ffmpeg, "-v", "error", "-nostdin", "-framerate", "1", "-start_number", "0",
+             "-i", str(stage / "%04d.png"), "-frames:v", "1", "-vf",
+             f"tile={columns}x{rows}:nb_frames={len(times)}:padding=4",
+             "-update", "1", str(staged)],
+            capture_output=True, check=True, timeout=30,
+        )
+        os.link(staged, output)
+    return {"sheet": str(output), "columns": columns, "times_s": times}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--video',type=Path,required=True);p.add_argument('--captions',type=Path,required=True)
-    for name,default in [('fps',2.),('top',0.),('bottom',.80),('threshold',.004),('min-seconds',1.)]:
-        p.add_argument('--'+name,type=float,default=default)
-    p.add_argument('--edge-px',type=int,default=12);p.add_argument('--ffmpeg',default='ffmpeg');p.add_argument('--ffprobe',default='ffprobe')
-    a=p.parse_args()
+    p.add_argument('--video', type=Path, required=True)
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--captions', type=Path, help="SRT for the layout scan")
+    mode.add_argument('--flash', action='store_true', help="Find brief brightness spikes")
+    mode.add_argument('--at-times', type=Path, help="JSON array of frame times in seconds")
+    p.add_argument('--sheet', type=Path, help="New PNG output for --at-times")
+    p.add_argument('--flash-delta', type=float, default=24)
+    p.add_argument('--return-frames', type=int, default=3)
+    for name, default in [('fps', 2.), ('top', 0.), ('bottom', .80), ('threshold', .004), ('min-seconds', 1.)]:
+        p.add_argument('--' + name, type=float, default=default)
+    p.add_argument('--edge-px', type=int, default=12)
+    p.add_argument('--ffmpeg', default='ffmpeg')
+    p.add_argument('--ffprobe', default='ffprobe')
+    a = p.parse_args()
+    if bool(a.at_times) != bool(a.sheet):
+        p.error("--at-times and --sheet must be used together")
     try:
-        result=scan(a.video,a.captions,a.fps,a.top,a.bottom,a.threshold,a.min_seconds,a.edge_px,a.ffmpeg,a.ffprobe)
-        print(json.dumps(result,allow_nan=False))
-        return 1 if result['blank_narrated_runs'] or result['edge_ink_runs'] else 0
-    except (ValueError,KeyError,TypeError,StopIteration,OSError,subprocess.SubprocessError) as exc:
-        print(json.dumps({'status':'failed','detail':str(exc) if isinstance(exc,ValueError) else 'visual scan failed'}));return 2
+        if a.flash:
+            result = flash_candidates(a.video, a.ffmpeg, a.flash_delta, a.return_frames)
+        elif a.at_times:
+            result = contact_sheet(a.video, a.at_times, a.sheet, a.ffmpeg)
+        else:
+            result = scan(a.video, a.captions, a.fps, a.top, a.bottom, a.threshold,
+                          a.min_seconds, a.edge_px, a.ffmpeg, a.ffprobe)
+        print(json.dumps(result, allow_nan=False))
+        return int(bool(result.get('blank_narrated_runs') or result.get('edge_ink_runs')))
+    except (ValueError, KeyError, TypeError, StopIteration, OSError, subprocess.SubprocessError) as exc:
+        detail = str(exc) if isinstance(exc, ValueError) else 'visual scan failed'
+        print(json.dumps({'status': 'failed', 'detail': detail}))
+        return 2
 
 
 if __name__=='__main__':raise SystemExit(main())

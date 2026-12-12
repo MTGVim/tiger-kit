@@ -16,7 +16,7 @@ Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기�
 
 텍스트, 화살표와 강조는 `s.text`, `s.arrow`, `s.annotate` 같은 기본 요소를 우선 검토합니다. 두 목록을 비교할 때는 한 화면에서 함께 읽게 하고, 비교할 값에는 표시를 붙입니다. 한 영역을 가까이 보여 줘야 할 때는 `s.focus`와 실제 카메라 구도를 확인합니다. 사용자 정의 그림은 `s.draw`를 사용하고, 레이아웃 확인이 필요한 그림에는 `box`를 지정합니다. `check`는 그림 내부의 글자를 개별 요소로 검사할 수 없으므로 해당 프레임을 직접 봅니다. [공식 Scene API](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)
 
-프로젝트 `check`로 장면의 배치와 타이밍을 검사하고 `still` 또는 `sheet`로 핵심 장면을 확인합니다. 움직임은 `render <프로젝트> --from <시작-초> --to <끝-초> --quality fast --scale 0.5`로 먼저 볼 수 있습니다. 작은 시사본에서 확인하기 어려운 글자와 경계는 원래 크기로 다시 봅니다. 모션 블러가 연출에 포함되면 최종 렌더에 `--quality final`을 적용합니다. [공식 명령](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/commands.md)
+프로젝트 `check`로 배치와 타이밍을 검사합니다. 장면을 수정하면 수정한 장면의 `still`을 먼저 확인합니다. 움직임도 바뀌었으면 `render <프로젝트> --from <시작-초> --to <끝-초> --quality fast --scale 0.5`로 해당 구간을 봅니다. 자막과 안전 영역처럼 실제 픽셀 크기로 판단해야 하는 부분은 원래 크기 정지 화면에서 해당 영역을 잘라 확인합니다. 모든 수정 장면을 확인한 뒤 전체 `--quality final`을 렌더합니다. 15초 미만 영상은 전체 렌더가 구간 확인보다 빠르면 전체본으로 반복 점검할 수 있습니다. [공식 명령](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/commands.md)
 
 ## 3D 장면
 
@@ -39,8 +39,18 @@ Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기�
 1. `tk-tts`로 문장이나 장면별 한국어 WAV를 먼저 생성합니다. 사용할 발화와 음성 파일을 확인합니다.
 2. 실제 WAV 길이와 의도한 여백으로 장면 길이, 화면이 바뀌는 시점, 자막 시작·종료 시각을 정합니다. 장면 길이는 최소 1초로 두고 영상 프레임 단위로 올림합니다. 장면과 자막에 같은 시간표를 사용합니다.
 3. Explainroo 원고의 해당 장면은 내레이션 없이 두고, `min`에 계산한 장면 길이를 지정합니다. 화면 요소의 `at`에는 장면 시작부터 흐른 초를 지정합니다. `pace: 1`, `end: 0`을 지정하고 `targetSeconds`는 비워 둡니다. 렌더 후 장면 시작과 영상 길이가 시간표에 맞는지 확인합니다. [장면 길이](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/writing.md) · [화면 요소 시각](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)
-4. 렌더의 음악과 효과음을 살리는 경우에는 한국어 낭독과 섞어 최종 WAV 하나를 만듭니다. 낭독 구간의 음악 볼륨을 낮춰 대사가 묻히지 않게 합니다(덕킹). 배경음이 없는 경우에는 시간표에 맞춘 낭독 WAV를 사용합니다.
-5. 렌더 사본에서 오디오 트랙을 제거한 뒤 `build_movie.py --audio <최종-WAV>`로 조립합니다. manifest의 `tts_receipts`에 생성 기록을 넣고, [자막 원문과 발음용 원고 분리](../video/references/narration.md#caption-and-speech-text)에 따라 표시용 자막을 전달합니다. 음악이 마지막 발화 뒤에도 이어지면 타임라인과 같은 시점에서 시작해 마지막 발화에서 끝나는 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. 조립기는 이 WAV를 자막 범위 검사에 사용하고, `narration_reference_path`를 지정하는 경우에는 최종 믹스 검증에 사용합니다. 최종 MP4에서 첫 대사와 자막의 시작, 장면 전환과 마지막 발화의 동기를 확인합니다. WAV 길이가 바뀌면 시간표도 다시 계산합니다. [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)
+4. [내레이션 배치 도우미](../video/scripts/place_narration.py)로 시간표를 48kHz 모노 낭독 WAV로 만듭니다. `timeline.json`에는 예를 들어 `{"duration_s": 4.5, "clips": [{"path": "intro.wav", "start_s": 0.4}]}`처럼 전체 길이와 각 WAV의 시작 초를 씁니다. 상대 파일 경로는 JSON 위치를 기준으로 해석합니다. `python3 <tk-video>/references/video/scripts/place_narration.py --timeline timeline.json --out narration.wav`를 실행합니다. 도우미는 목표 샘플 수로 여백을 채우고, FFmpeg 출력 길이·파일 크기와 실행 시간을 제한합니다. 별도 믹스에서 `apad`, `aloop`, `-stream_loop -1` 또는 끝이 없는 lavfi 입력을 사용하면 입력이나 필터에서 길이를 제한하고 출력 `-t`, `-fs`와 실행 시간 상한을 지정합니다. 종료는 유한한 생성 범위와 출력 상한으로 보장합니다. 음악을 섞을 때는 발화 구간에 음악 음량을 낮춰 대사가 들리게 합니다.
+5. manifest에 `narration_requested: true`를 지정하고 `tts_receipts`에 생성 기록을 넣습니다. [자막 원문과 발음용 원고 분리](../video/references/narration.md#caption-and-speech-text)에 따라 표시용 자막을 전달합니다. 조립할 음원이 마지막 발화 뒤에도 이어지면(낭독 WAV 끝의 무음이나 믹스의 배경음) 같은 시간표에서 `duration_s`를 마지막 발화 끝으로 지정해 낭독 전용 WAV를 하나 더 만들고 `speech_reference_path`에 넣습니다. 조립기는 이 WAV를 자막 범위 검사에 사용합니다.
+6. 음원 구성에 맞는 [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video) 경로를 사용합니다.
+   - **낭독만 있을 때** 렌더 사본에서 기존 오디오를 제거하고 `build_movie.py --manifest narration.json --audio narration.wav --output final.mp4`로 조립합니다.
+   - **음악이나 효과음도 있을 때** 낭독과 배경음을 영상 시간표에 맞춘 스테레오 WAV로 섞습니다. 아래 명령으로 믹스를 렌더 사본에 넣습니다. manifest에서 `video_path`는 그 렌더 사본, `audio_role`은 `"mixed"`, `narration_reference_path`는 합치기 전의 `mix.wav`를 가리킵니다. `build_movie.py --manifest mixed.json --output final.mp4`로 조립하면 스테레오가 유지되고 원본 WAV와 최종 믹스를 대조합니다.
+
+   ```sh
+   ffmpeg -n -i render-cfr.mp4 -i mix.wav -map 0:v:0 -map 1:a:0 \
+     -c:v copy -c:a aac -ac 2 -b:a 192k -movflags +faststart render-mixed.mp4
+   ```
+
+7. 조립 결과에서 `audio_comparison.status`를 확인하고, 최종 MP4에서 첫 대사와 자막의 시작, 장면 전환과 마지막 발화의 동기를 대조합니다. WAV 길이가 바뀌면 시간표도 다시 계산합니다.
 
 여러 판을 만드는 경우 공통 대본과 화면 문구를 한 원본에서 읽고, 판마다 달라지는 문장과 장면만 각 제작 입력에 둡니다. 승인된 반영 범위 안의 판만 다시 렌더하고 검증합니다. 새 파일을 검증한 뒤 기존 전달 경로와 플레이어의 재생·다운로드 파일을 함께 갱신합니다. 같은 라이브러리 ID를 다시 등록할 때는 이미 승인한 범위에서 등록하고 저장된 제목과 프로젝트를 재사용합니다. [피드백 플레이어](studio.md) · [등록과 전달](../../../tk-artifacts/references/library.md#등록-및-전달)
 
@@ -48,7 +58,7 @@ Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기�
 
 ## 프로젝트 한글 글꼴
 
-시스템에 설치된 글꼴을 Explainroo 장면에 쓰려면 사용이 허용된 파일을 프로젝트 `assets/fonts/`에 복사합니다. `video.json`의 `fonts`에 프로젝트 기준 상대 경로를 넣습니다. 예를 들어 TigerKit의 Pretendard WOFF2를 `assets/fonts/pretendard-regular.woff2`에 복사했다면 다음 값을 기존 설정에 합칩니다.
+시스템에 설치된 글꼴을 Explainroo 장면에 쓰려면 사용이 허용된 파일을 프로젝트 `assets/fonts/`에 복사합니다. `video.json`의 `fonts`에 프로젝트 기준 상대 경로를 넣습니다. 기본 글꼴은 [tk-explain의 Pretendard Regular WOFF2](../../../tk-explain/references/html/assets/pretendard-regular.woff2)를 사용합니다. 이 파일을 프로젝트의 `assets/fonts/pretendard-regular.woff2`로 복사하고 다음 값을 기존 설정에 합칩니다. 사용이 허용된 굵은 글꼴 파일을 이미 확보한 경우에는 해당 파일과 굵기를 추가로 등록합니다. 따로 확보한 글꼴이 없으면 Regular로 진행합니다.
 
 ```json
 {
@@ -75,7 +85,7 @@ Explainroo 스킬을 호출할 때는 채택한 형식과 적용할 장면 기�
 
 `video.json`에서 `"watermark": false`를 기본으로 설정합니다. 도구 워터마크는 요청받았을 때만 켜며, 필요한 합성 음성 고지는 별도로 유지합니다. 전달 전에 MP4 크기를 확인합니다. 분당 약 10MB를 넘거나 전달 채널의 한도가 더 낮으면 [설명 영상의 용량 선택](../video/references/assembly.md#설명-영상의-용량-선택)을 참고해 공유용 사본을 준비하고 원본을 보존합니다.
 
-최종 렌더에서 인접 프레임의 밝기가 급변했다가 되돌아오는 구간을 찾아 한 프레임짜리 번쩍임을 확인합니다. 예를 들어 FFmpeg의 `signalstats`로 프레임별 밝기 통계를 비교하고, 후보는 전후 프레임에서 의도한 컷 전환과 대조합니다. 불투명도 전환이 원인으로 확인되면 문제 구간을 수정하고 해당 프레임을 다시 검사합니다.
+최종 렌더에서 [프레임별 밝기 검사와 장면 접촉 시트](../video/workflow.md#visual-scan)를 실행합니다. 밝기가 급변했다가 돌아온 후보는 전후 프레임을 열어 의도한 컷과 대조합니다. 번쩍임이 확인되면 원인을 고친 뒤 수정 구간을 다시 검사합니다.
 
 먼저 `ffprobe`로 렌더 MP4의 평균 프레임 속도(`avg_frame_rate`)와 명목 프레임 속도(`r_frame_rate`)를 읽습니다. 두 값이 모두 목표인 30fps라면 원본을 그대로 조립 사전 점검에 사용합니다. 두 값이 다르거나 목표 30fps와 다르면 새 사본을 30fps 고정 프레임 속도(CFR)로 만들고 다시 확인합니다. 다른 프레임 속도를 명시적으로 정한 작업은 그 값을 씁니다.
 
@@ -85,7 +95,7 @@ ffmpeg -n -i render.mp4 -map 0:v:0 -map '0:a:0?' -vf fps=30 -c:v libx264 -pix_fm
 ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate,r_frame_rate -of json render-cfr.mp4
 ```
 
-위 예시는 원래 음원을 보존합니다. 한국어 낭독을 별도 WAV로 조립할 때는 위 제작 순서에 따라 조립 입력 사본의 오디오 트랙을 제거합니다. 조립 전 `build_movie.py --check-only`로 영상 길이와 타이밍을 다시 확인합니다.
+위 예시는 원래 음원을 보존합니다. 한국어 음성의 최종 오디오 경로는 위 제작 순서의 음원 구성에 맞춰 선택합니다. 조립 전 `build_movie.py --check-only`로 영상 길이와 타이밍을 다시 확인합니다.
 
 선택한 장면·원고·편집 원본을 보존합니다. 렌더 MP4를 [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)으로 검사합니다. 영상에 자막이 이미 입혀졌다면 필수 합성 음성 고지만 추가합니다. 자막을 별도로 만들 때는 자막 없는 MP4, 피드백 HTML과 libass로 자막을 입힌 MP4를 준비합니다. 기본 `overlay-rounded` 자막은 플레이어에 `--captions <hard.srt> --caption-style <hard-receipt.json>`를 전달해 입힌 자막과 같은 스타일 명세로 표시합니다. `band`나 `overlay`를 선택했거나 브라우저 자막 트랙이 필요하면 `--native-captions`를 사용합니다. 시청에 사용할 실제 최종 MP4의 음성을 기준 WAV와 대조하고, 사용한 엔진·화자·타이밍과 검사 결과를 기록합니다. [피드백 플레이어](studio.md) · [채택 결정과 근거](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0029-motion-backend-explainroo.md)
 

@@ -10,6 +10,7 @@
       "requires": [
         "tk-questioning",
         "tk-skill-vet",
+        "tk-verify",
         "tk-writing"
       ]
     },
