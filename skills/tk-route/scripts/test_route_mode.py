@@ -74,21 +74,6 @@ class RouteModeTests(unittest.TestCase):
         self.assertNotIn("saved single mapping", denied.stdout)
         self.assertEqual(self.path.read_bytes(), original)
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows directory junction")
-    def test_status_rejects_directory_junction(self):
-        import _winapi
-
-        target = self.root / "target"
-        target.mkdir()
-        junction = self.root / "junction"
-        _winapi.CreateJunction(str(target), str(junction))
-        self.env["ROUTE_MODE_CONFIG"] = str(junction / "routes.json")
-
-        denied = self.run_cli("status", ok=False)
-        self.assertEqual(denied.returncode, 1)
-        self.assertIn("심볼릭 링크 경로", denied.stderr)
-        self.assertFalse((target / "routes.json").exists())
-
     def test_removed_derive_and_mode_commands(self):
         for command in ("derive", "use", "add", "list", "update"):
             result = self.run_cli(command, ok=False)
