@@ -52,7 +52,7 @@
 ## 결과와 제한
 
 추가 실행 framework나 새 제공자 추상화는 만들지 않습니다. 공식 Skill을 TigerKit 카탈로그에
-복제하지 않으며 위임만 하는 `tk-video`, `tk-tts`, `tk-research`, `tk-app-verify`, `tk-qa-sheet`는
+복제하지 않으며 위임만 하는 `tk-video`, `tk-tts`, `tk-research`, `tk-app-verify`, 당시의 [tk-qa-sheet](../deprecated/tk-qa-sheet.md)는
 수정하지 않습니다. `tk-explain`의 로컬 콘텐츠 리뷰용 캡처도 기존 소유 경계를 유지합니다.
 
 공식 계약의 고정 revision과 `keep | adapt | omit` 근거는 `tk-verification-guidance`의

@@ -106,7 +106,6 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-review](skills/tk-review/SKILL.md) | `hybrid` | 지정한 변경을 명세와 품질 기준으로 검토합니다. |
-| [tk-qa-sheet](skills/tk-qa-sheet/SKILL.md) | `user` | 수동 점검을 기록하는 HTML 시트를 만듭니다. `--md`로 Markdown 시트를 받습니다. |
 
 ### PR 관리
 

@@ -48,4 +48,4 @@ PR을 생성하거나 기존 본문을 갱신하기 직전에 [GFM 렌더링](gf
 
 출처: 가역성·영향 범위 보호 조건은 `mattpocock/skills@d81f3a183412e71a5b1e84ca21bc1a35eea03a60`의 `skills/engineering/pr/SKILL.md`를 적응시켰습니다. TigerKit의 템플릿, 근거와 발행 계약은 유지하고 upstream의 필수 본문과 라벨은 제외합니다. 원본 MIT 고지: [LICENSE.txt](../LICENSE.txt).
 
-사용자가 소유하는 QA 목록이 필요하다면 발행만 담당하는 이 단계 밖에서 Markdown 출력인 `/tk-qa-sheet <변경 범위 또는 PR> --md` 사용을 권고합니다. 반환된 Markdown 섹션만 사용합니다. 사용자 전용 스킬을 자동 호출하거나 여기서 그 조사를 시작하지 않습니다.
+PR에 수동 QA 목록을 넣을 때는 구현·검증 단계에서 준비한 Markdown 체크리스트를 사용합니다. 목록이 필요하고 전달받은 내용이 없으면 호출자에게 요청합니다.

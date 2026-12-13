@@ -169,8 +169,8 @@ npx skills remove tk-pr-image --global --agent claude-code codex hermes-agent
 `tk-explain-diff`와 `tk-teach`를 제거했습니다. PR·브랜치·커밋 범위 설명은
 `tk-explain`의 `change` 모드, 실제 답변을 바탕으로 한 다음 수업은 `follow-up` 경로를 사용합니다.
 현재 채팅 설명은 [tk-writing](skills/tk-writing/SKILL.md), 독립 설명 HTML 제작은
-[tk-explain](skills/tk-explain/SKILL.md)을 사용합니다. QA 시트·블라인드 갤러리·시제품·시각 질문은
-별도 인터페이스를 유지합니다. 기존 학습 자료와 학습 공간은 원래 위치에 보존합니다.
+[tk-explain](skills/tk-explain/SKILL.md)을 사용합니다. 블라인드 갤러리·시제품·시각 질문은
+별도 인터페이스를 유지합니다. 수동 QA 시트의 전환 방법은 [tk-qa-sheet 퇴역 기록](docs/deprecated/tk-qa-sheet.md)을 참고하세요. 기존 학습 자료와 학습 공간은 원래 위치에 보존합니다.
 
 
 ## 질문 초안 스킬 이름 변경 (`tk-inquiry`)

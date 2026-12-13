@@ -191,15 +191,6 @@
         "tk-writing"
       ]
     },
-    "tk-qa-sheet": {
-      "requires": [
-        "tk-ask-repo",
-        "tk-explain",
-        "tk-questioning",
-        "tk-verify",
-        "tk-writing"
-      ]
-    },
     "tk-questioning": {
       "requires": [
         "tk-writing"
