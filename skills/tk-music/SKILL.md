@@ -53,4 +53,4 @@ uv run --offline --no-project --python 3.12 python -B <tk-music>/scripts/generat
 
 실행기는 Metal `MTL0`에서 로컬 ACE-Step `ace-lm` 계획기와 `ace-synth` 합성기를 사용합니다. 보컬곡에만 계획기를 실행하고 입력 가사·설명·길이가 유지되는지 확인합니다. `sandbox-exec`의 Lab 오프라인 프로필로 네트워크를 끊고 검증된 모델 경로를 읽기 전용으로 사용합니다. 검증한 WAV는 새 출력 경로에만 씁니다. `ffmpeg`로 WAV 전체를 디코드하고 `ffprobe`로 PCM16 코덱, 샘플 레이트, 채널과 실제 길이를 검사합니다. 오류가 있으면 원인과 함께 실패를 반환합니다.
 
-결과에는 절대 경로, `ACE-Step 1.5 2B Turbo Q4_K_M`, 실제 runtime revision, 디코드 검증과 측정 길이를 포함합니다. 최종 전달·라이브러리 등록은 [tk-artifacts](../tk-artifacts/SKILL.md)가 맡습니다. 사용자가 `tk-music`을 직접 요청하면 한 번의 흐름에서 `tk-artifacts` 등록까지 마칩니다. 청취 확인은 WAV 기술 검증과 구분해 기록합니다.
+결과에는 절대 경로, `ACE-Step 1.5 2B Turbo Q4_K_M`, 실제 runtime revision, 디코드 검증과 측정 길이를 포함합니다. 완성 파일은 작업공간에 보관하고 전달합니다. 개인 라이브러리 등록을 요청받으면 [tk-artifacts](../tk-artifacts/SKILL.md)로 등록합니다. 청취 확인은 WAV 기술 검증과 구분해 기록합니다.

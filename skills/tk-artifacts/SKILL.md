@@ -32,7 +32,7 @@ metadata:
 
 # Open Artifacts 연동
 
-완성 파일의 기본 위치는 [작업공간 산출물 경로](references/artifact-paths.md)에서 정합니다. 사용자가 개인 아티팩트 등록을 명시적으로 요청하면 [등록과 조회](references/library.md)에서 기존 묶음 ID와 등록 범위를 확인합니다. 제작자가 검증한 HTML 진입 파일, 원본과 공개 부속 파일을 받아 Open Artifacts의 `page` 타입으로 등록합니다. 별도로 지정한 네이티브 타입의 제작은 해당 공식 Open Artifacts 흐름을 따릅니다.
+완성 파일의 기본 위치는 [작업공간 산출물 경로](references/artifact-paths.md)에서 정합니다. 사용자가 개인 아티팩트 등록을 명시적으로 요청하면 [등록과 조회](references/library.md)에서 기존 묶음 ID와 등록 범위를 확인합니다. 제작자가 검증한 공유 HTML과 지정된 공개 부속 파일을 받아 Open Artifacts의 `page` 타입으로 등록합니다. 별도로 지정한 네이티브 타입의 제작은 해당 공식 Open Artifacts 흐름을 따릅니다.
 
 등록 결과로 실제 Page를 열고 리비전과 파일의 연결을 확인합니다. 영상은 제작자 또는 검증자가 확보한 재생·다운로드 결과를 같은 리비전에 기록합니다. 등록과 확인을 마친 뒤 열람 경로를 전달합니다. 실패한 경우에는 로컬 원본·manifest·열람 경로와 오류를 보존하고 동일 묶음의 재시도를 안내합니다. 사용자 소유 결정은 [공통 질문 기준](../tk-questioning/references/questions.md), 별도 외부 공유는 그 대상의 승인을 따릅니다.
 
