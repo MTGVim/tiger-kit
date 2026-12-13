@@ -69,12 +69,24 @@
   `;
   document.head.append(style);
 
+  const embeddedMediaPattern = /^data:(?:video\/(?:mp4|webm)|audio\/[a-z0-9.+-]+);base64,/i;
   let offlineData;
   let offlineSources;
   function readOfflineSource(source) {
     if (!offlineData) return undefined;
     offlineSources ??= JSON.parse(offlineData.textContent);
     return offlineSources[source];
+  }
+
+  function embeddedMediaBlob(dataURL) {
+    const payload = dataURL.slice(dataURL.indexOf(',') + 1);
+    const type = dataURL.slice(5, dataURL.indexOf(';'));
+    if (Uint8Array.fromBase64) return new Blob([Uint8Array.fromBase64(payload)], {type});
+
+    const decoded = atob(payload);
+    const bytes = new Uint8Array(decoded.length);
+    for (let index = 0; index < decoded.length; index++) bytes[index] = decoded.charCodeAt(index);
+    return new Blob([bytes], {type});
   }
 
   async function openSegmentedVideo(video, source, signal) {
@@ -188,7 +200,7 @@
   function bindMediaPlayback(media, source) {
     const video = media.tagName === 'VIDEO';
     const url = new URL(source, document.baseURI);
-    const dataURL = /^data:(?:video\/(?:mp4|webm)|audio\/[a-z0-9.+-]+);base64,/i.test(source) ? source : undefined;
+    const dataURL = embeddedMediaPattern.test(source) ? source : undefined;
     const local = location.protocol === 'file:' && url.protocol === 'file:';
     const panel = document.createElement('div');
     panel.className = 'tk-media-load';
@@ -290,13 +302,7 @@
         }
         if (file || embedded || !direct) {
           let blob = file;
-          if (!blob && embedded) {
-            const comma = embedded.indexOf(',');
-            const payload = embedded.slice(comma + 1);
-            const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(payload) :
-              Uint8Array.from(atob(payload), char => char.charCodeAt(0));
-            blob = new Blob([bytes], {type: embedded.slice(5, embedded.indexOf(';'))});
-          }
+          if (!blob && embedded) blob = embeddedMediaBlob(embedded);
           if (!blob) {
             const response = await fetch(url, {
               mode: 'same-origin', redirect: 'error', cache: 'no-store', signal: controller.signal,
@@ -436,10 +442,21 @@
     document.querySelectorAll('video[data-media-src], audio[data-media-src]').forEach(media => {
       bindMediaPlayback(media, media.dataset.mediaSrc);
     });
-    if (offlineData) document.querySelectorAll('a[data-media-download]').forEach(link => {
+    document.querySelectorAll('a[data-media-download]').forEach(link => {
       link.addEventListener('click', () => {
-        const embedded = readOfflineSource(link.getAttribute('href'));
-        if (embedded) link.href = embedded;
+        const source = link.getAttribute('href');
+        const embedded = embeddedMediaPattern.test(source) ? source : readOfflineSource(source);
+        if (!embeddedMediaPattern.test(embedded)) return;
+        let url;
+        try {
+          url = URL.createObjectURL(embeddedMediaBlob(embedded));
+        } catch {
+          return; // Keep the original link when it is not a decodable media payload.
+        }
+        link.href = url;
+        addEventListener('pagehide', event => {
+          if (!event.persisted) URL.revokeObjectURL(url);
+        });
       }, {once: true});
     });
   }

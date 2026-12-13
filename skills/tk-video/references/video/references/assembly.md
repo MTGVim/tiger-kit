@@ -181,7 +181,7 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --writing-root <tk-explain>/references/html --poster /<video-dir>/<stem>.poster.jpg
 ```
 
-기본은 기존 출력을 거부합니다. 같은 작업의 전달 폴더에서는 고정 파일명을 쓰고, 실행 소유 교체가 승인된 경우 `--replace`로 갱신합니다. `<tk-explain>/references/html`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. 공유 HTML에는 압축해 검증한 MP4와 포스터 및 자막을 내장하고 원본은 작업 묶음에 보존합니다. 호스트의 파일 크기 상한을 알고 있으면 `--max-html-bytes`로 비교합니다. 피드백 HTML은 GIF에서 생략합니다.
+기본은 기존 출력을 거부합니다. 같은 작업의 전달 폴더에서는 고정 파일명을 쓰고, 실행 소유 교체가 승인된 경우 `--replace`로 갱신합니다. `<tk-explain>/references/html`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. 공유 HTML에는 압축해 검증한 MP4와 포스터 및 자막을 내장하고 원본은 작업 묶음에 보존합니다. 다운로드 버튼을 누르면 HTML에 내장한 Base64를 MP4 바이트로 복원합니다. 재생과 다운로드가 같은 MP4를 쓰면 HTML에도 한 번만 포함합니다. 호스트의 파일 크기 상한을 알고 있으면 `--max-html-bytes`로 비교합니다. 피드백 HTML은 GIF에서 생략합니다.
 생성 실패는 사유와 함께 보고하며 완성 영상 전달은 계속합니다.
 플레이어는 영상 메타데이터를 읽으면 표시 영역을 원본 비율로 맞춥니다. `영역 비율`에서 4:3, 16:9, 9:16을 고르면 영상 전체가 그 안에 들어갑니다.
 영상 아래 현재 자막은 한 줄로 표시하고 긴 문장은 말줄임합니다. `전문`은 대본의 해당 시각으로 이동합니다. 넓은 화면은 옆의 대본 상자 안에서 재생 위치를 따라갑니다. 좁은 화면에서는 영상과 피드백 아래에서 대본을 펼치고 페이지를 스크롤합니다.

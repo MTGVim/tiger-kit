@@ -288,7 +288,7 @@ def main(argv=None):
         # Omit the playback payload when it is already present in the download.
         playback_url = "" if download_video == video else shared.media_data_url(video)
         download = shared.video_download(download_url, download_name, "공유용 MP4 내려받기",
-                                         'id="downloadVideo" class="download"')
+                                         'id="downloadVideo" class="download" data-media-download')
         html = render(a.title or stem, video_name, cues, digest.hexdigest()[:12], controls, None, download,
                       a.native_captions, overlay_style, caption_font, font_license,
                       playback_url=playback_url, poster_url=shared.media_data_url(poster) if poster else None)
@@ -318,7 +318,7 @@ def selftest():
     shared, controls = load_controls(Path(__file__).resolve().parents[4] / "tk-explain/references/html")
     def render_example(name):
         download = shared.video_download(quote(name, safe="/"), name.rsplit("/", 1)[-1],
-                                         "MP4 내려받기", 'id="downloadVideo" class="download"')
+                                         "MP4 내려받기", 'id="downloadVideo" class="download" data-media-download')
         return shared.assemble_delivery_shell(render("시험", name, cues, controls=controls, download=download))
     html = render_example("a.mp4")
     assert shared.has_delivery_shell(html)
