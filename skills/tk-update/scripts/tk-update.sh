@@ -43,12 +43,15 @@ failed=()
 run_step() {
     local label=$1 status
     shift
-    printf '\n%s▸ %s%s\n' "$accent" "$label" "$reset"
+    printf '\n%s▸ %s%s' "$accent" "$label" "$reset"
     if "$dry_run"; then
-        printf '  실행 예정'
+        printf '\n  실행 예정'
         printf ' %q' "$@"
         printf '\n'
-    elif "$@"; then
+        return
+    fi
+    printf '  진행 중…\n'
+    if "$@"; then
         printf '  %s✓ 완료%s\n' "$success" "$reset"
     else
         status=$?
@@ -89,6 +92,7 @@ stamp="${XDG_CACHE_HOME:-$HOME/.cache}/tk-sync-sha-hermes-agent"
 revision=''
 cached=''
 if command -v git >/dev/null 2>&1; then
+    if ! "$dry_run"; then printf '  최신 버전 확인 중…\n'; fi
     remote=$(git ls-remote https://github.com/MTGVim/tiger-kit refs/heads/main 2>/dev/null)
     revision=${remote%%[[:space:]]*}
 fi
