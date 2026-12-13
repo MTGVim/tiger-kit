@@ -30,7 +30,7 @@ metadata:
 
 ## 준비
 
-스킬 루트를 `$SKILL`로 두고 작업 전에 Python 3.10 이상과 Node.js를 확인합니다. 로컬 변경은 Git, 원격 조회는 GitHub 읽기 도구 또는 인증된 gh를 확인합니다. Node.js가 없으면 손그림 효과를 제외한 기본 선으로 제작할 수 있습니다. npm 설치나 이미지 API는 필요 없습니다. [작업 경로](../tk-ask-repo/references/repository/references/worktree-state.md)에 따라 새 작업의 출력 폴더 `$OUT`을 정합니다. 원격 자료만 쓰고 저장소가 없으면 사용자 지정 경로나 새 작업 전용 폴더를 사용합니다. 설치 폴더에는 쓰지 않습니다.
+스킬 루트를 `$SKILL`로 두고 작업 전에 Python 3.10 이상과 Node.js를 확인하고, 같은 설치 모음에서 `python3 -B "$SKILL/../tk-comics/scripts/comic.py" check`의 종료 코드와 SVG OK를 확인합니다. 로컬 변경은 Git, 원격 조회는 GitHub 읽기 도구 또는 인증된 gh를 확인합니다. Node.js가 없으면 손그림 효과를 제외한 기본 선으로 제작할 수 있습니다. npm 설치나 이미지 API는 필요 없습니다. [작업 경로](../tk-ask-repo/references/repository/references/worktree-state.md)에 따라 새 작업의 출력 폴더 `$OUT`을 정합니다. 원격 자료만 쓰고 저장소가 없으면 사용자 지정 경로나 새 작업 전용 폴더를 사용합니다. 설치 폴더에는 쓰지 않습니다.
 
 [저작 기준](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 적용합니다. [질문 기준](../tk-questioning/references/overview.md)과 [질문 라운드](../tk-questioning/references/questions.md)는 사용자에게 질문하기 직전에 읽습니다.
 
@@ -80,23 +80,16 @@ PR의 주된 효과를 먼저 판별합니다. 접두사나 추가된 줄 수에
 | 수정 | 기능 개선 | 기존 흐름의 불편 → 병목 → 아이디어 → 바뀐 흐름 → 같은 목표를 더 쉽게 달성 |
 | 수정 | 리팩터링 | 변경이 어려웠던 사례 → 결합·중복 → 분리 원칙 → 구조 변화 → 유지한 외부 동작과 검증 |
 
-한 명의 개발자 Dee가 구체적인 목표를 끝까지 따라가게 합니다. 리팩터링에서는 유지할 동작과 달라지는 처리 경로를 구분합니다. 다른 경우에는 문제의 원인과 해결 아이디어를 구분하고, 마지막에 첫 장면과 같은 조건에서 무엇이 달라졌는지 보여 줍니다. 실제로 복구되지 않은 데이터나 실행하지 않은 검증을 성공으로 그리지 않습니다. 테스트가 추가된 것과 통과한 것을 구별합니다. 설명용 사례는 PR에서 확인한 동작 안에서 구성합니다.
+주인공 한 명이 구체적인 목표를 끝까지 따라가게 합니다. 리팩터링에서는 유지할 동작과 달라지는 처리 경로를 구분합니다. 다른 경우에는 문제의 원인과 해결 아이디어를 구분하고, 마지막에 첫 장면과 같은 조건에서 무엇이 달라졌는지 보여 줍니다. 실제로 복구되지 않은 데이터나 실행하지 않은 검증을 성공으로 그리지 않습니다. 테스트가 추가된 것과 통과한 것을 구별합니다. 설명용 사례는 PR에서 확인한 동작 안에서 구성합니다.
 
 주어와 사용자에게 미치는 결과가 드러나는 구어체로 대사를 다듬고 한 컷에 한 행동을 담습니다. 정보가 많으면 같은 단계를 여러 컷으로 확장합니다. 이전 컷을 똑같이 반복하지 말고 얼굴 확대, 화면, 측면, 손짓과 감정 변화를 섞습니다. 예시 입력, 실제 옵션, 보존 조건과 결과를 장면 안에 담고 PR 본문용 설명이나 별도의 사용 설명은 붙이지 않습니다.
 
 ## 제작과 전달
 
-[대본 규격](references/story.md)에 따라 story.json을 직접 쓰고 아래 명령을 실행합니다. 외부 이미지 모델, 서버, 패키지 설치 없이 동봉한 Dee와 Comical-JS 자산을 사용합니다.
+[대본 규격](references/story.md)에 따라 story.json을 직접 쓰고 아래 명령을 실행합니다. PR 전용 빌더는 플롯과 근거를 검사한 뒤 [만화 엔진](../tk-comics/SKILL.md)의 캐릭터와 식자, 손그림 선을 사용합니다. 배역은 대본에 지정하며 기본은 톰입니다. [외부 자산 고지](../tk-comics/NOTICE.md)를 유지합니다.
 
 ```sh
 python3 "$SKILL/scripts/build.py" "$OUT/story.json" "$OUT"
 ```
 
 [공용 스타일](../tk-explain/references/html/assets/artifact-components.css)을 포함한 미리보기 index.html 또는 comic.svg를 실제로 렌더링해 한글, 꼬리, 겹침, 잘린 얼굴, 컷 순서, 사실 관계를 확인하고 대본을 고쳐 다시 생성합니다. SVG 자체가 독립적으로 열리는지 확인합니다. index.html은 검수용으로만 사용합니다. [채팅 전달](../tk-writing/references/delivery.md) 기준에 따라 최종 만화는 독립 SVG로 전달하고, SVG 경로와 원본 PR 링크 또는 로컬 비교 기준을 전합니다. 중요한 검증 한계만 짧게 덧붙입니다.
-
-## 외부 자산
-
-- [Comicgen 1.9.9](https://www.npmjs.com/package/comicgen/v/1.9.9)에서 Ramya Mylavarapu의 Dee만 사용합니다. [캐릭터 크레딧](https://github.com/gramener/comicgen#character-credits) 기준 [CC0](licenses/cc0.txt)입니다. [Gramener MIT 고지](licenses/comic.txt)를 동봉합니다.
-- [Comical-JS](https://github.com/BloomBooks/comical-js/tree/cfc6e537a76b1eb096a9f1029db7179e55b0ad47/src)의 일반·외침 말풍선 SVG를 사용합니다. 꼬리는 곡선 중점 계산을 응용해 Python으로 구현합니다. [SIL International MIT 고지](licenses/comical.txt)를 동봉하고 출력 SVG에도 넣습니다.
-- [배달의민족 주아](https://github.com/google/fonts/tree/main/ofl/jua)의 글리프 윤곽과 폭을 압축해 사용합니다. [SIL OFL 1.1](licenses/jua.txt)을 동봉합니다.
-- [Rough.js 4.6.6](https://www.npmjs.com/package/roughjs/v/4.6.6)의 CommonJS 배포본을 포함합니다. [MIT 고지](licenses/rough.txt)를 동봉합니다. Node.js가 있으면 손그림 선을 기본으로 사용합니다.

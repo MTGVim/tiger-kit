@@ -1,0 +1,416 @@
+"""Code-to-Comics. 대본 순서대로 컷과 그림을 합성한다."""
+
+import sys
+from math import sin, cos, pi
+from pathlib import Path
+from html import escape
+import shutil, subprocess
+from xml.etree import ElementTree as ET
+
+if __name__ == "__main__":
+    sys.modules["comic"] = sys.modules[__name__]
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lettering as pr
+
+
+def sibling(name, entry):
+    root = Path(__file__).resolve().parents[2] / name
+    manifest = root / "SKILL.md"
+    path = root / entry
+    for resource in (manifest, path):
+        if not resource.is_file() or resource.resolve() != resource:
+            raise RuntimeError(f"{name} 설치 경로를 확인하세요. {resource}")
+    header = manifest.read_text(encoding="utf-8").split("---", 2)
+    if (
+        len(header) != 3
+        or header[0].strip()
+        or f"name: {name}" not in header[1].splitlines()
+    ):
+        raise RuntimeError(f"{name} 스킬 식별자가 다릅니다.")
+    return path
+
+
+_char = sibling("tk-char", "scripts/tigerchar.py")
+sys.path.insert(0, str(_char.parent))
+from importlib import import_module
+
+if Path(import_module("tigerchar").__file__).resolve() != _char:
+    raise ImportError("설치된 tk-char 모듈을 확인하세요.")
+from tkchar.drawing import *
+
+BACKS = "cream studio cafe park night rain sunset burst speed blush dots quiet".split()
+MARKS = "spark heart anger sweat idea zz shock rush music drop".split()
+
+
+def mark(name):
+    if name == "spark":
+        return sparkle() + g("translate(23 -18) scale(.52)", sparkle("white"))
+    if name == "heart":
+        return g("scale(2)", heart("#fe6883"))
+    if name == "anger":
+        return "".join(
+            g(
+                f"rotate({a})",
+                p("M-5 -17Q-5 -5 -17 -5", "none", 5).replace(INK, "#e54b44"),
+            )
+            for a in range(0, 360, 90)
+        )
+    if name in ("drop", "sweat"):
+        return p("M0 -22C-44 31 39 31 0 -22Z", "#8ed5ff", 3) + e(-5, 6, 3, 4, "white")
+    if name == "idea":
+        return g("scale(.8)", prop("bulb"))
+    if name == "zz":
+        return p("M-20 1h15l-15 17h15M4 -23h21L4 -2h21")
+    if name == "shock":
+        return p(
+            "M-9 8L-18 -24L-6 -26L0 6ZM8 9L19 -15L30 -9L14 15ZM20 23L35 17L37 26L20 28Z",
+            "#ffd653",
+            3,
+        )
+    if name == "rush":
+        return p("M-42 -13H12M-24 0H26M-31 13H7")
+    if name == "music":
+        return (
+            p("M-9 10V-14L15 -21V5M-8 -8L15 -15")
+            + e(-15, 12, 8, 6, INK)
+            + e(9, 7, 8, 6, INK)
+        )
+    raise ValueError(name)
+
+
+PALETTE = {
+    "night": ("#26325e", "#766698"),
+    "sunset": ("#ff998b", "#ffdf93"),
+    "rain": ("#95b5d5", "#e1eef7"),
+    "park": ("#85d4ee", "#effdfb"),
+    "studio": ("#fee3ba", "#fff7e2"),
+    "cafe": ("#a4ddd4", "#fff5cd"),
+    "burst": ("#ffd04f", "#fff6bc"),
+    "blush": ("#ffb8c9", "#fff4ef"),
+    "speed": ("#8adae6", "#dcfbfc"),
+    "cream": ("#fff3db", "#fffbef"),
+    "dots": ("#cfc1f8", "#fcf1fc"),
+    "quiet": ("#e3e9ff", "#ffffff"),
+}
+
+
+def stage(name, w, h):
+    s = box(0, 0, w, h, "url(#bg-" + name + ")", 0)
+    if name in ("night", "sunset", "park", "rain"):
+        if name != "rain":
+            s += e(w * 0.78, h * 0.28, 51, 51, "#fff3ba")
+            if name == "night":
+                s += e(w * 0.78 - 18, h * 0.28 - 15, 45, 45, "#414070")
+                for i in range(31):
+                    s += g(
+                        f"translate({(i * 187) % w} {(i * i * 57) % (h * 0.7)}) scale({0.13 + i % 4 * 0.07})",
+                        sparkle("white"),
+                    )
+        if name != "night":
+            for x, y in [(45, h * 0.28), (w * 0.6, h * 0.39), (w * 0.94, h * 0.23)]:
+                s += g(
+                    f"translate({x} {y})",
+                    p(
+                        "M-78 0Q-84 -25 -56 -24Q-41 -65 -10 -32Q19 -45 32 -18Q74 -22 78 0Z",
+                        "#fffdf0",
+                        0,
+                    ),
+                )
+        if name == "park":
+            for j, c in enumerate(("#8ecbad", "#60ac90", "#bedd78")):
+                for x in range(-40, w + 120, 90):
+                    s += e(x + j * 30, h * 0.74 + j * 40 + sin(x) * 18, 85, 74, c)
+            s += box(0, h * 0.82, w, h * 0.2, "#e4ed9f", 0)
+            for i in range(25):
+                s += e(
+                    i * 103 % w,
+                    h * 0.82 + (i * 87) % (h * 0.18),
+                    5,
+                    3,
+                    "#fffdee" if i % 2 else "#ffb469",
+                )
+        else:
+            for j, col in enumerate(
+                ("#65557a", "#483f64")
+                if name == "night"
+                else ("#ae8898", "#866c83")
+                if name == "sunset"
+                else ("#95aec4", "#6c8fa1")
+            ):
+                for x in range(-10, w + 70, 66):
+                    y = h * (0.49 + j * 0.2 + 0.2 * abs(sin(x * 47 + j)))
+                    s += box(x, y, 67, h, col, 0)
+                    for i in range(3):
+                        s += box(
+                            x + 10 + 18 * i,
+                            y + 11,
+                            9,
+                            16,
+                            "#ffd78b" if i != 1 else "#cbc2d0",
+                            1,
+                        )
+            s += box(
+                0, h * 0.84, w, h * 0.16, "#635a77" if name == "night" else "#d4ccce", 0
+            )
+            if name == "rain":
+                for i in range(92):
+                    s += p(f"M{i * 83 % w} {i * 167 % h}l-9 22", "none", 2).replace(
+                        INK, "#e3f6ff"
+                    )
+    if name in ("cafe", "studio"):
+        s += box(28, 32, w * 0.52, h * 0.6, "#fffdf4", 8, 3) + box(
+            41, 45, w * 0.52 - 26, h * 0.6 - 26, "#b4e4ff", 3
+        )
+        s += p(
+            f"M{w * 0.26 + 28} 34v{h * 0.6}M29 {h * 0.3 + 30}h{w * 0.52}", "none", 7
+        ).replace(INK, "#fffcf3")
+        s += box(w * 0.64, h * 0.39, w * 0.39, 12, "#c07c58", 3, 3) + g(
+            f"translate({w * 0.85} {h * 0.39 - 38})", prop("plant")
+        )
+        for i in range(3):
+            s += box(
+                w * 0.66 + i * 15,
+                h * 0.39 - 50 - i * 6,
+                14,
+                50 + i * 6,
+                ["#fa987e", "#ffe388", "#91a9ec"][i],
+                2,
+                2,
+            )
+        s += box(0, h * 0.71, w, h * 0.3, "#e7ae7e", 0) + box(
+            0, h * 0.71, w, 10, "#c08360", 0
+        )
+        for i in range(4):
+            s += box(0, h * 0.77 + i * h * 0.075, w, 2, "#d19367", 0)
+        if name == "cafe":
+            s += "".join(
+                box(x, -50, 60, 114, "#ef8776" if x % 120 else IVORY, 25, 2)
+                for x in range(0, w + 50, 60)
+            )
+    if name == "burst":
+        for a in range(0, 360, 15):
+            s += g(
+                f"translate({w / 2} {h * 0.61}) rotate({a})",
+                p("M110 0L940 -83L940 83Z", "#ffac49", 0),
+            )
+    if name == "speed":
+        for i in range(32):
+            s += p(
+                f"M0 {i * h / 32}l{(97 * i) % (w * 0.74)} -18L0 {i * h / 32 + 6}Z",
+                "white",
+                0,
+            )
+    if name in ("blush", "dots"):
+        s += (
+            '<g opacity=".46">'
+            + "".join(
+                e(x + 20 * (j % 2), j * 40, 6, 6, IVORY)
+                for j in range(h // 40 + 2)
+                for x in range(0, w + 40, 40)
+            )
+            + "</g>"
+        )
+    return s
+
+
+def fx(name, x, y, z=1, turn=0):
+    return g(f"translate({x} {y}) rotate({turn}) scale({z})", mark(name))
+
+
+def word(value, x, y, size=37, turn=0, color=INK, rim="white", width=530):
+    def draw(i):
+        t = pr.text(0, 0, value, size, width, pr.INK, True).replace(pr.INK, color)
+        halo = "".join(
+            g(
+                f"translate({3 * cos(j * pi / 4)} {3 * sin(j * pi / 4)})",
+                t.replace(color, rim),
+            )
+            for j in range(8)
+        )
+        return g(f"translate({x} {y}) rotate({turn})", halo + t)
+
+    return draw
+
+
+def length(t, size):
+    import unicodedata
+
+    em, letters = pr.font()
+    return (
+        sum(
+            letters[c][0] / em
+            if c in letters
+            else 1
+            if unicodedata.east_asian_width(c) in "WF"
+            else 0.65
+            for c in t.replace("**", "")
+        )
+        * size
+    )
+
+
+def say(value, x, y, tip=None, kind="talk", *, size=30, width=None):
+    """Bubble coordinates refer to the center. tip is a point in panel coordinates."""
+
+    def draw(i):
+        lines = value.split("|")
+        if not 1 <= len(lines) <= 4 or min(map(len, lines)) == 0 or size < 22:
+            raise ValueError(value)
+        longest = max(length(t, size) for t in lines)
+        w = width or max(94, longest + 57)
+        if kind == "shout" and width is None:
+            w = max(200, longest * 1.66 + 56)
+        h = len(lines) * size * 1.19 + 35 + (32 if kind == "shout" else 0)
+        if longest > w - 22 or x - w / 2 < 0 or x + w / 2 > 600 or y - h / 2 < 0:
+            raise ValueError("Balloon exceeds frame: " + value)
+        a, b = x - w / 2, y - h / 2
+        fill = {
+            "talk": "white",
+            "think": "#fffdf3",
+            "whisper": "white",
+            "shout": "white",
+            "caption": "#fff2ad",
+            "screen": "#cdf6ff",
+        }[kind]
+        if kind == "shout":
+            s = g(
+                f"translate({a} {b}) scale({w / 100} {h / 100}) translate(0 -197)",
+                f'<path d="{pr.STAR}" fill="white" stroke="{INK}" stroke-width="3" vector-effect="non-scaling-stroke"/>',
+            )
+        else:
+            s = box(
+                a,
+                b,
+                w,
+                h,
+                fill,
+                min(h * 0.48, w * 0.28) if kind not in ("caption", "screen") else 10,
+                3.5,
+            )
+            if kind == "whisper":
+                s = s.replace("<rect ", '<rect stroke-dasharray="7 7" ')
+        if tip is not None and kind not in ("caption", "screen", "shout"):
+            tx, ty = tip
+            x0 = x + max(-w * 0.25, min(w * 0.25, (tx - x) * 0.68))
+            y0 = b + h - 3
+            if kind == "think":
+                for t, r in ((0.32, 8), (0.72, 5), (1, 2)):
+                    s += e(x0 + (tx - x0) * t, y0 + (ty - y0) * t, r, r, fill, 2.4)
+            else:
+                s += p(
+                    f"M{x0 - 12} {y0}Q{x0 - 8} {y0 + 12} {tx} {ty}Q{x0 + 10} {y0 + 9} {x0 + 12} {y0}",
+                    fill,
+                    3,
+                )
+        return s + "".join(
+            pr.text(
+                x,
+                y + size * 0.32 + (j - (len(lines) - 1) / 2) * size * 1.19,
+                t,
+                size - 1,
+                w - 20,
+                pr.INK,
+                True,
+            )
+            for j, t in enumerate(lines)
+        )
+
+    return draw
+
+
+def panel(bg, *layers, h=420, gap=22, cut="round"):
+    return bg, layers, h, gap, cut
+
+
+def credits():
+    return "Comical-JS balloon outline. " + "".join(
+        (pr.ROOT / "licenses" / n).read_text()
+        for n in ("comical.txt", "rough.txt", "jua.txt")
+    )
+
+
+def document(title, body, width, height):
+    colors = defs() + "".join(gradient("bg-" + k, *v) for k, v in PALETTE.items())
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{width}" height="{height}" viewBox="0 0 {width} {height}" stroke-linecap="round" stroke-linejoin="round"><title>{escape(title)}</title><metadata>{escape(credits())}</metadata><defs>{colors}</defs>{pr.style.finish(body)}</svg>'
+    ET.fromstring(svg)
+    return svg
+
+
+def render(title, panels, *, cols=1, paper="#fffaf1", rough=True, heading=True):
+    pr.style = pr.Lettering({"rough": rough})
+    w = cols * 620 + 20
+    y = 88 if heading else 20
+    s = pr.text(w / 2, 59, title, 42, w - 80, pr.INK, True) if heading else ""
+    if not panels or cols < 1:
+        raise ValueError("Empty page")
+    for start in range(0, len(panels), cols):
+        row = panels[start : start + cols]
+        for j, (bg, layers, h, gap, cut) in enumerate(row):
+            n = start + j
+            outline = {
+                "round": f"M17 0H583Q600 0 600 17V{h - 17}Q600 {h} 583 {h}H17Q0 {h} 0 {h - 17}V17Q0 0 17 0Z",
+                "slash": f"M0 23L600 0V{h - 23}L0 {h}Z",
+                "bleed": f"M0 0H600V{h}H0Z",
+                "oval": f"M300 0A300 {h / 2} 0 1 1 299.99 0Z",
+            }[cut]
+            paint = stage(bg, 600, h) if bg in BACKS else box(0, 0, 600, h, bg, 0)
+            paint += "".join(
+                layer(f"{n}a{m}") if callable(layer) else layer
+                for m, layer in enumerate(layers)
+            )
+            clip = f'<clipPath id="panel{n}"><path d="{outline}"/></clipPath>'
+            stroke = pr.style.stroke(outline, INK, 4) if cut != "bleed" else ""
+            s += g(
+                f"translate({20 + j * 620} {y})",
+                clip + f'<g clip-path="url(#panel{n})">{paint}</g>' + stroke,
+            )
+        y += max(t[2] + t[3] for t in row)
+    return document(title, box(0, 0, w, y, paper, 0) + s, w, y)
+
+
+def save(file, title, panels, **kw):
+    out = Path(file).with_suffix(".svg")
+    svg = render(title, panels, **kw)
+    out.write_text(svg, encoding="utf-8")
+    print(out, len(panels), "panels", len(svg.encode()), "bytes")
+    if shutil.which("rsvg-convert"):
+        subprocess.run(
+            ["rsvg-convert", "-w", "960", "-o", str(out.with_suffix(".png")), str(out)],
+            check=True,
+        )
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="만화 렌더링 환경과 예시 갤러리")
+    parser.add_argument("action", choices=("check", "gallery"))
+    parser.add_argument("output", nargs="?", type=Path)
+    args = parser.parse_args()
+    if args.action == "check":
+        print(
+            "Python",
+            sys.version.split()[0],
+            "rough",
+            bool(shutil.which("node")),
+            "PNG",
+            bool(shutil.which("rsvg-convert")),
+        )
+        render(
+            "한글 확인",
+            [
+                panel(
+                    "cream",
+                    actor("bomi", 150, 220),
+                    actor("tobi", 420, 210),
+                    say("반가워!", 300, 59),
+                )
+            ],
+        )
+        print("SVG OK")
+    else:
+        if not args.output:
+            parser.error("새 출력 파일 경로가 필요합니다.")
+        from gallery import gallery
+
+        gallery(args.output)

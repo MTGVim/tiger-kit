@@ -11,6 +11,7 @@ UTF-8 JSON 예시입니다. `plot`은 SKILL.md 표에 적힌 네 값 중 하나�
     "source": "MTGVim/tiger-kit#583",
     "purpose": "코드 블록 예시를 제외하고 본문에 실제 번호 질문이 있는지 확인한다."
   },
+  "character": "tom",
   "pr": "TigerKit  #583",
   "title": "PDF로 드릴까요? 정작 그 질문이 빠졌습니다",
   "plot": "버그 수정",
@@ -21,7 +22,7 @@ UTF-8 JSON 예시입니다. `plot`은 SKILL.md 표에 적힌 네 값 중 하나�
       "shot": "left",
       "angle": "side",
       "emotion": "smile",
-      "pose": "holdinglaptop",
+      "pose": "stand", "held": "laptop",
       "lines": [
         "AI에게 보고서를 부탁했다고 가정해 보죠.",
         "여러분은 **PDF가 필요한데**,",
@@ -49,8 +50,8 @@ UTF-8 JSON 예시입니다. `plot`은 SKILL.md 표에 적힌 네 값 중 하나�
       "stage": 1,
       "pair": "diagonal",
       "shot": "left",
-      "emotion": "confused",
-      "pose": "readingpaper",
+      "emotion": "hmm",
+      "pose": "stand", "held": "note",
       "lines": [
         "이대로 받으면",
         "무슨 답을 하시겠어요?"
@@ -62,7 +63,7 @@ UTF-8 JSON 예시입니다. `plot`은 SKILL.md 표에 적힌 네 값 중 하나�
     {
       "stage": 1,
       "shot": "close",
-      "emotion": "shocked",
+      "emotion": "surprised",
       "pose": "shrug",
       "lines": [
         "파랑을 골라도 AI는",
@@ -109,7 +110,7 @@ UTF-8 JSON 예시입니다. `plot`은 SKILL.md 표에 적힌 네 값 중 하나�
       "stage": 3,
       "shot": "idea",
       "emotion": "excited",
-      "pose": "pointingup",
+      "pose": "wave",
       "lines": [
         "예시를 둘러싼 표시를 보면",
         "어디까지가 예시인지 알 수 있어요.",
@@ -179,7 +180,7 @@ UTF-8 JSON 예시입니다. `plot`은 SKILL.md 표에 적힌 네 값 중 하나�
       "stage": 5,
       "shot": "right",
       "emotion": "wink",
-      "pose": "thumbsup",
+      "pose": "wave",
       "lines": [
         "AI가 빠진 질문을 이렇게 고쳐 쓰면",
         "이제 여러분도 “**PDF로 주세요**”라고",
@@ -195,12 +196,14 @@ UTF-8 JSON 예시입니다. `plot`은 SKILL.md 표에 적힌 네 값 중 하나�
 ```
 
 - `screen`은 제목 한 줄과 notes 1~4줄입니다. 나머지는 대사 1~3줄, notes 0~2줄입니다. 외침은 두 줄 이내로 짧게 씁니다. 한글은 보통 줄당 15~18자, 외침은 9~10자로 끊습니다.
-- `left`, `right`, `close`, `idea`는 Dee의 위치와 연출입니다. `angle`은 straight, side, sitting 중 하나입니다. 해당 assets/dee 하위의 emotion 및 pose 폴더에서 SVG 파일명을 확장자 없이 골라 조합합니다. 시점별로 가능한 자세가 다릅니다.
+- `left`, `right`, `close`, `idea`는 인물의 위치와 연출입니다. 문서의 `character`는 기본 배역이며 컷에서 바꿀 수 있습니다. 생략하면 tom입니다. 기본 인물은 tobi, rami, monggu, chiro, bit, tom, bomi, jun, nari, seol, sora, lua입니다.
+- `angle`은 straight, side, back입니다. `emotion`, `pose`, `wear`, `held`는 [만화 대본 가이드](../../tk-comics/references/authoring.md)의 캐릭터 인수를 사용합니다. 예를 들어 `"pose":"wave","wear":"hood"`는 후드를 입은 인사 장면입니다. `held`를 지정하면 물건을 잡는 동작이 우선합니다.
+- 이전 대본의 시점 sitting과 자세·표정 이름은 가까운 동작으로 변환합니다. holdinglaptop은 노트북, readingpaper는 수첩을 들며, 자전거 등 전용 그림이 없는 동작은 앉기로 바뀝니다. 사라진 물건이 설명에 중요하면 대사나 화면 컷에 반영합니다.
 - 최종 동작을 직접 확인하지 않았고 기대값을 그릴 때는 마지막 단계 각 컷에 `"expected":true`를 지정합니다. 확인한 문서상의 계약과 실제 실행 결과를 구분합니다.
 
 ## 컷 크기와 분할
 
-- 첫 컷에 `"intro":true`를 넣어 배경을 소개합니다. 짧은 두 컷을 연속 배치할 때 첫 컷에만 `"pair":"diagonal"`을 적습니다. straight는 직선, reverse는 반대 사선입니다. 말풍선과 인물의 위치를 좁은 컷에 맞춰 다시 잡습니다. 한쪽이라도 설명이 두 줄 이상이거나 글자가 너무 작아지면 넓은 컷으로 전환합니다. 두 컷을 쓰기 좋은 순간은 질문과 반응, 아이디어와 반례입니다. 긴 비교 화면은 단독으로 둡니다.
+- 첫 컷에 `"intro":true`를 넣어 배경을 소개합니다. 짧은 두 컷을 연속 배치할 때 첫 컷에만 `"pair":"diagonal"`을 적습니다. straight는 직선, reverse는 반대 사선입니다. 말풍선과 인물의 위치를 좁은 컷에 맞춰 다시 잡습니다. 한쪽이라도 설명이 두 줄 이상이거나 글자가 너무 작아지면 넓은 컷으로 전환합니다. 얼굴을 확대한 `close` 컷에 설명을 붙이면 한 줄이어도 넓은 컷으로 전환합니다. 소품과 설명이 함께 있는 컷은 대사가 세 줄이거나 배역이 라미면 넓은 컷으로 전환합니다. 두 컷을 쓰기 좋은 순간은 질문과 반응, 아이디어와 반례입니다. 긴 비교 화면은 단독으로 둡니다.
 - 해결 원리를 보여주는 `compare`는 한 줄 제목, 같은 길이의 before와 after 각 1~3줄, why 한 문장을 받습니다. labels를 생략하면 변경 전·변경 후를 씁니다. 두 칸이 다른 입력일 때 labels를 지정합니다.
 
 ```json

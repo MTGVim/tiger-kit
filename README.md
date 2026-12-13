@@ -78,11 +78,17 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 한 설정을 골라 적용하면 `tk-video`와 `tk-image` 등에서 기획·제작·시각 검증을 위임할 때 사용합니다. 미설정이면 기존 Top을 사용합니다. `/tk-route set visual`은 현재 worktree에서 모든 위임을 Visual로 고정할 때만 사용하세요.
 
+### 캐릭터와 만화 만들기
+
+`/tk-char 엘프 소라의 세 방향 시트를 만들어 줘`로 시작하세요. 캐릭터 작업실에서 표정과 옷, 소품을 바꾸고 SVG나 대본 코드를 저장할 수 있습니다.
+
+`/tk-comics 토비와 라미가 지각한 이유를 네 컷으로 그려 줘`로 대본부터 렌더링까지 맡기거나 `/tk-comics 갤러리를 만들어 줘`로 예시 일곱 편과 에셋을 살펴보세요. 만화에는 캐릭터 스킬이, PR 만화에는 두 스킬이 함께 필요합니다. [설계 결정과 원본 그림](docs/adr/0037-comics-and-character-engines.md)
+
 ### PR 변경을 만화로 설명하기
 
 PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요. 이미 열린 PR이나 연결된 이슈는 `/tk-pr-comics MTGVim/tiger-kit#583`처럼 지정합니다. 변경 전후를 비교하는 SVG와 브라우저 미리보기를 만들며 GitHub에 게시하지 않습니다.
 
-Python 3.10 이상으로 렌더링합니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터·말풍선·글꼴과 Rough.js](skills/tk-pr-comics/NOTICE.md)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
+Python 3.10 이상으로 렌더링합니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터](skills/tk-char/references/characters.md)와 [말풍선·글꼴·Rough.js](skills/tk-comics/NOTICE.md)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
 
 ### 세션 인수인계
 
@@ -131,6 +137,8 @@ Python 3.10 이상으로 렌더링합니다. Node.js가 있으면 손그림 효�
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
+| [tk-char](skills/tk-char/SKILL.md) | `hybrid` | 캐릭터를 만들고 표정·동작·코디를 조합해 SVG와 시트로 내보냅니다. |
+| [tk-comics](skills/tk-comics/SKILL.md) | `hybrid` | 대본과 연출을 정해 4컷 만화, 세로 웹툰과 개념 설명 만화를 만듭니다. |
 | [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Motionmaxxing으로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. |
 | [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신·전달과 고아 항목 정리를 맡습니다. |
 | [tk-audio](skills/tk-audio/SKILL.md) | `hybrid` | 새 음성·음악·효과음을 만들고 검증한 WAV와 제작에 필요한 기록을 전달합니다. |

@@ -2,21 +2,34 @@
 
 import argparse
 import base64
-import gzip
 import html
 import json
 import math
-import re
-import shutil
-import subprocess
-import unicodedata
-import xml.etree.ElementTree as ET
-from functools import lru_cache
+import sys
+from importlib import import_module
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "assets"
-INK = "#211f31"
+# Load the installed sibling even when called through a host symlink.
+COMICS = Path(__file__).resolve().parents[2] / "tk-comics"
+manifest = COMICS / "SKILL.md"
+engine = COMICS / "scripts/comic.py"
+for resource in (manifest, engine):
+    if not resource.is_file() or resource.resolve() != resource:
+        raise RuntimeError(f"tk-comics 설치 경로를 확인하세요. {resource}")
+header = manifest.read_text(encoding="utf-8").split("---", 2)
+if (
+    len(header) != 3
+    or header[0].strip()
+    or "name: tk-comics" not in header[1].splitlines()
+):
+    raise RuntimeError("tk-comics 스킬 식별자가 다릅니다.")
+sys.path.insert(0, str(engine.parent))
+comic = import_module("comic")
+if Path(comic.__file__).resolve() != engine:
+    raise ImportError("설치된 tk-comics 모듈을 확인하세요.")
+ink = comic.pr
+text, group, STAR, INK = ink.text, ink.group, ink.STAR, ink.INK
 PLOTS = {
     "추가": ["필요", "제약", "아이디어", "새 기능", "사용 결과"],
     "버그 수정": ["증상", "원인", "아이디어", "수정", "재검증"],
@@ -24,50 +37,7 @@ PLOTS = {
     "리팩터링": ["유지할 동작", "기존 구조", "설계", "구조 변경", "동작 확인"],
 }
 COLORS = ["#f5c7bc", "#c7d6f8", "#ffdc81", "#d8cdf3", "#a9e6d4"]
-ELLIPSE = ET.parse(ASSETS / "comical/speechBubble.svg").find(".//{*}ellipse")
-# The upstream editor's invisible content-holder has duplicate ids. Only its outline is needed.
-STAR = re.search(r'\sd="([^"]+)"', (ASSETS / "comical/shoutBubble.svg").read_text())[1]
-
-
-def group(transform, content):
-    return f'<g transform="{transform}">{content}</g>'
-
-
-@lru_cache(maxsize=1)
-def font():
-    with gzip.open(ASSETS / "jua.json.gz", "rt", encoding="utf8") as f:
-        return json.load(f)
-
-
-class Lettering:
-    def __init__(self, doc):
-        self.rounded = doc.get("font", "jua") == "jua"
-        self.outlines = {}
-        self.highlights = doc.get("highlights", True)
-        self.rough = doc.get("rough", True) and bool(shutil.which("node"))
-        self.shapes = []
-
-    def stroke(self, d, color, width):
-        if self.rough:
-            self.shapes.append((d, width))
-            d = f"@rough-{len(self.shapes)}@"
-        return f'<path d="{d}" stroke="{color}" fill="none" stroke-width="{width}"/>'
-
-    def finish(self, body):
-        if self.shapes:
-            result = subprocess.run(
-                ["node", str(ROOT / "scripts/rough.cjs")],
-                input=json.dumps(self.shapes),
-                text=True,
-                capture_output=True,
-                check=True,
-                timeout=30,
-            )
-            paths = json.loads(result.stdout)
-            body = re.sub(
-                r'd="@rough-(\d+)@"', lambda m: 'd="' + paths[int(m[1]) - 1] + '"', body
-            )
-        return "<defs>" + "".join(self.outlines.values()) + "</defs>" + body
+ELLIPSE = ET.parse(ink.ASSETS / "comical/speechBubble.svg").find(".//{*}ellipse")
 
 
 def rect(x, y, w, h, fill, r=12, stroke=0):
@@ -77,101 +47,109 @@ def rect(x, y, w, h, fill, r=12, stroke=0):
             f"M{x + r} {y} H{x + w - r} q{r} 0 {r} {r} V{y + h - r} q0 {r} {-r} {r} "
             f"H{x + r} q{-r} 0 {-r} {-r} V{y + r} q0 {-r} {r} {-r} Z"
         )
-        return base + style.stroke(d, INK, stroke or 2)
+        return base + ink.style.stroke(d, INK, stroke or 2)
     return base
 
 
-def text(x, y, value, size, width, color=INK, center=False):
-    parts = re.split(r"\*\*(.+?)\*\*", value)
-    plain = "".join(parts)
-    rounded = (
-        style.rounded
-        and color == INK
-        and not any(v in plain for v in (".md", "--", "/tk-"))
-    )
-    em, letters = font() if rounded else (1, {})
-
-    def advance(c):
-        return (
-            letters[c][0] / em
-            if c in letters
-            else (
-                1
-                if unicodedata.east_asian_width(c) in "WF"
-                else 0.34
-                if c == " "
-                else 0.65
-            )
-        )
-
-    units = sum(map(advance, plain))
-    size = min(size + (1 if rounded else 0), int(width / max(1, units)))
-    if size < 19:
-        raise ValueError("한 줄을 나누거나 컷을 추가하세요. " + value)
-    if center:
-        x -= units * size / 2
-    if not rounded:
-        spans = "".join(
-            f'<tspan fill="{("#ffe17c" if color != INK else "#984018") if j % 2 and style.highlights else color}">{html.escape(part)}</tspan>'
-            for j, part in enumerate(parts)
-        )
-        return (
-            f'<text x="{x}" y="{y}" font-weight="700" font-size="{size}">{spans}</text>'
-        )
-    out = []
-    marks = []
-    for j, part in enumerate(parts):
-        if not part:
-            continue
-        highlight = j % 2 and style.highlights
-        paint = ("#ffe17c" if color != INK else "#ffe170") if highlight else color
-        length = sum(map(advance, part)) * size
-        if highlight and color == INK:
-            marks.append(
-                style.stroke(
-                    f"M{x:.2f} {y - size * 0.27:.2f} l{length:.2f} -1",
-                    paint,
-                    size * 0.61,
-                )
-            )
-            paint = INK
-        for c in part:
-            if c in letters:
-                key = f"j{ord(c)}"
-                if letters[c][1]:
-                    style.outlines[key] = f'<path id="{key}" d="{letters[c][1]}"/>'
-                    out.append(
-                        f'<use xlink:href="#{key}" fill="{paint}" transform="translate({x:.2f} {y}) scale({size / em} {-size / em})"/>'
-                    )
-            else:
-                out.append(
-                    f'<text x="{x}" y="{y}" font-size="{size}" fill="{paint}">{html.escape(c)}</text>'
-                )
-            x += advance(c) * size
-    return (
-        '<g aria-label="'
-        + html.escape(plain, quote=True)
-        + '">'
-        + "".join(marks + out)
-        + "</g>"
-    )
+# Earlier story.json files used pose names that also encoded props and seating.
+MOOD_MAP = {
+    "afraid": "worried",
+    "annoyed": "angry",
+    "confused": "hmm",
+    "cryingloudly": "cry",
+    "cunning": "smug",
+    "happy": "smile",
+    "irritated": "angry",
+    "ooh": "surprised",
+    "rofl": "laugh",
+    "rollingeyes": "dizzy",
+    "shocked": "surprised",
+    "shout": "excited",
+    "smirk": "smug",
+    "tired": "dozing",
+    "lookingleft": "neutral",
+    "lookingright": "neutral",
+    "lookingup": "curious",
+}
+POSE_MAP = {
+    "explaining": "wave",
+    "handsfolded": "hug",
+    "handsheldback": "stand",
+    "handsinpocket": "stand",
+    "handsonhip": "stand",
+    "pointing45degree": "pointingright",
+    "pointingup": "wave",
+    "ridingbicycle": "sit",
+    "ridingbike": "sit",
+    "rightturn": "stand",
+    "super": "fly",
+    "thumbsup": "wave",
+    "sittingatdesk": "sit",
+    "sittingatdeskhandsspread": "sit",
+    "sittingonthefloorexplaining": "sit",
+    "sittingonthefloorshrug": "sit",
+}
+HELD_MAP = {
+    "holdingbook": "book",
+    "holdingcoffee": "mug",
+    "holdinglaptop": "laptop",
+    "holdingmobile": "phone",
+    "holdingumbrella": "umbrella",
+    "readingpaper": "note",
+    "sittingatdeskholdingmobile": "phone",
+    "sittingonbeanbagholdinglaptop": "laptop",
+    "sittingonbeanbagholdingmobile": "phone",
+    "sittingonthefloorholdinglaptop": "laptop",
+}
 
 
-def actor(i, s, x, y, z, flip):
-    body = ""
-    for kind in ("emotion", "pose"):
-        angle = s.get("angle", "straight")
-        if not all(re.fullmatch("[a-z0-9]+", v) for v in (angle, s[kind])):
-            raise ValueError("Invalid asset")
-        raw = (ASSETS / "dee" / angle / kind / (s[kind] + ".svg")).read_text()
-        raw = re.sub(r"^.*?<svg[^>]*>", "", raw, flags=re.S).split("</svg>")[0]
-        prefix = f"dee{i}{kind}"
-        for token in ('id="', "url(#", 'href="#'):
-            raw = raw.replace(token, token + prefix)
-        body += raw
-    return group(
-        f"translate({x} {y}) scale({-z if flip else z} {z}) translate(-250 -170)", body
-    )
+def actor(i, s, x, y, z, flip, *, compact=False):
+    pose = s.get("pose", "stand")
+    emotion = s.get("emotion", "smile")
+    angle = s.get("angle", "straight")
+    held = s.get("held", HELD_MAP.get(pose, ""))
+    if pose in HELD_MAP:
+        pose = "sit" if pose.startswith("sitting") else "stand"
+    pose = POSE_MAP.get(pose, pose)
+    if angle == "sitting":
+        angle, pose = "straight", "sit"
+    name = s.get("character", "tom")
+    if not isinstance(name, str) or name not in comic.COATS:
+        raise ValueError("기본 캐릭터 이름을 확인하세요.")
+    # Keep the ears below the badge and the head clear of the speech bubble.
+    close = s["shot"] == "close"
+    if close:
+        # Zoom while keeping the eyes below the balloon and above the crop.
+        y = (319 if len(s["lines"]) == 3 else 306) if compact else 166
+        z = 1.27 if compact else 1.49
+        if name == "rami":
+            y += 12
+            z = 1.02 if compact else 1.2
+    elif name == "rami":
+        z = 0.76 if compact else 1.0
+        y += 22
+    elif name in ("tom", "seol", "lua", "bit"):
+        z = min(z, 0.96 if compact else 1.14)
+    if name == "chiro":
+        z *= 1.35
+    if compact and s.get("notes") and held:
+        y, z = 266, min(z, 0.65)
+    if held and held not in comic.PROPS:
+        raise ValueError("알 수 없는 소품입니다.")
+    look = {"lookingleft": -3, "lookingright": 3}.get(emotion, 0)
+    return comic.actor(
+        name,
+        x,
+        y,
+        z,
+        MOOD_MAP.get(emotion, emotion),
+        pose,
+        angle,
+        flip=flip,
+        held=held,
+        wear=s.get("wear", ""),
+        look=look,
+    )(i)
 
 
 def balloon(x, y, w, h, lines, tip, shout):
@@ -282,18 +260,16 @@ def scene(i, s, plot, badges):
         if len(notes) > 2:
             raise ValueError("설명은 두 줄까지")
         x = (
-            (798 if s["pose"] == "pointingright" else 764)
+            (798 if s.get("pose") == "pointingright" else 764)
             if right
-            else (123 if s["pose"] == "pointingright" else 154)
+            else (123 if s.get("pose") == "pointingright" else 154)
         )
         content += actor(
             i,
             s,
             x,
-            176 if kind == "close" else (181 if not right else 158),
-            1.96
-            if kind == "close"
-            else (1.05 if s["pose"] == "pointingright" else 1.26),
+            181 if not right else 158,
+            1.05 if s.get("pose") == "pointingright" else 1.26,
             right,
         )
         cx = 300 if right else 596
@@ -336,8 +312,15 @@ def compact(i, s, plot, badges, side, slant):
     """A dedicated portrait composition keeps lettering at reading size."""
     stage = s["stage"] - 1
     lines = s["lines"]
-    lines = s["lines"]
     notes = s.get("notes", [])
+    if notes and s["shot"] == "close":
+        raise OverflowError
+    if (
+        notes
+        and (s.get("held") or s.get("pose") in HELD_MAP)
+        and (len(lines) > 2 or s.get("character") == "rami")
+    ):
+        raise OverflowError
     if len(notes) > 1 or not 1 <= len(lines) <= 3 or s["shot"] in ("screen", "compare"):
         raise OverflowError
     if s.get("shout") and len(lines) > 2:
@@ -362,10 +345,9 @@ def compact(i, s, plot, badges, side, slant):
         content += rect(mid - 84, 12, 168, 39, INK, 20) + text(
             mid, 39, f"{i + 1:02}  {label}", 21, 146, "white", True
         )
-    is_close = s["shot"] == "close"
     ax = mid + (-35 if side else 27)
     ay = 287
-    content += actor(i, s, ax, ay, 1.28 if is_close else 1.00, side == 1)
+    content += actor(i, s, ax, ay, 1.0, side == 1, compact=True)
     h = 143 if len(lines) == 3 else 126
     content += balloon(
         cx,
@@ -389,7 +371,7 @@ def compact(i, s, plot, badges, side, slant):
     )
     return (
         f'<clipPath id="cut{i}"><path d="{outline}"/></clipPath><g clip-path="url(#cut{i})">{content}</g>'
-        + style.stroke(outline, INK, 3.4)
+        + ink.style.stroke(outline, INK, 3.4)
     )
 
 
@@ -427,9 +409,8 @@ def build(d):
         raise ValueError(
             "변경 목적과 근거가 필요합니다. 자료로 파악할 수 없다면 사용자에게 변경 목적을 먼저 물어보세요."
         )
-    global style
-    style = Lettering(d)
-    scenes = d["scenes"]
+    ink.style = ink.Lettering(d)
+    scenes = [dict({"character": d.get("character", "tom")}, **s) for s in d["scenes"]]
     plot = PLOTS[d["plot"]]
     if [s["stage"] for s in scenes] != sorted(s["stage"] for s in scenes) or set(
         s["stage"] for s in scenes
@@ -454,12 +435,8 @@ def build(d):
     for row, h in layout:
         body += group(f"translate(20 {y})", row)
         y += h
-    body = style.finish(body)
-    credit = "Dee by Ramya Mylavarapu (CC0), Comicgen. Comical-JS balloon outlines adapted for static SVG.\n"
-    credit += "\n".join(
-        (ROOT / "licenses" / name).read_text()
-        for name in ["comical.txt", "comic.txt", "jua.txt", "rough.txt"]
-    )
+    body = "<defs>" + comic.defs() + "</defs>" + ink.style.finish(body)
+    credit = comic.credits()
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="{height}" viewBox="0 0 960 {height}" font-family="Apple SD Gothic Neo,Malgun Gothic,Noto Sans CJK KR,sans-serif" stroke-linejoin="round" stroke-linecap="round"><title>{html.escape(d["title"])}</title><metadata>{html.escape(credit)}</metadata>{body}</svg>'
     ET.fromstring(svg)
     return svg
@@ -472,7 +449,7 @@ if __name__ == "__main__":
     args = p.parse_args()
     doc = json.loads(args.story.read_text())
     css = (
-        ROOT.parent / "tk-explain/references/html/assets/artifact-components.css"
+        comic.sibling("tk-explain", "references/html/assets/artifact-components.css")
     ).read_text()
     svg = build(doc)
     args.output.mkdir(parents=True, exist_ok=True)

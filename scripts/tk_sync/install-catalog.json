@@ -53,6 +53,22 @@
         "tk-writing"
       ]
     },
+    "tk-char": {
+      "requires": [
+        "tk-ask-repo",
+        "tk-explain",
+        "tk-questioning",
+        "tk-writing"
+      ]
+    },
+    "tk-comics": {
+      "requires": [
+        "tk-ask-repo",
+        "tk-char",
+        "tk-questioning",
+        "tk-writing"
+      ]
+    },
     "tk-compound": {
       "requires": [
         "tk-ask-repo",
@@ -146,6 +162,7 @@
     "tk-pr-comics": {
       "requires": [
         "tk-ask-repo",
+        "tk-comics",
         "tk-explain",
         "tk-questioning",
         "tk-writing"
