@@ -13,7 +13,7 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top|visual> |
 ```
 
 - `compare` · 공식 구독 요금제에서 제공하는 모델의 지능과 비용을 비교하는 HTML을 작업공간에 만듭니다. 개인 라이브러리 등록을 요청받으면 Open Artifacts에 등록합니다.
-- `recommend` · 근거를 조사해 대응표 변경을 제안합니다. T3 Code에서는 새 스레드 기본값과 기본 관점의 Standard를 매번 비교합니다.
+- `recommend` · 기본·고성능 추천표에서 OpenAI, Anthropic, Google을 비교하고 연결된 공급사에 ✅를 붙입니다. T3 Code에서는 새 스레드 기본값과 기본 관점의 Standard를 매번 비교합니다.
 - `set <inherit|light|standard|top|visual>` · 현재 worktree의 위임 정책을 지정합니다.
 - `unset` · 현재 worktree의 위임 정책 파일을 제거합니다.
 - `map reset` · 사용자 대응표를 백업한 뒤 제거합니다.
@@ -63,9 +63,9 @@ Visual 설정을 해제하려면 해당 공급자와 범위를 확인하고 승�
 
 인자 없는 호출은 1단계만, `recommend`는 아래 추천 절차를 따릅니다. `set`, `unset`, `map reset`은 위에 연결된 도우미를 실행하고 결과를 확인한 뒤 종료합니다.
 
-1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 저장된 모델·effort, 미설정 티어, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. `recommend`에서는 전체 상태 출력을 내부 조회에 사용하고, 사용자에게는 2단계에서 확인한 호스트만 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
-2. **추천 대상과 비교 문서**: [호스트 안내](references/hosts.md#configured-hosts)에 따라 사용자가 설정한 공급자와 호스트를 읽기 전용으로 확인합니다. [비교 문서](references/compare.md#recommendation-evidence)를 만들고 HTML과 데이터를 검증합니다. 개인 Page 등록은 사용자가 명시적으로 요청한 경우에만 진행합니다. 검증된 `research.json`과 확인한 공급자 ID를 [계산 스크립트](references/selection.md#recommendation-calculator)에 전달합니다. T3 Code에서는 [현재 프로젝트의 새 스레드 기본값](references/hosts.md#t3-code)도 읽기 전용으로 조회합니다.
-3. **관점 선택**: Visual만 요청했다면 4단계로 넘어갑니다. 일반 티어의 관점을 지정하지 않았으면 검증된 비교 문서 링크와 [세 관점의 예상 구성](references/selection.md#option-preview)을 제시하고 선택을 기다립니다. 이번 요청에서 이미 고른 관점은 이어서 사용합니다. 관점을 고르면 선택한 관점의 계산값을 검토합니다.
+1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 저장된 모델·effort, 미설정 티어, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. `recommend`에서는 전체 상태 출력을 내부 조회에 사용하고, 개인 설정과 변경안은 2단계에서 연결을 확인한 호스트만 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
+2. **추천 대상과 비교 문서**: [호스트 안내](references/hosts.md#configured-hosts)에 따라 사용자가 설정한 공급자와 호스트를 읽기 전용으로 확인합니다. [비교 문서](references/compare.md#recommendation-evidence)를 만들고 HTML과 데이터를 검증합니다. 개인 Page 등록은 사용자가 명시적으로 요청한 경우에만 진행합니다. 세 공급사의 공개 자료로 검증한 `research.json`을 [계산 스크립트](references/selection.md#recommendation-calculator)에 전달합니다. T3 Code에서는 [현재 프로젝트의 새 스레드 기본값](references/hosts.md#t3-code)도 읽기 전용으로 조회합니다.
+3. **관점 선택**: Visual만 요청했다면 4단계로 넘어갑니다. 일반 티어의 관점을 지정하지 않았으면 검증된 비교 문서 링크와 [기본·고성능 추천표](references/selection.md#option-preview)을 제시하고 선택을 기다립니다. 이번 요청에서 이미 고른 관점은 이어서 사용합니다. 관점을 고르면 선택한 관점의 계산값을 검토합니다.
 4. **후보 평가**: [추천 표](references/selection.md#recommendation-output)에 현재값, 제안값과 이유를 표시합니다. 미리보기와 달라진 값은 이유를 밝힙니다. 비교에 사용한 수치와 조건은 표에서 연결한 비교 문서에 둡니다.
 5. **승인 경계**: 변경안이 있으면 비밀 없는 diff, 대상, 백업·복원, 검증 방법을 보여 주고 별도 승인을 받습니다. 일반 티어를 추천하면서 현재 호스트의 기본 Standard 변경을 제안하거나 T3 Code의 일반 티어를 추천할 때는 [새 세션 기본값](references/hosts.md#session-defaults)도 기본 관점 Standard와 비교합니다. 선택한 위임 관점과 관계없이 계산 결과의 `session_default_candidate`를 사용합니다. 두 값이 다르고 지원이 확인되면 새 스레드 행의 제안 칸에 모델과 effort만 표시합니다. 일치하면 일치 사실을 알립니다. 후보나 지원을 확인할 수 없으면 변경을 보류하고 이유를 적습니다.
 6. **적용 및 검증**: 승인된 칸만 저장합니다. 같은 호출에서 [호스트 설정 절차](#route-host-setup)에 따라 승인된 프로필과 위임 규칙을 적용하고 원본을 백업합니다. 새 세션 기본값은 별도로 승인한 모델·effort와 범위에 적용합니다. 설정 파일, 새 세션에서 읽힌 값, 실제 위임의 실효값을 각각 확인하고 실패 또는 미검증 상태를 보고합니다.
@@ -74,7 +74,7 @@ Visual 설정을 해제하려면 해당 공급자와 범위를 확인하고 승�
 
 ## 평가 기준 및 결과 양식
 
-후보를 고르기 전에 [관점과 effort 상한](references/selection.md#recommendation-perspectives)을 적용합니다. Top에서 Astra·Fable은 고성능 관점에서만 제안합니다. [Visual 추천](references/selection.md#visual)은 세 관점에 공통으로 적용합니다. 공급사별로 우선 추천과 대안을 함께 보여 주고, 선택한 한 설정만 승인 범위에 포함합니다. Visual만 요청했다면 일반 관점 선택과 새 세션 기본값 변경은 건너뜁니다. 현재 설정은 실제 effort로 표시합니다. 승인된 모델·effort는 위임에 사용할 호스트 프로필에 저장합니다.
+후보를 고르기 전에 [관점과 effort 상한](references/selection.md#recommendation-perspectives)을 적용합니다. Top에서 Astra·Fable은 고성능 관점에서만 제안합니다. [Visual 추천](references/selection.md#visual)은 두 관점에 공통으로 적용합니다. 공급사별로 우선 추천과 대안을 함께 보여 주고, 선택한 한 설정만 승인 범위에 포함합니다. Visual만 요청했다면 일반 관점 선택과 새 세션 기본값 변경은 건너뜁니다. 현재 설정은 실제 effort로 표시합니다. 승인된 모델·effort는 위임에 사용할 호스트 프로필에 저장합니다.
 
 추천 표와 비교 문서에 넣을 항목은 [추천 출력](references/selection.md#recommendation-output)을 따릅니다. 모델 변경과 구식 Codex 별칭 정리는 각각 승인을 받습니다.
 
@@ -127,13 +127,13 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 
 - `tk-route`의 recommend 흐름은 조회 → 검증한 로컬 비교 문서 → 관점 선택 → 추천 표 → 설정 변경 승인 순서로 진행됩니다. 조회와 미리보기에서 설정을 쓰거나 위임을 시작하지 않습니다.
 - 같은 대화에서 `recommend`를 다시 호출해도, 새 요청에 관점이 없으면 최신 근거로 예상 구성을 다시 보여 주고 묻습니다. 이전 선택이 여전히 적합하면 추천 옵션으로 제시합니다. 진행 중인 관점 질문에 답하면 그 선택으로 조사를 이어갑니다.
-- 설정한 호스트만 비교 문서와 표에 보이는지 확인합니다. 관점별 공통 구성은 한 번 표시하고, 근거가 부족하거나 상한을 넘은 설정의 이유를 밝힙니다. 관점을 지정한 요청과 미리보기 답변에서는 선택을 다시 묻지 않습니다.
-- 기본과 절약의 [계산 결과](references/selection.md#recommendation-calculator)가 비교 JSON과 일치하는지 확인합니다. 현재값보다 낮아지는 지표와 적용에 필요한 근거가 비어 있는 항목을 표시합니다.
-- 절약, 기본(표준), 고성능에서 Light는 `low`, Standard와 Top은 `medium`과 `high`만 제안합니다. Visual은 `low`, `medium`, `high`를 비교합니다. 기존 `xhigh` 이상은 현재값에 표시합니다.
+- 기본 표에 세 공급사와 버전이 표시되고 연결이 확인된 공급사만 ✅로 표시되는지 확인합니다. 동일한 Light는 생략하고, 근거가 부족하거나 상한을 넘은 설정의 이유를 밝힙니다. 관점을 지정한 요청과 미리보기 답변에서는 선택을 다시 묻지 않습니다.
+- 기본과 고성능의 [계산 결과](references/selection.md#recommendation-calculator)가 비교 JSON과 일치하는지 확인합니다. 현재값보다 낮아지는 지표와 적용에 필요한 근거가 비어 있는 항목을 표시합니다.
+- 기본과 고성능에서 Light는 `low`, Standard와 Top은 `medium`과 `high`만 제안합니다. Visual은 `low`, `medium`, `high`를 비교합니다. 기존 `xhigh` 이상은 현재값에 표시합니다.
 - 저장 파일에 모드 키가 없어야 하고 능력 티어 `standard`는 유지되어야 합니다.
 - 벤치마크 결측·호스트 불일치·별칭 미확인 시 추측하거나 자동 적용하지 않아야 합니다.
 - v1의 활성 실효값·override를 이전 미리보기에서 보존하고 비활성 모드가 소실됨을 명시해야 합니다.
-- 제안은 별도 `변경 제안`·`후보만 제시`·`유지`로 구분하며 절약 선택에서도 `top` 변경을 검토해야 합니다.
+- 제안은 별도 `변경 제안`·`후보만 제시`·`유지`로 구분합니다. 연결되지 않은 공급사는 공개 자료 비교에만 포함합니다.
 - T3 Code에서는 위임 티어를 유지해도 새 스레드와 기본 Standard의 모델 또는 effort가 다르면 기본값 변경 여부를 묻습니다. 상속한 값까지 일치하면 묻지 않고, 실효값을 확인하지 못하면 변경을 보류합니다. 현재 스레드의 일회성 선택은 비교에서 제외합니다.
 - 위임 티어만 승인하면 세션 기본값을 보존합니다. 새 세션 기본값을 현재 프로젝트만 승인하면 그 프로젝트에 적용합니다. 앱의 프로젝트·환경 설정과 실제 위임 값을 각각 확인합니다.
 

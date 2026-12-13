@@ -30,7 +30,7 @@ Top 후보 영역에서 공급사와 Standard 기준을 바꾸고 파레토 후�
 <a id="recommendation-evidence"></a>
 ## 추천용 비교 문서
 
-`recommend`에서 이 절을 사용할 때는 [설정한 호스트](hosts.md#configured-hosts)의 공급자만 조사하고, 작업공간에 비교 문서를 만듭니다. 사용자가 요청하면 개인 Page 등록을 같은 흐름에서 처리합니다. 이때 `research.json`의 범위는 `scope: "recommendation"`을 쓰고 `providers`, `models`, `coverage`에 해당 공급자 자료만 넣습니다. Antigravity에서 확인한 Google 모델을 Standard 또는 Top 비교 후보로 삼으면 해당 모델에 `candidateRole: "standard"` 또는 `"top"`을 기록합니다. 나머지 필드, 출처 및 렌더 명령은 위 계약을 따릅니다. 사용자 계정 상태와 설정값은 등록할 HTML이나 공개 부속 자료에 넣지 않습니다.
+`recommend`는 기본적으로 세 회사의 공개 구독 자료를 조사해 작업공간에 비교 문서를 만듭니다. 명시적으로 범위를 좁힌 경우에만 해당 회사로 제한합니다. `research.json`은 `scope: "recommendation"`으로 작성합니다. [연결 확인](hosts.md#configured-hosts) 결과는 채팅에서만 표시하고, 개인 Page는 등록을 요청받았을 때만 만듭니다. Antigravity에서 확인한 Google 모델을 Standard 또는 Top 비교 후보로 삼으면 해당 모델에 `candidateRole: "standard"` 또는 `"top"`을 기록합니다. 이 표시는 비교 문서의 분석 역할이며 추천 계산에서 고가 모델을 판정하는 필드가 아닙니다. 나머지 필드, 출처 및 렌더 명령은 위 계약을 따릅니다. 사용자 계정 상태와 설정값은 등록할 HTML이나 공개 부속 자료에 넣지 않습니다.
 
 Visual을 비교할 때 공급사의 공식 모델 목록과 구독 범위에서 확인한 최상위와 차상위 모델에 각각 `visualRank` 1과 2를 기록합니다. 같은 계열은 최신 버전 하나만 넣습니다. 순위 근거는 `coverage`에 출처와 함께 남깁니다. 확인한 모델이 하나뿐이면 그 모델만 표시합니다. 각 모델의 공식 출시일 `releaseDate`(YYYY-MM-DD)와 공식 발표 URL `releaseSource`를 함께 기록합니다. 출시일이 불명확하면 두 필드를 모두 생략합니다. 벤치마크 게시일이나 `knowledgeDate`로 채우지 않습니다. 순위가 없는 이전 자료는 Sol·Astra, Opus·Fable, Carbon·Neon 계열을 사용하므로 현재의 상위 모델과 일치하는지 확인한 후에만 제안합니다.
 

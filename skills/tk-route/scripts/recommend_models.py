@@ -3,6 +3,7 @@
 import argparse
 from decimal import Decimal
 import json
+from html import escape
 from pathlib import Path
 from statistics import median
 
@@ -30,7 +31,7 @@ def pareto(rows):
 
 def measured_rows(data, provider, efforts=EFFORTS):
     return [
-        {**row, "model": model["id"], "cost": Decimal(str(row["cost"]))}
+        {**row, "model": model["id"], "name": model["name"], "cost": Decimal(str(row["cost"]))}
         for model in data["models"]
         if model["provider"] == provider
         for row in model["rows"]
@@ -54,7 +55,8 @@ def candidate(row):
         "codingEvidenceDate", "codingMinutes",
     ) if row.get(key) is not None}
     return {
-        "model": row["model"], "effort": row["effort"],
+        "model": row["model"], "name": row["name"], "effort": row["effort"],
+        "accuracy": row.get("accuracy"),
         "cost": str(row["cost"]), "score": row["score"],
         "coding_evidence": coding or None,
     }
@@ -68,13 +70,35 @@ def pair(standard, top, reason):
     }
 
 
+def performance_pair(rows, standard, top):
+    """Compare knowledge gains against the proposed performance Standard."""
+    if standard is None:
+        return pair(None, None, "no_standard_above_median")
+    base = next((r for r in rows if r["model"] == standard["model"]
+                 and r["effort"] == "high" and r["score"] > standard["score"]), standard)
+    if base.get("accuracy") is None:
+        return pair(standard, top, "missing_accuracy")
+    better = [r for r in rows if r.get("accuracy") is not None
+              and r["accuracy"] > base["accuracy"]]
+    if not better:
+        return pair(standard, top, "no_knowledge_gain")
+
+    def rank(r):
+        gain = Decimal(str(r["accuracy"])) - Decimal(str(base["accuracy"]))
+        delta = r["cost"] - base["cost"]
+        return (delta > 0, -gain / delta if delta > 0 else 0,
+                -gain, r["cost"], r.get("minutes") or float("inf"), r["model"], r["effort"])
+
+    return pair(base, min(better, key=rank), "selected")
+
+
 def select(data, provider):
     rows = measured_rows(data, provider)
     if not rows:
         return {
             "cost_median": None, "score_median": None,
             "basic": pair(None, None, "no_measured_rows"),
-            "savings": pair(None, None, "no_measured_rows"),
+            "performance": pair(None, None, "no_measured_rows"),
             "session_default_candidate": None,
         }
 
@@ -85,24 +109,11 @@ def select(data, provider):
 
     standard = next((row for row in frontier if row["score"] >= score_median), None)
     top = next_top(frontier, standard)
-    savings_standard = savings_top = None
-    savings_reason = "no_basic_pair"
-    if standard is not None and top is not None:
-        eligible = [row for row in frontier if row["cost"] <= cost_median
-                    and row["cost"] < standard["cost"]]
-        savings_standard = max(eligible, key=lambda row: row["score"], default=None)
-        savings_top = next_top(frontier, savings_standard)
-        if savings_top is not None and savings_top["cost"] <= top["cost"]:
-            savings_reason = "selected"
-        else:
-            savings_standard = savings_top = None
-            savings_reason = "no_cheaper_pair"
-
     return {
         "cost_median": str(cost_median), "score_median": score_median,
         "basic": pair(standard, top, "selected" if top else
                       "no_higher_candidate" if standard else "no_standard_above_median"),
-        "savings": pair(savings_standard, savings_top, savings_reason),
+        "performance": performance_pair(rows, standard, top),
         "session_default_candidate": candidate(standard),
     }
 
@@ -126,50 +137,44 @@ def visual(data, provider):
     if not rows:
         return result
 
-    cost = median(r["cost"] for r in rows)
-    score = median(Decimal(str(r["score"])) for r in rows)
-    result.update(cost_median=str(cost), score_median=float(score))
-    # Equal points on different models may have different release dates.
-    frontier = [r for r in rows if not any(
-        other["cost"] <= r["cost"] and other["score"] >= r["score"]
-        and (other["cost"], other["score"]) != (r["cost"], r["score"])
-        for other in rows)]
+    # Compare adjacent effort levels within each model, never across providers.
+    levels = ("low", "medium", "high")
+    series = {mid: {r["effort"]: r for r in rows if r["model"] == mid}
+              for mid in sorted(selected)}
+    rates = {}
+    for mid, points in series.items():
+        for start, end in zip(levels, levels[1:]):
+            if start not in points or end not in points:
+                continue
+            a, b = points[start], points[end]
+            gain = Decimal(str(b["score"])) - Decimal(str(a["score"]))
+            if gain > 0:
+                rates[mid, end] = max(Decimal(0), b["cost"] - a["cost"]) / gain
+    limit = median(rates.values()) if rates else None
+    result["median_cost_per_point"] = str(limit) if limit is not None else None
+    winners = []
+    for mid, points in series.items():
+        if not points:
+            continue
+        current = next(points[level] for level in levels if level in points)
+        previous = None
+        for level in levels[levels.index(current["effort"]) + 1:]:
+            rate = rates.get((mid, level))
+            if rate is None or rate > limit or (previous is not None and rate > 0 and rate >= 2 * previous):
+                break
+            current, previous = points[level], rate
+        winners.append(current)
 
-    def span(values):
-        return max(values) - min(values) or Decimal(1)
-
-    cost_range = span([r["cost"] for r in rows])
-    score_range = span([Decimal(str(r["score"])) for r in rows])
-
-    def distance(r):
-        return (max(0, r["cost"] - cost) / cost_range
-                + max(0, score - Decimal(str(r["score"]))) / score_range)
-
-    minimum = min(map(distance, frontier))
-    pool = [r for r in frontier if distance(r) == minimum]
-    result["reason"] = "nearest" if minimum else "within_medians"
-    dates = {selected[r["model"]].get("releaseDate") for r in pool}
+    dates = {selected[r["model"]].get("releaseDate") for r in winners}
     result["missing_release_dates"] = sorted(mid for mid, m in selected.items() if not m.get("releaseDate"))
-    if None not in dates and len(dates) > 1:
-        pool = [r for r in pool if selected[r["model"]]["releaseDate"] == max(dates)]
-        result["release_priority"] = True
-
-    def efficiency(r):
-        return (-Decimal(str(r["score"])) / r["cost"], *sort_key(r))
-
-    model = min(pool, key=efficiency)["model"]
-    eligible = [r for r in pool if r["model"] == model]
-    primary = min(eligible, key=lambda r: (-r["score"], sort_key(r)))
-    levels = {r["effort"]: r for r in rows if r["model"] == model}
-    if (len(levels) == 3 and primary["effort"] == "high" and levels["medium"] in eligible
-            and levels["low"]["score"] < levels["medium"]["score"] < levels["high"]["score"]
-            and levels["low"]["cost"] < levels["medium"]["cost"] < levels["high"]["cost"]):
-        def slope(a, b):
-            return (b["cost"] - a["cost"]) / (Decimal(str(b["score"])) - Decimal(str(a["score"])))
-        low, medium, high = levels["low"], levels["medium"], levels["high"]
-        if slope(medium, high) >= 2 * slope(low, medium):
-            primary = medium
-    alternative = min((r for r in frontier if r is not primary), key=efficiency, default=None)
+    result["release_priority"] = None not in dates and len(dates) > 1
+    if result["release_priority"]:
+        winners.sort(key=lambda r: selected[r["model"]]["releaseDate"], reverse=True)
+    else:
+        winners.sort(key=lambda r: (-Decimal(str(r["score"])) / r["cost"], *sort_key(r)))
+    primary = winners[0]
+    alternative = winners[1] if len(winners) > 1 else None
+    result["reason"] = "selected" if alternative else "single_model"
 
     def option(row):
         if row is None:
@@ -194,17 +199,60 @@ def recommend(data, providers):
                           for provider in sorted(set(providers))}}
 
 
+def preview(result, connected=()):
+    """Render benchmark candidates only. The host checks eligibility before proposing edits."""
+    lines = ["| 공급사 | 티어 | 기본 | 고성능 |", "|---|---|---|---|"]
+    labels = {"openai": "🔵 OpenAI", "anthropic": "🟠 Anthropic", "google": "🟣 Google"}
+
+    def cell(row):
+        if not row:
+            return "보류"
+        if not isinstance(row["name"], str) or not row["name"].strip():
+            raise ValueError("모델 표시명과 버전을 확인하세요.")
+        name = escape(" ".join(row["name"].split())).replace("|", "&#124;")
+        if not any(char.isdigit() for char in row["name"]):
+            name += " (버전 미확인)"
+        return f"{name} {row['effort'].title()}"
+
+    for provider, label in labels.items():
+        if provider not in result["providers"]:
+            continue
+        group = result["providers"][provider]
+        if provider in connected:
+            label += " ✅"
+        for tier, title in (("standard", "🛠️ Standard"), ("top", "🧠 Top")):
+            basic = cell(group["basic"][tier])
+            high = cell(group["performance"][tier])
+            lines.append(f"| {label} | {title} | {basic} | {high} |")
+            label = ""
+        visual = group["visual"]
+        main = cell(visual["primary"])
+        lines.append(f"| | 🎨 Visual | {main} | {main} |")
+        if visual["alternative"]:
+            alt = cell(visual["alternative"])
+            lines.append(f"| | ↳ 대안 | {alt} | {alt} |")
+    if connected:
+        lines.extend(["", "✅ 연결을 확인한 공급사입니다. 표시가 없는 공급사는 공개 자료 기준입니다."])
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("research_json", type=Path)
-    parser.add_argument("--provider", action="append", required=True,
-                        help="설정이 확인된 공급자 ID. 여러 공급자는 옵션을 반복합니다.")
+    parser.add_argument("--provider", action="append",
+                        help="비교할 공급자 ID. 생략하면 OpenAI, Anthropic, Google을 모두 비교합니다.")
+    parser.add_argument("--connected", action="append", default=[],
+                        help="사용을 확인한 공급자에만 미리보기 표시를 추가합니다. 여러 곳이면 반복합니다.")
+    parser.add_argument("--preview", action="store_true", help="설정 적용 전 벤치마크 후보를 Markdown 표로 출력합니다.")
     args = parser.parse_args()
     try:
-        result = recommend(json.loads(args.research_json.read_bytes()), args.provider)
+        providers = args.provider or ["openai", "anthropic", "google"]
+        if args.connected and (not args.preview or not set(args.connected) <= set(providers)):
+            parser.error("--connected는 미리보기에 포함된 공급자에만 사용할 수 있습니다.")
+        result = recommend(json.loads(args.research_json.read_bytes()), providers)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(preview(result, args.connected) if args.preview else json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
