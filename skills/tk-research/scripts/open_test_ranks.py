@@ -42,6 +42,7 @@ def ranking_figure(groups, *, shared_table=True):
         raise ValueError("provide a nonempty list of comparison groups")
     seen = set()
     sections = []
+    llm_label = runpy.run_path(str(WRITING / "scripts/html_controls.py"))["llm_label"]
     for group in groups:
         title = text(group["title"])
         if title in seen:
@@ -55,6 +56,9 @@ def ranking_figure(groups, *, shared_table=True):
         values = group["values"]
         if not isinstance(values, dict) or not values:
             raise ValueError("a group needs values or a reason")
+        production = group.get("llm_by_label", {})
+        if not isinstance(production, dict) or not production.keys() <= values.keys():
+            raise ValueError("llm_by_label must map measured labels to LLM metadata")
         for label, value in values.items():
             text(label)
             if (type(value) not in (int, Decimal) or
@@ -72,7 +76,9 @@ def ranking_figure(groups, *, shared_table=True):
         for label, value in sorted(values.items(), key=lambda row: row[1]):
             shown = token_count(value) if unit in {"토큰", "tokens"} else f'{Decimal(value):f} {unit}'
             number = colored('td', shown, bands.get(value))
-            rows.append(f'<tr><th scope="row">{text(label)}</th>{number}</tr>')
+            llm = llm_label({"llm": production[label]}) if label in production else ""
+            provenance = f"<div>{llm}</div>" if llm else ""
+            rows.append(f'<tr><th scope="row">{text(label)}{provenance}</th>{number}</tr>')
         table = f'<table><caption>{title} ({unit})</caption><tbody>{"".join(rows)}</tbody></table>'
         if shared_table:
             table = f'<div data-tk-comparison-table>{table}</div>'

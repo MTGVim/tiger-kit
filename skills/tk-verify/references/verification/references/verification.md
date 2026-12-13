@@ -8,6 +8,8 @@
 
 각 기준을 정확한 후보, 대상, 환경, locale, 역할과 검사한 현재 근거에 연결합니다. 소유 스킬의 UI 근거 수집 규칙을 사용합니다. Accessible name, route와 행동 성공 응답만으로는 눈에 보이는 문구나 최종 동작을 입증하지 못합니다. 행동 후 postcondition을 독립적으로 관찰합니다. 행동이 timeout되면 재시도 전에 결과 상태를 검사합니다. 기존 변경의 실제 상태를 확인한 뒤 미완료 작업만 수행합니다. QA, 인계와 발행 준비에 미해결 label/연결을 근거, 한계와 필요한 최소 누락 입력과 함께 항목별로 유지합니다.
 
+LLM이 테스트 산출물을 만들거나 테스트를 직접 수행해 평가 결과를 산출한 경우, 전달하는 결과에 실제 모델 ID와 추론 강도를 함께 표시합니다. 산출물 제작과 테스트 수행에 쓰인 LLM이 다르면 각각의 역할을 표시합니다. 실제 실행 기록에서 확인하지 못한 값은 `미확인`, 호스트가 추론 강도 설정을 제공하지 않는 경우는 `해당 없음`으로 표시합니다.
+
 기준별로 `Pass | Fail | Blocked | Unverifiable`을 반환합니다. 필수 근거가 없으면 종합 `Pass`를 부여할 수 없습니다. 성공한 baseline은 캡처만 완료한 상태입니다. `phase: baseline`, `baseline_capture: Pass`, `verification_complete: false`와 정확한 `next_required`를 반환합니다. 중첩 baseline이면 `resume_parent: required`도 반환합니다. 승인된 부모는 구현을 계속합니다. 완료된 after/acceptance 단계만 `verification_complete: true`를 설정할 수 있습니다. 진행 중인 담당자에게 간결한 단계 근거를 반환합니다. 자식 경계에서 담당자의 승인된 작업을 끝내지 않습니다. 검증 담당자로서 제품/테스트/설정 소스, Git 상태나 원격 상태를 수정하지 않습니다.
 
 <a id="user-shared-state"></a>

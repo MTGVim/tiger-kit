@@ -16,6 +16,16 @@ DOWNLOAD_ICON = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" '
                  '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>')
 
 
+def llm_label(record):
+    if "llm" not in record:
+        return ""
+    llm = record["llm"]
+    if (not isinstance(llm, dict) or set(llm) != {"model", "effort"}
+            or not all(isinstance(value, str) and value.strip() for value in llm.values())):
+        raise ValueError("llm requires nonempty model and effort strings")
+    return escape(f'LLM 모델: {llm["model"]} / 추론 강도: {llm["effort"]}')
+
+
 def external_link(tag, attrs):
     """Web destinations include other pages on the local artifact host."""
     if tag not in ("a", "area") or "download" in attrs:

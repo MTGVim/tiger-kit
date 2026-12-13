@@ -76,7 +76,8 @@ JS = '''(function () {
 })();'''
 
 
-def row(it):
+def row(it, llm):
+    provenance = f"<p>{llm}</p>" if llm else ""
     base = it.get('baseline')
     tag = '기준' if base else it['id']
     link = f'<p><a href="{e(it["href"])}">검토용 페이지 열기</a></p>'
@@ -88,7 +89,7 @@ def row(it):
     key = '' if base else f' data-key="{e(it["id"])}"'
     return (f'<li class="row{" base" if base else ""}" data-tk-ui="card"{key}>'
             f'<a class="thumb" href="{e(it["href"])}"><img src="{e(it["thumb"])}" alt="{e(it["name"])} 대표 장면" width="1440" height="900"></a>'
-            f'<div class="info"><h2><span class="id">{e(tag)}</span>{e(it["name"])}</h2>{link}'
+            f'<div class="info"><h2><span class="id">{e(tag)}</span>{e(it["name"])}</h2>{provenance}{link}'
             f'<dl><dt>기준과 다른 점</dt><dd>{e(it["diff"])}</dd>{misfit}</dl></div>{pick}</li>')
 
 
@@ -155,7 +156,7 @@ def verify_local_files(manifest, output, root):
                 raise ValueError('gallery reference is not a file: ' + raw)
 
 
-def build(m, result_actions):
+def build(m, result_actions, llm_label):
     validate(m)
     items = sorted(m['items'], key=lambda it: not it.get('baseline', False))
     t = e(m['title'])
@@ -163,7 +164,7 @@ def build(m, result_actions):
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n'
             f'<title>{t}</title>\n<style>{CSS}</style>\n</head>\n<body data-tk-ui="canvas" data-tk-title-layout="inline">\n<div class="page">\n'
             f'<header><h1>{t}</h1><p class="lede">{e(m["lede"])}</p></header>\n'
-            f'<main>{result_actions("variant-results.json")}<ul class="rows">\n' + '\n'.join(row(i) for i in items) +
+            f'<main>{result_actions("variant-results.json")}<ul class="rows">\n' + '\n'.join(row(i, llm_label(i)) for i in items) +
             f'\n</ul></main>\n</div>\n<script>{JS}</script>\n</body>\n</html>\n')
 
 
@@ -177,7 +178,7 @@ def main():
         manifest = json.loads(args.manifest.read_text(encoding='utf-8'))
         controls = Path(__file__).resolve().parents[2] / "tk-explain/references/html/scripts/html_controls.py"
         shell = run_path(str(controls))
-        rendered = shell["assemble_delivery_shell"](build(manifest, shell["result_actions"]), owner="tk-brainstorm")
+        rendered = shell["assemble_delivery_shell"](build(manifest, shell["result_actions"], shell["llm_label"]), owner="tk-brainstorm")
         verify_local_files(manifest, args.output, args.root or args.output.parent)
         if args.output.is_symlink():
             raise ValueError('output must not be a symlink')

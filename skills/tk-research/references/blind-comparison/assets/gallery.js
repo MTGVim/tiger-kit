@@ -32,12 +32,11 @@
   };
   const entry = key => state.entries[key] || {score: null, note: '', favorite: false};
   const {jointVideos, displayName, explainJoint} = videoTitles(data.items);
-  const candidateNames = () => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(answerCode), x => x.charCodeAt(0)))).candidates;
   const renderSummary = () => {
     const box = document.getElementById('summary');
     box.replaceChildren(); box.hidden = !showing;
     if (!showing) return;
-    const names = candidateNames();
+    const names = readComparisonAnswer(answerCode).candidates;
     const table = document.createElement('table');
     const caption = table.createCaption(); caption.textContent = '후보별 평균 · 미평가와 생성 실패는 평균에서 제외합니다.';
     const head = table.createTHead().insertRow();
@@ -90,8 +89,12 @@
     }
     showing = !showing;
     if (showing) {state.revealed = true; save();}
-    const names = showing ? candidateNames() : null;
-    for (const node of document.querySelectorAll('.sample')) node.querySelector('.identity').textContent = showing ? displayName(names, node.dataset.item, node.dataset.candidate) : '';
+    const answer = showing ? readComparisonAnswer(answerCode) : null;
+    for (const node of document.querySelectorAll('.sample')) {
+      const {item, candidate} = node.dataset;
+      node.querySelector('.identity').textContent = answer
+        ? [displayName(answer.candidates, item, candidate), answer.productionLabel(item, candidate)].filter(Boolean).join(' · ') : '';
+    }
     const button = document.getElementById('reveal');
     button.setAttribute('aria-pressed', String(showing)); (button.querySelector('[data-reveal-label]') || button).textContent = showing ? '결과 가리기' : '결과 공개';
     renderSummary();

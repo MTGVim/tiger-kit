@@ -11,7 +11,10 @@
     if (data.mode === 'versus' && key.comparison?.revision !== data.revision) throw Error('stale revision');
     const actual = new Set(key.outputs.map(row => JSON.stringify([row.item, row.candidate, row.fingerprint, row.failed])));
     if (actual.size !== expected.length || !expected.every(row => actual.has(JSON.stringify(row)) && typeof key.candidates[row[1]]?.name === 'string' && key.candidates[row[1]].name.trim())) throw Error('stale key');
-    const bytes = new TextEncoder().encode(JSON.stringify({candidates: key.candidates}));
+    const outputs = key.outputs.filter(row => row.llm !== undefined);
+    if (outputs.some(({llm}) => !llm || typeof llm.model !== 'string' || !llm.model.trim()
+                               || typeof llm.effort !== 'string' || !llm.effort.trim())) throw Error('invalid llm');
+    const bytes = new TextEncoder().encode(JSON.stringify({candidates: key.candidates, outputs}));
     let binary = ''; for (const byte of bytes) binary += String.fromCharCode(byte);
     answerCode = btoa(binary);
     document.getElementById('reveal').disabled = false;
@@ -39,7 +42,7 @@
     try {
       const file = input.files[0]; if (!file) return;
       accept(JSON.parse(await file.text()));
-      notice('일치하는 정답표를 읽었습니다. 결과를 열기 전까지 이름은 가립니다.');
+      notice('일치하는 정답표를 읽었습니다. 결과를 열기 전까지 이름과 제작 모델은 가립니다.');
       if (callback) callback();
     } catch {notice('정답표를 읽지 못했습니다. 같은 비교·버전·내용의 파일인지 확인해 주세요. 기존 기록은 유지됩니다.');}
     finally {input.value = '';}

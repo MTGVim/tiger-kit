@@ -43,6 +43,10 @@ helper는 준비된 파일을 하나의 오프라인 HTML에 data URL로 포함�
 
 증분 build에서는 `--previous-key`를 재사용합니다. ID는 쉽게 추측할 수 있는 모델명 hash가 아니라 무작위 불투명 token에 연결됩니다. 후보 추가/제거 시 새 후보 집합으로 각 항목을 다시 섞고, 변경되지 않은 콘텐츠 fingerprint는 점수를 보존합니다. study ID는 같은 연구의 증분 build에서만 재사용합니다. 새 키를 export한 revision과 함께 유지합니다. HTML을 이동할 때는 로컬 파일 storage가 파일을 따라간다고 가정하지 말고 평가를 명시적으로 export/import합니다.
 
+## 제작 LLM
+
+LLM으로 제작한 출력에는 `"llm": {"model": "실제로 사용한 모델 ID", "effort": "실제 추론 강도"}`를 추가합니다. 값의 확인 기준은 [비교 실험 기록](../../comparison-records.md#llm-제작-정보-표시)을 따릅니다. 이 필드는 정답표에만 기록하며 결과를 공개할 때 해당 표본에 표시합니다. 신원 공개가 승인된 집계의 JSON과 Markdown에도 포함합니다. 블라인드 집계와 split 평가자 ZIP은 이 정보를 제외합니다. 이 필드만 보완해 다시 빌드해도 표본 fingerprint와 저장한 평가를 유지합니다.
+
 <a id="additional-public-evidence"></a>
 ## 추가 공개 근거
 
@@ -74,7 +78,7 @@ python3 <package>/scripts/build_gallery.py build manifest.json --output <new-run
 ```
 
 single 전달은 피드백 주입본 `gallery.html`, 중립 표시·링크 파일과 `answer-key.json`을 유지합니다. 영상·음원이 있는 single 빌드는 등록과 웹 전달용 `gallery-web.html`도 생성합니다. 웹에서는 `gallery-web.html`이나 split의 `index.html`과 중립 자원을 함께 제공하며, 재생을 누른 파일만 모두 받은 뒤 같은 화면에서 재생합니다.
-기본 single-gallery는 기존 인코딩 공개 매핑과 평가 schema를 사용합니다. 기본 single-versus 전달은 인코딩된 최소 정답 키(이름과 검증 명단/revision만 포함하며 비공개 진단은 제외)를 포함합니다. 명시적 공개 전에는 눈에 보이는 DOM/콘텐츠 밖에 유지됩니다. 오프라인 인코딩은 소스 검토에 대한 비밀 보장이 아닙니다.
+기본 single-gallery는 기존 인코딩 공개 매핑과 평가 schema를 사용합니다. 기본 single-versus 전달은 인코딩된 최소 정답 키(이름, 검증 명단, revision과 입력에 있는 제작 LLM 정보를 포함하며 비공개 진단은 제외)를 포함합니다. 명시적 공개 전에는 눈에 보이는 DOM/콘텐츠 밖에 유지됩니다. 오프라인 인코딩은 소스 검토에 대한 비밀 보장이 아닙니다.
 우승자 화면의 `결과 보기`는 선택한 파일과 같은 loader로 embedded 키를 검증한 뒤 한 번의 행동으로 결과 표를 공개합니다. 완료/reload 후 자동 공개하지 않습니다.
 
 다른 평가자나 separate-key single HTML에는 `--answer-key separate`를 사용합니다. split 전달은 항상 별도 키를 사용하며 `--answer-key embedded`를 거부합니다. 결과 버튼은 계속 활성 상태입니다. 로드된 키가 없으면 분리를 설명하고 파일 선택기를 엽니다. 해당 공개 행동에서 일치하는 키를 선택하면 결과 표로 이어집니다(필요하면 부분 비교 확인을 거칩니다). 관리 기능에서 키를 수동 선택하는 것만으로는 여전히 이름을 공개하지 않습니다. 취소되거나 유효하지 않은 파일 선택은 기록과 노출 상태를 보존합니다. 평가자 ZIP과 별도 키를 함께 배포하지 않습니다. 명시적인 자기 평가 전달에서는 embedded 경로를 사용할 수 있습니다.

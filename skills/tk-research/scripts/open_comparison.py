@@ -238,6 +238,8 @@ def figure(data, *, shared_table=True):
         badge = f'<mark>{text(badge_text)}</mark>' if badge_text else ""
         player, link = make_media(media, display_name, download)
         caption = text(row.get("label", identifier))
+        llm = html_controls["llm_label"](row)
+        provenance = f'<p>{llm}</p>' if llm else ""
         values = row.get("metrics", {})
         cells = []
         result_metrics = {}
@@ -284,19 +286,22 @@ def figure(data, *, shared_table=True):
                     ratio = numbers[identifier] / control_value
             ratio_html = f'<small aria-label="대조군 대비 {ratio:.1f}배">×{ratio:.1f}</small>' if ratio is not None else ""
             table_cells.append(colored("td", f"<strong>{shown}</strong>" + ratio_html, band))
-        results.append({"id": identifier, "name": row["name"], "rank": rank, "metrics": result_metrics})
+        result = {"id": identifier, "name": row["name"], "rank": rank, "metrics": result_metrics}
+        if llm:
+            result["llm"] = row["llm"]
+        results.append(result)
         rank_cell = ""
         if ranks:
             if rank is None:
                 rank_cell = '<td class="tk-oc-result-rank" aria-label="순위 없음">—</td>'
             else:
                 rank_cell = f'<td class="tk-oc-result-rank" data-ranked><span>{rank_text}</span></td>'
-        summary.append(f'<tr data-candidate="{identifier}"><th scope="row"><a href="#{identifier}">{name}{jump_icon}</a></th>{rank_cell}{"".join(table_cells)}</tr>')
+        summary.append(f'<tr data-candidate="{identifier}"><th scope="row"><a href="#{identifier}">{name}{jump_icon}</a>{provenance}</th>{rank_cell}{"".join(table_cells)}</tr>')
         notes = row.get("notes", [])
         detail = ("<details><summary>제작 기록</summary>" +
                   "".join(f'<p>{text(note)}</p>' for note in notes) + "</details>") if notes else ""
         cards.append(f'''<article id="{identifier}" data-candidate="{identifier}" class="tk-oc-card" data-tk-ui="card"><header class="tk-oc-head"><div>
-<p>{caption}{badge}</p><h3>{name}</h3></div>{link}</header>
+<p>{caption}{badge}</p><h3>{name}</h3>{provenance}</div>{link}</header>
 <dl class="tk-oc-metrics">{"".join(cells)}</dl>{player}{detail}</article>''')
     headers = '<th scope="col" class="tk-oc-rank-col">순위</th>' if ranks else ""
     headers += "".join(f'<th scope="col">{title}</th>' for title in metrics.values())

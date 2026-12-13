@@ -220,6 +220,8 @@ def prepare(manifest, source, previous=None, mode="gallery"):
             record = {"item": item_registry[item_id], "candidate": registry[candidate], "fingerprint": fingerprint,
                       "item_id": item_id, "description": description, "failed": failed,
                       "diagnostic": raw.get("diagnostic", diagnostic)}
+            if "llm" in raw:
+                record["llm"] = raw["llm"]
             key["outputs"].append(record)
             cards.append(card)
         public["items"].append({"id": item_registry[item_id], "description": description, **context, "cards": cards})
@@ -397,6 +399,7 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
         playback = (WRITING / 'assets/media-playback.js').read_text(encoding='utf-8')
         template = template.replace('</body>', '<script>' + playback + '</script></body>', 1)
     theme_attr = f'data-default-theme="{theme}"' + (f' data-theme="{theme}"' if theme != 'system' else '')
+    answer_outputs = [{field: row[field] for field in ("item", "candidate", "llm")} for row in key["outputs"] if "llm" in row]
     values = {"THEME_ATTR": theme_attr, "TITLE": html.escape(public["title"]),
               "VERSION": html.escape(public["version"]), "COUNT": str(public["candidate_count"]),
               "TRANSFORMS": ''.join('<li>' + html.escape(x) + '</li>' for x in public['transformations']),
@@ -404,12 +407,14 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
               "KEY_JS": (PACKAGE / "assets/key-loader.js").read_text(encoding="utf-8") if external_key or mode == "versus" else "",
               "EMBEDDED_KEY": base64.b64encode(json.dumps({"schema": 1, "study": key["study"], "version": key["version"],
                   "comparison": key.get("comparison"), "candidates": {token: {"name": row["name"]} for token, row in key["candidates"].items()},
-                  "outputs": [{field: row[field] for field in ("item", "candidate", "fingerprint", "failed")} for row in key["outputs"]]}, ensure_ascii=False).encode()).decode() if mode == "versus" and not external_key else "",
-              "ANSWER": "" if external_key or mode == "versus" else base64.b64encode(json.dumps({"candidates": key["candidates"]}, ensure_ascii=False).encode()).decode(),
+                  "outputs": [{field: row[field] for field in ("item", "candidate", "fingerprint", "failed", "llm") if field in row} for row in key["outputs"]]}, ensure_ascii=False).encode()).decode() if mode == "versus" and not external_key else "",
+              "ANSWER": "" if external_key or mode == "versus" else base64.b64encode(json.dumps({"candidates": key["candidates"], "outputs": answer_outputs}, ensure_ascii=False).encode()).decode(),
               "CSS": (WRITING / 'assets/html-theme.css').read_text(encoding='utf-8'),
               "THEME_JS": (WRITING / 'assets/html-theme.js').read_text(encoding='utf-8'),
               "APP_JS": (PACKAGE / ('assets/versus.js' if mode == 'versus' else 'assets/gallery.js')).read_text(encoding='utf-8')}
     controls = runpy.run_path(str(WRITING / 'scripts/html_controls.py'))
+    for row in answer_outputs:
+        controls["llm_label"](row)
     components = controls['component_assets']()
     values["RESULT_ACTIONS"] = controls['result_actions'](
         "blind-versus.json" if mode == "versus" else "blind-ratings.json")
@@ -572,8 +577,10 @@ def summarize_versus(payload, key, blind=False):
     final_result["events"] = final["events"]
     candidates = [{"id": identity["id"], "name": identity["name"], "wins": wins[token], "co_wins": co_wins[token],
                    "failures": sum(row["failed"] for row in key["outputs"] if row["candidate"] == token)} for token, identity in identities.items()]
+    provenance = production_records(key, blind)
     return {"schema": 1, "mode": "versus", "study_id": key["study"] if blind else key["study_id"],
             "version": key["version"], "revision": comparison["revision"], "evaluators": 1, "blind": blind,
+            **({"production": provenance} if provenance else {}),
             "revealed": payload["revealed"], "totals": counts, "candidates": candidates, "items": item_rows, "final": final_result,
             "limitations": "평가자는 1명입니다. 선정은 사람의 선택 기록이며, 생성 실패와 비교 불가를 품질 순위로 바꾸지 않습니다."}
 
@@ -629,15 +636,37 @@ def summarize(ratings, key, blind=False):
     totals = {field: sum(row[field] for row in candidates) for field in ('rated', 'missing', 'failures')}
     totals['total'] = len(lookup)
     require(totals['rated'] + totals['missing'] + totals['failures'] == totals['total'], 'rating coverage mismatch')
+    provenance = production_records(key, blind)
     return {'schema': 1, 'study_id': key['study'] if blind else key['study_id'], 'version': key['version'], 'evaluators': 1,
+            **({"production": provenance} if provenance else {}),
             'blind': blind, 'totals': totals,
             'revealed': ratings['revealed'], 'candidates': candidates, 'items': item_rows,
             'limitations': '평가자는 1명입니다. 미평가와 생성 실패는 평균에서 제외하며 항목별 표본 수와 평가 범위가 다를 수 있습니다.'}
 
 
+def production_records(key, blind):
+    if blind:
+        return []
+    records = []
+    for row in key["outputs"]:
+        if "llm" in row:
+            candidate = key["candidates"][row["candidate"]]
+            records.append({"item_id": row["item_id"], "candidate_id": candidate["id"],
+                            "candidate": candidate["name"], "llm": row["llm"]})
+    return records
+
+
 def markdown(summary):
     def cell(value):
         return html.escape(str(value)).replace('|', '\\|').replace('\n', '<br>').replace('\r', '')
+    def production_lines():
+        if not summary.get("production"):
+            return []
+        rows = ['', '| 항목 | 후보 | LLM 모델 | 추론 강도 |', '|---|---|---|---|']
+        rows.extend('| ' + ' | '.join(cell(v) for v in (row['item_id'], row['candidate'], row['llm']['model'], row['llm']['effort'])) + ' |'
+                    for row in summary['production'])
+        return rows
+
     if summary.get("mode") == "versus":
         lines = ['# 블라인드 대결 결과', '', summary['limitations'], f"결과 공개 이력: {summary['revealed']}",
                  '', '| 항목 | 상태 | 선정 · 공동 1위 | 생성 실패 |', '|---|---|---|---:|']
@@ -645,7 +674,7 @@ def markdown(summary):
             lines.append('| ' + ' | '.join(cell(value) for value in (row['item_id'], row['status'], ', '.join(row['winner_names']) or '미선정', row['failures'])) + ' |')
         if 'final' in summary:
             lines.extend(['', '통합 결승: ' + cell(summary['final']['status']) + ' · ' + cell(', '.join(summary['final']['winner_names']) or '미선정')])
-        return '\n'.join(lines) + '\n'
+        return '\n'.join(lines + production_lines()) + '\n'
     lines = ['# 블라인드 비교 결과', '', '평가자는 1명입니다. 미평가와 생성 실패는 평균에서 제외했습니다. 통계적 우열을 입증하지 않습니다.',
              f'결과 공개 이력: {summary["revealed"]}', '', '| 후보 | 평균 | 평가 수 | 미평가 | 생성 실패 | 최선 선택 |', '|---|---:|---:|---:|---:|---:|']
     for row in summary['candidates']:
@@ -653,7 +682,7 @@ def markdown(summary):
     lines += ['', '| 항목 | 후보 | 점수 | 실패 | 메모 |', '|---|---|---:|---|---|']
     for row in summary['items']:
         lines.append('| ' + ' | '.join(cell(row[k]) for k in ('item_id', 'candidate_name', 'score', 'failed', 'note')) + ' |')
-    return '\n'.join(lines) + '\n'
+    return '\n'.join(lines + production_lines()) + '\n'
 
 
 def main():

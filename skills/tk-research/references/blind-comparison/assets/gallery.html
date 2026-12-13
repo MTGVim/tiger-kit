@@ -40,6 +40,16 @@ select,button{font:inherit;min-height:40px;padding:8px 12px;border:1px solid var
 <footer><p>브라우저의 로컬 저장소에 평가를 저장합니다. 파일 이동·브라우저 변경 전에 JSON으로 내보내 주세요. 저장이 차단되면 JSON 백업을 사용해 주세요.</p></footer></main>
 <script id="comparison-data" type="application/json">@@DATA@@</script>
 <script>const answerCode = "@@ANSWER@@";</script><script>@@THEME_JS@@</script>@@RESULT_JS@@<script>
+function readComparisonAnswer(code) {
+  const bytes = Uint8Array.from(atob(code), x => x.charCodeAt(0));
+  const {candidates, outputs = []} = JSON.parse(new TextDecoder().decode(bytes));
+  const production = new Map(outputs.map(({item, candidate, llm}) => [item + ':' + candidate, llm]));
+  const productionLabel = (item, candidate) => {
+    const llm = production.get(item + ':' + candidate);
+    return llm ? 'LLM 모델: ' + llm.model + ' / 추론 강도: ' + llm.effort : '';
+  };
+  return {candidates, productionLabel};
+}
 function videoTitles(items) {
   const entries = [];
   const candidates = new Map();
