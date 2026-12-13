@@ -1,6 +1,6 @@
 # Motionmaxxing으로 2D·3D 영상 만들기
 
-[Motionmaxxing 기획과 본 제작 승인](workflow.md#video-planning-frontier)을 마치면 승인된 콘티로 공식 제작 절차를 이어갑니다. 기획에서 정한 음향은 기존 파일을 재사용하거나 [tk-tts](../../../tk-tts/SKILL.md), [tk-sfx](../../../tk-sfx/SKILL.md), [tk-music](../../../tk-music/SKILL.md)에서 만든 WAV를 `mix.py`에 전달합니다. ElevenLabs 키가 없어도 선택한 내레이션과 음향을 유지합니다.
+[Motionmaxxing 기획과 본 제작 승인](workflow.md#video-planning-frontier)을 마치면 승인된 콘티로 공식 제작 절차를 이어갑니다. 기획에서 정한 음향은 기존 파일을 재사용하거나 [tk-audio](../../../tk-audio/SKILL.md)에서 만든 WAV를 `mix.py`에 전달합니다. ElevenLabs 키가 없어도 선택한 내레이션과 음향을 유지합니다.
 
 아래 명령은 제작 작업공간에서 실행합니다. `SKILL`은 해당 설치본의 절대 경로입니다. 새 프로젝트에만 템플릿을 복사합니다.
 
@@ -24,7 +24,7 @@ cp -R "$SKILL/runtime" film/runtime
 
 원고와 구도를 정할 때 [가로·세로 자막 배치와 분할 기준](../video/references/assembly.md#caption-splitting)에 따라 자막 공간을 비웁니다. 영상에 직접 자막을 그리는 경우에도 같은 기준을 적용하고 조립 단계에서는 중복 자막을 끕니다.
 
-새 내레이션은 [tk-tts](../../../tk-tts/SKILL.md)에서 합성합니다. 문장별 WAV와 합성 기록을 보존하고 실측 길이와 쉼을 기준으로 화면·자막·효과음 시점을 정합니다. [낭독 원고와 자막](../video/references/narration.md)은 별도로 대조합니다. 제공된 소리는 그대로 사용합니다. 음성이 없으면 합성과 음성 입력을 생략합니다.
+새 내레이션은 [tk-audio](../../../tk-audio/SKILL.md)에서 합성합니다. 문장별 WAV와 합성 기록을 보존하고 실측 길이와 쉼을 기준으로 화면·자막·효과음 시점을 정합니다. [낭독 원고와 자막](../video/references/narration.md)은 별도로 대조합니다. 제공된 소리는 그대로 사용합니다. 음성이 없으면 합성과 음성 입력을 생략합니다.
 
 아래는 40초 영상에 두 음성 파일을 배치하는 예입니다. 실제 길이와 각 파일의 시작 시각으로 바꾸고 `--vo`를 문장 수만큼 지정합니다. 배경음악은 `--music`으로 추가하고 말소리를 가리면 `--duck`으로 조절합니다.
 

@@ -47,6 +47,6 @@ metadata:
 
 제작자는 첫 명령 전에 승인된 도구와 실제 프로젝트의 스킬 경로, 입력, 출력 형식을 대조합니다. 변경이 필요한 경우 기존 승인을 벗어나는 범위만 확인합니다.
 
-내레이션 선택을 확인하고 새 음성은 [tk-tts](../tk-tts/SKILL.md)에 맡깁니다. 승인된 배경음악·효과음은 각각 [tk-music](../tk-music/SKILL.md)과 [tk-sfx](../tk-sfx/SKILL.md)를 사용합니다. 최종 조립 및 음성·자막 동기 검수는 영상 제작자가 수행합니다. 실제 브라우저 재생 검사에서는 [검증 세션 음소거](../tk-verify/references/browser/workflow.md#media-playback-mute)를 적용합니다. 발음과 음질의 청취 검사는 별도로 수행합니다.
+내레이션 선택을 확인하고 새 음성은 [tk-audio](../tk-audio/SKILL.md)에 맡깁니다. 승인된 배경음악·효과음도 같은 스킬에서 생성합니다. 최종 조립 및 음성·자막 동기 검수는 영상 제작자가 수행합니다. 실제 브라우저 재생 검사에서는 [검증 세션 음소거](../tk-verify/references/browser/workflow.md#media-playback-mute)를 적용합니다. 발음과 음질의 청취 검사는 별도로 수행합니다.
 
 원본 MP4는 작업 묶음에 보관합니다. 최종 영상의 피드백 HTML은 [영상 피드백 빌더](references/video/references/assembly.md#feedback-player)의 `make_feedback_player.py`로 생성합니다. 빌더가 MP4를 내장하고 영상 재생과 시각별 피드백, MP4 다운로드를 같은 HTML에서 제공합니다. 개인 라이브러리 등록을 요청받으면 [tk-artifacts](../tk-artifacts/references/library.md)로 공유 HTML을 등록합니다. 최신 Page에서 자막과 재생 종료를 확인하고 내려받은 MP4를 내장 전 공유 사본과 대조합니다. [공유용 MP4 압축 지침](references/video/references/assembly.md#compressed-video-delivery)에 따라 압축 여부와 크기를 안내합니다. 등록이나 확인이 실패하면 로컬 파일과 원인을 함께 전달합니다.

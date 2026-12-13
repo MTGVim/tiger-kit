@@ -1,8 +1,8 @@
 <a id="selected-narration-alignment"></a>
 # 선택한 내레이션 정렬
 
-제작자가 TTS를 선택했으면 새 음성 파일을 합성하기 전에 [tk-tts](../../../../tk-tts/SKILL.md)를 호출합니다. 상위 작업에서 확정한 엔진·화자와 발음 교정을 마친 원고를 전달하고, 검증한 음성 파일·실측 길이·고지 receipt를 받아 조립합니다.
-새 내레이션에는 [미디어 선호](../../media-preferences.md)의 명시적 선택과 유효한 저장 선호를 우선합니다. 새 설명·소개 영상이나 모션에서 화자가 열려 있으면 [영상 기획 합의](../../motion/workflow.md#video-planning-frontier)에서 먼저 정합니다. 그 밖의 작업에서 화자가 열려 있으면 [공통 화자 선택](../../../../tk-tts/references/tts/workflow.md#voice-selection)을 적용합니다. 결정한 엔진과 호환 화자를 [tk-tts](../../../../tk-tts/SKILL.md)에 전달합니다. 반환된 WAV와 측정 길이, [합성 고지 receipt](../../../../tk-tts/references/tts/workflow.md#synthetic-speech-disclosure)를 조립에 사용하고 완료 보고에 실제 엔진과 화자를 적습니다.
+제작자가 TTS를 선택했으면 새 음성 파일을 합성하기 전에 [tk-audio](../../../../tk-audio/SKILL.md)를 호출합니다. 상위 작업에서 확정한 엔진·화자와 발음 교정을 마친 원고를 전달하고, 검증한 음성 파일·실측 길이·고지 receipt를 받아 조립합니다.
+새 내레이션에는 [미디어 선호](../../media-preferences.md)의 명시적 선택과 유효한 저장 선호를 우선합니다. 새 설명·소개 영상이나 모션에서 화자가 열려 있으면 [영상 기획 합의](../../motion/workflow.md#video-planning-frontier)에서 먼저 정합니다. 그 밖의 작업에서 화자가 열려 있으면 [공통 화자 선택](../../../../tk-audio/references/tts/workflow.md#voice-selection)을 적용합니다. 결정한 엔진과 호환 화자를 [tk-audio](../../../../tk-audio/SKILL.md)에 전달합니다. 반환된 WAV와 측정 길이, [합성 고지 receipt](../../../../tk-audio/references/tts/workflow.md#synthetic-speech-disclosure)를 조립에 사용하고 완료 보고에 실제 엔진과 화자를 적습니다.
 영상 조립에는 음성 모듈이 전달한 오디오 파일을 사용합니다. 제공된 원본 내레이션이 충분하면 재사용할 수 있습니다.
 자막은 원본 UI literal에 충실하게 유지합니다.
 

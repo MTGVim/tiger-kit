@@ -2,6 +2,7 @@
   "version": 1,
   "requires": [
     "tk-ask-repo",
+    "tk-audio",
     "tk-brainstorm",
     "tk-delegation",
     "tk-handoff",

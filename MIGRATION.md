@@ -432,4 +432,10 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 등록·조회는 계속 tk-artifacts를 사용합니다. 기존 묶음 ID·Page ID와 경로는 보존합니다. 도감은 tk-explain에서 제작합니다. `/tk-artifacts --playground`는 `/tk-explain playground`로 옮겼습니다.
 
-기존에 승인된 Supertonic 유지보수 스크립트가 이전 명령 경로를 사용해도 기존 승인 기록은 유지합니다. 이전 실행 파일은 같은 설치 컬렉션의 tk-tts에서 새 명령을 확인하고 인자를 전달합니다. 신규 유지보수에는 tk-tts의 경로를 사용합니다.
+## 오디오 스킬 통합
+
+`tk-tts`, `tk-music`, `tk-sfx`의 새 합성 요청은 [tk-audio](skills/tk-audio/SKILL.md)로 옮깁니다. `tk-audio`가 사용하는 `tiger-audio`는 0.0.3 이상이 필요합니다. uv 설치본은 일반 `/tk-update`에서 갱신합니다. 구판 `tk-update`가 새 스킬을 처음 설치했다면 갱신된 버전에서 같은 명령을 한 번 더 실행합니다. 아직 CLI가 없으면 `/tk-audio`에서 사용 시 설치할 수 있습니다. 다음 `/tk-update`에서 새 스킬과 CLI 준비 상태가 확인되면 기존 스킬을 보관하고 백업 경로를 표시합니다.
+
+로컬 음악 생성에서 `tiger-audio`는 8~120초 사이의 정수 길이를 지원합니다. 이전 `tk-music`의 1~600초 범위에서 새 범위를 벗어난 길이를 사용했다면 `tk-audio`에서 새 길이나 제작 도구를 선택합니다.
+
+이전 Supertonic 유지보수 명령은 이전 경로에서 대체 진입점을 안내합니다. 설치 상태는 `tiger-audio doctor --json`으로 확인하고, 새 합성과 필요한 모델 준비는 `/tk-audio`에서 진행합니다. 기존 WAV와 모델 캐시는 보존합니다. 일치하는 모델 파일을 재사용하려면 [tiger-audio의 모델 경로 설정](https://github.com/MTGVim/tiger-audio#저장-위치와-제거)을 사용합니다.

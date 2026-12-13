@@ -9,11 +9,7 @@
 
 ## 새로 합성하는 소리
 
-설치된 담당 스킬에서 다음 검사를 실행합니다. 음악과 효과음의 `--check-runtime`은 종료 코드가 0이어도 `status`가 `missing`이면 준비가 필요합니다. `verified`는 실행 환경 검사 결과입니다.
-
-- 내레이션은 [tk-tts의 음성 선택](../../tk-tts/references/tts/workflow.md#voice-selection)에 따라 확인합니다. Supertonic 3는 전용 환경에서 선택한 화자로 [모델과 런타임 검사](../../tk-tts/references/tts/references/installation.md)를 실행합니다. 화자 ID를 `--voice`로 지정하고 `--verify`를 실행합니다. 다운로드는 별도 승인을 받습니다.
-- 효과음은 [Earshot 준비 절차](../../tk-sfx/references/earshot.md)에 따라 `python3 -B <tk-sfx>/scripts/generate.py --check-runtime`으로 확인합니다. 설치 기록이 `verified`이면 같은 전용 환경에서 `"$TIGERKIT_EARSHOT_VENV/bin/python" -IB -m earshot make --help`가 성공하는지도 확인합니다. 실제 WAV 합성은 제작 승인 후 검증합니다.
-- 배경음악은 [ACE-Step 준비 절차](../../tk-music/references/ace-step.md)에 따라 합성에 필요한 `sandbox-exec`, `ffmpeg`, `ffprobe`의 실행 경로를 확인합니다. 설치된 Python 3.12로 `python3.12 -B <tk-music>/scripts/generate.py --check-runtime`을 실행해 모델과 실행 파일도 검사합니다. uv에서 Python을 관리하면 `python3.12` 대신 `uv run --offline --no-python-downloads --no-project --python 3.12 python`을 사용합니다. 합성할 때도 [tk-music의 실행 예시](../../tk-music/SKILL.md)에서 `-B` 앞부분을 검사에 사용한 Python 호출 방식으로 맞춥니다.
+tiger-audio를 사용하거나 후보로 검토할 때 [tk-audio의 읽기 전용 확인](../../tk-audio/references/tiger-audio.md#읽기-전용-확인)을 적용합니다. 내레이션은 선택한 화자, 배경음악은 무보컬 또는 보컬 모드, 효과음은 Earshot의 상태를 확인합니다. 호스트나 외부 음성 도구를 선택하면 [파일 합성 요건](../../tk-audio/references/tts/workflow.md#host-file-synthesis)을 적용합니다. 필요한 설치·다운로드는 해당 범위의 승인을 확인한 뒤 진행합니다.
 
 [Motionmaxxing으로 음원을 배치하고 믹싱](motion/motionmaxxing.md)할 때는 기존 파일이나 위 스킬이 만든 WAV를 사용합니다. 이 파일들은 ElevenLabs API 키 없이 로컬에서 믹싱할 수 있습니다.
 

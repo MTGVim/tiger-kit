@@ -13,7 +13,7 @@ for arg in "$@"; do
         --pretty) ;; # Previous aliases may still pass this display flag.
         -h|--help)
             printf '%s\n' '사용법: tk-update [-f|--force] [--full] [--dry-run]' \
-                '  기본: TigerKit 스킬 갱신과 공통 사용자 지침 등록 및 갱신' \
+                '  기본: TigerKit, 공통 사용자 지침과 uv로 설치한 tiger-audio 갱신' \
                 '  --full: 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 sync.d 스크립트 실행'
             exit 0 ;;
         *) printf '알 수 없는 옵션: %s\n' "$arg" >&2; exit 2 ;;
@@ -127,12 +127,44 @@ else
     skip_step 'TigerKit 갱신 후 공통 사용자 지침을 다시 갱신하세요.'
 fi
 
+audio_retirement_deferred=false
+if ! "$tigerkit_ready"; then audio_retirement_deferred=true; fi
+if command -v uv >/dev/null 2>&1; then
+    if audio_tools=$(uv tool list); then
+        audio_installed=false
+        while read -r package _; do
+            if [[ "$package" == tiger-audio ]]; then
+                audio_installed=true
+                break
+            fi
+        done <<< "$audio_tools"
+        if "$audio_installed"; then
+            run_step 'tiger-audio' uv tool upgrade tiger-audio || audio_retirement_deferred=true
+        elif command -v tiger-audio >/dev/null 2>&1; then
+            skip_step 'tiger-audio는 설치에 사용한 도구로 갱신하세요.'
+        else
+            skip_step 'tiger-audio 미설치'
+        fi
+    else
+        status=$?
+        audio_retirement_deferred=true
+        failed+=("tiger-audio 설치 확인 ($status)")
+        printf '\n  %s✗ 실패%s  tiger-audio 설치 확인 (종료 코드 %d)\n' "$error" "$reset" "$status" >&2
+    fi
+elif command -v tiger-audio >/dev/null 2>&1; then
+    skip_step 'tiger-audio 갱신에 사용할 uv를 찾지 못했습니다.'
+else
+    skip_step 'tiger-audio 미설치'
+fi
+
 if command -v npx >/dev/null 2>&1; then
     if "$full"; then
-        TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
+        TIGERKIT_DEFER_AUDIO_RETIREMENT="$audio_retirement_deferred" \
+            TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
             run_step '전역 스킬' npx -y --package=skills -c 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT" --all'
     else
-        TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
+        TIGERKIT_DEFER_AUDIO_RETIREMENT="$audio_retirement_deferred" \
+            TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
             run_step 'TigerKit 설치 스킬 확인' npx -y --package=skills -c 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT"'
     fi
 fi

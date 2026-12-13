@@ -21,6 +21,15 @@
         "tk-writing"
       ]
     },
+    "tk-audio": {
+      "requires": [
+        "tk-artifacts",
+        "tk-ask-repo",
+        "tk-questioning",
+        "tk-skill-vet",
+        "tk-writing"
+      ]
+    },
     "tk-audit": {
       "requires": [
         "tk-ask-repo",
@@ -65,6 +74,7 @@
     "tk-develop": {
       "requires": [
         "tk-ask-repo",
+        "tk-audio",
         "tk-brainstorm",
         "tk-delegation",
         "tk-handoff",
@@ -130,15 +140,6 @@
       "requires": [
         "tk-ask-repo",
         "tk-questioning",
-        "tk-writing"
-      ]
-    },
-    "tk-music": {
-      "requires": [
-        "tk-artifacts",
-        "tk-ask-repo",
-        "tk-questioning",
-        "tk-skill-vet",
         "tk-writing"
       ]
     },
@@ -245,32 +246,15 @@
         "tk-writing"
       ]
     },
-    "tk-sfx": {
-      "requires": [
-        "tk-artifacts",
-        "tk-ask-repo",
-        "tk-questioning",
-        "tk-skill-vet",
-        "tk-writing"
-      ]
-    },
     "tk-skill-vet": {
       "requires": [
         "tk-questioning",
         "tk-writing"
       ]
     },
-    "tk-tts": {
-      "requires": [
-        "tk-artifacts",
-        "tk-ask-repo",
-        "tk-questioning",
-        "tk-skill-vet",
-        "tk-writing"
-      ]
-    },
     "tk-update": {
       "requires": [
+        "tk-audio",
         "tk-writing"
       ]
     },
@@ -287,13 +271,11 @@
       "requires": [
         "tk-artifacts",
         "tk-ask-repo",
+        "tk-audio",
         "tk-delegation",
         "tk-explain",
-        "tk-music",
         "tk-questioning",
-        "tk-sfx",
         "tk-skill-vet",
-        "tk-tts",
         "tk-verify",
         "tk-writing"
       ]

@@ -9,7 +9,7 @@
 
 메인 세션은 사용자가 정한 대상, 시청 환경, 보여 줄 변화, 길이와 비율을 기획에 전달하고 맡긴 스타일과 연출은 제작 도구의 기획 단계에서 정합니다. 사용자가 직접 정할 사항은 [공통 질문 기준](../../../tk-questioning/references/questions.md#backend-frontier)에 따라 그 선택이 화면과 소리에 주는 차이로 설명합니다.
 
-[내레이션 선택](../video/workflow.md#narration-choice), [화자 선택](../../../tk-tts/references/tts/workflow.md#voice-selection)과 [미디어 선호](../media-preferences.md)를 적용합니다. 별도 선택이 없으면 내레이션 첫 대사부터 자막을 표시합니다. 반복은 사용자가 요청한 경우에만 화면과 플레이어에 적용합니다.
+[내레이션 선택](../video/workflow.md#narration-choice), [화자 선택](../../../tk-audio/references/tts/workflow.md#voice-selection)과 [미디어 선호](../media-preferences.md)를 적용합니다. 별도 선택이 없으면 내레이션 첫 대사부터 자막을 표시합니다. 반복은 사용자가 요청한 경우에만 화면과 플레이어에 적용합니다.
 
 콘티를 작성하는 동안 [합성 전 원고 점검](../video/references/narration.md#pre-synthesis-copy-check)의 표현·구성 기준을 적용합니다. TTS의 발화 시간을 추정하는 절차는 새 내레이션을 합성할 때 적용합니다. 설명 영상은 실제 대사와 화면을 처음 접하는 시청자의 순서로 이어 읽습니다.
 

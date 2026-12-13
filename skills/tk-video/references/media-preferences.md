@@ -7,14 +7,14 @@
 `${XDG_CONFIG_HOME:-~/.config}/tigerkit/settings.json` > 팀 `tigerkit.config.json` > 기본값입니다.
 상위 계층에 없는 필드는 하위 값을 유지합니다. 기존 파일을 생성하지 않고 검사합니다.
 각 값이 요청, 저장된 필드, 대체값 중 어디에서 왔는지 보존합니다. 대체값은 사용자가 답변한 선택이 아닙니다.
-모든 TTS 엔진과 외부 합성 도구에서 생성한 음성이 들어간 산출물에는 합성 음성 사용 사실을 고지합니다. 제작 도구에 관계없이 [음성 모듈의 합성 고지](../../tk-tts/references/tts/workflow.md#synthetic-speech-disclosure)와 해당 제작 경로의 기존 표기 계약을 따릅니다.
+모든 TTS 엔진과 외부 합성 도구에서 생성한 음성이 들어간 산출물에는 합성 음성 사용 사실을 고지합니다. 제작 도구에 관계없이 [음성 모듈의 합성 고지](../../tk-audio/references/tts/workflow.md#synthetic-speech-disclosure)와 해당 제작 경로의 기존 표기 계약을 따릅니다.
 
 | 필드 | 타입 / 값 | 대체값 |
 | --- | --- | --- |
 | `enabled` | boolean | `false` |
 | `format` | `auto`, `gif`, `mp4` | `auto` |
 | `narration` | boolean | `false` |
-| `ttsEngine`, `voice` | [음성 선호](../../tk-tts/references/tts/references/voice-preferences.md) | 음성 선호의 기본값 |
+| `ttsEngine`, `voice` | [음성 선호](../../tk-audio/references/tts/references/voice-preferences.md) | 음성 선호의 기본값 |
 | `captions` | `none`, `band`, `overlay`, `overlay-rounded` | 관찰 캡처·카드는 `band`, 설명 모션은 `overlay-rounded` |
 | `emphasis` | `in-slide`, `zoom`, `none` | 작성한 슬라이드에는 `in-slide`를, 선택한 캡처 강조 영역에는 `zoom`을 사용합니다. |
 | `callouts` | boolean | `false` |
@@ -24,14 +24,14 @@
 사용하기 전에 객체와 필드 타입·enum을 검증합니다. 저장된 `explainerRenderer: manim`과 `manimTheme`는 호환 입력으로 받아 기존 필드를 보존합니다. 이번 렌더러 선택에는 `motionmaxxing`을 사용하고 유효한 음성·자막 등 다른 필드를 재사용합니다. 미디어 객체 형식이 잘못되면 이번 실행에서는 저장된 미디어
 설정을 사용할 수 없습니다. 이를 알리고 파일을 보존하며, 하위 계층의 참여 설정 대신
 안전한 대체값과 현재 실행의 명시적 답변을 사용합니다. 관련 없는 설정의
-우선순위를 바꾸지 않습니다. 엔진·화자 유효성, 퇴역 값 처리와 기본값은 [음성 선호](../../tk-tts/references/tts/references/voice-preferences.md)를 따릅니다. 직접적인 영상 요청은 `enabled`가 false여도 이번 실행에서 미디어를 선택한 것으로 봅니다.
+우선순위를 바꾸지 않습니다. 엔진·화자 유효성, 퇴역 값 처리와 기본값은 [음성 선호](../../tk-audio/references/tts/references/voice-preferences.md)를 따릅니다. 직접적인 영상 요청은 `enabled`가 false여도 이번 실행에서 미디어를 선택한 것으로 봅니다.
 어떤 선호 설정도 설치, 캡처 변경이나 발행 권한을 부여하지 않습니다.
 
 <a id="one-choice-round-before-production"></a>
 ## 제작 전 한 차례의 선택 질문
 
 상위 작업의 명시적 답변과 저장된 값을 다시 묻지 않고 재사용합니다. 내레이션이 아직 결정되지 않았다면
-Narration Choice를 따릅니다. 새 음성 합성이 필요해지면 [tk-tts](../../tk-tts/SKILL.md)에 결정된 엔진과 호환 화자, 값의 출처, 유효한 승인을 전달합니다. 설치·다운로드·외부 전송·비용·인증에는 해당 승인을 확인합니다. 선택한 경로가 준비되지 않았거나 실행에 실패하면 원인을 보고하고, 다른 엔진이나 화자는 사용자가 선택한 뒤 사용합니다.
+Narration Choice를 따릅니다. 새 음성 합성이 필요해지면 [tk-audio](../../tk-audio/SKILL.md)에 명시적으로 확정한 엔진·화자, 유효한 저장 선호와 각각의 출처, 유효한 승인을 전달합니다. 위임된 선택은 위임으로 인계합니다. 기본값을 사용자가 확정한 값으로 전달하면 언어·화자에 맞는 경로를 놓칠 수 있으므로, tk-audio가 지원 범위를 확인한 뒤 위임된 값을 정합니다. 설치·다운로드·외부 전송·비용·인증에는 해당 승인을 확인합니다. 선택한 경로가 준비되지 않았거나 실행에 실패하면 원인을 보고하고, 다른 엔진이나 화자는 사용자가 선택한 뒤 사용합니다.
 질문이나 질문 도구 호출 전에 실행 담당 스킬의 공통 질문 계약을 읽고, 현재 용도로 허용된 네이티브 도구를 우선합니다. 미디어 결정과 기본값 저장 승인은 별도 질문으로 분리합니다.
 
 같은 첫 질문 차례에서 명시적 답변이나 유효한 저장값이 없는 자막 스타일, 강조, 콜아웃과 테마를 다룹니다. 설명·소개 모션은 [영상 기획 합의](../../tk-video/references/motion/workflow.md#video-planning-frontier)에서 결과를 바꾸는 미결정으로 남은 표현만 묻습니다. 다른 영상은 적용되는 미확정 표현을 같은 라운드에 묻습니다. 직접 작성하는 설명 MP4의 hard 자막본/SRT와 내레이션이 있을 때의 자막 없는 MP4 묶음은 알린 뒤 기본으로 사용하므로 hard/soft만을 위한 질문은 생략합니다. 명시적 soft/off 선택은 우선합니다. 대체값은 알리지 않은 결정이 아니라

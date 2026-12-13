@@ -16,7 +16,7 @@ TigerKit의 공식 실행 환경은 macOS와 Linux입니다. Windows에서는 Ub
 npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y
 ```
 
-새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. 타사 전역 스킬과 Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
+새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. 타사 전역 스킬과 Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
 
 ## 시작하기
 
@@ -38,8 +38,7 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 | 설명 HTML·지식 도감 | [tk-explain](skills/tk-explain/SKILL.md) |
 | 설명 영상·모션·데모 | [tk-video](skills/tk-video/SKILL.md) |
 | 완성한 자료의 Page 등록·조회와 고아 항목 정리 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
-| 새 배경음악·보컬곡 생성과 WAV 검증 | [tk-music](skills/tk-music/SKILL.md) |
-| 새 효과음·폴리·환경음과 효과음 세트 생성 | [tk-sfx](skills/tk-sfx/SKILL.md) |
+| 새 음성·배경음악·효과음 생성과 WAV 검증 | [tk-audio](skills/tk-audio/SKILL.md) |
 | 웹·데스크톱 앱 확인 | [tk-verify](skills/tk-verify/SKILL.md) |
 | 현재 작업을 파일로 인계하거나 재개 | [tk-handoff](skills/tk-handoff/SKILL.md) |
 | 현재 상황을 복구하고 다음 행동 결정하기 | [tk-adhd](skills/tk-adhd/SKILL.md) |
@@ -127,8 +126,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
 | [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Motionmaxxing으로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. |
 | [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신·전달과 고아 항목 정리를 맡습니다. |
-| [tk-music](skills/tk-music/SKILL.md) | `hybrid` | 승인된 ACE-Step 로컬 실행기로 새 배경음악과 보컬곡을 합성하고 WAV 및 실행기·모델을 검증합니다. |
-| [tk-sfx](skills/tk-sfx/SKILL.md) | `hybrid` | 전용 가상환경의 Earshot으로 효과음·폴리·반복 환경음·기본 세트를 CPU에서 만들고 WAV를 검증합니다. |
+| [tk-audio](skills/tk-audio/SKILL.md) | `hybrid` | 새 음성·음악·효과음을 만들고 검증한 WAV와 제작에 필요한 기록을 전달합니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거를 조사하고 접근법을 비교합니다. |
 
 ### 대화·글쓰기
@@ -158,7 +156,6 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-image](skills/tk-image/SKILL.md) | `hybrid` | 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다. |
-| [tk-tts](skills/tk-tts/SKILL.md) | `hybrid` | 텍스트에서 새 음성 파일을 만들기 전에 반드시 호출합니다. 산출물의 기본 TTS는 Supertonic 3 ONNX CPU/F2입니다. 현재 요청의 선택과 유효한 저장 선호를 우선합니다. |
 | [tk-writing](skills/tk-writing/SKILL.md) | `hybrid` | 사람이 읽는 글을 작성·수정·검수할 때 명확한 글쓰기, 저작 품질 및 전달 기준을 적용합니다. 외부 스킬과 일반 대화에도 사용합니다. |
 | [tk-questioning](skills/tk-questioning/SKILL.md) | `hybrid` | 사용자에게 명확화·결정·선택·확인·승인 또는 선행 조건을 질문할 때 호출합니다. 외부 스킬과 일반 대화의 질문 형식 및 검사에도 적용합니다. |
 | [tk-delegation](skills/tk-delegation/SKILL.md) | `hybrid` | 다른 에이전트에 작업을 위임하거나 역할·능력 티어·독립 리뷰·재수정 반복을 결정할 때 사용합니다. 외부 스킬의 위임에도 적용합니다. |

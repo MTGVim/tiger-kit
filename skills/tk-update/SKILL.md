@@ -1,6 +1,6 @@
 ---
 name: tk-update
-description: "TigerKit과 공통 사용자 지침을 갱신합니다. full로 호출하면 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 갱신 스크립트를 실행합니다."
+description: "TigerKit, 공통 사용자 지침과 uv로 설치한 tiger-audio를 갱신합니다. full로 호출하면 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 갱신 스크립트를 실행합니다."
 argument-hint: "[full | force | dry-run | alias]"
 metadata:
   tigerkit:
@@ -22,16 +22,18 @@ metadata:
 /tk-update alias
 ```
 
-- 인자 없이 호출하면 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. `full`은 설치된 타사 전역 스킬과 도구도 갱신합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
+- 인자 없이 호출하면 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. `full`은 설치된 타사 전역 스킬과 도구도 갱신합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
 - `alias`는 터미널에서 같은 스크립트를 호출하는 별칭을 설정합니다. [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 따릅니다.
 
-처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. 새 리비전의 TigerKit은 전체 스킬을 지정한 세 호스트에 추가합니다. 이후 Skills CLI가 설치본을 확인하는 범위는 기본 실행에서 TigerKit 저장소이고, `full`에서는 모든 전역 스킬입니다. Skills CLI가 원본에서 삭제됐다고 보고한 스킬은 설치 장부와 대조한 뒤 자동으로 정리합니다. 설치 사본은 사용자 수정까지 포함해 `$XDG_STATE_HOME/tiger-kit/retired-skills/`(기본 위치 `~/.local/state/tiger-kit/retired-skills/`)에 먼저 백업합니다. 각 백업의 `restore.json`에서 원래 위치를 확인할 수 있습니다. 백업에 실패하거나 설치 대상이 바뀌면 해당 사본을 보존합니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
+처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. 새 리비전의 TigerKit은 전체 스킬을 지정한 세 호스트에 추가합니다. 이후 Skills CLI가 설치본을 확인하는 범위는 기본 실행에서 TigerKit 저장소이고, `full`에서는 모든 전역 스킬입니다. Skills CLI가 원본에서 삭제됐다고 보고한 스킬은 설치 장부와 대조한 뒤 자동으로 정리합니다. 설치 사본은 사용자 수정까지 포함해 `$XDG_STATE_HOME/tiger-kit/retired-skills/`(기본 위치 `~/.local/state/tiger-kit/retired-skills/`)에 먼저 백업합니다. 각 백업의 `restore.json`에서 원래 위치를 확인할 수 있습니다. 백업에 실패하거나 설치 대상이 바뀌면 해당 사본을 보존합니다. 기존 음성·음악·효과음 스킬은 해당 설치 위치마다 `tk-audio`가 등록되고 `tiger-audio` 0.0.3 이상을 실행할 수 있을 때 정리합니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
 
 TigerKit 갱신 화면에는 실행 모드, 단계별 진행·완료 상태, 전역 스킬 갱신 건수와 실패 상세를 표시합니다. 미리보기에는 실행할 명령을 표시합니다. 상태 색상은 터미널에서 사용하며 `NO_COLOR=1`로 끌 수 있습니다. Skills CLI의 설치 목록과 상세 진행 메시지는 생략합니다. 보안 검사에서 경고가 나오면 표를 한 줄과 상세 링크로 줄입니다.
 
 Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 실행합니다. [TigerKit 지원 환경](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0034-use-wsl-on-windows.md)
 
 `--full`은 설치된 Bun, Homebrew, GitHub CLI 확장, Rustup, 전역 npm 패키지를 각 관리자로 갱신합니다. 마지막에 `~/.config/tiger-kit/sync.d/`에서 사용자 소유의 실행 가능한 일반 파일을 파일명 순으로 실행합니다. CodeGraph나 Oh My Zsh를 별도 방식으로 설치한 경우에는 [사용자 갱신 스크립트](references/user-updates.md)를 참고합니다.
+
+기본 갱신과 `full`은 uv의 도구 목록에 있는 `tiger-audio`만 `uv tool upgrade tiger-audio`로 갱신합니다. `dry-run`은 대상과 명령을 미리 보여 줍니다. 처음 설치하거나 모델을 준비할 때는 [tk-audio](../tk-audio/SKILL.md)를 사용합니다. 다른 방식으로 설치한 CLI는 그 설치 방식으로 갱신합니다.
 
 미설치 외부 도구는 실제로 사용할 작업의 담당 스킬에서 확인합니다. Open Artifacts도 [등록·조회가 필요할 때](../tk-artifacts/references/library.md) 확인합니다.
 

@@ -1,5 +1,6 @@
 """Exercise the shell updater with disposable command doubles instead of upgrading packages."""
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -66,6 +67,102 @@ class ShellUpdate(unittest.TestCase):
         self.assertEqual(self.events.read_text().splitlines(), lines)
         self.assertEqual(self.update('--full').returncode, 0)
         self.assertIn('node "$TIGERKIT_UPDATE_SKILLS_SCRIPT" --all', self.events.read_text())
+
+    def test_tiger_audio_updates_in_default_and_full_with_read_only_preview(self):
+        self.command('uv', 'case "$*" in '
+                     '"tool list") printf "tiger-audio v0.0.2\\n";; '
+                     '"tool upgrade tiger-audio") printf "audio upgrade\\n" >> "$EVENTS";; '
+                     '*) exit 8;; esac')
+        preview = self.update('--dry-run')
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertIn('uv tool upgrade tiger-audio', preview.stdout)
+        self.assertFalse(self.events.exists())
+        self.assertEqual(self.update().returncode, 0)
+        self.assertEqual(self.update('--full').returncode, 0)
+        self.assertEqual(self.events.read_text().splitlines().count('audio upgrade'), 2)
+
+    def test_tiger_audio_absence_and_update_failure_report_separately(self):
+        self.command('uv', 'case "$*" in '
+                     '"tool list") printf "other-tiger-audio v1\\n";; '
+                     '*) exit 8;; esac')
+        missing = self.update()
+        self.assertEqual(missing.returncode, 0, missing.stderr)
+        self.assertIn('tiger-audio 미설치', missing.stdout)
+        self.command('uv', 'case "$*" in '
+                     '"tool list") printf "tiger-audio v0.0.2\\n";; '
+                     '*) exit 8;; esac')
+        self.command('npx.skills', 'printf "audio-deferred %s\\n" '
+                     '"$TIGERKIT_DEFER_AUDIO_RETIREMENT" >> "$EVENTS"')
+        failed = self.update('--full')
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn('tiger-audio (8)', failed.stderr)
+        self.assertIn('audio-deferred true', self.events.read_text())
+        self.assertIn('brew update', self.events.read_text())
+
+    @unittest.skipUnless(shutil.which('node'), 'Node required')
+    def test_audio_retirement_waits_for_replacement_in_each_host(self):
+        source = 'MTGVim/tiger-kit'
+        state = self.home / 'state'
+        lock = state / 'skills/.skill-lock.json'
+        lock.parent.mkdir(parents=True)
+        lock.write_text(json.dumps({'skills': {
+            'tk-tts': {'source': source}, 'tk-audio': {'source': source},
+        }}))
+        self.env.update(XDG_STATE_HOME=str(state), SKILL_LOCK=str(lock))
+        shared = self.home / '.agents/skills'
+        host = self.home / '.claude/skills'
+        for root in (shared, host):
+            previous = root / 'tk-tts'
+            previous.mkdir(parents=True)
+            (previous / 'SKILL.md').write_text('previous')
+        self.command('skills', """if [[ "$1" == --help ]]; then
+    printf '  --source <source>\\n'
+else
+    printf '%s\\n' 'Warning: The following skills from MTGVim/tiger-kit appear to have been deleted upstream:' '  • tk-tts' 'Skipping deletion in non-interactive mode.'
+    exit ${SKILLS_UPDATE_EXIT:-0}
+fi""")
+        fake_package = self.bin / 'node_modules/skills'
+        fake_package.mkdir(parents=True)
+        (fake_package / 'index.js').write_text("""
+const fs = require('node:fs');
+const path = require('node:path');
+const home = process.env.HOME;
+exports.getSupportedAgents = () => [{ globalSkillsDir: path.join(home, '.claude/skills') }];
+exports.removeSkills = async ([name]) => {
+    const lock = process.env.SKILL_LOCK;
+    const data = JSON.parse(fs.readFileSync(lock, 'utf8'));
+    delete data.skills[name];
+    fs.writeFileSync(lock, JSON.stringify(data));
+    for (const root of ['.claude/skills', '.agents/skills']) {
+        fs.rmSync(path.join(home, root, name), { recursive: true });
+    }
+    return { removed: [name] };
+};
+""")
+        command = [shutil.which('node'), str(UPDATE.with_name('update-global-skills.mjs'))]
+        link = ROOT / 'skills/tk-audio'
+        self.command('tiger-audio', 'printf "tiger-audio 0.0.2\\n"')
+        shutil.copytree(link, shared / 'tk-audio')
+        shutil.copytree(link, host / 'tk-audio')
+        for stage in ('old-cli', 'missing-host', 'incomplete-host', 'failed-update', 'deferred', 'ready'):
+            if stage == 'missing-host':
+                (host / 'tk-audio').rename(self.home / 'saved-replacement')
+                self.command('tiger-audio', 'printf "tiger-audio 0.0.3\\n"')
+            if stage == 'incomplete-host':
+                (host / 'tk-audio').mkdir()
+                (host / 'tk-audio/SKILL.md').write_text('---\nname: tk-audio\n---\n')
+            if stage == 'failed-update':
+                shutil.copytree(link, host / 'tk-audio', dirs_exist_ok=True)
+            with self.subTest(stage=stage):
+                env = {**self.env, 'SKILLS_UPDATE_EXIT': '8' if stage == 'failed-update' else '0',
+                       'TIGERKIT_DEFER_AUDIO_RETIREMENT': 'true' if stage == 'deferred' else 'false'}
+                result = subprocess.run(command, env=env, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 1 if stage == 'failed-update' else 0,
+                                 result.stderr)
+                for root in (shared, host):
+                    self.assertEqual((root / 'tk-tts').exists(), stage != 'ready', result.stdout)
+        backup, = (state / 'tiger-kit/retired-skills').glob('*/restore.json')
+        self.assertEqual(json.loads(backup.read_text())['name'], 'tk-tts')
 
     def test_global_update_does_not_consume_input_for_retired_packages(self):
         self.command('npx.skills', 'if read -r line; then exit 5; fi')

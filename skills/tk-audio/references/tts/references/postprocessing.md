@@ -6,7 +6,7 @@
 명시적인 원본 경로와 새로운 안전한 출력 디렉터리로 패키지 도우미를 실행합니다.
 
 ```bash
-python3 scripts/normalize_audio.py --inputs <raw-01.wav> <raw-02.wav> --output-dir <new-normalized-directory>
+python3 <tk-audio>/references/tts/scripts/normalize_audio.py --inputs <raw-01.wav> <raw-02.wav> --output-dir <new-normalized-directory>
 ```
 
 도우미에는 로컬 FFmpeg와 mono PCM16 WAV가 필요합니다. -18 LUFS, -1.5 dBTP, LRA 7의 2-pass EBU R128 `loudnorm`을 사용하며 원본/출력 경로, 측정값, 길이 점검 결과와 `human_action: listen`을 반환합니다. 이 값은 일관된 내레이션 기본값이며 보편적인 방송 요구 사항이 아닙니다. 영상 내레이션에는 `--target-lufs -23`을 대안적인 일괄 목표값으로 사용할 수 있습니다. 결과를 측정하고 청취합니다. FFmpeg 부재는 준비 상태의 문제이며 설치에는 그에 해당하는 별도 권한이 적용됩니다. 유효하지 않거나 무음이거나 안전하지 않거나 덮어쓰게 되는 입력/대상은 원본 파일을 교체하지 않고 실패합니다.

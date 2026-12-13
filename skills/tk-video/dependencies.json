@@ -3,13 +3,11 @@
   "requires": [
     "tk-artifacts",
     "tk-ask-repo",
+    "tk-audio",
     "tk-delegation",
     "tk-explain",
-    "tk-music",
     "tk-questioning",
-    "tk-sfx",
     "tk-skill-vet",
-    "tk-tts",
     "tk-verify",
     "tk-writing"
   ]

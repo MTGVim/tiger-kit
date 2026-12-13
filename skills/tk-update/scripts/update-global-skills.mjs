@@ -1,8 +1,8 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
-import { delimiter, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, stripVTControlCharacters } from 'node:util';
@@ -14,6 +14,9 @@ const state = resolve(process.env.XDG_STATE_HOME || join(home, '.local', 'state'
 const lockPath = process.env.XDG_STATE_HOME
     ? join(state, 'skills', '.skill-lock.json')
     : join(home, '.agents', '.skill-lock.json');
+
+const audioSkills = new Set(['tk-tts', 'tk-music', 'tk-sfx']);
+const tigerKitSources = new Set(['MTGVim/tiger-kit', 'https://github.com/MTGVim/tiger-kit']);
 
 const routineUpdateOutput = [
     /^\s*$/,
@@ -112,6 +115,39 @@ function uniqueName(name, lock) {
     return name !== '*' && Object.keys(lock).every((key) => key === name || folderName(key) !== folderName(name));
 }
 
+function audioReplacementReady(paths, lock) {
+    if (!matches(lock['tk-audio'], tigerKitSources)) return false;
+    try {
+        const version = execFileSync('tiger-audio', ['--version'], {
+            encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000,
+        });
+        const match = /^tiger-audio (\d+)\.(\d+)\.(\d+)\s*$/.exec(version);
+        if (!match) return false;
+        const [major, minor, patch] = match.slice(1).map(Number);
+        if (major === 0 && minor === 0 && patch < 3) return false;
+    } catch {
+        return false;
+    }
+    return paths.every((path) => {
+        const replacement = join(dirname(path), 'tk-audio');
+        try {
+            const manifest = readFileSync(join(replacement, 'SKILL.md'), 'utf8');
+            const header = /^---\r?\n(.*?)\r?\n---(?:\r?\n|$)/s.exec(manifest)?.[1];
+            return header?.split(/\r?\n/).includes('name: tk-audio') && [
+                'dependencies.json',
+                'references/tiger-audio.md',
+                'references/tts/workflow.md',
+                'references/tts/references/voice-preferences.md',
+                'references/tts/references/postprocessing.md',
+                'references/tts/scripts/normalize_audio.py',
+            ].every((file) => statSync(join(replacement, file), { throwIfNoEntry: false })?.isFile());
+        } catch (error) {
+            if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false;
+            throw error;
+        }
+    });
+}
+
 function fileState(path) {
     const info = lstatSync(path, { bigint: true });
     const state = [info.dev, info.ino, info.mode, info.size, info.mtimeNs, info.ctimeNs].join(':');
@@ -168,7 +204,9 @@ async function main() {
     if (!available.length) return status;
     console.log('\n원본에서 삭제된 전역 스킬');
     let failed = Boolean(status);
+    const deferAudio = status || process.env.TIGERKIT_DEFER_AUDIO_RETIREMENT === 'true';
     for (const { name, paths } of available) {
+        const migratingAudio = audioSkills.has(name) && matches(lock[name], tigerKitSources);
         try {
             const current = readLock();
             const latestPaths = installedPaths(roots, folderName(name));
@@ -176,13 +214,18 @@ async function main() {
                 || !uniqueName(name, current) || !isDeepStrictEqual(latestPaths, paths)) {
                 throw new Error('확인 이후 설치 대상이 바뀌었습니다.');
             }
+            if (migratingAudio && (deferAudio || !audioReplacementReady(paths, current))) {
+                console.log(`  스킬 갱신과 오디오 도구 준비를 확인한 뒤 제거  ${JSON.stringify(name)}`);
+                continue;
+            }
             for (const path of paths) console.log(`  설치 경로  ${JSON.stringify(path)}`);
             const original = paths.map(fileState);
             if (paths.length) backupSkill(name, paths);
             const afterBackup = readLock();
             if (!isDeepStrictEqual(afterBackup[name], current[name]) || !uniqueName(name, afterBackup)
                 || !isDeepStrictEqual(installedPaths(roots, folderName(name)), paths)
-                || !isDeepStrictEqual(paths.map(fileState), original)) {
+                || !isDeepStrictEqual(paths.map(fileState), original)
+                || (migratingAudio && !audioReplacementReady(paths, afterBackup))) {
                 throw new Error('백업 중 설치 대상이 바뀌었습니다.');
             }
             const result = await removeSkills([name], { scope: 'global', telemetry: false });

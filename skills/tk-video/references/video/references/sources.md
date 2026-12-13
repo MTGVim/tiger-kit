@@ -35,7 +35,7 @@ MP4 캡처 프레임률은 원본 메타데이터 또는 공개한 타임스탬�
 
 기존 대기/음량 정책에 대해 [Fluent Spinner](https://fluent2.microsoft.design/components/web/react/core/spinner/usage)와 [Wait UX](https://fluent2.microsoft.design/wait-ux)는 1초 임계값을 뒷받침합니다.
 [Primer 로딩](https://primer.style/product/ui-patterns/loading/)은 불확정 진행 피드백을 뒷받침하지만 그 정확한 임계값을 확립하지는 않습니다.
-[EBU R128](https://tech.ebu.ch/publications/r128)은 프로그램 음량 -23 LUFS를 뒷받침합니다. tk-tts 기본값 -18과 실제 청취는 유지합니다.
+[EBU R128](https://tech.ebu.ch/publications/r128)은 프로그램 음량 -23 LUFS를 뒷받침합니다. tk-audio 기본값 -18과 실제 청취는 유지합니다.
 
 <a id="presentation-planning-slides-and-captions-off-2026-10-29"></a>
 ## 프레젠테이션 계획, 슬라이드와 자막 끄기 (2026-10-29)

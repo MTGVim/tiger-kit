@@ -580,6 +580,42 @@
       "fingerprints": {
         "tk-qa-sheet": "5a010f38307715c2a57dcc03ad03f044f86ece7942e58cf61effc06ba84c1d25"
       }
+    },
+    {
+      "revision": "29795a3288cdc5a0775c2d195892a71218fda82b",
+      "packages": [
+        "tk-music",
+        "tk-sfx",
+        "tk-tts"
+      ],
+      "fingerprints": {
+        "tk-artifacts": "8a30fa1c3fcc94f51f5c264f704a835feec6709a449a9614aa7ae9cfc6a0b9b7",
+        "tk-develop": "e2b2303ed195aa0e8127606583786876d48b0dd5f6a2f6f37500948102427538",
+        "tk-image": "4a65b5f62d010b8d481c0a591e6e2680c7a0f70fe23cf71ad28b041f463bb3a4",
+        "tk-music": "9d6ad750869fa4772f8273501555c836debbed5880265140e48c27afe271814c",
+        "tk-sfx": "722b32a7ca6415a4a00aa5aa993f64cb67e47241b011bc62a3a5bc68dc6ebb79",
+        "tk-tts": "5960adc6a4bf142471475f41fa2510ec4a4c54a53bdd6ddf77eb7d6f3a2dbe5f",
+        "tk-update": "aa8d209b38806c658e4656b2b3b19f4b142a7058e9ae63680bf6e9c0fa9efe2c",
+        "tk-video": "9a6d1f0139d63bb4216beee6cafab1069fe64a5c401b17322432092b984fc465"
+      }
+    },
+    {
+      "revision": "5e9b8d03a154d43ef215af905ba318ecb1809445",
+      "packages": [
+        "tk-music",
+        "tk-sfx",
+        "tk-tts"
+      ],
+      "fingerprints": {
+        "tk-artifacts": "8a30fa1c3fcc94f51f5c264f704a835feec6709a449a9614aa7ae9cfc6a0b9b7",
+        "tk-develop": "6a148ae1d713940e4b2cd1d18bc570c14723bdd541989da1aeccf5c7e973a156",
+        "tk-image": "4a65b5f62d010b8d481c0a591e6e2680c7a0f70fe23cf71ad28b041f463bb3a4",
+        "tk-music": "9d6ad750869fa4772f8273501555c836debbed5880265140e48c27afe271814c",
+        "tk-sfx": "722b32a7ca6415a4a00aa5aa993f64cb67e47241b011bc62a3a5bc68dc6ebb79",
+        "tk-tts": "5960adc6a4bf142471475f41fa2510ec4a4c54a53bdd6ddf77eb7d6f3a2dbe5f",
+        "tk-update": "aa8d209b38806c658e4656b2b3b19f4b142a7058e9ae63680bf6e9c0fa9efe2c",
+        "tk-video": "9a6d1f0139d63bb4216beee6cafab1069fe64a5c401b17322432092b984fc465"
+      }
     }
   ],
   "replacements": {
@@ -663,6 +699,15 @@
       "tk-update"
     ],
     "tk-scaffold": [],
-    "tk-qa-sheet": []
+    "tk-qa-sheet": [],
+    "tk-music": [
+      "tk-audio"
+    ],
+    "tk-sfx": [
+      "tk-audio"
+    ],
+    "tk-tts": [
+      "tk-audio"
+    ]
   }
 }

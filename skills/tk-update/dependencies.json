@@ -1,4 +1,7 @@
 {
   "version": 1,
-  "requires": ["tk-writing"]
+  "requires": [
+    "tk-audio",
+    "tk-writing"
+  ]
 }
