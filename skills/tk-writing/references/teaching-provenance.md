@@ -142,6 +142,14 @@ TigerKit fixture는 사용할 수 없음, 부분 제공, 의도적 누락, 전�
 
 upstream 증류를 위한 유지보수 기록이며 스킬의 읽기 경로에 포함되지 않습니다.
 
+## 말하는 의도와 문장 끝 (2026-12-13)
+
+`snflkd/fluent-korean@ce8683f0eba8cddb91de4dcd151425ff73e60498`의 README와
+`petergyang/video-explainer@be2f729161585be2482f6a5699e8cfb47da3daeb`의
+`skills/video-explainer/eval.md`를 확인했습니다. `keep`은 어미와 청중에 맞는 표현을 살피는 기준입니다.
+`adapt`는 한국어 대사를 요약하면서 권유가 행동 묘사로 바뀐 사례를 반영해 화자와 듣는 사람의 관계를 대조하는 것입니다.
+`omit`은 특정 호칭과 영상 길이를 다른 장르에도 일괄 적용하는 방식입니다.
+
 ## clear-writing.md의 짧은 후속 대화
 
 [한국어 화용 평가 자료](https://github.com/DojunPark/pragmatic_eval_korean/tree/2675a1907db651c9dddd854b576c0fefa7d5cbcd)와 [Google 대화 설계](https://developers.google.com/assistant/conversation-design/learn-about-conversation)의 맥락·관련성·정보량 기준을 참고합니다. 앞선 대화에서 지시 대상을 찾고 이번 질문에 필요한 만큼만 답하는 기준을 유지(`keep`)하고, 짧은 정정·판단·후속 질문의 한국어 채팅 예시로 적용(`adapt`)합니다. 외부 평가 말뭉치, 음성 인터페이스의 차례 제어와 새 검사기는 적용 범위에서 제외(`omit`)합니다.
