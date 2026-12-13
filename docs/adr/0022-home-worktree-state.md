@@ -10,7 +10,7 @@ TigerKit이 worktree의 `.tigerkit/`에 저장한 인계, Seed와 검증 근거�
 
 정규화한 Git common dir과 worktree의 절대 경로를 함께 해시하고, 읽기 쉬운 basename을 붙여 `~/.tigerkit/worktrees/<basename>-<key>/`에 저장합니다. 브랜치, HEAD와 최근 사용 시점은 별도 메타데이터입니다. 저장소 교체는 common dir 등의 보조 식별 근거로 확인합니다. 같은 경로를 다시 만들면 기존 기록을 찾을 수 있으며, 현재 작업 승인과 재개 조건은 각 스킬에서 확인합니다. 경로가 바뀌면 별도 기록을 사용하고 이전 기록은 보존합니다.
 
-설치된 tk-ask-repo의 일회성 도우미가 상태 경로를 해석합니다. 쓰기와 레거시 이전, 분리된 기록의 휴지통 이동과 복원은 각각 명시적 행동입니다. 레거시 원본 정리는 검증된 복사와 별도 승인이 필요합니다. 추적 문서와 프로젝트 설정, 기존 ignore 정책, 외부 도구 파일은 원래 소유자의 범위에 둡니다. 독립 산출물 및 Lab은 기존 `~/.tigerkit/artifacts/`에 남습니다.
+설치된 tk-ask-repo의 일회성 도우미가 상태 경로를 해석합니다. 쓰기와 레거시 이전, 분리된 기록의 휴지통 이동과 복원은 각각 명시적 행동입니다. 레거시 원본 정리는 검증된 복사와 별도 승인이 필요합니다. 추적 문서와 프로젝트 설정, 기존 ignore 정책, 외부 도구 파일은 원래 소유자의 범위에 둡니다. 이 결정 당시의 독립 산출물과 Lab은 기존 `~/.tigerkit/artifacts/`에 남습니다. 새 작업에는 [현재 산출물 경로 기준](../../skills/tk-artifacts/references/artifact-paths.md)을 적용합니다.
 
 [ADR 0019](0019-progressive-product-design-and-seed-path.md)의 로컬 Seed와 설계 저장 위치를 이 결정으로 갱신합니다. Ready Seed 이름, 승인 및 동시 쓰기 계약은 이어집니다. [ADR 0007](0007-retire-tk-goal-use-ralphex-plan.md)의 폐기된 실행 기록은 원래 위치에 보존합니다.
 

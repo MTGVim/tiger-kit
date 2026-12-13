@@ -45,8 +45,7 @@
   @media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); } }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
   #frameWrap {
-    --preview-height: max(112px, min(60vh, calc(100vh - var(--player-chrome, 104px))));
-    --preview-height: max(112px, min(60dvh, calc(100dvh - var(--player-chrome, 104px))));
+    --preview-height: 420px;
     --frame-ratio: 1.777777778;
     position: relative; display: grid; place-items: center;
     width: min(100%, calc(var(--preview-height) * var(--frame-ratio)));
@@ -99,7 +98,7 @@
            padding: 8px 14px; border-radius: var(--radius-control); font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.show { opacity: 1; }
   /* transcript side panel */
-  .side { display: flex; flex-direction: column; align-self: start; max-height: calc(100vh - 100px);
+  .side { display: flex; flex-direction: column; align-self: start; max-height: var(--transcript-height, 640px);
           position: sticky; top: calc(var(--player-header-height, 52px) + var(--gap) + env(safe-area-inset-top, 0px));
           scroll-margin-block-start: 76px; }
   .side[hidden], #transcriptToggle { display: none; }
@@ -373,11 +372,17 @@ __SHARED_HTML_CONTROLS__
     const headerHeight = header.getBoundingClientRect().height;
     main.style.setProperty('--player-header-height', headerHeight + 'px');
     const top = headerHeight + parseFloat(getComputedStyle(main).paddingTop);
-    $('frameWrap').style.setProperty('--player-chrome', (top + 64) + 'px');
+    // An auto-sized embedded frame needs a height independent of its own viewport.
+    if (window.self === window.top) {
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      $('frameWrap').style.setProperty('--preview-height', Math.max(112, Math.min(height * .6, height - top - 64)) + 'px');
+      main.style.setProperty('--transcript-height', Math.max(180, height - 100) + 'px');
+    }
   }
   fitPlayer();
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitPlayer).observe(header);
   window.addEventListener('resize', fitPlayer);
+  window.visualViewport?.addEventListener('resize', fitPlayer);
   const transcript = $('transcript');
   const mobileTranscript = matchMedia('(max-width: 960px)');
   $('captionFull').hidden = !CUES.length;

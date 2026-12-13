@@ -323,7 +323,7 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
                 content = '<div class="sample-fallback">' + content + '</div>'
                 fallback_label = '캡처로 보기' if card['kind'] == 'image' else '대체 안내 보기'
                 content += f'<p class="html-tools"><button type="button" class="toggle-preview" hidden>{fallback_label}</button> <a href="{html_src}" target="_blank" rel="noopener noreferrer">원본 문서</a></p>'
-            if card.get("display_file"):
+            if card.get("display_file") and not card.get("src", "").startswith("data:"):
                 content += f'<p><a href="{card["display_file"]}" target="_blank" rel="noopener noreferrer">원본 크기로 보기</a></p>'
             if card.get("links"):
                 content += '<ul class="display-links">' + ''.join(

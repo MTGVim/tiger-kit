@@ -26,6 +26,8 @@ def required_notices(receipts):
             notice = notice.strip()
             if notice != LEGACY_SYNTHETIC_SPEECH_NOTICE:
                 notices.add(notice)
+    # If an additional notice already spells out the default, keep that complete notice.
+    notices.discard(SYNTHETIC_SPEECH_NOTICE)
     if receipts and not any(SYNTHETIC_SPEECH_NOTICE in notice for notice in notices):
         notices.add(SYNTHETIC_SPEECH_NOTICE)
     return sorted(notices)
