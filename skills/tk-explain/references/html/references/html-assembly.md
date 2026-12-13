@@ -19,6 +19,10 @@ python3 <tk-explain>/references/html/scripts/build_page.py <scratch>/manuscript.
 
 원본을 확인한 뒤 [공용 전달 절차](feedback-studio.md)를 적용합니다.
 
+## 대화 내역 공유
+
+AI와 사용자의 발화를 시간순으로 공유하는 Page는 [대화 내역용 본문과 등록 절차](../../../../tk-artifacts/references/conversation-page.md)를 적용합니다.
+
 ## 제목 아래 속성과 결정 블록
 
 저장소, 기준 커밋, 확인일과 기획 문서를 표시할 때는 원고 맨 앞의 `---` 사이에 YAML 속성을 적습니다. 제목 아래에 라벨과 값이 두 열로 표시됩니다. 값에는 한 개의 스칼라와 Markdown 인라인 링크를 사용할 수 있습니다. 링크 라벨 안의 백틱 코드는 코드로 표시됩니다. 속성에는 PyYAML이 필요하며, 제목 아래의 기존 한 줄 부제와 함께 쓸 수 있습니다.

@@ -430,7 +430,7 @@
     const download = document.querySelector('[data-ht-download]');
     if (download) {
       const exportStatus = document.querySelector('[data-ht-export-status]');
-      if (location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+      if (reportLayout || location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
         theme.after(download);
         download.dataset.tkUi = 'button';
         download.dataset.tkVariant = 'icon';

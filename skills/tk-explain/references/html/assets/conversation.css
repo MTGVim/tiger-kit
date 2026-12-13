@@ -1,0 +1,67 @@
+/* Conversation body inside the shared report shell. */
+.page > main:has(> section .chat-log) {
+  --chat-background: light-dark(#dceaf5, #192c40);
+  --chat-border: light-dark(#b9cedf, #465e75);
+  --chat-muted: light-dark(#425b73, #c4d4e4);
+  --chat-ink: light-dark(#172536, #f4f5f7);
+  --chat-ai: light-dark(#ffffff, #26394e);
+  --chat-user: light-dark(#fff0be, #504126);
+  --chat-user-border: light-dark(#ddcc96, #756245);
+  background: var(--chat-background);
+  border: 1px solid var(--chat-border);
+  border-radius: 20px;
+  display: flow-root;
+  padding: 20px 24px 28px;
+}
+.page > main > section:has(.chat-log) { margin: 28px 0 0; }
+.page > main > section:has(.chat-log):first-child { margin-top: 0; }
+.page > main > section:has(.chat-log) > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .875rem;
+  color: var(--chat-muted);
+  border: 0;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.page > main > section:has(.chat-log) > h2::before,
+.page > main > section:has(.chat-log) > h2::after {
+  content: "";
+  flex: 1;
+  border-block-start: 1px solid var(--chat-border);
+}
+.page > main > section:has(.chat-log) > .tk-figure-spacing { margin: 0; }
+.chat-log .messages { display: grid; gap: 20px; margin: 0; padding: 0; list-style: none; }
+.chat-log .message { display: grid; gap: 5px; min-inline-size: 0; max-inline-size: min(86%, 35rem); margin: 0; justify-items: start; justify-self: start; }
+.chat-log .from-user { justify-items: end; justify-self: end; }
+.chat-log .message-meta { display: flex; align-items: baseline; gap: 8px; padding-inline: 3px; color: var(--chat-muted); font-size: .8rem; }
+.chat-log .speaker { color: var(--chat-ink); font-weight: 700; }
+.chat-log time { font-variant-numeric: tabular-nums; }
+.chat-log .bubble {
+  color: var(--chat-ink);
+  background: var(--chat-ai);
+  border: 1px solid var(--chat-border);
+  border-radius: 5px 16px 16px;
+  padding: 11px 15px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.chat-log .from-user .bubble { background: var(--chat-user); border-color: var(--chat-user-border); border-radius: 16px 5px 16px 16px; }
+.chat-log .bubble :is(p, ul) { margin: 0; }
+.chat-log .bubble > :not(:first-child) { margin-block-start: 8px; }
+.chat-log .bubble ul { padding-inline-start: 1.2em; list-style: disc; }
+.chat-log .bubble li + li { margin-block-start: 4px; }
+.chat-log .choice-group { margin: 0; }
+.chat-log .choice-group + .choice-group { border-block-start: 1px solid var(--chat-border); margin-block-start: 16px; padding-block-start: 16px; }
+.chat-log .choice-group h3 { margin: 0 0 4px; font-size: 1rem; }
+.chat-log .choice-group :is(.choice-options, .choice-note) { margin-block-start: 8px; }
+.chat-log :is(.choice-note, .message-note) { font-size: .875rem; }
+.chat-log .chat-preview summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+.chat-log .chat-preview figure { margin: 8px 0 0; }
+.chat-log .chat-preview img { display: block; inline-size: 100%; block-size: auto; border: 1px solid var(--chat-border); border-radius: 8px; }
+@media (max-width: 540px) {
+  .page > main:has(> section .chat-log) { padding: 16px 12px 20px; border-radius: 16px; }
+  .chat-log .message { max-inline-size: 94%; }
+  .chat-log .bubble { padding: 10px 12px; }
+}

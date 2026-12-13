@@ -27,7 +27,7 @@ class ExportPayload(HTMLParser):
         self.parts.append(data)
 
 
-def package(root, names, filename, *, check=False):
+def package(root, names, filename, *, check=False, download_html=None):
     root = Path(root).resolve(strict=True)
     if not names or len(names) != len(set(names)):
         raise ValueError('provide a non-empty, unique file allowlist')
@@ -65,6 +65,11 @@ def package(root, names, filename, *, check=False):
     expected = '.html' if len(sources) == 1 else '.zip'
     if Path(filename).name != filename or not filename.isascii() or not filename.endswith(expected):
         raise ValueError('use an ASCII basename ending in ' + expected)
+    downloads = sources
+    if download_html is not None:
+        if len(sources) != 1 or PAYLOAD.search(download_html) or len(re.findall(r'</body\s*>', download_html, re.I)) != 1:
+            raise ValueError('a separate download must be one complete, unpackaged HTML document')
+        downloads = {next(iter(sources)): (download_html.encode('utf-8'), True)}
 
     class Links(HTMLParser):
         def handle_starttag(self, tag, attrs):
@@ -81,14 +86,14 @@ def package(root, names, filename, *, check=False):
                     raise ValueError('local link escapes export root') from None
                 if relative not in sources:
                     raise ValueError('local link missing from allowlist: ' + relative)
-    for name, (data, is_html) in sources.items():
+    for name, (data, is_html) in downloads.items():
         if is_html:
             parser = Links()
             parser.name = name
             parser.feed(data.decode('utf-8'))
     manifest = {'name': filename, 'files': [
         {'path': name, 'html': is_html, 'base64': base64.b64encode(data).decode('ascii')}
-        for name, (data, is_html) in sources.items()
+        for name, (data, is_html) in downloads.items()
     ]}
     if check:
         expected = json.dumps(manifest, sort_keys=True, separators=(',', ':'))

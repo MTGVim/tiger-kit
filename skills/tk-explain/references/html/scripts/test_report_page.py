@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Regression tests for the report builder and report-shell checks."""
+import base64
 import io
+import json
 import os
 import shutil
 import sys
@@ -17,6 +19,7 @@ import check_page
 import check_concept_order
 import deliver_page
 from html_controls import assemble_delivery_shell, component_assets
+from package_html import ExportPayload, PAYLOAD
 
 
 class ReportPageTests(unittest.TestCase):
@@ -387,19 +390,33 @@ class ReportPageTests(unittest.TestCase):
 
     def test_no_download_delivery_skips_packaging(self):
         with tempfile.TemporaryDirectory() as directory:
-            base = Path(directory)
+            base = Path(directory).resolve()
             source, result = base / 'source.html', base / 'result.html'
             source.write_text(build_page.build(self.manuscript, self.args), encoding='utf-8')
-            called = []
-            def fake_run(command, check):
-                script = Path(command[1]).name
-                called.append(script)
-                if script == "add_feedback_studio.py":
-                    result.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
-            with patch.object(deliver_page.subprocess, 'run', side_effect=fake_run):
+            with patch.object(deliver_page, 'package') as package:
                 deliver_page.deliver(source, result)
-            self.assertEqual(called, ['add_feedback_studio.py', 'check_page.py'])
+            package.assert_not_called()
             self.assertNotIn('<template data-ht-export', result.read_text(encoding="utf-8"))
+
+    def test_delivery_download_omits_feedback_and_source_metadata(self):
+        self.args.no_download = False
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            manuscript = base / 'manuscript.md'
+            source, result = base / 'source.html', base / 'result.html'
+            manuscript.write_text(self.manuscript, encoding='utf-8')
+            source.write_text(build_page.build(self.manuscript, self.args), encoding='utf-8')
+            deliver_page.deliver(source, result, owner_skill='tk-explain', source_path=str(manuscript))
+            delivery = result.read_text(encoding='utf-8')
+            self.assertIn('<!-- feedback-studio -->', delivery)
+            payload = ExportPayload()
+            payload.feed(PAYLOAD.search(delivery).group())
+            manifest = json.loads(base64.b64decode(''.join(payload.parts)))
+            downloaded = base64.b64decode(manifest['files'][0]['base64']).decode('utf-8')
+            original = source.read_text(encoding='utf-8')
+            self.assertEqual(downloaded, deliver_page.share_markup(original, False))
+            self.assertIn('data-ht-download', downloaded)
+            self.assertNotIn(str(manuscript), downloaded)
 
 
 if __name__ == '__main__':

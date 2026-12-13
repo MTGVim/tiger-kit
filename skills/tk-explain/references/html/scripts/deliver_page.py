@@ -12,9 +12,10 @@ import subprocess
 import sys
 from urllib.parse import unquote
 
-from add_feedback_studio import inject
+from add_feedback_studio import inject, safe_input
 from check_page import Document
 from html_controls import WRITING, write_html
+from package_html import package
 
 
 def share_markup(source, hosted):
@@ -70,28 +71,27 @@ def deliver(source: Path, output: Path, owner_skill=None, source_path=None, *,
         raise ValueError("delivery output must be .html")
     scripts = Path(__file__).resolve().parent
 
-    def run(script, *args):
-        subprocess.run([sys.executable, str(scripts / script), *map(str, args)], check=True)
-
     created = False
     try:
-        context_args = []
-        if owner_skill is not None:
-            context_args.extend(["--owner-skill", owner_skill])
-        if source_path is not None:
-            context_args.extend(["--source-path", source_path])
+        if owner_skill is not None and not re.fullmatch(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*', owner_skill):
+            raise ValueError("owner-skill must be an exact tk-* skill name")
+        editable_source = safe_input(source_path) if source_path is not None else None
+        markup = source.read_text(encoding="utf-8")
         if no_feedback:
-            write_html(output, share_markup(source.read_text(encoding="utf-8"), hosted_fragment))
+            delivery = share_markup(markup, hosted_fragment)
         else:
-            run("add_feedback_studio.py", "--input", source, "--output", output, *context_args)
+            delivery = inject(markup, owner=owner_skill, source=editable_source)
+        write_html(output, delivery)
         created = True
         doc = Document()
-        doc.feed(output.read_text(encoding="utf-8"))
+        doc.feed(delivery)
         if doc.download:
-            run("package_html.py", "--root", output.parent, "--name", output.name, output.name)
-            run("package_html.py", "--root", output.parent, "--name", output.name, "--check", output.name)
+            download = None if no_feedback else inject(markup, feedback=False)
+            package(output.parent, [output.name], output.name, download_html=download)
+            package(output.parent, [output.name], output.name, check=True, download_html=download)
         studio_check = "--allow-no-feedback-studio" if no_feedback else "--require-feedback-studio"
-        run("check_page.py", output, "--profile", "report", studio_check)
+        subprocess.run([sys.executable, str(scripts / "check_page.py"), str(output),
+                        "--profile", "report", studio_check], check=True)
     except (subprocess.CalledProcessError, OSError, ValueError):
         if created and output.exists() and output.is_file() and not output.is_symlink():
             output.unlink()
