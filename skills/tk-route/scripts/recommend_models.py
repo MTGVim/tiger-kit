@@ -70,35 +70,12 @@ def pair(standard, top, reason):
     }
 
 
-def performance_pair(rows, standard, top):
-    """Compare knowledge gains against the proposed performance Standard."""
-    if standard is None:
-        return pair(None, None, "no_standard_above_median")
-    base = next((r for r in rows if r["model"] == standard["model"]
-                 and r["effort"] == "high" and r["score"] > standard["score"]), standard)
-    if base.get("accuracy") is None:
-        return pair(standard, top, "missing_accuracy")
-    better = [r for r in rows if r.get("accuracy") is not None
-              and r["accuracy"] > base["accuracy"]]
-    if not better:
-        return pair(standard, top, "no_knowledge_gain")
-
-    def rank(r):
-        gain = Decimal(str(r["accuracy"])) - Decimal(str(base["accuracy"]))
-        delta = r["cost"] - base["cost"]
-        return (delta > 0, -gain / delta if delta > 0 else 0,
-                -gain, r["cost"], r.get("minutes") or float("inf"), r["model"], r["effort"])
-
-    return pair(base, min(better, key=rank), "selected")
-
-
 def select(data, provider):
     rows = measured_rows(data, provider)
     if not rows:
         return {
             "cost_median": None, "score_median": None,
             "basic": pair(None, None, "no_measured_rows"),
-            "performance": pair(None, None, "no_measured_rows"),
             "session_default_candidate": None,
         }
 
@@ -113,7 +90,6 @@ def select(data, provider):
         "cost_median": str(cost_median), "score_median": score_median,
         "basic": pair(standard, top, "selected" if top else
                       "no_higher_candidate" if standard else "no_standard_above_median"),
-        "performance": performance_pair(rows, standard, top),
         "session_default_candidate": candidate(standard),
     }
 
@@ -152,6 +128,10 @@ def visual(data, provider):
                 rates[mid, end] = max(Decimal(0), b["cost"] - a["cost"]) / gain
     limit = median(rates.values()) if rates else None
     result["median_cost_per_point"] = str(limit) if limit is not None else None
+    def dominates(a, b):
+        return (a["cost"] <= b["cost"] and a["score"] >= b["score"]
+                and (a["cost"] < b["cost"] or a["score"] > b["score"]))
+
     winners = []
     for mid, points in series.items():
         if not points:
@@ -163,12 +143,17 @@ def visual(data, provider):
             if rate is None or rate > limit or (previous is not None and rate > 0 and rate >= 2 * previous):
                 break
             current, previous = points[level], rate
-        winners.append(current)
+        improvements = [r for r in points.values() if dominates(r, current)]
+        winners.append(min(improvements, key=sort_key, default=current))
 
     dates = {selected[r["model"]].get("releaseDate") for r in winners}
     result["missing_release_dates"] = sorted(mid for mid, m in selected.items() if not m.get("releaseDate"))
-    result["release_priority"] = None not in dates and len(dates) > 1
-    if result["release_priority"]:
+    # Preserve the other model as an alternative even when one choice dominates.
+    dominated = any(dominates(a, b) for a in winners for b in winners)
+    result["release_priority"] = not dominated and None not in dates and len(dates) > 1
+    if dominated:
+        winners.sort(key=sort_key)
+    elif result["release_priority"]:
         winners.sort(key=lambda r: selected[r["model"]]["releaseDate"], reverse=True)
     else:
         winners.sort(key=lambda r: (-Decimal(str(r["score"])) / r["cost"], *sort_key(r)))
@@ -201,7 +186,7 @@ def recommend(data, providers):
 
 def preview(result, connected=()):
     """Render benchmark candidates only. The host checks eligibility before proposing edits."""
-    lines = ["| 공급사 | 티어 | 기본 | 고성능 |", "|---|---|---|---|"]
+    lines = ["| 공급사 | 티어 | ⭐ 추천 |", "|---|---|---|"]
     labels = {"openai": "🔵 OpenAI", "anthropic": "🟠 Anthropic", "google": "🟣 Google"}
 
     def cell(row):
@@ -221,16 +206,14 @@ def preview(result, connected=()):
         if provider in connected:
             label += " ✅"
         for tier, title in (("standard", "🛠️ Standard"), ("top", "🧠 Top")):
-            basic = cell(group["basic"][tier])
-            high = cell(group["performance"][tier])
-            lines.append(f"| {label} | {title} | {basic} | {high} |")
+            lines.append(f"| {label} | {title} | {cell(group['basic'][tier])} |")
             label = ""
         visual = group["visual"]
         main = cell(visual["primary"])
-        lines.append(f"| | 🎨 Visual | {main} | {main} |")
+        lines.append(f"| | 🎨 Visual | {main} |")
         if visual["alternative"]:
             alt = cell(visual["alternative"])
-            lines.append(f"| | ↳ 대안 | {alt} | {alt} |")
+            lines.append(f"| | ↳ 대안 모델 | {alt} |")
     if connected:
         lines.extend(["", "✅ 연결을 확인한 공급사입니다. 표시가 없는 공급사는 공개 자료 기준입니다."])
     return "\n".join(lines)
