@@ -1,0 +1,171 @@
+import { spawn } from 'node:child_process';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
+
+const home = homedir();
+const state = resolve(process.env.XDG_STATE_HOME || join(home, '.local', 'state'));
+const lockPath = process.env.XDG_STATE_HOME
+    ? join(state, 'skills', '.skill-lock.json')
+    : join(home, '.agents', '.skill-lock.json');
+
+function readLock() {
+    try {
+        return JSON.parse(readFileSync(lockPath, 'utf8')).skills ?? {};
+    } catch (error) {
+        if (error.code === 'ENOENT') return {};
+        throw error;
+    }
+}
+
+async function runUpdate(cli) {
+    const child = spawn(cli, ['update', '-g'], {
+        stdio: ['ignore', 'pipe', 'inherit'],
+        env: { ...process.env, NO_COLOR: '1' },
+    });
+    const exited = new Promise((done) => {
+        child.once('error', (error) => done({ error }));
+        child.once('close', (status) => done({ status: status ?? 1 }));
+    });
+    // The CLI has no structured update result. Accept only complete deletion blocks.
+    const candidates = new Map();
+    let block;
+    for await (const raw of createInterface({ input: child.stdout, crlfDelay: Infinity })) {
+        const line = raw.replace(/^\x1b\[2K/, '');
+        const endsDeletionBlock = block && line === 'Skipping deletion in non-interactive mode.';
+        if (!endsDeletionBlock) console.log(line);
+        const warning = /^Warning: The following skills from (.+) appear to have been deleted upstream:$/.exec(line);
+        if (warning) {
+            block = { source: warning[1], names: [] };
+        } else if (block && line.startsWith('  • ')) {
+            block.names.push(line.slice(4));
+        } else {
+            if (endsDeletionBlock) {
+                for (const name of block.names) {
+                    if (!candidates.has(name)) candidates.set(name, new Set());
+                    candidates.get(name).add(block.source);
+                }
+            }
+            block = undefined;
+        }
+    }
+    const { status, error } = await exited;
+    if (error) throw error;
+    return { status, candidates };
+}
+
+function folderName(name) {
+    return name.toLowerCase().replace(/[^a-z0-9._]+/g, '-')
+        .replace(/^[.-]+|[.-]+$/g, '').slice(0, 255) || 'unnamed-skill';
+}
+
+function installedPaths(roots, folder) {
+    const paths = new Set();
+    for (const root of roots) {
+        try {
+            const path = join(realpathSync(root), folder);
+            lstatSync(path);
+            paths.add(path);
+        } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+        }
+    }
+    return [...paths].sort();
+}
+
+function matches(entry, sources) {
+    return entry && (sources.has(entry.source) || sources.has(entry.sourceBaseUrl));
+}
+
+function uniqueName(name, lock) {
+    return name !== '*' && Object.keys(lock).every((key) => key === name || folderName(key) !== folderName(name));
+}
+
+function fileState(path) {
+    const info = lstatSync(path, { bigint: true });
+    const state = [info.dev, info.ino, info.mode, info.size, info.mtimeNs, info.ctimeNs].join(':');
+    if (!info.isDirectory()) return [path, state];
+    return [path, state, readdirSync(path).sort().map((name) => fileState(join(path, name)))];
+}
+
+function backupSkill(name, paths) {
+    const root = join(state, 'tiger-kit', 'retired-skills');
+    mkdirSync(root, { recursive: true, mode: 0o700 });
+    const backup = mkdtempSync(join(root, 'backup-'));
+    const copies = paths.map((path, index) => ({ path, copy: String(index + 1) }));
+    for (const { path, copy } of copies) {
+        cpSync(path, join(backup, copy), {
+            recursive: true, preserveTimestamps: true, verbatimSymlinks: true, errorOnExist: true, force: false,
+        });
+    }
+    writeFileSync(join(backup, 'restore.json'), JSON.stringify({ name, copies }, null, 2) + '\n');
+    console.log(`  ${JSON.stringify(name)} 백업  ${JSON.stringify(backup)}`);
+}
+
+async function main() {
+    const cli = (process.env.PATH ?? '').split(delimiter).map((dir) => resolve(dir, 'skills')).find(existsSync);
+    if (!cli) throw new Error('Skills CLI 실행 파일을 찾을 수 없습니다.');
+    const before = readLock();
+    const { status, candidates } = await runUpdate(cli);
+    if (!candidates.size) return status;
+
+    const require = createRequire(realpathSync(cli));
+    const { getSupportedAgents, removeSkills } = await import(pathToFileURL(require.resolve('skills')).href);
+    const roots = [
+        join(home, '.agents', 'skills'),
+        ...getSupportedAgents().map((agent) => agent.globalSkillsDir).filter(Boolean),
+    ];
+    const lock = readLock();
+    const available = [];
+    for (const [name, sources] of candidates) {
+        if (!Object.hasOwn(lock, name) || !matches(lock[name], sources)
+            || !isDeepStrictEqual(lock[name], before[name]) || !uniqueName(name, lock)) {
+            console.log(`  설치 장부에서 대상을 확인할 수 없어 보존  ${JSON.stringify(name)}`);
+            continue;
+        }
+        available.push({ name, paths: installedPaths(roots, folderName(name)) });
+    }
+    if (!available.length) return status;
+    console.log('\n원본에서 삭제된 전역 스킬');
+    let failed = Boolean(status);
+    for (const { name, paths } of available) {
+        try {
+            const current = readLock();
+            const latestPaths = installedPaths(roots, folderName(name));
+            if (!isDeepStrictEqual(current[name], lock[name])
+                || !uniqueName(name, current) || !isDeepStrictEqual(latestPaths, paths)) {
+                throw new Error('확인 이후 설치 대상이 바뀌었습니다.');
+            }
+            for (const path of paths) console.log(`  설치 경로  ${JSON.stringify(path)}`);
+            const original = paths.map(fileState);
+            if (paths.length) backupSkill(name, paths);
+            const afterBackup = readLock();
+            if (!isDeepStrictEqual(afterBackup[name], current[name]) || !uniqueName(name, afterBackup)
+                || !isDeepStrictEqual(installedPaths(roots, folderName(name)), paths)
+                || !isDeepStrictEqual(paths.map(fileState), original)) {
+                throw new Error('백업 중 설치 대상이 바뀌었습니다.');
+            }
+            const result = await removeSkills([name], { scope: 'global', telemetry: false });
+            if (!result.removed.includes(name) || Object.hasOwn(readLock(), name)
+                || installedPaths(roots, folderName(name)).length > 0) {
+                throw new Error('설치 경로나 설치 장부에 항목이 남아 있습니다.');
+            }
+            console.log(`  제거 완료  ${JSON.stringify(name)}`);
+        } catch (error) {
+            failed = true;
+            console.error(`  제거 실패  ${JSON.stringify(name)} (${error.message})`);
+        }
+    }
+    return failed ? 1 : 0;
+}
+
+try {
+    process.exitCode = await main();
+} catch (error) {
+    console.error(`전역 스킬 갱신 실패  ${error.message}`);
+    process.exitCode = 1;
+}

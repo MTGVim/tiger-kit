@@ -57,7 +57,8 @@ update_tigerkit() {
     fi
 }
 
-guidance_script="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/install_user_guidance.py"
+script_dir="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+guidance_script="$script_dir/install_user_guidance.py"
 
 stamp="${XDG_CACHE_HOME:-$HOME/.cache}/tk-sync-sha-hermes-agent"
 revision=''
@@ -80,7 +81,6 @@ if command -v npx >/dev/null 2>&1; then
     elif run_step 'TigerKit 스킬' update_tigerkit; then
         tigerkit_ready=true
     fi
-    run_step '전역 스킬' npx -y skills update -g </dev/null
 else
     failed+=('TigerKit·전역 스킬 (npx 미설치)')
 fi
@@ -95,6 +95,11 @@ if "$tigerkit_ready"; then
     fi
 else
     skip_step 'TigerKit 갱신 후 공통 사용자 지침을 다시 갱신하세요.'
+fi
+
+if command -v npx >/dev/null 2>&1; then
+    TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
+        run_step '전역 스킬' npx -y --package=skills -c 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT"'
 fi
 
 if "$full"; then

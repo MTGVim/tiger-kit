@@ -35,7 +35,9 @@ class ShellUpdate(unittest.TestCase):
         if locale := shutil.which('locale'):
             (self.bin / 'locale').symlink_to(locale)
         self.command('git', "printf 'revision\\trefs/heads/main\\n'")
-        self.command('npx', 'printf "npx %s\\n" "$*" >> "$EVENTS"')
+        self.command('npx', 'if [[ "$2" == --package=skills ]]; then exec "$0.skills" update -g </dev/null; fi; '
+                     'printf "npx %s\\n" "$*" >> "$EVENTS"')
+        self.command('npx.skills', 'printf "npx skills %s\\n" "$*" >> "$EVENTS"')
         self.command('brew', 'printf "brew %s\\n" "$*" >> "$EVENTS"')
 
     def command(self, name, body, directory=None):
@@ -57,7 +59,7 @@ class ShellUpdate(unittest.TestCase):
         self.assertFalse(any(line.startswith('brew') for line in lines))
 
     def test_global_update_does_not_consume_input_for_retired_packages(self):
-        self.command('npx', 'if [[ "$2 $3" == "skills update" ]] && read -r line; then exit 5; fi')
+        self.command('npx.skills', 'if read -r line; then exit 5; fi')
         result = self.update(input_text='unexpected input\n')
         self.assertEqual(result.returncode, 0, result.stderr)
 
