@@ -6,7 +6,7 @@
     {"title": str, "video": str (path relative to this HTML), "storage_key": str,
      "cues": [{"start_ms": int, "end_ms": int, "text": str}, ...],
      "caption_style": null or the caption_style.py JSON (overlay captions drawn like the burnt-in copy)}
-  The video is never embedded: the page stays small and reads the MP4 next to it.
+  The delivery contains the share-ready MP4, optional poster and caption cues.
   Sections (search for "// ==="): DATA, STATE, STORAGE, FORMAT, VIDEO, TRANSCRIPT, FEEDBACK, COPY, KEYS, SPEED, THEME, INIT.
 -->
 <html lang="ko">
@@ -454,7 +454,7 @@ __SHARED_HTML_CONTROLS__
   $('missingName').textContent = DATA.video;
   if (DATA.poster_url) video.poster = DATA.poster_url;
   const downloadURL = $('downloadVideo').getAttribute('href');
-  const source = /^data:video\/mp4;base64,/i.test(downloadURL) ? downloadURL : DATA.video_url;
+  const source = DATA.video_url || downloadURL;
   const startVideo = window.bindMediaPlayback(video, source);
   video.addEventListener('inline-media-error', () => { $('missing').hidden = false; });
   video.addEventListener('inline-media-ready', () => {

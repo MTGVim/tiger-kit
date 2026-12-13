@@ -188,7 +188,7 @@
   function bindMediaPlayback(media, source) {
     const video = media.tagName === 'VIDEO';
     const url = new URL(source, document.baseURI);
-    const dataURL = /^data:(?:video\/mp4|audio\/[a-z0-9.+-]+);base64,/i.test(source) ? source : undefined;
+    const dataURL = /^data:(?:video\/(?:mp4|webm)|audio\/[a-z0-9.+-]+);base64,/i.test(source) ? source : undefined;
     const local = location.protocol === 'file:' && url.protocol === 'file:';
     const panel = document.createElement('div');
     panel.className = 'tk-media-load';
@@ -292,7 +292,9 @@
           let blob = file;
           if (!blob && embedded) {
             const comma = embedded.indexOf(',');
-            const bytes = Uint8Array.from(atob(embedded.slice(comma + 1)), char => char.charCodeAt(0));
+            const payload = embedded.slice(comma + 1);
+            const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(payload) :
+              Uint8Array.from(atob(payload), char => char.charCodeAt(0));
             blob = new Blob([bytes], {type: embedded.slice(5, embedded.indexOf(';'))});
           }
           if (!blob) {
@@ -430,7 +432,7 @@
 
   window.bindMediaPlayback = bindMediaPlayback;
   function wireMedia() {
-    offlineData = location.protocol === 'file:' && document.getElementById('tk-offline-media');
+    offlineData = document.getElementById('tk-offline-media');
     document.querySelectorAll('video[data-media-src], audio[data-media-src]').forEach(media => {
       bindMediaPlayback(media, media.dataset.mediaSrc);
     });

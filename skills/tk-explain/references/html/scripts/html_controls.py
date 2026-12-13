@@ -1,4 +1,5 @@
 """Shared offline HTML controls and explicit replacement of owned delivery files."""
+from base64 import b64encode
 from pathlib import Path
 from html import escape
 from html.parser import HTMLParser
@@ -7,6 +8,7 @@ import json
 import os
 import re
 import tempfile
+from urllib.parse import unquote, urlsplit
 
 WRITING = Path(__file__).resolve().parent.parent
 STUDIO_MARK = "<!-- feedback-studio -->"
@@ -121,6 +123,72 @@ def normalize_links(page):
 def has_delivery_shell(page):
     parser = DeliveryShell(page)
     return parser.count == 1 and parser.studio == 1
+
+
+_MEDIA_TYPES = {
+    ".mp4": "video/mp4", ".webm": "video/webm", ".vtt": "text/vtt",
+    ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg",
+    ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml",
+    ".avif": "image/avif",
+}
+
+
+def media_data_url(path):
+    path = Path(path).absolute()
+    mime = _MEDIA_TYPES.get(path.suffix.lower())
+    if not mime or path.resolve() != path or not path.is_file():
+        raise ValueError(f"expected a supported nonsymlink media file: {path}")
+    data = path.read_bytes()
+    if not data:
+        raise ValueError(f"empty media file: {path}")
+    return f"data:{mime};base64," + b64encode(data).decode("ascii")
+
+
+def embed_local_media(page, root):
+    """Embed local media declared in markup while keeping the editable source intact."""
+    root = Path(root).resolve(strict=True)
+    offsets = [0, *(match.end() for match in re.finditer("\n", page))]
+    edits = []
+    cache = {}
+
+    class Media(HTMLParser):
+        def handle_starttag(self, tag, fields):
+            attrs = dict(fields)
+            names = {"img": ("src",), "video": ("src", "poster", "data-media-src"),
+                     "source": ("src",), "track": ("src",), "audio": ("src", "data-media-src")}.get(tag, ())
+            if tag == "a" and "download" in attrs and attrs.get("href"):
+                if Path(urlsplit(attrs["href"]).path).suffix.lower() in _MEDIA_TYPES:
+                    names = ("href",)
+            changed = False
+            for name in names:
+                value = attrs.get(name)
+                if not value:
+                    continue
+                url = urlsplit(value)
+                if (url.scheme and url.scheme != "file") or url.netloc or not url.path:
+                    continue
+                relative = Path(unquote(url.path))
+                if relative.is_absolute() or ".." in relative.parts or url.scheme == "file":
+                    raise ValueError(f"media must be relative to the source HTML: {value}")
+                path = root / relative
+                if path not in cache:
+                    cache[path] = media_data_url(path)
+                attrs[name] = cache[path] + ("#" + url.fragment if url.fragment else "")
+                changed = True
+            if changed:
+                line, column = self.getpos()
+                start = offsets[line - 1] + column
+                original = self.get_starttag_text()
+                fields = "".join(f' {key}="{escape(value, quote=True)}"' if value is not None else f" {key}"
+                                 for key, value in attrs.items())
+                edits.append((start, start + len(original),
+                              f"<{tag}{fields}" + (" />" if original.endswith("/>") else ">")))
+
+    parser = Media()
+    parser.feed(page)
+    parser.close()
+    return apply_edits(page, edits)
 
 
 def video_download(url, filename, label, attributes=""):

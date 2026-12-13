@@ -8,15 +8,13 @@ Usage:
   python3 add_feedback_studio.py --input <page.html> [--video <id>=<movie.mp4> ...] --output <delivery/stem.html>
   python3 add_feedback_studio.py --selftest
 
---video ID=MP4 (repeatable) puts a video where the first image of element ID is: an archify @image block id, or any
-element id on other pages. The video is referenced by a relative path (never embedded), so the MP4 must sit in the
-output's folder or below it. The image stays in the page as the poster, as the print/export picture (archify strips
-".interactive" from exports) and as the fallback when the file is missing or JavaScript is off.
+--video ID=MP4 (repeatable) embeds a prepared MP4 at the first image inside the target element.
+The image stays as the poster, print/export picture and fallback.
 
 Exit codes: 0 written / selftest ok, 2 bad input. Standard library only.
 """
 import argparse
-from html_controls import STUDIO_MARK as MARK, assemble_delivery_shell, video_download, write_html
+from html_controls import STUDIO_MARK as MARK, assemble_delivery_shell, embed_local_media, media_data_url, video_download, write_html
 import json
 import html as htmllib
 import os
@@ -33,13 +31,13 @@ RATES = ("0.75", "1", "1.25", "1.5", "2")
 def video_wrap(rel):
     """Video placed right before the target <img>; the image stays as poster, export and no-JS fallback."""
     src = htmllib.escape(quote(rel, safe="/"), quote=True)
-    download = video_download(quote(rel, safe="/"), rel.rsplit("/", 1)[-1], "원본 영상 다운로드",
+    download = video_download(quote(rel, safe="/"), rel.rsplit("/", 1)[-1], "공유용 MP4 내려받기",
                               'class="fs-video-download" data-media-download')
     speed = "".join(f'<button type="button" data-rate="{r}">{r}×</button>' for r in RATES)
     # "interactive": archify hides it without JS and strips it from exports/print, so the image shows there
     return (f'<div class="fs-root fs-vwrap interactive" data-fs-video hidden><video preload="none" playsinline data-media-src="{src}"></video>'
             f'{download}<div class="fs-speed" role="group" aria-label="재생 속도"><span class="fs-hint">배속</span>{speed}</div>'
-            f'<p class="fs-video-missing" hidden>영상 파일({htmllib.escape(rel)})을 찾지 못해 이미지를 보여 줍니다. 이 HTML과 같은 폴더에 두면 재생됩니다.</p></div>')
+            f'<p class="fs-video-missing" hidden>영상을 재생할 수 없어 대표 이미지를 표시합니다.</p></div>')
 
 
 class ImageTargets(HTMLParser):
@@ -202,6 +200,7 @@ def main(argv=None):
     ap.add_argument("--theme", choices=['system', 'light', 'dark'], help="resolved generation default; saved reader preference takes priority")
     ap.add_argument("--owner-skill", help="verified workflow owner, for example tk-artifacts or tk-research")
     ap.add_argument("--source-path", help="known editable source file, never inferred from the delivered HTML")
+    ap.add_argument("--keep-relative-media", action="store_true", help="preserve local references for an explicitly split bundle")
     ap.add_argument("--replace", action="store_true", help="replace an explicitly owned existing studio delivery file")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
@@ -215,6 +214,8 @@ def main(argv=None):
     try:
         source = safe_input(a.input)
         out = safe_output(a.output)
+        if Path(out).suffix.lower() not in {".html", ".htm"}:
+            raise ValueError("output must be HTML")
     except (ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
         return 2
@@ -235,14 +236,27 @@ def main(argv=None):
         except (ValueError, OSError) as e:
             print(str(e), file=sys.stderr)
             return 2
-        rel = os.path.relpath(path, os.path.dirname(out)).replace(os.sep, "/")
-        if rel.split("/")[0] == "..":
-            print("put the HTML in the video's folder or above it so the relative link survives copying", file=sys.stderr)
+        if Path(path).suffix.lower() != ".mp4":
+            print("--video requires an MP4", file=sys.stderr)
             return 2
-        videos.append((target, rel))
-    with open(a.input, encoding="utf-8") as f:
-        page = f.read()
+        videos.append((target, path))
     try:
+        page = Path(source).read_text(encoding="utf-8")
+        if not a.keep_relative_media:
+            page = embed_local_media(page, Path(source).parent)
+        embedded = {}
+        targets = []
+        for target, path in videos:
+            name = f"media-{len(targets) + 1}/{Path(path).name}"
+            embedded[quote(name, safe="/")] = media_data_url(path)
+            targets.append((target, name))
+        if embedded:
+            if re.search(r'\bid=["\']tk-offline-media["\']', page):
+                raise ValueError("the source already has an embedded gallery media map")
+            payload = json.dumps(embedded, ensure_ascii=False).replace("<", "\\u003c")
+            block = f'<script id="tk-offline-media" type="application/json">{payload}</script>'
+            page = re.sub(r"</body\s*>", lambda match: block + match[0], page, count=1, flags=re.I)
+        videos = targets
         if a.owner_skill and not re.fullmatch(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*', a.owner_skill):
             raise ValueError('owner-skill must be an exact tk-* skill name')
         result = inject(page, videos, owner=a.owner_skill,
@@ -302,8 +316,16 @@ def selftest():
         invalid = os.path.join(d, "invalid.html")
         with open(source, "w", encoding="utf-8") as stream:
             stream.write(generic)
-        assert main(["--input", source, "--output", invalid]) == 0
-        assert "data-tk-delivery-shell" in open(invalid, encoding="utf-8").read()
+        assert main(["--input", source, "--output", invalid]) == 2
+        assert not Path(invalid).exists()
+        Path(d, "a.png").write_bytes(b"image")
+        mp4 = Path(d, "share.mp4")
+        mp4.write_bytes(b"mp4")
+        assert main(["--input", source, "--output", invalid, "--video", f"a={mp4}"]) == 0
+        delivery = Path(invalid).read_text(encoding="utf-8")
+        assert "data-tk-delivery-shell" in delivery and "data:image/png;base64,aW1hZ2U=" in delivery
+        assert "data:video/mp4;base64,bXA0" in delivery
+        assert Path(source).read_text(encoding="utf-8") == generic
         for i, selector in enumerate(('[data-theme="dark"]', "[data-theme=dark]")):
             valid = generic.replace("</head>", f'<style>:root{selector} {{ color: white; }}</style></head>')
             with open(source, "w", encoding="utf-8") as stream:

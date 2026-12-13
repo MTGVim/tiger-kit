@@ -480,11 +480,11 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
     names = dict.fromkeys([entry, *manifest["exports"], *assets])
     thumbnail = manifest["thumbnail"]
     suffix = Path(entry).suffix.lower()
-    if suffix in {".html", ".htm"}:
-        offline_gallery = b"<!-- tigerkit-offline-gallery-media -->\n"
+    if suffix in HTML_TYPES:
+        legacy_gallery = b"<!-- tigerkit-offline-gallery-media -->"
         with regular(within(folder, entry)).open("rb") as stream:
-            if stream.read(len(offline_gallery)) == offline_gallery:
-                raise ValueError("register gallery-web.html as --primary or use the split gallery; list its media with --page-asset")
+            if stream.read(len(legacy_gallery)) == legacy_gallery:
+                raise ValueError("rebuild an inline gallery or use the existing gallery-web.html with its page assets")
     if thumbnail and manifest["type"] in {"motions", "videos"} and suffix in {".html", ".htm"}:
         poster = VideoPoster(entry, thumbnail)
         poster.feed(regular(within(folder, entry)).read_text(encoding="utf-8"))
@@ -637,7 +637,7 @@ def register(root, args):
     if source_folder == folder:
         source_folder = None
     if not folder.is_dir() and source_folder is None:
-        raise ValueError("artifact folder must exist under the home library; pass --from-dir to register a legacy bundle")
+        raise ValueError("artifact folder must exist under the home library; pass --from-dir to register a project bundle")
     path = folder / MANIFEST
     old = regular(safe(path)).read_bytes() if path.exists() or path.is_symlink() else None
     if old is not None:
@@ -692,14 +692,15 @@ def register(root, args):
             raise
     result = {"id": args.id, "entry": str(within(folder, m["entry"])), "manifest": str(path)}
     try:
-        link, assets, page, owned, source_snapshot = register_page(root, folder, m, missing_primary, requested_assets)
-        m.update(open_artifacts=link, page_assets=assets)
         entry = (None if missing_primary else m.get("primary")) or m["entry"]
         suffix = Path(entry).suffix.lower()
-        if m["type"] in {"motions", "videos"} and (
-            suffix in VIDEO_TYPES or (suffix in HTML_TYPES and
-                any(Path(name).suffix.lower() in VIDEO_TYPES for name in [*m["exports"], *assets]))
-        ):
+        video_kind = m["type"] in {"motions", "videos"}
+        embedded_video = (video_kind and suffix in HTML_TYPES
+                          and bool(page_media(within(folder, entry)).embedded_downloads()))
+        link, assets, page, owned, source_snapshot = register_page(root, folder, m, missing_primary, requested_assets)
+        m.update(open_artifacts=link, page_assets=assets)
+        if video_kind and (suffix in VIDEO_TYPES or embedded_video or (suffix in HTML_TYPES and
+                any(Path(name).suffix.lower() in VIDEO_TYPES for name in [*m["exports"], *assets]))):
             m["page_verification"] = {
                 "status": "pending", "revision": m["revision"], "view_url": link["view_url"],
             }
@@ -752,12 +753,18 @@ def record_page_verification(root, args):
         if reason or not args.original or not args.downloaded:
             raise ValueError("passing Page verification requires --original and --downloaded")
         entry = (None if missing_primary else manifest.get("primary")) or manifest["entry"]
-        if (args.original not in [entry, *manifest["exports"], *manifest.get("page_assets", [])]
-                or Path(args.original).suffix.lower() not in VIDEO_TYPES):
-            raise ValueError("--original must be a video registered with the Page")
-        expected = file_digest(within(published_files, args.original))
-        if (file_digest(within(folder, args.original)) != expected
-                or file_digest(safe(args.downloaded)) != expected):
+        embedded = (page_media(within(published_files, entry)).embedded_downloads()
+                    if Path(entry).suffix.lower() in HTML_TYPES else {})
+        if args.original in embedded:
+            expected = embedded[args.original]
+            matches_original = page_media(within(folder, entry)).embedded_downloads().get(args.original) == expected
+        else:
+            if (args.original not in [entry, *manifest["exports"], *manifest.get("page_assets", [])]
+                    or Path(args.original).suffix.lower() not in VIDEO_TYPES):
+                raise ValueError("--original must identify a video published with the Page")
+            expected = file_digest(within(published_files, args.original))
+            matches_original = file_digest(within(folder, args.original)) == expected
+        if not matches_original or file_digest(safe(args.downloaded)) != expected:
             result.update(status="fail", reason="downloaded video differs from the original or the registered Page copy")
         else:
             result.update(status="pass", muted_playback=args.playback,
@@ -1031,6 +1038,9 @@ class PageMediaReferences(HTMLParser):
         self.videos = set()
         self.has_base = False
         self.in_player_data = False
+        self.in_offline_data = False
+        self.offline_data = {}
+        self.download_links = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -1040,15 +1050,27 @@ class PageMediaReferences(HTMLParser):
             self.frames.add(attrs["src"])
         elif tag == "script":
             self.in_player_data = attrs.get("id") == "fp-data" and attrs.get("type") == "application/json"
+            self.in_offline_data = (attrs.get("id") == "tk-offline-media"
+                                    and attrs.get("type") == "application/json")
         elif tag in {"video", "source", "a"}:
             keys = ("href",) if tag == "a" else ("src", "data-src", "data-video-src", "data-media-src")
             self.videos.update(attrs[key] for key in keys if attrs.get(key))
+            if tag == "a" and attrs.get("download") and attrs.get("href"):
+                self.download_links.append((attrs["download"], attrs["href"]))
 
     def handle_endtag(self, tag):
         if tag == "script":
             self.in_player_data = False
+            self.in_offline_data = False
 
     def handle_data(self, data):
+        if self.in_offline_data:
+            try:
+                payload = json.loads(data)
+                if isinstance(payload, dict):
+                    self.offline_data.update(payload)
+            except ValueError:
+                pass
         if self.in_player_data:
             try:
                 player = json.loads(data)
@@ -1056,6 +1078,25 @@ class PageMediaReferences(HTMLParser):
                 return
             if isinstance(player, dict) and isinstance(player.get("video_url"), str):
                 self.videos.add(player["video_url"])
+
+    def embedded_downloads(self):
+        result = {}
+        for filename, href in self.download_links:
+            payload = self.offline_data.get(href, href)
+            if not isinstance(payload, str) or not payload.startswith("data:video/mp4;base64,"):
+                continue
+            digest = hashlib.sha256(base64.b64decode(payload.split(",", 1)[1], validate=True)).digest()
+            if filename in result and result[filename] != digest:
+                raise ValueError("embedded downloads have conflicting filenames")
+            result[filename] = digest
+        return result
+
+
+def page_media(html):
+    parser = PageMediaReferences()
+    parser.feed(regular(safe(html)).read_text(encoding="utf-8"))
+    parser.close()
+    return parser
 
 
 def page_reference(page, html, reference):
@@ -1078,9 +1119,7 @@ def missing_page_videos(page):
             continue
         seen.add(html)
         try:
-            parser = PageMediaReferences()
-            parser.feed(regular(safe(html)).read_text(encoding="utf-8"))
-            parser.close()
+            parser = page_media(html)
         except (OSError, ValueError, RuntimeError, AssertionError):
             continue
         if parser.has_base:
@@ -1090,6 +1129,9 @@ def missing_page_videos(page):
             if path is not None and path.suffix.lower() in HTML_TYPES:
                 pending.append(path)
         for reference in parser.videos:
+            payload = parser.offline_data.get(reference)
+            if isinstance(payload, str) and payload.startswith("data:video/"):
+                continue
             path = page_reference(page, html, reference)
             if path is not None and path.suffix.lower() in VIDEO_TYPES | {".ogv", ".m3u8"}:
                 try:
@@ -1414,7 +1456,7 @@ def main():
                         help="observed result of playing the registered Page with sound muted")
     verify.add_argument("--expect-loop", action="store_true", help="the user requested looping")
     verify.add_argument("--reason", help="observed failure, including a failed or incorrect download")
-    verify.add_argument("--original", help="expected original video, relative to the bundle")
+    verify.add_argument("--original", help="embedded download filename or registered video path relative to the bundle")
     verify.add_argument("--downloaded", type=Path, help="video actually downloaded from the verified Page")
     for name in ("inspect","apply"):
         q=sub.add_parser(name);q.add_argument("request",type=Path)

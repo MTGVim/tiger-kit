@@ -18,7 +18,7 @@
 <a id="synthetic-speech-disclosure"></a>
 ## 합성 음성 고지
 
-모든 TTS 엔진과 외부 합성 도구로 생성한 음성을 포함하는 산출물에는 합성 음성 사용 사실을 고지합니다. 지원되는 로컬 adapter는 receipt에 `disclosure_required: true`와 `disclosure_notice: "이 음성은 AI로 합성되었습니다."`를 기록합니다. 외부 도구가 receipt를 만들지 않으면 실행 소유 폴더에 같은 두 필드를 담은 TigerKit receipt를 작성하고 영상·모션 조립의 `tts_receipts`에 전달합니다. 조립기는 오디오만 보고 TTS 사용 여부를 판별하지 못합니다. 따라서 TTS 음성을 썼는데 receipt가 없으면 영상을 전달하지 않고, receipt를 추가해 다시 조립합니다. 단독 WAV를 전달할 때도 WAV와 함께 고지 문구를 표시합니다. 영상·모션은 [영상 조립의 TTS 고지 게이트](../../../tk-video/references/video/references/assembly.md#tts-disclosure-gate)를 사용하며, 작은 화면 표시의 실제 가독성을 확인합니다. 엔진이나 외부 서비스별 예외는 두지 않습니다.
+모든 TTS 엔진과 외부 합성 도구로 생성한 음성을 포함하는 산출물에는 합성 음성 사용 사실을 고지합니다. 지원되는 로컬 adapter는 receipt에 `disclosure_required: true`와 `disclosure_notice: "AI 합성 음성"`을 기록합니다. 외부 도구가 receipt를 만들지 않으면 실행 소유 폴더에 같은 두 필드를 담은 TigerKit receipt를 작성하고 영상·모션 조립의 `tts_receipts`에 전달합니다. 조립기는 오디오만 보고 TTS 사용 여부를 판별하지 못합니다. 따라서 TTS 음성을 썼는데 receipt가 없으면 영상을 전달하지 않고, receipt를 추가해 다시 조립합니다. 단독 WAV를 전달할 때도 WAV와 함께 고지 문구를 표시합니다. 영상·모션은 [영상 조립의 TTS 고지 게이트](../../../tk-video/references/video/references/assembly.md#tts-disclosure-gate)를 사용하며, 작은 화면 표시의 실제 가독성을 확인합니다. 엔진이나 외부 서비스별 예외는 두지 않습니다.
 
 <a id="shared-references"></a>
 ## 공통 참조
@@ -51,4 +51,4 @@
 
 승인된 산출물 쓰기, checkout·전송 또는 임시 입력 소비 전에 [산출물 경로](../../../tk-artifacts/references/artifact-paths.md)를 읽습니다. 저장소 임시 자료에는 소유권이 확인된 안전한 nonsymlink 경로를 사용합니다. 점검 실패 시 해당 파일 분기를 중단합니다. 명시한 최종 목적지와 소유자별 기본값을 보존합니다. 미리 채운 입력은 입력 완료가 아닙니다. 정리 대상은 기록된 literal 형태의 해석된 절대 경로 중 실행 소유 경로로만 제한하며, cwd 상대 경로나 glob을 사용하지 않습니다.
 
-독립 음성 산출물은 공통 경로 결정 도우미의 `--kind audio`로 정합니다(기본 `~/.tigerkit/artifacts/audio/<slug>/`). 다른 제작에 쓰는 내레이션은 호출자가 지정한 제작 묶음 또는 실행 임시 경로에 두며 중복 최종 묶음을 생성하지 않습니다.
+독립 음성 산출물은 공통 경로 결정 도우미의 `--kind audio`로 정합니다(기본 작업공간의 `.tigerkit/artifacts/<slug>/`). 다른 제작에 쓰는 내레이션은 호출자가 지정한 제작 묶음 또는 실행 임시 경로에 두며 중복 최종 묶음을 생성하지 않습니다.

@@ -177,10 +177,10 @@ def work_state(directory, resolver, *, is_git, create=False, scopes=()):
     return safe_path(result.stdout.removesuffix('\n'))
 
 
-def bundle_path(base, slug, create):
+def bundle_path(base, slug, create, *, private=False):
     base = safe_path(str(base))
     if create:
-        make_directory(base)
+        make_directory(base, private=private)
         if hasattr(os, "getuid") and base.stat().st_uid != os.getuid():
             raise ValueError("bundle parent is not owned by the current user")
     candidate = base / slug
@@ -188,7 +188,7 @@ def bundle_path(base, slug, create):
     while True:
         if create:
             try:
-                candidate.mkdir()
+                candidate.mkdir(mode=0o700 if private else 0o777)
                 break
             except FileExistsError:
                 pass
@@ -203,7 +203,6 @@ def resolve(repo,kind,slug,explicit=None,create=False,resolver=None):
     if kind not in (*ARTIFACT_KINDS,'study'):raise ValueError('unsupported artifact kind')
     context = repository(repo) if kind == 'study' else optional_repository(repo)
     top = context[0] if context is not None else Path(repo).resolve()
-    setting=status()
     if explicit is not None:
         expanded=os.path.expanduser(explicit)
         raw=Path(expanded) if os.path.isabs(expanded) else top/expanded
@@ -215,13 +214,14 @@ def resolve(repo,kind,slug,explicit=None,create=False,resolver=None):
                 if cursor.is_symlink():raise ValueError('explicit path must not traverse a symlink')
         target=safe_path(os.path.abspath(str(raw)))
         if raw.resolve(strict=False)!=target:raise ValueError('explicit path must not traverse a symlink')
-        return {'path':str(target),'source':'explicit','settings':setting}
+        return {'path':str(target),'source':'explicit'}
     check_slug(slug)
     if slug.startswith('.') or ':' in slug:
         raise ValueError('unsafe bundle slug')
     is_git = context is not None
     key = context[2] if is_git else None
     if kind == 'study':
+        setting = status()
         scopes = ('teach', 'study')
         state = work_state(top, resolver, is_git=is_git, create=create, scopes=scopes)
         if create:
@@ -236,15 +236,10 @@ def resolve(repo,kind,slug,explicit=None,create=False,resolver=None):
         else:
             candidate = bundle_path(state / 'teach', slug, False)
         return {'path':str(candidate),'source':'worktree','repo_key':key,'settings':setting}
-    from artifact_library import ROOT, locked, private_dir
-
-    if create:
-        with locked(private_dir(ROOT)):
-            candidate = bundle_path(ROOT / kind, slug, True)
-    else:
-        candidate = bundle_path(ROOT / kind, slug, False)
+    # Media stays with the work. Explicit library registration copies only selected files.
+    candidate = bundle_path(top / '.tigerkit' / 'artifacts', slug, create, private=True)
     target = candidate / (slug + '.html') if kind in FILE_KINDS else candidate
-    return {'path':str(target),'bundle':str(candidate),'source':'home','repo_key':key,'settings':setting}
+    return {'path': str(target), 'bundle': str(candidate), 'source': 'project', 'repo_key': key}
 
 
 def resume_homes(repo,slug=None,resolver=None):

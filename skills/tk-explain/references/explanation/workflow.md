@@ -13,7 +13,7 @@
 
 호스트의 아티팩트 폴더에 HTML을 넣는 경우에도 [공용 전달 절차](../html/references/feedback-studio.md)의 `deliver_page.py` 또는 `add_feedback_studio.py` 전달본을 그 폴더의 진입 HTML로 복사합니다. 복사한 진입 파일에 `check_page.py <최종.html> --require-feedback-studio`를 실행하고 결과를 완료 보고에 적습니다. 직접 작성한 HTML에는 `--profile gallery`를 함께 지정합니다. 셸 제외는 사용자가 명시적으로 요청한 경우에 적용합니다.
 
-독립 HTML·이미지 설명 자료에는 명시적 목적지 또는 ~/.tigerkit/artifacts/explanations/<slug>/ 아래 최종 파일의 [산출물 경로](../../../tk-artifacts/references/artifact-paths.md)를 확인합니다. 최종 산출물 경로는 설치된 tk-artifacts의 `scripts/durable_artifacts.py`로 확인합니다. 원고, 검토, 근거와 캡처는 쓰기 경계를 확인한 뒤 이번 실행이 소유한 tmp·evidence 디렉터리에 저장합니다. 소유권과 덮어쓰기 권한이 확인되지 않은 기존 자료를 보존합니다.
+독립 HTML·이미지 설명 자료에는 명시적 목적지 또는 작업공간의 `.tigerkit/artifacts/<slug>/` 아래 최종 파일의 [산출물 경로](../../../tk-artifacts/references/artifact-paths.md)를 확인합니다. 최종 산출물 경로는 설치된 tk-artifacts의 `scripts/durable_artifacts.py`로 확인합니다. 원고, 검토, 근거와 캡처는 쓰기 경계를 확인한 뒤 이번 실행이 소유한 tmp·evidence 디렉터리에 저장합니다. 소유권과 덮어쓰기 권한이 확인되지 않은 기존 자료를 보존합니다.
 
 ## 4. 정확성 확인
 

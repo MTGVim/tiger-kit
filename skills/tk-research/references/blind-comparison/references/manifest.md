@@ -77,7 +77,7 @@ python3 <package>/scripts/build_gallery.py build manifest.json --output <new-run
 python3 <package>/scripts/build_gallery.py build manifest.json --output <new-run-directory> --evidence-dir <new-evidence-run-directory> --delivery split --theme system
 ```
 
-single 전달은 피드백 주입본 `gallery.html`, 중립 표시·링크 파일과 `answer-key.json`을 유지합니다. 영상·음원이 있는 single 빌드는 등록과 웹 전달용 `gallery-web.html`도 생성합니다. 웹에서는 `gallery-web.html`이나 split의 `index.html`과 중립 자원을 함께 제공하며, 재생을 누른 파일만 모두 받은 뒤 같은 화면에서 재생합니다.
+single 전달은 피드백 주입본 `gallery.html`, 중립 표시·링크 파일과 `answer-key.json`을 유지합니다. 영상·음원이 있는 single 빌드는 공유용 미디어를 `gallery.html`에 내장합니다. 요청받은 분리형 웹 전달에는 기존 `gallery-web.html` 또는 split의 `index.html`과 중립 자원을 사용합니다.
 기본 single-gallery는 기존 인코딩 공개 매핑과 평가 schema를 사용합니다. 기본 single-versus 전달은 인코딩된 최소 정답 키(이름, 검증 명단, revision과 입력에 있는 제작 LLM 정보를 포함하며 비공개 진단은 제외)를 포함합니다. 명시적 공개 전에는 눈에 보이는 DOM/콘텐츠 밖에 유지됩니다. 오프라인 인코딩은 소스 검토에 대한 비밀 보장이 아닙니다.
 우승자 화면의 `결과 보기`는 선택한 파일과 같은 loader로 embedded 키를 검증한 뒤 한 번의 행동으로 결과 표를 공개합니다. 완료/reload 후 자동 공개하지 않습니다.
 
@@ -96,4 +96,4 @@ builder가 공통 studio를 만든 뒤 ZIP에 `index.html`과 참조하는 중�
 
 ## 로컬 Page 적재
 
-사용자가 라이브러리 적재를 요청한 경우 single 빌드의 `gallery-web.html`을 Page의 `index.html`로 사용하고 중립 이름 `item-NNNN-slot-NNNN.*` 파일만 같은 폴더에 포함합니다. 정답 키와 비공개 근거는 제외합니다. Page 제목은 HTML `<title>`과 맞추고 실제 재생·판정·결과 복사를 확인합니다.
+개인 라이브러리 등록 요청이 있으면 single 빌드의 미디어 내장 `gallery.html`을 사용합니다. split 전달을 요청받았으면 `index.html`과 필요한 중립 파일을 등록합니다. 정답 키와 비공개 근거는 제외합니다. Page 제목은 HTML `<title>`과 맞추고 실제 재생·판정·결과 복사를 확인합니다.

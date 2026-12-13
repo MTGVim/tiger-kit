@@ -481,7 +481,8 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
     # Private manifest/source paths must not enter a blind evaluator's page.
     postprocessor = WRITING / 'scripts/add_feedback_studio.py'
     studio = subprocess.run([sys.executable, str(postprocessor), '--input', str(original), '--output', str(dest / page_name),
-                             '--owner-skill', 'tk-research', '--theme', theme],
+                             '--owner-skill', 'tk-research', '--theme', theme,
+                             '--keep-relative-media'],
                             capture_output=True, text=True)
     if studio.returncode:
         raise SharedOwnerError('Shared studio generation failed; raw gallery preserved in evidence; check tk-artifacts and tk-writing installation')
@@ -497,7 +498,7 @@ def build(manifest_path, output, previous_key=None, theme="system", mode="galler
             (dest / "gallery-web.html").write_text(web, encoding="utf-8")
             payload = '<script id="tk-offline-media" type="application/json">' + safe_json(embedded) + '</script>'
             start, end = web.rsplit("</body>", 1)
-            gallery.write_text("<!-- tigerkit-offline-gallery-media -->\n" + start + payload + "</body>" + end,
+            gallery.write_text("<!-- tigerkit-inline-gallery-media -->\n" + start + payload + "</body>" + end,
                                encoding="utf-8")
     if delivery == "split":
         with zipfile.ZipFile(dest / 'comparison.zip', 'w', compression=zipfile.ZIP_DEFLATED) as archive:

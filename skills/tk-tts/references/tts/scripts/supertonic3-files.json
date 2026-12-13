@@ -6,7 +6,6 @@
   "code_license": "MIT",
   "upstream_status": "archived",
   "disclosure_required": true,
-  "disclosure_notice": "이 음성은 AI로 합성되었습니다.",
   "model_bytes": 398969867,
   "files": {
     "LICENSE": "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f",

@@ -115,7 +115,7 @@ def synthesize(root, text_file, output, voice='F1'):
             'speaker': voice, 'sentence_count': len(rows), 'native_chunk_count': chunk_count,
             'total_step': 8, 'speed': 1.05, 'revision': data['revision'],
             'code_revision': data['code_revision'], 'human_action': 'listen',
-            **common.disclosure_fields(data['disclosure_notice']),
+            **common.disclosure_fields(),
             **common.memory_metrics(), **common.cache_report(before, limits, cache)}
 
 

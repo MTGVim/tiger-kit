@@ -6,6 +6,8 @@ import json
 import os
 import subprocess
 from pathlib import Path
+
+from tts_common import disclosure_fields
 R=Path(__file__).resolve().parent
 
 ENGINE = 'supertonic3-onnx'
@@ -56,8 +58,7 @@ def options(preferred=None, preferred_voice=None):
         'recommended_voice': 'F2',
         'preferred': preferred == ENGINE,
         'preferred_voice': preferred_voice,
-        'disclosure_required': True,
-        'disclosure_notice': '이 음성은 AI로 합성되었습니다.',
+        **disclosure_fields(),
         'selection_notice': 'TTS로 생성한 음성을 포함하는 산출물에는 합성 음성 고지가 필요합니다.',
         'network_for_synthesis': False,
         'installation_or_model_download': 'requires prior approval; inspect selected manifest and cache',

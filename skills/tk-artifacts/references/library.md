@@ -1,6 +1,6 @@
 # 통합 산출물 라이브러리
 
-Open Artifacts 적재는 사용자 요청 또는 라이브러리 고유 타입에 한정합니다. 그 밖에는 로컬 파일을 전달합니다. 후속 적재 요청 자체를 승인으로 사용하며 대상 라이브러리가 없거나 모호하면 짧게 확인합니다. TigerKit은 원본, 제작 출처, Lab 기록을 기존 로컬 묶음에 보관하고, 열람 대상만 정적 Page로 등록합니다. 기존 `~/.tigerkit/artifacts/index.html`은 로컬 열람과 원본 관리에 사용합니다.
+Open Artifacts 개인 라이브러리 등록은 사용자 요청이 있을 때 진행합니다. 일반 제작 요청은 작업공간의 로컬 파일로 전달합니다. 후속 적재 요청 자체를 승인으로 사용하며 대상 라이브러리가 없거나 모호하면 짧게 확인합니다. 원본, 제작 출처와 Lab 기록은 작업한 곳의 로컬 묶음에 보관합니다. 정적 Page에는 사용자가 열람하도록 지정한 공유본을 올립니다. 기존 `~/.tigerkit/artifacts/index.html`은 로컬 열람과 원본 관리에 사용합니다.
 
 ## Open Artifacts 준비와 복구
 
@@ -19,16 +19,16 @@ CLI·플러그인·런타임이 없거나 필요한 기능이 작동하지 않�
 ```bash
 artifact_source=$(python3 <installed-tk-artifacts>/scripts/artifact_library.py capture-source --cwd "$(pwd -P)")
 
-python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id videos/topic --title "제목" --project "프로젝트" --source "$artifact_source" --entry player.html --studio player.html --thumbnail poster.png --export movie.mp4
+python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id videos/topic --title "제목" --project "프로젝트" --source "$artifact_source" --from-dir "/absolute/worktree/.tigerkit/artifacts/topic" --entry player.html --export player.html
 ```
 
-새 묶음과 기존 홈 묶음은 `--from-dir`을 생략하고 해당 묶음의 ID로 등록합니다. 예전 작업 디렉터리에 둔 묶음을 등록할 때만 `--from-dir`에 절대 경로를 전달합니다. 이 호환 경로는 명시한 파일을 상대 경로 그대로 복사합니다. 같은 ID로 재시도할 때는 내용이 일치해야 하며, 바뀐 외부 묶음은 새 ID로 등록합니다.
+작업공간 묶음을 등록할 때는 `--from-dir`에 절대 경로를 전달합니다. 이 경로는 명시한 파일을 상대 경로 그대로 복사합니다. 이미 개인 라이브러리에 있는 묶음은 `--from-dir`을 생략하고 기존 ID로 등록합니다. 같은 ID로 재시도할 때는 내용이 일치해야 하며, 바뀐 외부 묶음은 새 ID로 등록합니다.
 
 명령의 ID와 파일명은 예시입니다. 묶음 ID는 유형/안전한 slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 `--tag`를 반복합니다. 묶음의 `artifact.json`은 원본 관리의 정본입니다. 등록은 기존 ID와 생성일을 보존합니다. 최초 등록에는 `--title`이 필요합니다. 같은 ID를 다시 등록할 때 `--title`이나 `--project`를 생략하면 기존 manifest 값이 적용됩니다. 프로젝트를 비우려면 `--project ""`를 전달합니다.
 
 기본 등록은 설치된 `open-artifacts artifact`의 `list`와 로컬 `publish`를 사용합니다. 확인한 계약은 Open Artifacts 0.25.0의 기본 `page` 타입입니다. 같은 로컬 묶음 ID의 전용 폴더를 공식 목록에서 찾아 기존 OA ID를 재사용합니다. 기존 묶음은 이 명령으로 다시 등록할 때만 Page에 반영합니다. [공식 Page](https://open-artifacts.ai/docs/types/page/) · [공식 도구](https://open-artifacts.ai/docs/integrating/tools/)
 
-제작자가 최종 검사한 진입 HTML과 공개 부속 파일을 전달합니다. 라이브러리는 그 바이트를 수정하지 않고 등록합니다. 기존 직접 미디어 등록은 설치된 공용 셸 또는 기본 브라우저 재생·다운로드를 사용합니다.
+제작자가 최종 검사한 진입 HTML을 전달합니다. 영상·이미지·자막을 담은 Page는 미디어를 내장한 공유본을 사용합니다. 라이브러리는 그 바이트를 수정하지 않고 등록합니다. 기존 직접 미디어 등록은 설치된 공용 셸 또는 기본 브라우저 재생·다운로드를 사용합니다.
 
 Page에 열 파일은 카드의 대표 결과와 `--export`입니다. 플레이어, CSS, 스크립트, Lab 공개 Gallery 부속 자료처럼 열람에 필요하지만 ZIP에 넣지 않을 파일은 `--page-asset`으로 개별 지정합니다. 묶음 안의 상대 경로를 유지합니다. 비공개 원본·키·입력·로그·피드백 기록의 제외 여부는 등록 전에 확인하고, 다른 묶음의 파일은 기존 로컬 경로에서 엽니다. Page에 OA 런타임 권한은 선언하지 않으며 기존 플레이어와 그 피드백 기능은 원래 파일을 그대로 사용합니다.
 
@@ -43,11 +43,11 @@ Page에 열 파일은 카드의 대표 결과와 `--export`입니다. 플레이�
 표준 영상·모션 플레이어가 포스터로 `--thumbnail`의 공개 이미지를 가리키면 Page에도 포함합니다. 영상 Page에 복사하는 H.264 MP4는 FFmpeg와 FFprobe를 사용할 수 있을 때 Page에 구간 파일도 준비합니다. 공용 플레이어는 지원되는 브라우저에서 필요한 구간부터 읽어 재생과 탐색을 시작합니다. 구간 파일을 사용할 수 없으면 부분 전송 또는 전체 파일 재생으로 이어집니다. 다운로드는 구간 생성 전 MP4를 그대로 제공합니다. 음원은 재생을 눌렀을 때 해당 파일을 불러옵니다. GIF와 미리보기 이미지는 Page에서 바로 표시합니다. Page의 다운로드 링크는 `--export`로 지정한 원본을 제공합니다.
 기존 직접 미디어와 로컬 목록의 공용 셸을 사용하면 현재 설치된 `tk-explain`의 자산을 검증합니다.
 
-영상·음원이 있는 single 비교 갤러리는 오프라인 `gallery.html`을 `--entry`로 두고 `gallery-web.html`을 `--primary`로 지정합니다. split은 `index.html`을 등록합니다. 두 웹 열람본이 참조하는 중립 파일은 `--page-asset`에 개별 지정합니다.
+영상·음원이 있는 single 비교 갤러리는 미디어를 내장한 `gallery.html`을 `--entry`로 등록합니다. 사용자가 split을 요청했다면 `index.html`을 등록하고 필요한 중립 파일을 `--page-asset`으로 개별 지정합니다.
 
 재등록에서 `--page-asset`을 생략하면 현재 Page에 적용된 목록을 재사용합니다. 활성 Page에 목록 기록이 없는 이전 등록에서는 로컬 manifest의 목록을 사용합니다. 최초 성공 전에는 등록 시 입력한 목록으로 재시도합니다. 옵션을 전달하면 목록 전체를 교체하고, `--page-asset ""`를 단독으로 전달하면 비웁니다.
 
-Page를 만들면 OA ID가 담긴 `url`과 로컬 `view_url`을 manifest에 기록합니다. MP4 등 영상 파일을 게시한 `motions`와 `videos` 묶음에는 `page_verification.status: pending`이 함께 반환됩니다. [최종 검증](#최종-검증)에서 재생과 다운로드를 검사하고 그 결과를 기록합니다. `open_artifacts_error`가 있으면 원본, manifest와 갱신한 로컬 목록의 절대 경로 및 등록 실패 원인을 전달합니다. 설치나 외부 공유가 필요하면 기존 승인 경계를 적용합니다.
+Page를 만들면 OA ID가 담긴 `url`과 로컬 `view_url`을 manifest에 기록합니다. 영상을 내장하거나 MP4를 게시한 `motions`와 `videos` 묶음에는 `page_verification.status: pending`이 함께 반환됩니다. [최종 검증](#최종-검증)에서 재생과 다운로드를 검사하고 그 결과를 기록합니다. `open_artifacts_error`가 있으면 원본, manifest와 갱신한 로컬 목록의 절대 경로 및 등록 실패 원인을 전달합니다. 설치나 외부 공유가 필요하면 기존 승인 경계를 적용합니다.
 
 첫 등록은 완성된 디렉터리를 OA에 넘깁니다. 갱신은 새 파일을 모두 복사한 뒤 Page 진입 파일과 적용한 부속 목록을 한 파일에 담아 원자적으로 교체합니다. 중단되면 이전 또는 새 진입 파일이 남고, 이전 복사본 정리가 남으면 다음 성공 때 처리합니다. 응답을 받기 전에 중단된 등록은 공식 목록에서 기존 ID를 찾아 재사용합니다. 공유하는 주소는 Page 상세 URL입니다. 내부 프레임 경로는 갱신할 때 바뀔 수 있으므로 보관할 피드백은 기존 로컬 플레이어에서 기록합니다.
 
@@ -95,6 +95,6 @@ python3 <installed-tk-artifacts>/scripts/artifact_library.py record-page-verific
   --playback stopped --original movie.mp4 --downloaded /<run-dir>/movie.mp4
 ```
 
-`page_revision`과 `page_view_url`에는 방금 받은 `page_verification.revision`과 `page_verification.view_url`을 사용합니다. 사용자가 반복을 요청한 경우에만 `--expect-loop`를 전달합니다. 실제로 반복되는 것을 관찰했으면 `--playback looped`로 기록합니다. 명령은 다운로드를 해당 Page 리비전에 복사한 영상 및 로컬 원본과 SHA-256으로 대조합니다. 재생 관찰과 파일 대조를 기록한 `page_verification.status: pass`를 확인한 뒤 전달 완료로 보고합니다. 종료 동작이나 다운로드 바이트가 기대값과 다르면 `fail`을 기록합니다. 재생 또는 다운로드를 시작할 수 없으면 같은 리비전과 URL에 `--playback failed --reason "관찰 결과"`를 전달합니다. 이 호출은 `fail`을 기록하고 종료 코드 1을 반환합니다. 재확인 후 같은 리비전의 결과를 갱신할 수 있으며, 다시 등록하면 새 리비전에서 재생과 다운로드를 확인합니다.
+`page_revision`과 `page_view_url`에는 방금 받은 `page_verification.revision`과 `page_verification.view_url`을 사용합니다. 사용자가 반복을 요청한 경우에만 `--expect-loop`를 전달합니다. 실제로 반복되는 것을 관찰했으면 `--playback looped`로 기록합니다. 내장형 Page는 `--original`에 HTML의 다운로드 파일명을 전달합니다. 명령은 다운로드를 해당 Page 리비전과 로컬 공유 HTML에 내장된 영상의 SHA-256으로 대조합니다. 기존 분리형 Page는 `--original`에 상대 영상 경로를 전달합니다. 재생 관찰과 파일 대조를 기록한 `page_verification.status: pass`를 확인한 뒤 전달 완료로 보고합니다. 종료 동작이나 다운로드 바이트가 기대값과 다르면 `fail`을 기록합니다. 재생 또는 다운로드를 시작할 수 없으면 같은 리비전과 URL에 `--playback failed --reason "관찰 결과"`를 전달합니다. 이 호출은 `fail`을 기록하고 종료 코드 1을 반환합니다. 재확인 후 같은 리비전의 결과를 갱신할 수 있으며, 다시 등록하면 새 리비전에서 재생과 다운로드를 확인합니다.
 
 로컬 관리 화면을 변경한 경우 실제 `file:` 목록에서 검색, 필터, 정렬, 카드와 상세 기록, 뒤로 가기, 선택 모드, 휴지통 요청 저장과 테마·접근성을 확인합니다. ZIP과 휴지통 이동·복원 검증은 격리된 픽스처에서 실행합니다. 기존 Open Test 색상 및 유형별 미디어 검증은 유지합니다.

@@ -167,7 +167,7 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 고정 이름 교체는 기존의 검증 후 교체 절차를 따릅니다. 실패하면 영상은 보존하고 poster 공백을 보고합니다.
 
 플레이어에는 `--poster <image>`를 넘깁니다. 상대 poster 경로는 영상 폴더 기준으로 해석하며, 절대 경로도 지원합니다. 생략 시 영상 옆의 같은 stem `.poster.jpg`가 있으면
-이를 검증해 사용합니다. 다른 HTML도 상대 경로의 `poster`로만 참조하고 함께 보관·전달합니다.
+이를 검증해 사용합니다. 공유 HTML에는 압축한 포스터를 내장합니다.
 미리보기 때문에 `src`에 `#t=`를 붙이거나 초기 seek·autoplay·자동 mute를 추가하지 않습니다.
 재생 전 poster와 0:00부터 첫 내레이션·자막이 시작되는지를 별도로 확인합니다.
 
@@ -181,8 +181,7 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --writing-root <tk-explain>/references/html --poster /<video-dir>/<stem>.poster.jpg
 ```
 
-기본은 기존 출력을 거부합니다. 같은 작업의 전달 폴더에서는 고정 파일명을 쓰고, 실행 소유 교체가 승인된 경우 `--replace`로 갱신합니다. `<tk-explain>/references/html`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. HTML과 MP4는 함께 전달하며 영상은 상대 경로로만
-참조하고 내장하거나 업로드하지 않습니다. 피드백 HTML은 GIF에서만 생략합니다.
+기본은 기존 출력을 거부합니다. 같은 작업의 전달 폴더에서는 고정 파일명을 쓰고, 실행 소유 교체가 승인된 경우 `--replace`로 갱신합니다. `<tk-explain>/references/html`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. 공유 HTML에는 압축해 검증한 MP4와 포스터 및 자막을 내장하고 원본은 작업 묶음에 보존합니다. 호스트의 파일 크기 상한을 알고 있으면 `--max-html-bytes`로 비교합니다. 피드백 HTML은 GIF에서 생략합니다.
 생성 실패는 사유와 함께 보고하며 완성 영상 전달은 계속합니다.
 플레이어는 영상 메타데이터를 읽으면 표시 영역을 원본 비율로 맞춥니다. `영역 비율`에서 4:3, 16:9, 9:16을 고르면 영상 전체가 그 안에 들어갑니다.
 영상 아래 현재 자막은 한 줄로 표시하고 긴 문장은 말줄임합니다. `전문`은 대본의 해당 시각으로 이동합니다. 넓은 화면은 옆의 대본 상자 안에서 재생 위치를 따라갑니다. 좁은 화면에서는 영상과 피드백 아래에서 대본을 펼치고 페이지를 스크롤합니다.
@@ -190,7 +189,7 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 입력 시작(focus 또는 첫 input)의 시각을 기록하고 기본적으로 일시정지합니다. 입력 중 seek는 기록 시각을 바꾸지 않습니다. 내용이 있고 현재 위치와 기록 시각이 1초 이상 다르면 `지금 위치(mm:ss)로 바꾸기` 버튼을 보여 줍니다. 버튼은 기록 시각과 자막만 바꾸고 쓴 내용과 입력 커서는 유지하며 툴팁으로 동작을 설명합니다.
 저장 버튼 또는 Ctrl/⌘+Enter로 누적하며 IME 조합 중에는 확정 뒤 저장합니다. 빈 내용은 거부합니다.
 목록은 시각순으로 선택·이동·수정·삭제할 수 있고 선택 항목을 Markdown으로 복사합니다. 모두 지우기는 확인을 거칩니다.
-`localStorage` 키는 `video-feedback:` 뒤에 `[플레이어의 정확한 경로, 영상 상대 경로, 영상 sha256 앞 12자와 cue를 결합한 해시]`를 JSON으로 직렬화합니다. 영상 바이트나 cue가 바뀌면 같은 플레이어·영상의 이전 판 키만 지우고, 같은 입력을 다시 만들면 목록을 유지합니다. 다른 파일·배속·공통 `archify-theme` 키는 보존합니다. 저장 불가 시 복사를 안내하고 계속 동작합니다. 수정은 제자리 저장·취소·IME 확정 뒤 단축키 저장을 지원하며 빈 수정은 거부하고 `edited_at`을 기록합니다. Esc는 수정만 취소합니다. 외부 요청·CDN·폰트 다운로드는 없습니다.
+`localStorage` 키는 `video-feedback:` 뒤에 `[플레이어의 정확한 경로, 영상 이름, 영상 sha256 앞 12자와 cue를 결합한 해시]`를 JSON으로 직렬화합니다. 영상 바이트나 cue가 바뀌면 같은 플레이어·영상의 이전 판 키만 지우고, 같은 입력을 다시 만들면 목록을 유지합니다. 다른 파일·배속·공통 `archify-theme` 키는 보존합니다. 저장 불가 시 복사를 안내하고 계속 동작합니다. 수정은 제자리 저장·취소·IME 확정 뒤 단축키 저장을 지원하며 빈 수정은 거부하고 `edited_at`을 기록합니다. Esc는 수정만 취소합니다. 외부 요청·CDN·폰트 다운로드는 없습니다.
 입력 밖 K/스페이스는 재생·정지, J/L은 5초 이동, </>는 배속, N은 입력, Esc는 입력 종료입니다.
 
 복사 결과는 제목·영상 파일명·건수와 `- [00:12] 피드백` 및 있는 경우에만 그 시각 자막을 포함합니다. SRT가 없으면 --captions를 생략하며 대본 열을 숨깁니다.
@@ -213,7 +212,7 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 <a id="tts-disclosure-gate"></a>
 ## TTS 고지 게이트
 
-TTS 엔진이나 외부 합성 도구를 사용한 모든 음성은 실행 소유 폴더의 receipt를 `tts_receipts: ["/absolute/run/tts.json"]`로 전달합니다. 각 receipt에는 `disclosure_required: true`와 `disclosure_notice`를 기록합니다. 외부 도구가 receipt를 제공하지 않으면 [공통 TTS 고지 정본](../../../../tk-tts/references/tts/workflow.md#synthetic-speech-disclosure)에 따라 TigerKit receipt를 작성합니다. 조립기는 waveform만으로 합성 음성을 알아낼 수 없으므로 `tts_receipts`가 비어 있으면 합성 음성 고지를 만들지 않습니다. TTS를 사용했는데 receipt가 빠졌으면 `media_status: ready`도 고지 증거가 아니므로 전달을 보류하고 receipt를 추가해 다시 조립합니다. 이전 receipt에 두 필드가 없으면 조립기는 같은 기본 고지를 적용하고, 명시적으로 고지를 끄거나 빈 문구를 전달하면 실패 처리합니다. 공통 문구와 엔진 예외 없음 계약은 [음성 모듈의 합성 고지](../../../../tk-tts/references/tts/workflow.md#synthetic-speech-disclosure)를 따르고 receipt가 추가한 문구도 표시합니다.
+TTS 엔진이나 외부 합성 도구를 사용한 모든 음성은 실행 소유 폴더의 receipt를 `tts_receipts: ["/absolute/run/tts.json"]`로 전달합니다. 각 receipt에는 `disclosure_required: true`와 `disclosure_notice`를 기록합니다. 조립기는 기본 고지를 `AI 합성 음성`으로 한 번 표시합니다. 이전 기본 문구의 receipt도 같은 짧은 문구로 처리하며 별도로 제공한 추가 고지는 보존합니다. 외부 도구가 receipt를 제공하지 않으면 [공통 TTS 고지 정본](../../../../tk-tts/references/tts/workflow.md#synthetic-speech-disclosure)에 따라 TigerKit receipt를 작성합니다. 조립기는 waveform만으로 합성 음성을 알아낼 수 없으므로 `tts_receipts`가 비어 있으면 합성 음성 고지를 만들지 않습니다. TTS를 사용했는데 receipt가 빠졌으면 `media_status: ready`도 고지 증거가 아니므로 전달을 보류하고 receipt를 추가해 다시 조립합니다. 이전 receipt에 두 필드가 없으면 조립기는 같은 기본 고지를 적용하고, 명시적으로 고지를 끄거나 빈 문구를 전달하면 실패 처리합니다. 공통 문구와 엔진 예외 없음 계약은 [음성 모듈의 합성 고지](../../../../tk-tts/references/tts/workflow.md#synthetic-speech-disclosure)를 따르고 receipt가 추가한 문구도 표시합니다.
 
 조립기는 캡처·카드·연속 렌더링 영상의 전 구간에 옅은 회색 고지를 표시합니다. 글자는 화면의 짧은 변에 맞춰 키우되 작은 프레임에서도 한글 획을 구별할 수 있도록 최소 크기를 둡니다. 배경 상자 없이 짙은 회색 둘레로 글자와 장면을 구분합니다.
 

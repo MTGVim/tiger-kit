@@ -74,6 +74,37 @@ class VideoPageVerificationTests(unittest.TestCase):
         self.assertEqual(result["page_verification"]["muted_playback"], "stopped")
         self.assertEqual(json.loads(manifest.read_text())["page_verification"], result["page_verification"])
 
+    def test_embedded_video_is_published_and_verified_without_sidecars(self):
+        workspace = tempfile.TemporaryDirectory()
+        self.addCleanup(workspace.cleanup)
+        project = Path(workspace.name).resolve() / ".tigerkit" / "artifacts" / "demo"
+        project.mkdir(parents=True)
+        (project / "original.mp4").write_bytes(b"fixture payload")
+        (project / "player.html").write_text(
+            '<!-- tigerkit-inline-gallery-media -->\n'
+            '<video data-media-src="media/demo.mp4"></video>'
+            '<a href="media/demo.mp4" data-media-download download="share.mp4">Download</a>'
+            '<script type="application/json" id="tk-offline-media">'
+            '{"media/demo.mp4":"data:video/mp4;base64,Zml4dHVyZSBwYXlsb2Fk"}</script>',
+            encoding="utf-8")
+        status, registration = self.cli("register", "--id", "videos/demo", "--title", "Demo",
+                                        "--from-dir", str(project), "--entry", "player.html", "--export", "player.html")
+        self.assertEqual(status, 0)
+        self.assertEqual(registration["page_verification"]["status"], "pending")
+        page = Path(self.items[-1]["root"])
+        self.assertEqual(library.missing_page_videos(page), [])
+        self.assertFalse(list(page.rglob("*.mp4")))
+        self.assertTrue((project / "original.mp4").exists())
+        download = self.root / "received.mp4"
+        args = (*self.verification_args(registration), "--playback", "stopped",
+                "--original", "share.mp4", "--downloaded", str(download))
+        download.write_bytes(b"wrong")
+        self.assertEqual(self.cli(*args)[0], 1)
+        download.write_bytes(b"fixture payload")
+        status, verified = self.cli(*args)
+        self.assertEqual(status, 0)
+        self.assertEqual(verified["page_verification"]["status"], "pass")
+
     def test_broken_page_is_not_complete_and_reregistration_rejects_stale_receipt(self):
         registration = self.register()
         args = (*self.verification_args(registration), "--playback", "failed", "--reason", "media decode error")

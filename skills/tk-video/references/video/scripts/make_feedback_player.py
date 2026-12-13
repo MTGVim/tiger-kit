@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Write a video feedback player HTML next to an MP4, from its SRT captions.
 
-The HTML references the video by a relative path and never embeds it, so the page stays small.
+Use already compressed, verified share copies. The HTML embeds playback, download, poster and captions.
 
 Usage:
   python3 make_feedback_player.py --video <out.mp4> --captions <out.srt> [--output <out.player.html>] [--title <text>]
   python3 make_feedback_player.py --video <out.nocap.mp4> --captions <out.srt> --caption-style <assembly-receipt.json> ...
   python3 make_feedback_player.py --selftest
 
-Exit codes: 0 written / selftest passed, 2 bad input (missing file, existing output, unparsable SRT, video not beside output).
+Exit codes: 0 written / selftest passed, 2 bad input (missing file, existing output, unparsable SRT).
 The player CLI needs PyYAML to validate its installed writing-resource owner.
 """
 import argparse
@@ -27,7 +27,6 @@ from urllib.parse import quote
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "feedback-player-template.html")
 TOKEN = "__FEEDBACK_PLAYER_DATA__"
-MAX_HTML_BYTES = 512 * 1024  # a transcript-only page; anything larger means media leaked in
 
 _style_spec = importlib.util.spec_from_file_location("player_caption_style", Path(__file__).with_name("caption_style.py"))
 style_module = importlib.util.module_from_spec(_style_spec)
@@ -145,7 +144,7 @@ def check_caption_style(style):
 
 
 def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None, download='', native_captions=False,
-           overlay_style=None, caption_font=None, font_license=""):
+           overlay_style=None, caption_font=None, font_license="", *, playback_url=None, poster_url=None):
     with open(TEMPLATE, encoding="utf-8") as f:
         html = f.read()
     if html.count(TOKEN) != 1 or html.count('__SHARED_HTML_CONTROLS__') != 1:
@@ -154,8 +153,8 @@ def render(title, video_rel, cues, video_digest='', controls='', poster_rel=None
     data = {
         "title": title,
         "video": video_rel,
-        "video_url": quote(video_rel, safe="/"),
-        "poster_url": quote(poster_rel, safe="/") if poster_rel else None,
+        "video_url": playback_url if playback_url is not None else quote(video_rel, safe="/"),
+        "poster_url": poster_url or (quote(poster_rel, safe="/") if poster_rel else None),
         "storage_key": video_rel + ":" + hashlib.sha256(key_src.encode("utf-8")).hexdigest()[:12],
         "cues": cues,
         "native_captions": native_captions,
@@ -208,16 +207,19 @@ def main(argv=None):
     ap.add_argument("--captions")
     ap.add_argument("--native-captions", action="store_true", help="Show a toggleable native track on a video without burnt-in captions")
     ap.add_argument("--caption-style", help="assembly receipt or overlay-rounded style JSON for captions on a captionless video")
-    ap.add_argument("--poster", help="existing preview image beside or below the player; relative to video directory; no playback offset")
+    ap.add_argument("--poster", help="prepared preview image, relative to the video directory or absolute")
     ap.add_argument("--output", help="default: <video stem>.player.html beside the video")
     ap.add_argument("--title", help="default: video file stem")
     ap.add_argument("--writing-root", help="installed tk-explain/references/html path")
     ap.add_argument("--theme", choices=['system', 'light', 'dark'], help="resolved generation default")
+    ap.add_argument("--max-html-bytes", type=int, help="optional size limit of the delivery host")
     ap.add_argument("--replace", action="store_true", help="replace an owned existing player delivery file")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()
+    if a.max_html_bytes is not None and a.max_html_bytes <= 0:
+        ap.error("--max-html-bytes must be positive")
     if not a.video or not a.writing_root:
         ap.error("--video and --writing-root are required")
     if (a.native_captions or a.caption_style) and not a.captions:
@@ -232,6 +234,8 @@ def main(argv=None):
             raise ValueError("--download-video must be an MP4")
         stem = os.path.splitext(os.path.basename(video))[0]
         out = safe_output(a.output or os.path.join(os.path.dirname(video), stem + ".player.html"))
+        if Path(out).suffix.lower() not in {".html", ".htm"}:
+            raise ValueError("output must be HTML")
     except (ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
         return 2
@@ -241,20 +245,17 @@ def main(argv=None):
     if out in (video, captions, download_video):
         print("player output cannot replace its playback video, download video or captions", file=sys.stderr)
         return 2
-    video_rel = os.path.relpath(video, os.path.dirname(out))
-    if video_rel.split(os.sep)[0] == "..":
-        print("put the HTML in the video's folder or above it so the relative link survives copying", file=sys.stderr)
-        return 2
     try:
-        poster_rel = None
+        poster = None
         poster_path = os.path.join(os.path.dirname(video), a.poster) if a.poster else os.path.splitext(video)[0] + '.poster.jpg'
         if a.poster or os.path.isfile(poster_path):
             poster = safe_input(poster_path, "--poster")
-            if os.path.splitext(poster)[1].lower() not in ('.jpg', '.jpeg', '.png', '.webp'):
-                raise ValueError(f'--poster must be a supported image: {poster}')
-            poster_rel = os.path.relpath(poster, os.path.dirname(out)).replace(os.sep, '/')
-            if poster_rel.split('/')[0] == '..':
-                raise ValueError(f'--poster must stay beside or below the player: {poster}')
+            if Path(poster).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".svg"}:
+                raise ValueError("--poster must be a supported image")
+            if poster == out:
+                raise ValueError("player output cannot replace its poster")
+        if Path(video).suffix.lower() != ".mp4":
+            raise ValueError("--video must be an MP4")
         cues = []
         if captions:
             with open(captions, encoding="utf-8") as f:
@@ -281,28 +282,29 @@ def main(argv=None):
             assets = Path(a.writing_root).resolve() / "assets"
             caption_font = (assets / "pretendard-regular.woff2").read_bytes()
             font_license = (assets / "pretendard-ofl.md").read_text(encoding="utf-8")
-        video_rel = video_rel.replace(os.sep, "/")
-        download_rel = os.path.relpath(download_video, os.path.dirname(out)).replace(os.sep, "/")
-        if download_rel.split("/")[0] == "..":
-            raise ValueError("--download-video must stay beside or below the player")
-        download = shared.video_download(quote(download_rel, safe="/"), download_rel.rsplit("/", 1)[-1],
-                                         "MP4 내려받기", 'id="downloadVideo" class="download"')
-        html = render(a.title or stem, video_rel, cues, digest.hexdigest()[:12], controls, poster_rel, download, a.native_captions,
-                      overlay_style, caption_font, font_license)
+        video_name = Path(video).name
+        download_name = Path(download_video).name
+        download_url = shared.media_data_url(download_video)
+        # Omit the playback payload when it is already present in the download.
+        playback_url = "" if download_video == video else shared.media_data_url(video)
+        download = shared.video_download(download_url, download_name, "공유용 MP4 내려받기",
+                                         'id="downloadVideo" class="download"')
+        html = render(a.title or stem, video_name, cues, digest.hexdigest()[:12], controls, None, download,
+                      a.native_captions, overlay_style, caption_font, font_license,
+                      playback_url=playback_url, poster_url=shared.media_data_url(poster) if poster else None)
         html = shared.assemble_delivery_shell(html, owner="tk-video", theme=a.theme)
+        size = len(html.encode("utf-8"))
+        if a.max_html_bytes is not None and size > a.max_html_bytes:
+            raise ValueError(f"HTML is {size} bytes; compress the share copies for the {a.max_html_bytes}-byte limit")
     except (ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
-        return 2
-    font_budget = 1100 * 1024 if a.native_captions or a.caption_style else 0
-    if len(html.encode("utf-8")) > MAX_HTML_BYTES + font_budget:
-        print("HTML is unexpectedly large; refusing to write", file=sys.stderr)
         return 2
     try:
         shared.write_html(out, html, a.replace)
     except (ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
         return 2
-    print(json.dumps({"path": out, "video": video_rel, "download_video": download_rel, "cues": len(cues), "bytes": len(html.encode("utf-8"))}, ensure_ascii=False))
+    print(json.dumps({"path": out, "video": video_name, "download_video": download_name, "cues": len(cues), "bytes": size}, ensure_ascii=False))
     return 0
 
 

@@ -14,7 +14,7 @@ from urllib.parse import unquote
 
 from add_feedback_studio import inject, safe_input
 from check_page import Document
-from html_controls import WRITING, write_html
+from html_controls import WRITING, embed_local_media, write_html
 from package_html import package
 
 
@@ -76,7 +76,7 @@ def deliver(source: Path, output: Path, owner_skill=None, source_path=None, *,
         if owner_skill is not None and not re.fullmatch(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*', owner_skill):
             raise ValueError("owner-skill must be an exact tk-* skill name")
         editable_source = safe_input(source_path) if source_path is not None else None
-        markup = source.read_text(encoding="utf-8")
+        markup = embed_local_media(source.read_text(encoding="utf-8"), source.parent)
         if no_feedback:
             delivery = share_markup(markup, hosted_fragment)
         else:

@@ -15,7 +15,7 @@ try:
 except ImportError:
     resource = None
 
-SYNTHETIC_SPEECH_NOTICE = "이 음성은 AI로 합성되었습니다."
+SYNTHETIC_SPEECH_NOTICE = "AI 합성 음성"
 
 
 def disclosure_fields(notice: str = SYNTHETIC_SPEECH_NOTICE) -> dict:

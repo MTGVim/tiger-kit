@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import math
 
-SYNTHETIC_SPEECH_NOTICE = '이 음성은 AI로 합성되었습니다.'
+SYNTHETIC_SPEECH_NOTICE = 'AI 합성 음성'
+LEGACY_SYNTHETIC_SPEECH_NOTICE = '이 음성은 AI로 합성되었습니다.'
 
 
 def required_notices(receipts):
@@ -21,9 +22,12 @@ def required_notices(receipts):
         notice = receipt.get('disclosure_notice')
         if notice is not None and (not isinstance(notice, str) or not notice.strip()):
             raise ValueError('disclosure_notice must be nonempty text')
+        if notice is not None:
+            notice = notice.strip()
+            if notice != LEGACY_SYNTHETIC_SPEECH_NOTICE:
+                notices.add(notice)
+    if receipts and not any(SYNTHETIC_SPEECH_NOTICE in notice for notice in notices):
         notices.add(SYNTHETIC_SPEECH_NOTICE)
-        if isinstance(notice, str):
-            notices.add(notice.strip())
     return sorted(notices)
 
 
