@@ -35,7 +35,8 @@ class ShellUpdate(unittest.TestCase):
         if locale := shutil.which('locale'):
             (self.bin / 'locale').symlink_to(locale)
         self.command('git', "printf 'revision\\trefs/heads/main\\n'")
-        self.command('npx', 'if [[ "$2" == --package=skills ]]; then exec "$0.skills" update -g </dev/null; fi; '
+        self.command('npx', 'if [[ "$2" == --package=skills ]]; then '
+                     'exec "$0.skills" "$4" </dev/null; fi; '
                      'printf "npx %s\\n" "$*" >> "$EVENTS"')
         self.command('npx.skills', 'printf "npx skills %s\\n" "$*" >> "$EVENTS"')
         self.command('brew', 'printf "brew %s\\n" "$*" >> "$EVENTS"')
@@ -49,14 +50,22 @@ class ShellUpdate(unittest.TestCase):
         return subprocess.run([self.bash, str(UPDATE), *args], env=self.env,
                               input=input_text, text=True, capture_output=True)
 
-    def test_updates_global_skills_and_only_refreshes_tigerkit_when_needed(self):
+    def test_only_full_requests_all_global_updates_and_tigerkit_refreshes_when_needed(self):
         for args in ((), (), ('-f',)):
             result = self.update(*args)
             self.assertEqual(result.returncode, 0, result.stderr)
         lines = self.events.read_text().splitlines()
         self.assertEqual(sum('skills add MTGVim/tiger-kit' in line for line in lines), 2)
-        self.assertEqual(sum('skills update -g' in line for line in lines), 3)
+        checks = [line for line in lines if 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT"' in line]
+        self.assertEqual(len(checks), 3)
+        self.assertTrue(all('--all' not in line for line in checks))
         self.assertFalse(any(line.startswith('brew') for line in lines))
+        preview = self.update('--full', '--dry-run')
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertIn('--all', preview.stdout)
+        self.assertEqual(self.events.read_text().splitlines(), lines)
+        self.assertEqual(self.update('--full').returncode, 0)
+        self.assertIn('node "$TIGERKIT_UPDATE_SKILLS_SCRIPT" --all', self.events.read_text())
 
     def test_global_update_does_not_consume_input_for_retired_packages(self):
         self.command('npx.skills', 'if read -r line; then exit 5; fi')

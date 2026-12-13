@@ -1,6 +1,6 @@
 ---
 name: tk-update
-description: "TigerKit과 전역 스킬을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. 요청에 따라 패키지 관리자와 사용자 갱신 스크립트도 실행합니다."
+description: "TigerKit과 공통 사용자 지침을 갱신합니다. full로 호출하면 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 갱신 스크립트를 실행합니다."
 argument-hint: "[full | force | dry-run | alias]"
 metadata:
   tigerkit:
@@ -22,10 +22,10 @@ metadata:
 /tk-update alias
 ```
 
-- 인자 없이 호출하면 TigerKit과 설치된 전역 스킬을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. `full`은 여기에 설치된 도구의 전체 갱신을 더합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
+- 인자 없이 호출하면 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. `full`은 설치된 타사 전역 스킬과 도구도 갱신합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
 - `alias`는 터미널에서 같은 스크립트를 호출하는 별칭을 설정합니다. [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 따릅니다.
 
-처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. 새 리비전의 TigerKit은 전체 스킬을 지정한 세 호스트에 추가하고, 이후 Skills CLI로 설치된 전역 스킬을 갱신합니다. 전역 갱신에서 Skills CLI가 원본에서 삭제됐다고 보고한 스킬은 설치 장부와 대조한 뒤 자동으로 정리합니다. 이 단계는 Skills CLI로 설치한 모든 전역 스킬에 적용합니다. 설치 사본은 사용자 수정까지 포함해 `$XDG_STATE_HOME/tiger-kit/retired-skills/`(기본 위치 `~/.local/state/tiger-kit/retired-skills/`)에 먼저 백업합니다. 각 백업의 `restore.json`에서 원래 위치를 확인할 수 있습니다. 백업에 실패하거나 설치 대상이 바뀌면 해당 사본을 보존합니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
+처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. 새 리비전의 TigerKit은 전체 스킬을 지정한 세 호스트에 추가합니다. 이후 Skills CLI가 설치본을 확인하는 범위는 기본 실행에서 TigerKit 저장소이고, `full`에서는 모든 전역 스킬입니다. Skills CLI가 원본에서 삭제됐다고 보고한 스킬은 설치 장부와 대조한 뒤 자동으로 정리합니다. 설치 사본은 사용자 수정까지 포함해 `$XDG_STATE_HOME/tiger-kit/retired-skills/`(기본 위치 `~/.local/state/tiger-kit/retired-skills/`)에 먼저 백업합니다. 각 백업의 `restore.json`에서 원래 위치를 확인할 수 있습니다. 백업에 실패하거나 설치 대상이 바뀌면 해당 사본을 보존합니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
 
 TigerKit 갱신 화면에는 실행 모드, 단계별 상태, 전역 스킬 갱신 건수와 실패 상세를 표시합니다. 상태 색상은 터미널에서 사용하며 `NO_COLOR=1`로 끌 수 있습니다. Skills CLI의 설치 목록과 상세 진행 메시지는 생략합니다. 보안 검사에서 경고가 나오면 표를 한 줄과 상세 링크로 줄입니다.
 
@@ -44,6 +44,8 @@ Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 �
 공통 지침의 관리 구역은 `TIGERKIT_USER_GUIDANCE_BEGIN/END`입니다. 일반 갱신과 최초 공통 지침 등록은 기존 `TIGERKIT_ROUTE_MODE_BEGIN/END`와 호스트 티어 프로필을 보존합니다. 위임 규칙과 프로필의 신규 설정·변경은 `/tk-route recommend`의 승인된 호스트 적용 절차를 따릅니다.
 
 이전 최초 등록 옵션은 일반 갱신에 통합했습니다. 구판 실행 파일로 갱신했을 때 최초 등록 안내가 나오면 갱신된 `tk-update`를 다시 실행합니다. 파일을 바꾸기 전에 확인하려면 `/tk-update dry-run`을 실행합니다. 미리보기는 현재 설치본과 현재 호스트 디렉터리를 기준으로 합니다. 실제 스킬 설치에서 호스트 디렉터리가 생기면 적용 대상이 추가될 수 있습니다.
+
+구판 실행 파일로 `--full`을 실행해 새 버전을 설치했다면, 타사 스킬까지 갱신하려면 같은 명령을 한 번 더 실행합니다.
 
 ## 터미널 별칭
 

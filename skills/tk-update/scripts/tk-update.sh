@@ -13,8 +13,8 @@ for arg in "$@"; do
         --pretty) ;; # Previous aliases may still pass this display flag.
         -h|--help)
             printf '%s\n' '사용법: tk-update [-f|--force] [--full] [--dry-run]' \
-                '  기본: TigerKit과 전역 스킬 갱신, 공통 사용자 지침 등록 및 갱신' \
-                '  --full: 설치된 패키지 관리자와 사용자 sync.d 스크립트도 실행'
+                '  기본: TigerKit 스킬 갱신과 공통 사용자 지침 등록 및 갱신' \
+                '  --full: 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 sync.d 스크립트 실행'
             exit 0 ;;
         *) printf '알 수 없는 옵션: %s\n' "$arg" >&2; exit 2 ;;
     esac
@@ -107,7 +107,7 @@ if command -v npx >/dev/null 2>&1; then
         tigerkit_ready=true
     fi
 else
-    failed+=('TigerKit·전역 스킬 (npx 미설치)')
+    failed+=('스킬 갱신 (npx 미설치)')
 fi
 if "$tigerkit_ready"; then
     if "$dry_run"; then
@@ -124,8 +124,13 @@ else
 fi
 
 if command -v npx >/dev/null 2>&1; then
-    TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
-        run_step '전역 스킬' npx -y --package=skills -c 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT"'
+    if "$full"; then
+        TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
+            run_step '전역 스킬' npx -y --package=skills -c 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT" --all'
+    else
+        TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
+            run_step 'TigerKit 설치 스킬 확인' npx -y --package=skills -c 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT"'
+    fi
 fi
 
 if "$full"; then

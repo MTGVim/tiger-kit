@@ -16,7 +16,7 @@ TigerKit의 공식 실행 환경은 macOS와 Linux입니다. Windows에서는 Ub
 npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y
 ```
 
-새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit과 전역 스킬을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
+새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. 타사 전역 스킬과 Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
 
 ## 시작하기
 

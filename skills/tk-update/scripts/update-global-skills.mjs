@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, stripVTControlCharacters } from 'node:util';
 
 const home = homedir();
+// An older launcher may load this file after updating itself in the same run.
+const tigerkitOnly = process.argv[2] !== '--all';
 const state = resolve(process.env.XDG_STATE_HOME || join(home, '.local', 'state'));
 const lockPath = process.env.XDG_STATE_HOME
     ? join(state, 'skills', '.skill-lock.json')
@@ -37,7 +39,9 @@ function readLock() {
 }
 
 async function runUpdate(cli) {
-    const child = spawn(cli, ['update', '-g'], {
+    const args = ['update', '-g'];
+    if (tigerkitOnly) args.push('--source', 'MTGVim/tiger-kit');
+    const child = spawn(cli, args, {
         stdio: ['ignore', 'pipe', 'inherit'],
         env: { ...process.env, NO_COLOR: '1' },
     });
@@ -55,7 +59,9 @@ async function runUpdate(cli) {
         if (updated) {
             console.log(`  스킬 ${updated[1]}개를 갱신했습니다.`);
         } else if (line === '✓ All global skills are up to date') {
-            console.log('  전역 스킬이 모두 최신 상태입니다.');
+            console.log(tigerkitOnly
+                ? '  TigerKit 스킬이 모두 최신 상태입니다.'
+                : '  전역 스킬이 모두 최신 상태입니다.');
         } else if (!endsDeletionBlock && !routineUpdateOutput.some((pattern) => pattern.test(line))) {
             console.log(line);
         }
@@ -130,6 +136,15 @@ function backupSkill(name, paths) {
 async function main() {
     const cli = (process.env.PATH ?? '').split(delimiter).map((dir) => resolve(dir, 'skills')).find(existsSync);
     if (!cli) throw new Error('Skills CLI 실행 파일을 찾을 수 없습니다.');
+    if (tigerkitOnly) {
+        const help = execFileSync(cli, ['--help'], {
+            encoding: 'utf8',
+            env: { ...process.env, NO_COLOR: '1' },
+        });
+        if (!/^\s+--source\s+<source>\s/m.test(stripVTControlCharacters(help))) {
+            throw new Error('원본별 갱신을 지원하는 Skills CLI로 업데이트한 후 다시 실행하세요.');
+        }
+    }
     const before = readLock();
     const { status, candidates } = await runUpdate(cli);
     if (!candidates.size) return status;
