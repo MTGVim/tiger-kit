@@ -19,9 +19,10 @@ TIER_DESCRIPTIONS = {
     "light": "좁은 사실 수집, 탐색·분류, 기계적 검사",
     "standard": "구현과 독립 리뷰",
     "top": "아키텍처, 미지 문제 탐사와 연구",
+    "visual": "모션·이미지·영상 기획, 제작과 시각 검증",
 }
 TIERS = tuple(TIER_DESCRIPTIONS)
-PROVIDERS = ("anthropic", "openai")
+PROVIDERS = ("anthropic", "openai", "google")
 KNOWN_EFFORTS = frozenset(("low", "medium", "high", "xhigh", "max"))
 
 
@@ -476,6 +477,8 @@ def edit(data, sets, unsets):
             raise ValueError(f"잘못되거나 중복된 --set: {item}")
         if provider == "openai" and model in ("luna", "terra", "sol"):
             raise ValueError("확인되지 않은 Codex 별칭을 새 설정에 저장할 수 없습니다")
+        if tier == "visual":
+            updated.setdefault("tiers", {}).setdefault(tier, TIER_DESCRIPTIONS[tier])
         touched.add(key)
         cell = {"model": model, "effort": effort}
         if effort not in efforts:
@@ -512,8 +515,10 @@ RAW_HTML_START = re.compile(r"^ {0,3}<(script|pre|style|textarea)(?=[ \t>]|$)", 
 def rule_block(prefix="tier-"):
     n = {t: f"`{prefix}{t}`" for t in TIERS}
     return (f"{BEGIN}\n하위 에이전트에 위임할 때는 {n['light']}(좁은 사실 수집, 탐색·분류, 기계적 검사), "
-            f"{n['standard']}(구현, 독립 리뷰), {n['top']}(아키텍처, 미지 문제 탐사·연구) 중에서 고르고, "
+            f"{n['standard']}(구현, 독립 리뷰), {n['top']}(아키텍처, 미지 문제 탐사·연구), "
+            f"{n['visual']}(모션·이미지·영상 기획, 제작과 시각 검증) 중에서 고르고, "
             f"현재 호스트에 해당 프로필이 로드돼 있을 때 선택하며 모델·effort 인자를 따로 넘기지 않는다. "
+            f"사용자 대응표에서 visual이 미설정이면 남아 있는 {n['visual']} 프로필을 무시하고 {n['top']}을 사용한다. "
             f"해당 프로필이 없으면 현재 호스트나 사용자가 정한 기존 위임 설정을 따른다.\n"
             f"예외: 현재 실행이 명시적으로 Ralphex 세션(TK_RALPH_SESSION=1)임을 확인했다면 "
             f"위 티어 대상 선택을 생략하고 자식에게 부모 모델 상속을 요청한다. "

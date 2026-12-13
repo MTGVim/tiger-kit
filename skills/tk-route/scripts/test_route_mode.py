@@ -201,7 +201,7 @@ class RouteModeTests(unittest.TestCase):
         local = self.root / ".tigerkit" / "route.json"
         self.run_cli("apply", "--set", "openai.standard=gpt-6.2-sol:low")
         user_before = self.path.read_bytes()
-        expected = {"inherit": "inherit", "light": "light", "standard": "standard", "top": "top"}
+        expected = {"inherit": "inherit", "light": "light", "standard": "standard", "top": "top", "visual": "visual"}
         for policy, effective in expected.items():
             with self.subTest(policy=policy):
                 self.run_cli(policy)

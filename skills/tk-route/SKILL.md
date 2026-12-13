@@ -1,7 +1,7 @@
 ---
 name: tk-route
 description: "최신 모델의 지능과 비용을 비교하는 HTML을 만들고, 위임 모델 대응표와 현재 worktree의 위임 정책을 관리합니다."
-argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset | map reset]"
+argument-hint: "[compare | recommend | set <inherit|light|standard|top|visual> | unset | map reset]"
 ---
 
 명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
@@ -9,12 +9,12 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 ## 사용법
 
 ```text
-/tk-route [compare | recommend | set <inherit|light|standard|top> | unset | map reset]
+/tk-route [compare | recommend | set <inherit|light|standard|top|visual> | unset | map reset]
 ```
 
 - `compare` · 공식 구독 요금제에서 제공하는 모델의 지능과 비용을 비교하는 HTML을 작업공간에 만듭니다. 개인 라이브러리 등록을 요청받으면 Open Artifacts에 등록합니다.
 - `recommend` · 근거를 조사해 대응표 변경을 제안합니다. T3 Code에서는 새 스레드 기본값과 기본 관점의 Standard를 매번 비교합니다.
-- `set <inherit|light|standard|top>` · 현재 worktree의 위임 정책을 지정합니다.
+- `set <inherit|light|standard|top|visual>` · 현재 worktree의 위임 정책을 지정합니다.
 - `unset` · 현재 worktree의 위임 정책 파일을 제거합니다.
 - `map reset` · 사용자 대응표를 백업한 뒤 제거합니다.
 
@@ -37,13 +37,19 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 
 # 위임 모델 추천과 worktree 정책
 
-사용자 호출은 **`tk-route`**입니다. `tk-route`는 사용자 모델 대응표와 현재 worktree의 위임 티어 정책을 관리합니다. 기본 능력 티어는 `light`, `standard`, `top`이며 `tier-light`, `tier-standard`, `tier-top` 이름을 유지합니다. 새 세션의 기본 모델·effort는 사용자가 별도로 선택하면 적용합니다.
+사용자 호출은 **`tk-route`**입니다. `tk-route`는 사용자 모델 대응표와 현재 worktree의 위임 티어 정책을 관리합니다. 위임 티어는 `light`, `standard`, `top`, `visual`입니다. 이름으로 호출할 때는 각 이름 앞에 `tier-`를 붙입니다. 새 세션의 기본 모델·effort는 사용자가 별도로 선택하면 적용합니다.
 
 실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-delegation/references/delegation.md)입니다. 저장된 모델 설정은 사용자 대응표에서 읽습니다. 파일이나 티어 설정이 없으면 미설정으로 표시합니다. 대응표를 조회하거나 추천할 때 [선정 원칙](references/selection.md)을 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-ask-repo/references/output-paths.md)을 확인합니다.
 
 ## 모델 비교
 
 `compare`를 호출하면 [모델 비교](references/compare.md)를 읽고 최신 자료를 조사하고 작업공간에 공유용 HTML을 만들어 검증합니다. 비교 화면의 결측과 측정 조건을 표시하고, 티어 추천과 설정 변경은 `recommend`의 승인 절차에서 처리합니다.
+
+## Visual 사용법
+
+모션·이미지·영상의 기획, 제작, 시각 검증을 위임할 때 `visual`을 사용합니다. `/tk-route recommend`에서 Visual만 요청해도 됩니다. 선택한 모델과 effort는 제작을 맡는 에이전트에 적용됩니다. 이미지 생성 엔진이나 렌더러는 개별 제작 스킬에서 정합니다. `/tk-route set visual`은 해당 worktree의 모든 위임을 Visual로 고정하므로 시각 작업에만 쓰려면 이 명령을 생략합니다.
+
+Visual 설정을 해제하려면 해당 공급자와 범위를 확인하고 승인 후 `python3 scripts/route_mode.py apply --unset openai.visual`처럼 해당 칸만 제거합니다. 기존 호스트 프로필은 보존합니다. 대응표가 비어 있으면 남은 Visual 프로필을 무시하고 Top을 사용합니다. worktree에 명시한 정책은 별도로 유지합니다.
 
 ## worktree 위임 정책
 
@@ -59,16 +65,16 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top> | unset 
 
 1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 저장된 모델·effort, 미설정 티어, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. `recommend`에서는 전체 상태 출력을 내부 조회에 사용하고, 사용자에게는 2단계에서 확인한 호스트만 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
 2. **추천 대상과 비교 문서**: [호스트 안내](references/hosts.md#configured-hosts)에 따라 사용자가 설정한 공급자와 호스트를 읽기 전용으로 확인합니다. [비교 문서](references/compare.md#recommendation-evidence)를 만들고 HTML과 데이터를 검증합니다. 개인 Page 등록은 사용자가 명시적으로 요청한 경우에만 진행합니다. 검증된 `research.json`과 확인한 공급자 ID를 [계산 스크립트](references/selection.md#recommendation-calculator)에 전달합니다. T3 Code에서는 [현재 프로젝트의 새 스레드 기본값](references/hosts.md#t3-code)도 읽기 전용으로 조회합니다.
-3. **관점 선택**: 관점을 지정하지 않았으면 검증된 비교 문서 링크와 [세 관점의 예상 구성](references/selection.md#option-preview)을 제시하고 선택을 기다립니다. 이번 요청에서 이미 고른 관점은 이어서 사용합니다. 관점을 고르면 선택한 관점의 계산값을 검토합니다.
+3. **관점 선택**: Visual만 요청했다면 4단계로 넘어갑니다. 일반 티어의 관점을 지정하지 않았으면 검증된 비교 문서 링크와 [세 관점의 예상 구성](references/selection.md#option-preview)을 제시하고 선택을 기다립니다. 이번 요청에서 이미 고른 관점은 이어서 사용합니다. 관점을 고르면 선택한 관점의 계산값을 검토합니다.
 4. **후보 평가**: [추천 표](references/selection.md#recommendation-output)에 현재값, 제안값과 이유를 표시합니다. 미리보기와 달라진 값은 이유를 밝힙니다. 비교에 사용한 수치와 조건은 표에서 연결한 비교 문서에 둡니다.
-5. **승인 경계**: 변경안이 있으면 비밀 없는 diff, 대상, 백업·복원, 검증 방법을 보여 주고 별도 승인을 받습니다. 현재 호스트의 기본 Standard 변경을 제안하거나 T3 Code에서 추천할 때는 [새 세션 기본값](references/hosts.md#session-defaults)도 기본 관점 Standard와 비교합니다. 선택한 위임 관점과 관계없이 계산 결과의 `session_default_candidate`를 사용합니다. 두 값이 다르고 지원이 확인되면 새 스레드 행의 제안 칸에 모델과 effort만 표시합니다. 일치하면 일치 사실을 알립니다. 후보나 지원을 확인할 수 없으면 변경을 보류하고 이유를 적습니다.
+5. **승인 경계**: 변경안이 있으면 비밀 없는 diff, 대상, 백업·복원, 검증 방법을 보여 주고 별도 승인을 받습니다. 일반 티어를 추천하면서 현재 호스트의 기본 Standard 변경을 제안하거나 T3 Code의 일반 티어를 추천할 때는 [새 세션 기본값](references/hosts.md#session-defaults)도 기본 관점 Standard와 비교합니다. 선택한 위임 관점과 관계없이 계산 결과의 `session_default_candidate`를 사용합니다. 두 값이 다르고 지원이 확인되면 새 스레드 행의 제안 칸에 모델과 effort만 표시합니다. 일치하면 일치 사실을 알립니다. 후보나 지원을 확인할 수 없으면 변경을 보류하고 이유를 적습니다.
 6. **적용 및 검증**: 승인된 칸만 저장합니다. 같은 호출에서 [호스트 설정 절차](#route-host-setup)에 따라 승인된 프로필과 위임 규칙을 적용하고 원본을 백업합니다. 새 세션 기본값은 별도로 승인한 모델·effort와 범위에 적용합니다. 설정 파일, 새 세션에서 읽힌 값, 실제 위임의 실효값을 각각 확인하고 실패 또는 미검증 상태를 보고합니다.
 
 사용자가 명시적으로 상태 조회만 요청한 경우에는 1단계만 수행합니다. 사용자가 변경까지 승인했더라도 외부 배포, 인증 수정, 다른 프로필의 변경을 승인으로 확대하지 않습니다.
 
 ## 평가 기준 및 결과 양식
 
-후보를 고르기 전에 [관점과 effort 상한](references/selection.md#recommendation-perspectives)을 적용합니다. 기본 Top은 Sol·Opus까지 검토하며 Astra·Fable은 고성능 Top에서만 제안할 수 있습니다. 현재 설정은 실제 effort로 표시합니다. 승인된 모델·effort는 위임에 사용할 호스트 프로필에 저장합니다.
+후보를 고르기 전에 [관점과 effort 상한](references/selection.md#recommendation-perspectives)을 적용합니다. Top에서 Astra·Fable은 고성능 관점에서만 제안합니다. [Visual 추천](references/selection.md#visual)은 세 관점에 공통으로 적용합니다. 공급사별로 우선 추천과 대안을 함께 보여 주고, 선택한 한 설정만 승인 범위에 포함합니다. Visual만 요청했다면 일반 관점 선택과 새 세션 기본값 변경은 건너뜁니다. 현재 설정은 실제 effort로 표시합니다. 승인된 모델·effort는 위임에 사용할 호스트 프로필에 저장합니다.
 
 추천 표와 비교 문서에 넣을 항목은 [추천 출력](references/selection.md#recommendation-output)을 따릅니다. 모델 변경과 구식 Codex 별칭 정리는 각각 승인을 받습니다.
 
@@ -87,6 +93,7 @@ python3 scripts/route_mode.py inherit
 python3 scripts/route_mode.py light
 python3 scripts/route_mode.py standard
 python3 scripts/route_mode.py top
+python3 scripts/route_mode.py visual
 python3 scripts/route_mode.py clear
 python3 scripts/route_mode.py resolve --tier standard --delegation
 python3 scripts/route_mode.py reset
@@ -95,13 +102,14 @@ python3 scripts/route_mode.py validate
 python3 scripts/route_mode.py plan --provider openai
 python3 scripts/route_mode.py migrate                # 읽기 전용 미리보기
 python3 scripts/route_mode.py migrate --save --accept-inactive-modes  # 마이그레이션 승인 후
+python3 scripts/route_mode.py apply --set openai.visual=gpt-6.3-astra:medium  # 해당 설정을 승인한 경우의 예시
 python3 scripts/route_mode.py apply --set openai.standard=gpt-6.2-sol:medium  # 변경 승인 후
 python3 scripts/route_mode.py apply --unset openai.standard             # 저장한 티어 설정 제거 승인 후
 python3 scripts/route_mode.py rule status --file /absolute/path/to/AGENTS.md      # 구형·신형 마커를 모두 인식
 python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --host codex  # 별도 승인 후 마커만 이전
 ```
 
-내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`, `rule status`, `resolve`는 읽기 전용입니다. 네 정책 명령은 `.tigerkit/route.json`만 저장하고 `clear`는 그 파일만 제거합니다. `reset`, `apply`, `migrate --save`, `rule on/off/migrate`는 각자 소유한 범위만 변경합니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`도 인식하며 `rule migrate`는 승인 후 본문을 보존하고 마커만 바꿉니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>`는 지원하지 않습니다.
+내부 명령에 붙는 인자는 사용자 스킬 호출 인자가 아닙니다. `status`, `path`, `plan`, `validate`, 기본 `migrate`, `rule status`, `resolve`는 읽기 전용입니다. 다섯 정책 명령은 `.tigerkit/route.json`만 저장하고 `clear`는 그 파일만 제거합니다. `reset`, `apply`, `migrate --save`, `rule on/off/migrate`는 각자 소유한 범위만 변경합니다. 지침 블록은 `TIGERKIT_ROUTE_MODE_BEGIN/END`를 사용합니다. 기존 `route-mode:begin/end`도 인식하며 `rule migrate`는 승인 후 본문을 보존하고 마커만 바꿉니다. `derive`, `derive --save`, 모드 `use`·`add`·`list`·`update <mode>`는 지원하지 않습니다.
 
 사용자 대응표는 `ROUTE_MODE_CONFIG` 또는 `$XDG_CONFIG_HOME/route-mode/routes.json` (XDG 설정이 없으면 `~/.config/route-mode/routes.json`)입니다. **v2 설정**에는 `version`, `tiers`, `efforts`, 단일 `providers`와 `overrides`만 둡니다. 기존 `providers`에 저장된 칸을 그대로 읽고, 승인받은 칸만 추가하거나 바꿉니다. `standard`라는 **티어 키**는 유지하지만 `active`, `modes.standard`, `modes.economy`, `extends`는 저장하지 않습니다. 기존 `modes.json`을 발견해도 자동 전환하지 않습니다. 선택된 과거 활성 모드의 실효값과 사용자 override를 읽기 전용으로 미리 보고하고, 사용하지 않을 과거 모드 목록과 그 설정이 새 파일로 이동하지 않는다는 점을 승인받습니다. 이전 시 원본은 보존하고 지속 백업을 만든 뒤 새 파일에 저장합니다. 이미 존재하는 새 파일은 덮어쓰지 않습니다.
 
@@ -121,7 +129,7 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 - 같은 대화에서 `recommend`를 다시 호출해도, 새 요청에 관점이 없으면 최신 근거로 예상 구성을 다시 보여 주고 묻습니다. 이전 선택이 여전히 적합하면 추천 옵션으로 제시합니다. 진행 중인 관점 질문에 답하면 그 선택으로 조사를 이어갑니다.
 - 설정한 호스트만 비교 문서와 표에 보이는지 확인합니다. 관점별 공통 구성은 한 번 표시하고, 근거가 부족하거나 상한을 넘은 설정의 이유를 밝힙니다. 관점을 지정한 요청과 미리보기 답변에서는 선택을 다시 묻지 않습니다.
 - 기본과 절약의 [계산 결과](references/selection.md#recommendation-calculator)가 비교 JSON과 일치하는지 확인합니다. 현재값보다 낮아지는 지표와 적용에 필요한 근거가 비어 있는 항목을 표시합니다.
-- 절약, 기본(표준), 고성능에서 Light는 `low`, Standard와 Top은 `medium`과 `high`만 제안합니다. 기존 `xhigh` 이상은 현재값에 표시합니다.
+- 절약, 기본(표준), 고성능에서 Light는 `low`, Standard와 Top은 `medium`과 `high`만 제안합니다. Visual은 `low`, `medium`, `high`를 비교합니다. 기존 `xhigh` 이상은 현재값에 표시합니다.
 - 저장 파일에 모드 키가 없어야 하고 능력 티어 `standard`는 유지되어야 합니다.
 - 벤치마크 결측·호스트 불일치·별칭 미확인 시 추측하거나 자동 적용하지 않아야 합니다.
 - v1의 활성 실효값·override를 이전 미리보기에서 보존하고 비활성 모드가 소실됨을 명시해야 합니다.

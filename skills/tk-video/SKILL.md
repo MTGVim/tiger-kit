@@ -32,6 +32,8 @@ metadata:
 
 # 영상 제작
 
+기획·제작·시각 검증을 위임할 때는 [위임 기준](../tk-delegation/references/delegation.md)에 따라 `visual` 티어를 우선합니다. 이 설정은 작업을 맡는 에이전트에 적용하며 제작 도구는 기존 선택을 유지합니다.
+
 영상 제작 요청을 받으면 [작업별 경로](references/backend-selection.md)를 구분하고 **자료 조사와 기획 전에** [영상 제작 도구와 음원 점검](references/external-production.md)을 먼저 마칩니다. 대본이나 기획안만 요청받으면 제작 도구 점검을 생략합니다.
 
 새 2D·3D 영상의 제작 도구가 Motionmaxxing이면 도구 점검 직후 [Motionmaxxing 기획](references/motion/workflow.md#video-planning-frontier)을 바로 시작합니다. 메인 세션은 [백엔드와 표현 선택](../tk-questioning/references/questions.md#backend-frontier)에 따라 확정한 조건과 맡긴 선택을 넘기고, 사용자가 직접 정할 사항을 확인합니다. Motionmaxxing에서 고른 콘셉트와 대표 장면으로 본 제작 승인을 받습니다.

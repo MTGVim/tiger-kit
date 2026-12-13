@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from render_comparison import validate
+from render_comparison import FAMILIES, validate
 
 
 EFFORTS = {"medium", "high"}
@@ -28,13 +28,13 @@ def pareto(rows):
     return result
 
 
-def measured_rows(data, provider):
+def measured_rows(data, provider, efforts=EFFORTS):
     return [
         {**row, "model": model["id"], "cost": Decimal(str(row["cost"]))}
         for model in data["models"]
         if model["provider"] == provider
         for row in model["rows"]
-        if row["effort"] in EFFORTS and row.get("subscription")
+        if row["effort"] in efforts and row.get("subscription")
         and row["score"] is not None and row["cost"] is not None
     ]
 
@@ -107,6 +107,81 @@ def select(data, provider):
     }
 
 
+def visual(data, provider):
+    models = [m for m in data["models"] if m["provider"] == provider]
+    ranked = [m for m in models if "visualRank" in m]
+    families = FAMILIES.get(provider, ("carbon", "neon"))[-2:]
+    if not ranked:
+        # Compatibility with snapshots collected before explicit Visual ranks.
+        ranked = [m for m in models if set(m["id"].split("-")).intersection(families)]
+    if len(ranked) > 2 or any(sum(family in m["id"].split("-") for m in ranked) > 1
+                              for family in families):
+        return {"primary": None, "alternative": None, "reason": "ambiguous_models",
+                "models": [], "release_priority": False}
+    selected = {m["id"]: m for m in ranked}
+    rows = [r for r in measured_rows(data, provider, {"low", "medium", "high"})
+            if r["model"] in selected]
+    result = {"primary": None, "alternative": None, "reason": "no_measured_rows",
+              "models": sorted(selected), "release_priority": False}
+    if not rows:
+        return result
+
+    cost = median(r["cost"] for r in rows)
+    score = median(Decimal(str(r["score"])) for r in rows)
+    result.update(cost_median=str(cost), score_median=float(score))
+    # Equal points on different models may have different release dates.
+    frontier = [r for r in rows if not any(
+        other["cost"] <= r["cost"] and other["score"] >= r["score"]
+        and (other["cost"], other["score"]) != (r["cost"], r["score"])
+        for other in rows)]
+
+    def span(values):
+        return max(values) - min(values) or Decimal(1)
+
+    cost_range = span([r["cost"] for r in rows])
+    score_range = span([Decimal(str(r["score"])) for r in rows])
+
+    def distance(r):
+        return (max(0, r["cost"] - cost) / cost_range
+                + max(0, score - Decimal(str(r["score"]))) / score_range)
+
+    minimum = min(map(distance, frontier))
+    pool = [r for r in frontier if distance(r) == minimum]
+    result["reason"] = "nearest" if minimum else "within_medians"
+    dates = {selected[r["model"]].get("releaseDate") for r in pool}
+    result["missing_release_dates"] = sorted(mid for mid, m in selected.items() if not m.get("releaseDate"))
+    if None not in dates and len(dates) > 1:
+        pool = [r for r in pool if selected[r["model"]]["releaseDate"] == max(dates)]
+        result["release_priority"] = True
+
+    def efficiency(r):
+        return (-Decimal(str(r["score"])) / r["cost"], *sort_key(r))
+
+    model = min(pool, key=efficiency)["model"]
+    eligible = [r for r in pool if r["model"] == model]
+    primary = min(eligible, key=lambda r: (-r["score"], sort_key(r)))
+    levels = {r["effort"]: r for r in rows if r["model"] == model}
+    if (len(levels) == 3 and primary["effort"] == "high" and levels["medium"] in eligible
+            and levels["low"]["score"] < levels["medium"]["score"] < levels["high"]["score"]
+            and levels["low"]["cost"] < levels["medium"]["cost"] < levels["high"]["cost"]):
+        def slope(a, b):
+            return (b["cost"] - a["cost"]) / (Decimal(str(b["score"])) - Decimal(str(a["score"])))
+        low, medium, high = levels["low"], levels["medium"], levels["high"]
+        if slope(medium, high) >= 2 * slope(low, medium):
+            primary = medium
+    alternative = min((r for r in frontier if r is not primary), key=efficiency, default=None)
+
+    def option(row):
+        if row is None:
+            return None
+        m = selected[row["model"]]
+        return {**candidate(row), "release_date": m.get("releaseDate"),
+                "release_source": m.get("releaseSource")}
+
+    result.update(primary=option(primary), alternative=option(alternative))
+    return result
+
+
 def recommend(data, providers):
     _, available = validate(data)
     missing = set(providers) - available.keys()
@@ -115,7 +190,8 @@ def recommend(data, providers):
     if data.get("scope") not in ("subscriptions", "recommendation"):
         raise ValueError("expected a subscription or recommendation snapshot")
     return {"collected_at": data["collected_at"], "benchmark": data["benchmark"],
-            "providers": {provider: select(data, provider) for provider in sorted(set(providers))}}
+            "providers": {provider: {**select(data, provider), "visual": visual(data, provider)}
+                          for provider in sorted(set(providers))}}
 
 
 def main():

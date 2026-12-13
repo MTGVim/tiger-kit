@@ -114,6 +114,7 @@ def validate(data):
             url(provider["plansSource"])
     subscription_scope = scope in ("subscriptions", "recommendation")
     keys = set()
+    visual_ranks = set()
     plottable = 0
     for model in data["models"]:
         model_id = model["id"]
@@ -122,6 +123,17 @@ def validate(data):
         keys.add(model_id)
         if model["provider"] not in providers:
             raise ValueError("unknown model provider")
+        if "visualRank" in model:
+            rank = model["visualRank"]
+            if type(rank) is not int or rank not in (1, 2) or (model["provider"], rank) in visual_ranks:
+                raise ValueError("visualRank must be unique per provider and either 1 or 2")
+            visual_ranks.add((model["provider"], rank))
+        if "releaseDate" in model or "releaseSource" in model:
+            released = model.get("releaseDate")
+            if (not isinstance(released, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", released)
+                    or date.fromisoformat(released) > timestamp.date() or not model.get("releaseSource")):
+                raise ValueError("expected a dated release with a source by the acquisition date")
+            url(model["releaseSource"])
         if "candidateRole" in model and (
             scope != "recommendation" or model["provider"] != "google"
             or model["candidateRole"] not in ("standard", "top")
