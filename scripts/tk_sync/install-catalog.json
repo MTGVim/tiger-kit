@@ -143,6 +143,14 @@
         "tk-writing"
       ]
     },
+    "tk-pr-comics": {
+      "requires": [
+        "tk-ask-repo",
+        "tk-explain",
+        "tk-questioning",
+        "tk-writing"
+      ]
+    },
     "tk-pr-media": {
       "requires": [
         "tk-ask-repo",

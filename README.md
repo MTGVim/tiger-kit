@@ -78,6 +78,12 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 한 설정을 골라 적용하면 `tk-video`와 `tk-image` 등에서 기획·제작·시각 검증을 위임할 때 사용합니다. 미설정이면 기존 Top을 사용합니다. `/tk-route set visual`은 현재 worktree에서 모든 위임을 Visual로 고정할 때만 사용하세요.
 
+### PR 변경을 만화로 설명하기
+
+PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요. 이미 열린 PR이나 연결된 이슈는 `/tk-pr-comics MTGVim/tiger-kit#583`처럼 지정합니다. 변경 전후를 비교하는 SVG와 브라우저 미리보기를 만들며 GitHub에 게시하지 않습니다.
+
+Python 3.10 이상으로 렌더링합니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터·말풍선·글꼴과 Rough.js](skills/tk-pr-comics/NOTICE.md)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
+
 ### 세션 인수인계
 
 현재 작업을 저장하려면 `using tk-handoff`, 다음 세션에서 이어가려면 `using tk-handoff, resume`을 요청하세요. 인계 파일은 worktree에 저장되므로 삭제 전에 필요한 파일을 보존하세요.
@@ -114,6 +120,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | [tk-pr-respond](skills/tk-pr-respond/SKILL.md) | `hybrid` | 한 PR의 리뷰와 지원 CI에 대응합니다. |
 | [tk-pr-rebase](skills/tk-pr-rebase/SKILL.md) | `hybrid` | 지정 PR의 기준 브랜치 갱신과 `tk-pr-sweep`·`tk-pr-respond`의 승인된 작업 넘김을 처리합니다. |
 | [tk-pr-sweep](skills/tk-pr-sweep/SKILL.md) | `user` | 여러 PR을 분류하고 승인된 유지보수를 처리합니다. |
+| [tk-pr-comics](skills/tk-pr-comics/SKILL.md) | `user` | 현재 변경이나 PR을 리뷰어용 SVG 만화로 만듭니다. |
 | [tk-pr-media](skills/tk-pr-media/SKILL.md) | `hybrid` | PR에 로컬 이미지·GIF·영상을 올립니다. |
 
 ### 이해·연구·학습

@@ -1,0 +1,6 @@
+{{#emotion}}
+  <comic name="{{name}}/{{angle}}/emotion/{{emotion}}.svg"></comic>
+{{/emotion}}
+{{#pose}}
+  <comic name="{{name}}/{{angle}}/pose/{{pose}}.svg"></comic>
+{{/pose}}
