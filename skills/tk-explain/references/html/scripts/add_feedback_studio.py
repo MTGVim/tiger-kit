@@ -14,7 +14,7 @@ The image stays as the poster, print/export picture and fallback.
 Exit codes: 0 written / selftest ok, 2 bad input. Standard library only.
 """
 import argparse
-from html_controls import STUDIO_MARK as MARK, assemble_delivery_shell, embed_local_media, media_data_url, video_download, write_html
+from html_controls import STUDIO_MARK as MARK, DeliveryShell, assemble_delivery_shell, embed_local_media, media_data_url, video_download, write_html
 import json
 import html as htmllib
 import os
@@ -255,7 +255,10 @@ def main(argv=None):
                 raise ValueError("the source already has an embedded gallery media map")
             payload = json.dumps(embedded, ensure_ascii=False).replace("<", "\\u003c")
             block = f'<script id="tk-offline-media" type="application/json">{payload}</script>'
-            page = re.sub(r"</body\s*>", lambda match: block + match[0], page, count=1, flags=re.I)
+            end = DeliveryShell(page).body_end
+            if end is None:
+                raise ValueError("page has no closing body tag")
+            page = page[:end] + block + page[end:]
         videos = targets
         if a.owner_skill and not re.fullmatch(r'tk-[a-z0-9]+(?:-[a-z0-9]+)*', a.owner_skill):
             raise ValueError('owner-skill must be an exact tk-* skill name')
@@ -326,6 +329,11 @@ def selftest():
         assert "data-tk-delivery-shell" in delivery and "data:image/png;base64,aW1hZ2U=" in delivery
         assert "data:video/mp4;base64,bXA0" in delivery
         assert Path(source).read_text(encoding="utf-8") == generic
+        body_literal = '<script>const markup = "</body>";</script>'
+        Path(source).write_text(generic.replace('</BODY>', body_literal + '</BODY>'), encoding="utf-8")
+        script_delivery = os.path.join(d, "script.html")
+        assert main(["--input", source, "--output", script_delivery, "--video", f"a={mp4}"]) == 0
+        assert body_literal + '<script id="tk-offline-media"' in Path(script_delivery).read_text(encoding="utf-8")
         for i, selector in enumerate(('[data-theme="dark"]', "[data-theme=dark]")):
             valid = generic.replace("</head>", f'<style>:root{selector} {{ color: white; }}</style></head>')
             with open(source, "w", encoding="utf-8") as stream:
