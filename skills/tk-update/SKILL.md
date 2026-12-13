@@ -27,6 +27,8 @@ metadata:
 
 처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. 새 리비전의 TigerKit은 전체 스킬을 지정한 세 호스트에 추가하고, 이후 Skills CLI로 설치된 전역 스킬을 갱신합니다. 전역 갱신에서 Skills CLI가 원본에서 삭제됐다고 보고한 스킬은 설치 장부와 대조한 뒤 자동으로 정리합니다. 이 단계는 Skills CLI로 설치한 모든 전역 스킬에 적용합니다. 설치 사본은 사용자 수정까지 포함해 `$XDG_STATE_HOME/tiger-kit/retired-skills/`(기본 위치 `~/.local/state/tiger-kit/retired-skills/`)에 먼저 백업합니다. 각 백업의 `restore.json`에서 원래 위치를 확인할 수 있습니다. 백업에 실패하거나 설치 대상이 바뀌면 해당 사본을 보존합니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
 
+TigerKit 갱신 화면에는 실행 모드, 단계별 상태, 전역 스킬 갱신 건수와 실패 상세를 표시합니다. 상태 색상은 터미널에서 사용하며 `NO_COLOR=1`로 끌 수 있습니다. Skills CLI의 설치 목록, 저장소별 확인 메시지, 스킬별 갱신 성공 메시지는 생략합니다.
+
 Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 실행합니다. [TigerKit 지원 환경](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0034-use-wsl-on-windows.md)
 
 `--full`은 설치된 Bun, Homebrew, GitHub CLI 확장, Rustup, 전역 npm 패키지를 각 관리자로 갱신합니다. 마지막에 `~/.config/tiger-kit/sync.d/`에서 사용자 소유의 실행 가능한 일반 파일을 파일명 순으로 실행합니다. CodeGraph나 Oh My Zsh를 별도 방식으로 설치한 경우에는 [사용자 갱신 스크립트](references/user-updates.md)를 참고합니다.

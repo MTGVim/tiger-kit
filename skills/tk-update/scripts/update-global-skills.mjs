@@ -5,13 +5,27 @@ import { homedir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
-import { isDeepStrictEqual } from 'node:util';
+import { isDeepStrictEqual, stripVTControlCharacters } from 'node:util';
 
 const home = homedir();
 const state = resolve(process.env.XDG_STATE_HOME || join(home, '.local', 'state'));
 const lockPath = process.env.XDG_STATE_HOME
     ? join(state, 'skills', '.skill-lock.json')
     : join(home, '.agents', '.skill-lock.json');
+
+const routineUpdateOutput = [
+    /^\s*$/,
+    /^│$/,
+    /^Checking for skill updates…$/,
+    /^Fetching \d+ sources?…$/,
+    /^Checking skills from source: /,
+    /^Found \d+ global update\(s\)$/,
+    /^(?:[◒◐◓◑◇]  (?:Downloading \d+ sources?…|Downloaded \d+ sources?))+$/,
+    /^Updating .+…$/,
+    /^  ✓ Updated /,
+    /^  (?:1 new skill|\d+ new skills) available from /,
+    /^    Tip: To install new skills, run npx skills update -g --discover$/,
+];
 
 function readLock() {
     try {
@@ -35,9 +49,16 @@ async function runUpdate(cli) {
     const candidates = new Map();
     let block;
     for await (const raw of createInterface({ input: child.stdout, crlfDelay: Infinity })) {
-        const line = raw.replace(/^\x1b\[2K/, '');
+        const line = stripVTControlCharacters(raw);
         const endsDeletionBlock = block && line === 'Skipping deletion in non-interactive mode.';
-        if (!endsDeletionBlock) console.log(line);
+        const updated = /^✓ Updated (\d+) skill\(s\)$/.exec(line);
+        if (updated) {
+            console.log(`  스킬 ${updated[1]}개를 갱신했습니다.`);
+        } else if (line === '✓ All global skills are up to date') {
+            console.log('  전역 스킬이 모두 최신 상태입니다.');
+        } else if (!endsDeletionBlock && !routineUpdateOutput.some((pattern) => pattern.test(line))) {
+            console.log(line);
+        }
         const warning = /^Warning: The following skills from (.+) appear to have been deleted upstream:$/.exec(line);
         if (warning) {
             block = { source: warning[1], names: [] };

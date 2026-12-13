@@ -20,29 +20,46 @@ for arg in "$@"; do
     esac
 done
 
+accent=''
+success=''
+warning=''
+error=''
+reset=''
+if [[ -t 1 && -t 2 && ${TERM:-dumb} != dumb && -z ${NO_COLOR:-} ]]; then
+    accent=$'\e[1;36m'
+    success=$'\e[32m'
+    warning=$'\e[33m'
+    error=$'\e[31m'
+    reset=$'\e[0m'
+fi
+
+mode='기본 갱신'
+if "$full"; then mode='전체 갱신'; fi
+if "$force"; then mode+=' / TigerKit 재설치'; fi
+if "$dry_run"; then mode+=' / 미리보기'; fi
+printf '%s🐯 TigerKit%s  │  %s\n' "$accent" "$reset" "$mode"
+
 failed=()
-step=0
 run_step() {
     local label=$1 status
     shift
-    step=$((step + 1))
-    printf '\n[%d] %s\n' "$step" "$label"
+    printf '\n%s▸ %s%s\n' "$accent" "$label" "$reset"
     if "$dry_run"; then
-        printf '  실행 예정:'
+        printf '  실행 예정'
         printf ' %q' "$@"
         printf '\n'
     elif "$@"; then
-        printf '  완료: %s\n' "$label"
+        printf '  %s✓ 완료%s\n' "$success" "$reset"
     else
         status=$?
         failed+=("$label ($status)")
-        printf '  실패: %s (종료 코드 %d)\n' "$label" "$status" >&2
+        printf '  %s✗ 실패%s  %s (종료 코드 %d)\n' "$error" "$reset" "$label" "$status" >&2
         return "$status"
     fi
 }
 
 skip_step() {
-    printf '  건너뜀: %s\n' "$1"
+    printf '\n%s↷ 건너뜀%s  %s\n' "$warning" "$reset" "$1"
 }
 
 update_brew() {
@@ -50,7 +67,7 @@ update_brew() {
 }
 
 update_tigerkit() {
-    npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y || return $?
+    npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y --quiet || return $?
     if [[ -n "$revision" ]]; then
         mkdir -p "${stamp%/*}" && printf '%s\n' "$revision" > "$stamp" || \
             printf '  다음 실행을 위한 리비전 기록을 저장하지 못했습니다.\n' >&2
@@ -73,10 +90,10 @@ fi
 tigerkit_ready=false
 if command -v npx >/dev/null 2>&1; then
     if [[ -n "$revision" && "$revision" == "$cached" ]] && ! "$force"; then
-        skip_step "TigerKit 이미 ${revision:0:12}"
+        skip_step "TigerKit 최신 버전 (${revision:0:12})"
         tigerkit_ready=true
     elif "$dry_run"; then
-        run_step 'TigerKit 스킬' npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y
+        run_step 'TigerKit 스킬' npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y --quiet
         tigerkit_ready=true
     elif run_step 'TigerKit 스킬' update_tigerkit; then
         tigerkit_ready=true
@@ -86,7 +103,8 @@ else
 fi
 if "$tigerkit_ready"; then
     if "$dry_run"; then
-        printf '\n공통 사용자 지침 미리보기는 현재 설치본과 호스트 디렉터리를 기준으로 합니다.\n'
+        printf '\n%s▸ 공통 사용자 지침 미리보기%s\n' "$accent" "$reset"
+        printf '  현재 설치본과 호스트 디렉터리를 기준으로 표시합니다.\n'
         if ! python3 -B "$guidance_script" --check; then
             failed+=('공통 사용자 지침 미리보기')
         fi
@@ -131,12 +149,12 @@ if "$full"; then
 fi
 
 if (( ${#failed[@]} )); then
-    printf '\n갱신 실패 항목\n' >&2
-    printf '  %s\n' "${failed[@]}" >&2
+    printf '\n%s✗ 실패한 단계 %d개%s\n' "$error" "${#failed[@]}" "$reset" >&2
+    printf '  - %s\n' "${failed[@]}" >&2
     exit 1
 fi
 if "$dry_run"; then
-    printf '\n갱신 미리보기 완료\n'
+    printf '\n%s✓ 갱신 미리보기 완료%s\n' "$success" "$reset"
 else
-    printf '\n갱신 완료\n'
+    printf '\n%s✓ 갱신 완료%s\n' "$success" "$reset"
 fi
