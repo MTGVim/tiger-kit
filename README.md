@@ -1,4 +1,6 @@
-# TigerKit
+<h1 align="center">
+  <img src="assets/tigerkit.webp" alt="TigerKit" width="360">
+</h1>
 
 `Claude Code`, `Codex`, `Hermes Agent`에서 골라 쓰는 작고 조합 가능한 에이전트 스킬 모음입니다.
 
