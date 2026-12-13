@@ -108,9 +108,9 @@ class ShellUpdate(unittest.TestCase):
         soul.write_bytes(b'Personal identity\n')
         preview = self.update('--dry-run')
         self.assertEqual(preview.returncode, 0, preview.stderr)
-        self.assertIn(f'would update: {target}', preview.stdout)
-        self.assertIn(f'would create: {claude / "CLAUDE.md"}', preview.stdout)
-        self.assertIn(f'would update: {soul}', preview.stdout)
+        self.assertIn(f'· Codex  갱신 예정  {target}', preview.stdout)
+        self.assertIn(f'· Claude Code  등록 예정  {claude / "CLAUDE.md"}', preview.stdout)
+        self.assertIn(f'· Hermes  갱신 예정  {soul}', preview.stdout)
         self.assertEqual(target.read_bytes(), original)
         self.assertEqual(soul.read_bytes(), b'Personal identity\n')
         self.assertFalse((claude / 'CLAUDE.md').exists())
@@ -147,6 +147,35 @@ class ShellUpdate(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('TIGERKIT_USER_GUIDANCE_BEGIN', (self.home / '.codex/AGENTS.md').read_text())
         self.assertIn('brew update', self.events.read_text())
+
+    def test_guidance_summarizes_unchanged_hosts_and_uninitialized_hermes(self):
+        for host in ('.codex', '.claude', '.hermes'):
+            (self.home / host).mkdir()
+        self.assertEqual(self.update().returncode, 0)
+        preview = self.update('--dry-run')
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertEqual(preview.stdout.count('· Claude Code  변경 없음'), 1)
+        self.assertIn('· Codex  변경 없음', preview.stdout)
+        self.assertIn('↷ Hermes  SOUL.md 초기화 필요', preview.stdout)
+        self.assertNotIn('unchanged:', preview.stdout)
+        self.assertFalse((self.home / '.hermes/SOUL.md').exists())
+
+    def test_audit_table_is_compact_and_install_failure_remains_visible(self):
+        self.command('npx', """
+if [[ "$2" == --package=skills ]]; then exit 0; fi
+printf '%s\\n' '│' '◇  Security Risk Assessments ───╮' \\
+    '│  Gen  Socket  Snyk  │' '│  tk-update  Safe  0 alerts  Med Risk  │' \\
+    '│  Review before installing:  │' '│  Details: https://skills.sh/MTGVim/tiger-kit  │' \\
+    '├──────────────────────────────╯' 'clone failed' >&2
+exit 7
+""")
+        result = self.update()
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn('Security Risk Assessments', result.stderr)
+        self.assertIn('! 스킬 보안 경고  https://skills.sh/MTGVim/tiger-kit', result.stderr)
+        self.assertIn('clone failed', result.stderr)
+        self.assertIn('TigerKit 스킬 (7)', result.stderr)
+        self.assertFalse((self.home / 'cache/tk-sync-sha-hermes-agent').exists())
 
     def test_failed_skill_add_leaves_managed_guidance_untouched(self):
         (self.home / '.codex').mkdir()

@@ -67,7 +67,14 @@ update_brew() {
 }
 
 update_tigerkit() {
-    npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y --quiet || return $?
+    local -a install_status
+    {
+        "${tigerkit_install[@]}" 2>&1 1>&3 |
+            python3 -Bu "$script_dir/compact_skills_audit.py" >&2
+        install_status=("${PIPESTATUS[@]}")
+    } 3>&1
+    if (( install_status[0] != 0 )); then return "${install_status[0]}"; fi
+    if (( install_status[1] != 0 )); then return "${install_status[1]}"; fi
     if [[ -n "$revision" ]]; then
         mkdir -p "${stamp%/*}" && printf '%s\n' "$revision" > "$stamp" || \
             printf '  다음 실행을 위한 리비전 기록을 저장하지 못했습니다.\n' >&2
@@ -76,6 +83,7 @@ update_tigerkit() {
 
 script_dir="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 guidance_script="$script_dir/install_user_guidance.py"
+tigerkit_install=(npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y --quiet)
 
 stamp="${XDG_CACHE_HOME:-$HOME/.cache}/tk-sync-sha-hermes-agent"
 revision=''
@@ -93,7 +101,7 @@ if command -v npx >/dev/null 2>&1; then
         skip_step "TigerKit 최신 버전 (${revision:0:12})"
         tigerkit_ready=true
     elif "$dry_run"; then
-        run_step 'TigerKit 스킬' npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y --quiet
+        run_step 'TigerKit 스킬' "${tigerkit_install[@]}"
         tigerkit_ready=true
     elif run_step 'TigerKit 스킬' update_tigerkit; then
         tigerkit_ready=true
@@ -105,11 +113,11 @@ if "$tigerkit_ready"; then
     if "$dry_run"; then
         printf '\n%s▸ 공통 사용자 지침 미리보기%s\n' "$accent" "$reset"
         printf '  현재 설치본과 호스트 디렉터리를 기준으로 표시합니다.\n'
-        if ! python3 -B "$guidance_script" --check; then
+        if ! python3 -B "$guidance_script" --check --compact; then
             failed+=('공통 사용자 지침 미리보기')
         fi
     else
-        run_step '공통 사용자 지침 등록 및 갱신' python3 -B "$guidance_script" --apply
+        run_step '공통 사용자 지침 등록 및 갱신' python3 -B "$guidance_script" --apply --compact
     fi
 else
     skip_step 'TigerKit 갱신 후 공통 사용자 지침을 다시 갱신하세요.'

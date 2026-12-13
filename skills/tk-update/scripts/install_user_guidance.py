@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import sys
 import tempfile
 
 SHARED_START = "<!-- TIGERKIT_USER_GUIDANCE_BEGIN -->"
@@ -23,6 +24,7 @@ LEGACY_END = "<!-- MTGVIM_FLUENT_KOREAN_END -->"
 HOST_CONFIG = {"claude-code": ("CLAUDE_CONFIG_DIR", ".claude"),
                "codex": ("CODEX_HOME", ".codex"),
                "hermes-agent": ("HERMES_HOME", ".hermes")}
+HOST_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "hermes-agent": "Hermes"}
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 MARKDOWN_LINE = re.compile(r"[^\r\n]*(?:\r\n|[\r\n]|$)")
 HTML_COMMENT_START = re.compile(r"^ {0,3}<!--")
@@ -199,7 +201,7 @@ def file_identity(info: os.stat_result | None):
             info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
-def guidance_target(home: Path, agent: str) -> Path | None:
+def guidance_target(home: Path, agent: str, *, compact: bool = False) -> Path | None:
     variable, default = HOST_CONFIG[agent]
     override = os.environ.get(variable)
     if agent == "hermes-agent" and not override:
@@ -213,6 +215,8 @@ def guidance_target(home: Path, agent: str) -> Path | None:
     if not safe_directory(directory):
         if override:
             raise ValueError(f"{variable} does not name an existing directory: {directory}")
+        if compact:
+            print(f"  ↷ {HOST_NAMES[agent]}  호스트 설정 없음")
         return None
     if agent == "claude-code":
         return directory / "CLAUDE.md"
@@ -227,7 +231,7 @@ def guidance_target(home: Path, agent: str) -> Path | None:
                 if not safe_directory(directory):
                     raise ValueError("Hermes 활성 프로필 디렉터리를 찾을 수 없습니다")
         if directory.parent.name == "profiles" and os.path.lexists(directory.parent / ".deleted" / directory.name):
-            print("skipped (deleted Hermes profile):", directory)
+            print("  ↷ Hermes  삭제된 프로필" if compact else "skipped (deleted Hermes profile):", directory)
             return None
         return directory / "SOUL.md"
     override_file = directory / "AGENTS.override.md"
@@ -235,7 +239,7 @@ def guidance_target(home: Path, agent: str) -> Path | None:
     return override_file if contents and contents.decode("utf-8").strip() else directory / "AGENTS.md"
 
 
-def backup_original(target: Path, original: bytes) -> None:
+def backup_original(target: Path, original: bytes, *, compact: bool = False) -> None:
     backup = tempfile.NamedTemporaryFile(dir=target.parent, prefix=target.name + ".bak-", delete=False)
     try:
         with backup:
@@ -245,10 +249,10 @@ def backup_original(target: Path, original: bytes) -> None:
     except OSError:
         Path(backup.name).unlink()
         raise
-    print("backup:", backup.name)
+    print("    백업" if compact else "backup:", backup.name)
 
 
-def atomic_write(target: Path, content: bytes, original: bytes | None) -> None:
+def atomic_write(target: Path, content: bytes, original: bytes | None, *, compact: bool = False) -> None:
     info = safe_target(target)
     identity = file_identity(info)
     if read_target(target) != original:
@@ -265,7 +269,7 @@ def atomic_write(target: Path, content: bytes, original: bytes | None) -> None:
         if info is None:
             os.link(tmp, target)
         else:
-            backup_original(target, original)
+            backup_original(target, original, compact=compact)
             tmp.chmod(info.st_mode & 0o777)
             if read_target(target) != original or file_identity(safe_target(target)) != identity:
                 raise ValueError(f"target changed before replacement: {target}")
@@ -275,9 +279,10 @@ def atomic_write(target: Path, content: bytes, original: bytes | None) -> None:
             tmp.unlink()
 
 
-def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool, managed_only: bool):
+def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool, managed_only: bool,
+                  compact: bool = False):
     if agent == "hermes-agent" and os.path.lexists(target.with_name("distribution.yaml")):
-        print("skipped (Hermes distribution profile):", target)
+        print("  ↷ Hermes  배포형 프로필" if compact else "skipped (Hermes distribution profile):", target)
         return []
     original = read_target(target)
     # Keep an existing UTF-8 BOM outside the managed block.
@@ -286,18 +291,29 @@ def plan_guidance(target: Path, agent: str, body: str, *, migrate_route: bool, m
     current = current.removeprefix(prefix)
     spans = managed_spans(current)
     if managed_only and spans["user-guidance"] is None:
-        print("skipped (TigerKit guidance not registered):", target)
-        print("  최초 등록은 갱신된 tk-update를 다시 실행하면 진행됩니다.")
+        if compact:
+            print(f"  ↷ {HOST_NAMES[agent]}  지침 등록 필요")
+        else:
+            print("skipped (TigerKit guidance not registered):", target)
+            print("  최초 등록은 갱신된 tk-update를 다시 실행하면 진행됩니다.")
         return []
     if agent == "hermes-agent" and spans["user-guidance"] is None:
         identity = re.sub(r"<!--.*?-->", "", current, flags=re.S).strip()
         if not identity or identity == "# Hermes Agent Persona":
-            print("skipped (Hermes identity not initialized):", target)
-            print("  Hermes에서 프로필의 SOUL.md를 초기화한 후 tk-update를 다시 실행하세요.")
+            if compact:
+                print("  ↷ Hermes  SOUL.md 초기화 필요")
+            else:
+                print("skipped (Hermes identity not initialized):", target)
+                print("  Hermes에서 프로필의 SOUL.md를 초기화한 후 tk-update를 다시 실행하세요.")
             return []
     if spans["route-mode"] and spans["route-mode"][0] == "old" and not migrate_route:
-        print("route-mode marker migration available via tk-route's route_mode.py rule migrate "
-              f"--file <path> --host {agent} (requires separate approval):", target)
+        command = f"route_mode.py rule migrate --file <path> --host {agent}"
+        if compact:
+            print(f"  ! {HOST_NAMES[agent]}  위임 규칙 표식 이전은 별도 승인 필요")
+            print(f"    {command}  ({target})")
+        else:
+            print(f"route-mode marker migration available via tk-route's {command} "
+                  "(requires separate approval):", target)
     changes = []
     if agent == "claude-code":
         payload = target.with_name("TK.md")
@@ -333,31 +349,49 @@ def main() -> int:
     parser.add_argument("--migrate-route-mode", action="store_true",
                         help="also migrate legacy route-mode marker names without changing their content")
     parser.add_argument("--managed-only", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--compact", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.compact:
+        sys.stdout.reconfigure(encoding="utf-8", errors="surrogateescape")
 
     home = Path.home().absolute()
     source = Path(__file__).resolve().with_name("TK.md")
     body = source.read_text(encoding="utf-8")
     selected = HOST_CONFIG if args.agent == "all" else [args.agent]
-    pending: list[tuple[Path, bytes | None, bytes]] = []
+    pending: dict[str, list[tuple[Path, bytes | None, bytes]]] = {}
     # Preflight all selected files before modifying any of them.
     for agent in selected:
-        target = guidance_target(home, agent)
+        target = guidance_target(home, agent, compact=args.compact)
         if target is None:
-            print(f"skipped ({agent} not configured):", home / HOST_CONFIG[agent][1])
+            if not args.compact:
+                print(f"skipped ({agent} not configured):", home / HOST_CONFIG[agent][1])
             continue
-        pending.extend(plan_guidance(target, agent, body, migrate_route=args.migrate_route_mode,
-                                     managed_only=args.managed_only))
+        pending[agent] = plan_guidance(target, agent, body, migrate_route=args.migrate_route_mode,
+                                       managed_only=args.managed_only, compact=args.compact)
 
     # Publish Claude's import payload before the referencing file. A retry can reuse the marked payload.
-    for target, original, changed in pending:
-        if changed == original:
-            print("unchanged:", target)
-        elif args.apply:
-            atomic_write(target, changed, original)
-            print("created:" if original is None else "updated:", target)
-        else:
-            print("would create:" if original is None else "would update:", target)
+    for agent, files in pending.items():
+        if args.compact and files and all(original == changed for _, original, changed in files):
+            print(f"  · {HOST_NAMES[agent]}  변경 없음")
+            continue
+        for target, original, changed in files:
+            if changed == original:
+                if not args.compact:
+                    print("unchanged:", target)
+                continue
+            if args.apply:
+                atomic_write(target, changed, original, compact=args.compact)
+                status = "등록" if original is None else "갱신"
+                legacy = "created:" if original is None else "updated:"
+                marker = "✓"
+            else:
+                status = "등록 예정" if original is None else "갱신 예정"
+                legacy = "would create:" if original is None else "would update:"
+                marker = "·"
+            if args.compact:
+                print(f"  {marker} {HOST_NAMES[agent]}  {status}  {target}")
+            else:
+                print(legacy, target)
     return 0
 
 
