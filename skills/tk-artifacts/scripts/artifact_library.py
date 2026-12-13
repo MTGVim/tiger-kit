@@ -1024,7 +1024,100 @@ def related_oa_root(rows, path, url):
     return False
 
 
-def gc_inventory(root, trash):
+class PageMediaReferences(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.frames = set()
+        self.videos = set()
+        self.has_base = False
+        self.in_player_data = False
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "base" and "href" in attrs:
+            self.has_base = True
+        elif tag == "iframe" and attrs.get("src"):
+            self.frames.add(attrs["src"])
+        elif tag == "script":
+            self.in_player_data = attrs.get("id") == "fp-data" and attrs.get("type") == "application/json"
+        elif tag in {"video", "source", "a"}:
+            keys = ("href",) if tag == "a" else ("src", "data-src", "data-video-src", "data-media-src")
+            self.videos.update(attrs[key] for key in keys if attrs.get(key))
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.in_player_data = False
+
+    def handle_data(self, data):
+        if self.in_player_data:
+            try:
+                player = json.loads(data)
+            except ValueError:
+                return
+            if isinstance(player, dict) and isinstance(player.get("video_url"), str):
+                self.videos.add(player["video_url"])
+
+
+def page_reference(page, html, reference):
+    try:
+        url = urlsplit(reference)
+        path = unquote(url.path)
+        if url.scheme or url.netloc or not path or path.startswith("/"):
+            return None
+        relative = posixpath.normpath(posixpath.join(html.parent.relative_to(page).as_posix(), path))
+        return within(page, relative)
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
+def missing_page_videos(page):
+    pending, seen, missing = [page / "index.html"], set(), set()
+    while pending:
+        html = pending.pop()
+        if html in seen:
+            continue
+        seen.add(html)
+        try:
+            parser = PageMediaReferences()
+            parser.feed(regular(safe(html)).read_text(encoding="utf-8"))
+            parser.close()
+        except (OSError, ValueError, RuntimeError, AssertionError):
+            continue
+        if parser.has_base:
+            continue
+        for reference in parser.frames:
+            path = page_reference(page, html, reference)
+            if path is not None and path.suffix.lower() in HTML_TYPES:
+                pending.append(path)
+        for reference in parser.videos:
+            path = page_reference(page, html, reference)
+            if path is not None and path.suffix.lower() in VIDEO_TYPES | {".ogv", ".m3u8"}:
+                try:
+                    if not exists(path):
+                        missing.add(path.relative_to(page).as_posix())
+                except OSError:
+                    continue
+    return sorted(missing)
+
+
+def gc_missing_video_pages(copies, rows):
+    pages = []
+    for row in sorted(rows, key=lambda row: row["url"]):
+        page = Path(row["root"])
+        if page.parent != copies or row.get("type") != "page":
+            continue
+        try:
+            link = page_link(row, safe(page))
+        except GC_ERRORS:
+            continue
+        missing = missing_page_videos(page)
+        if missing:
+            pages.append({"title": row.get("title") or row["url"], "view_url": link["view_url"],
+                          "missing_files": missing})
+    return pages
+
+
+def gc_inventory(root, trash, *, report_missing_videos=False):
     rows = gc_oa_inventory()
     by_url = {row["url"]: row for row in rows}
     copies = root / ".open-artifacts"
@@ -1113,8 +1206,12 @@ def gc_inventory(root, trash):
             protect(name, page, error)
 
     counts["protected"] = len(protected)
-    return {"counts": counts, "protected": protected, "items": candidates,
-            "estimated_reclaim_bytes": sum(item["reclaim_bytes"] for item in candidates)}
+    result = {"counts": counts, "protected": protected, "items": candidates,
+              "estimated_reclaim_bytes": sum(item["reclaim_bytes"] for item in candidates)}
+    if report_missing_videos:
+        pages = gc_missing_video_pages(copies, rows)
+        result.update(missing_video_page_count=len(pages), missing_video_pages=pages)
+    return result
 
 
 def confirm_inactive_registration(url):
@@ -1243,7 +1340,7 @@ def gc_command(root, plan_id, confirmed):
     if confirmed != bool(plan_id):
         raise ValueError("GC apply requires both the displayed plan ID and --confirm")
     trash = oa_trash_path()
-    current = gc_inventory(root, trash)
+    current = gc_inventory(root, trash, report_missing_videos=not plan_id)
     candidates = current["items"]
     current["items"] = [gc_summary(item) for item in candidates]
     if not plan_id:

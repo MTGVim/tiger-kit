@@ -70,6 +70,8 @@ inspect 결과의 정확한 경로·유형·개수를 확인합니다. export는
 
 `/tk-artifacts gc`는 TigerKit 원본과 Open Artifacts 등록을 대조합니다. 설치된 스크립트가 정상·로컬 고아·OA 고아·보호 항목 수와 보호 사유, 정리 대상의 이름·경로·사유·용량·예정 조치를 출력합니다. 로컬 휴지통 이동의 회수 용량은 0바이트입니다. OA 게시용 사본은 파일 크기의 합으로 회수 예상치를 계산합니다.
 
+첫 검사에서 TigerKit 게시 폴더의 HTML과 내부 프레임에 적힌 로컬 영상 경로를 확인합니다. 파일이 빠진 Page 수와 각 Page의 제목, 열람 링크, 누락 파일 경로를 출력합니다. 이 결과는 재생 문제를 확인하는 데 사용합니다. 정리 대상과 예상 회수 용량은 기존 고아 판정으로 계산합니다.
+
 ```bash
 python3 <installed-tk-artifacts>/scripts/artifact_library.py gc
 python3 <installed-tk-artifacts>/scripts/artifact_library.py gc --apply <plan-id> --confirm

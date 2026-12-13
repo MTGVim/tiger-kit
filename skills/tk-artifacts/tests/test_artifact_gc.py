@@ -64,6 +64,40 @@ class ArtifactGCTests(unittest.TestCase):
             {"id": manifest["id"], "revision": manifest["revision"]}]}), encoding="utf-8")
         return str(path)
 
+    def test_gc_reports_missing_published_videos_without_planning_cleanup(self):
+        page = self.root / ".open-artifacts/legacy-page"
+        player = page / "files-revision/index.html"
+        player.parent.mkdir(parents=True)
+        (page / "index.html").write_text('<iframe src="files-revision/index.html"></iframe>')
+        player.write_text(
+            '<video data-media-src="lost%20video.mp4?rev=1"><source src="present.webm"></video>'
+            '<script id="fp-data" type="application/json">{"video_url":"playback.mp4"}</script>'
+            '<a href="lost%20video.mp4" download>Download</a>'
+            '<a href="https://example.org/remote.mp4">Remote</a>'
+            '<a href="../../outside.mp4">Outside</a>'
+        )
+        video = player.with_name("lost video.mp4")
+        video.write_bytes(b"video")
+        playback = player.with_name("playback.mp4")
+        playback.write_bytes(b"video")
+        player.with_name("present.webm").write_bytes(b"video")
+        published = self.oa("publish", title="Legacy video", type_url="open-artifacts://type/page",
+                            folder=str(page), open="never")
+        self.assertEqual(self.cli("gc")["missing_video_pages"], [])
+
+        video.unlink()
+        playback.unlink()
+        plan = self.cli("gc")
+        self.assertEqual(plan["missing_video_page_count"], 1)
+        self.assertEqual(plan["missing_video_pages"], [{
+            "title": "Legacy video", "view_url": published["view_url"],
+            "missing_files": ["files-revision/lost video.mp4", "files-revision/playback.mp4"],
+        }])
+        self.assertEqual(plan["counts"]["protected"], 1)
+        self.assertEqual(plan["items"], [])
+        self.assertEqual(plan["estimated_reclaim_bytes"], 0)
+        self.assertNotIn("plan_id", plan)
+
     def test_both_directions_normal_external_zip_restore_and_idempotence(self):
         original, local_url = self.register("local-orphan")
         lost, oa_url = self.register("oa-orphan")
