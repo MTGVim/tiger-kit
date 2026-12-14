@@ -17,6 +17,7 @@ const lockPath = process.env.XDG_STATE_HOME
 
 const audioSkills = new Set(['tk-tts', 'tk-music', 'tk-sfx']);
 const tigerKitSources = new Set(['MTGVim/tiger-kit', 'https://github.com/MTGVim/tiger-kit']);
+const audioInstallCommand = 'uv tool install git+https://github.com/MTGVim/tiger-audio --python 3.12';
 
 const routineUpdateOutput = [
     /^\s*$/,
@@ -115,37 +116,50 @@ function uniqueName(name, lock) {
     return name !== '*' && Object.keys(lock).every((key) => key === name || folderName(key) !== folderName(name));
 }
 
-function audioReplacementReady(paths, lock) {
-    if (!matches(lock['tk-audio'], tigerKitSources)) return false;
+function audioRetirementBlocker(paths, lock) {
+    if (!matches(lock['tk-audio'], tigerKitSources)) {
+        return '설치 장부에 TigerKit의 tk-audio가 없습니다. 에이전트에서 /tk-update force로 다시 설치하세요.';
+    }
     try {
         const version = execFileSync('tiger-audio', ['--version'], {
             encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000,
         });
         const match = /^tiger-audio (\d+)\.(\d+)\.(\d+)\s*$/.exec(version);
-        if (!match) return false;
+        if (!match) {
+            return 'tiger-audio --version의 출력에서 버전을 확인할 수 없습니다. 설치에 사용한 도구에서 0.0.3 이상으로 갱신하세요.';
+        }
         const [major, minor, patch] = match.slice(1).map(Number);
-        if (major === 0 && minor === 0 && patch < 3) return false;
-    } catch {
-        return false;
+        if (major === 0 && minor === 0 && patch < 3) {
+            return `${version.trim()}를 사용 중입니다. 설치에 사용한 도구에서 0.0.3 이상으로 갱신하세요.`;
+        }
+    } catch (error) {
+        if (error.code === 'ENOENT') {
+            return `tiger-audio나 실행에 필요한 프로그램을 찾지 못했습니다. 설치 상태와 PATH를 확인하세요. 처음 설치하려면 다음 터미널 명령을 실행한 뒤 에이전트에서 /tk-update를 호출하세요.\n    ${audioInstallCommand}`;
+        }
+        return 'tiger-audio --version 실행에 실패했습니다. 터미널에서 명령이 실행되는지 확인한 뒤 에이전트에서 /tk-update를 호출하세요.';
     }
-    return paths.every((path) => {
+    const incompletePath = paths.find((path) => {
         const replacement = join(dirname(path), 'tk-audio');
         try {
             const manifest = readFileSync(join(replacement, 'SKILL.md'), 'utf8');
             const header = /^---\r?\n(.*?)\r?\n---(?:\r?\n|$)/s.exec(manifest)?.[1];
-            return header?.split(/\r?\n/).includes('name: tk-audio') && [
+            return !header?.split(/\r?\n/).includes('name: tk-audio') || [
                 'dependencies.json',
                 'references/tiger-audio.md',
                 'references/tts/workflow.md',
                 'references/tts/references/voice-preferences.md',
                 'references/tts/references/postprocessing.md',
                 'references/tts/scripts/normalize_audio.py',
-            ].every((file) => statSync(join(replacement, file), { throwIfNoEntry: false })?.isFile());
+            ].some((file) => !statSync(join(replacement, file), { throwIfNoEntry: false })?.isFile());
         } catch (error) {
-            if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false;
+            if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return true;
             throw error;
         }
     });
+    if (incompletePath) {
+        const replacement = join(dirname(incompletePath), 'tk-audio');
+        return `tk-audio 설치 파일이 누락됐거나 올바르지 않습니다 (${JSON.stringify(replacement)}). 에이전트에서 /tk-update force로 다시 설치하세요.`;
+    }
 }
 
 function fileState(path) {
@@ -205,6 +219,7 @@ async function main() {
     console.log('\n원본에서 삭제된 전역 스킬');
     let failed = Boolean(status);
     const deferAudio = status || process.env.TIGERKIT_DEFER_AUDIO_RETIREMENT === 'true';
+    const deferredAudioSkills = new Map();
     for (const { name, paths } of available) {
         const migratingAudio = audioSkills.has(name) && matches(lock[name], tigerKitSources);
         try {
@@ -214,9 +229,15 @@ async function main() {
                 || !uniqueName(name, current) || !isDeepStrictEqual(latestPaths, paths)) {
                 throw new Error('확인 이후 설치 대상이 바뀌었습니다.');
             }
-            if (migratingAudio && (deferAudio || !audioReplacementReady(paths, current))) {
-                console.log(`  스킬 갱신과 오디오 도구 준비를 확인한 뒤 제거  ${JSON.stringify(name)}`);
-                continue;
+            if (migratingAudio) {
+                const blocker = deferAudio
+                    ? '스킬 또는 오디오 도구 갱신을 확인하지 못했습니다. 앞에 표시된 실패를 해결한 뒤 에이전트에서 /tk-update를 호출하세요.'
+                    : audioRetirementBlocker(paths, current);
+                if (blocker) {
+                    if (!deferredAudioSkills.has(blocker)) deferredAudioSkills.set(blocker, []);
+                    deferredAudioSkills.get(blocker).push(name);
+                    continue;
+                }
             }
             for (const path of paths) console.log(`  설치 경로  ${JSON.stringify(path)}`);
             const original = paths.map(fileState);
@@ -224,9 +245,12 @@ async function main() {
             const afterBackup = readLock();
             if (!isDeepStrictEqual(afterBackup[name], current[name]) || !uniqueName(name, afterBackup)
                 || !isDeepStrictEqual(installedPaths(roots, folderName(name)), paths)
-                || !isDeepStrictEqual(paths.map(fileState), original)
-                || (migratingAudio && !audioReplacementReady(paths, afterBackup))) {
+                || !isDeepStrictEqual(paths.map(fileState), original)) {
                 throw new Error('백업 중 설치 대상이 바뀌었습니다.');
+            }
+            if (migratingAudio) {
+                const blocker = audioRetirementBlocker(paths, afterBackup);
+                if (blocker) throw new Error(blocker);
             }
             const result = await removeSkills([name], { scope: 'global', telemetry: false });
             if (!result.removed.includes(name) || Object.hasOwn(readLock(), name)
@@ -238,6 +262,9 @@ async function main() {
             failed = true;
             console.error(`  제거 실패  ${JSON.stringify(name)} (${error.message})`);
         }
+    }
+    for (const [blocker, names] of deferredAudioSkills) {
+        console.log(`  제거 보류  ${names.join(', ')}\n    ${blocker}`);
     }
     return failed ? 1 : 0;
 }
