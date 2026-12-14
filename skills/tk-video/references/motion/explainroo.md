@@ -1,6 +1,6 @@
 # ExplainRoo로 2D와 3D 영상 만들기
 
-[콘티와 제작 범위](workflow.md#video-planning-frontier)를 승인받은 뒤 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 아래 `explainroo`는 버전을 확인한 로컬 CLI 또는 `npx --yes explainroo@0.6.2`입니다. 새 프로젝트에만 `explainroo init film --size 16:9 --title "제목"`을 실행합니다. 비율과 제목은 콘티에 맞춥니다.
+[콘티와 제작 범위](workflow.md#video-planning-frontier)를 승인받은 뒤 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 새 프로젝트는 npm 최신판과 같은 버전의 로컬 CLI를 사용합니다. 새 패키지가 필요하면 설치 승인 후 `npx --yes --package=explainroo@latest -c 'command -v explainroo && explainroo version'`으로 경로와 버전을 확인합니다. 아래 명령의 `explainroo` 자리에 확인한 실행 파일의 절대 경로를 넣습니다. 프로젝트에 실행 버전과 경로를 기록하고 수정과 최종 렌더에도 같은 CLI를 사용합니다. 버전이 바뀌면 해당 버전의 `docs`와 대표 장면으로 입력 형식, 언어 지원과 렌더 옵션을 확인합니다. 새 프로젝트에만 `explainroo init film --size 16:9 --title "제목"`을 실행합니다. 비율과 제목은 콘티에 맞춥니다.
 
 ## 음성과 장면의 시간표
 
@@ -17,7 +17,7 @@
 
 2D는 장면의 안전 영역인 `s.safe` 안에 글자와 도형을 배치합니다. `s.draw`로 직접 그린 내용은 검사기가 내부 글자까지 확인할 수 없으므로 실제 크기에서 읽어 봅니다.
 
-- 3D 장면은 승인된 Three.js와 같은 버전의 애드온을 프로젝트 `vendor/`에 둡니다. 예를 들어 Three.js 0.170.0의 `three.module.js`와 필요한 `RoundedBoxGeometry`, `Reflector`를 사용합니다. 불러오는 하위 모듈도 상대 경로 구조대로 보존합니다. 애드온의 `three` 참조가 같은 로컬 모듈로 해석되도록 상대 경로나 로컬 번들을 사용합니다. 외부 네트워크 없이 대표 장면에서 모듈 로딩과 WebGL 2를 확인합니다.
+- 3D 장면은 승인된 Three.js와 같은 버전의 애드온을 프로젝트 `vendor/`에 둡니다. 예를 들어 Three.js의 `three.module.js`와 필요한 `RoundedBoxGeometry`, `Reflector`를 사용합니다. 불러오는 하위 모듈도 상대 경로 구조대로 보존합니다. 애드온의 `three` 참조가 같은 로컬 모듈로 해석되도록 상대 경로나 로컬 번들을 사용합니다. 외부 네트워크 없이 대표 장면에서 모듈 로딩과 WebGL 2를 확인합니다.
 - 모델과 카메라, 조명과 재질을 구성하고 화면 밖 캔버스에 그립니다. `s.draw` 안에서 장면 시각 `s.t` 또는 전체 시각 `s.T`로 자세와 카메라를 정한 뒤 `renderer.render(scene, camera)` 직후 `ctx.drawImage(renderer.domElement, …)`로 합성합니다. 렌더러와 모델은 재사용하되 직전 프레임의 자세나 실시간 타이머에 의존하지 않습니다.
 - 충돌이나 낙하는 필요할 때만 cannon-es 등으로 고정 시간 간격마다 미리 계산합니다. 위치와 회전을 로컬 JS 모듈로 내보내고 두 표본 사이를 보간합니다. 0.6.2의 프로젝트 서버는 JSON 파일 요청을 거부합니다. 같은 시각을 순서대로 재생할 때와 되감아 볼 때 비교하고, 접촉 직전과 직후의 깊이·가림·반사를 확인합니다. WebGL이 실패하면 실제 렌더 브라우저의 오류를 확인하고, 합의한 3D 표현을 바꿔야 할 때는 그 변경을 먼저 확인합니다.
 

@@ -15,7 +15,7 @@ tiger-audio를 사용하거나 후보로 검토할 때 [tk-audio의 읽기 전�
 
 Node.js 20.11 이상, Chrome 또는 Chromium, FFmpeg와 FFprobe를 확인합니다. `python3 <tk-video>/references/video/scripts/build_movie.py --diagnose-ffmpeg`의 종료 코드, 선택 경로, 필요한 필터와 인코더를 확인합니다. 자막과 합성 고지에는 `subtitles` 필터가 필요합니다.
 
-설치본이나 npm 캐시에 있는 ExplainRoo 0.6.2의 버전을 확인합니다. 로컬 CLI가 있으면 `doctor --json`으로 점검하고, 새 패키지를 받아야 하면 승인 후 [고정 버전 명령](motion/explainroo.md)을 사용합니다. `doctor`의 종료 코드와 항목별 상태를 함께 확인합니다. 외부 WAV 조립에서는 내장 음성 런타임·모델, espeak-ng와 misaki의 누락을 화면 렌더에 필요한 Node.js·Chrome·FFmpeg 오류와 구분합니다. 이 경로에서는 `doctor --fetch`와 내장 음성 생성을 생략합니다. 3D에는 로컬 Three.js와 필요한 애드온, 브라우저의 WebGL 2 지원을 확인합니다. 물리를 미리 계산할 때만 해당 라이브러리를 확인합니다.
+새 프로젝트는 `npm view explainroo dist-tags.latest`로 최신 배포 버전을 확인합니다. 같은 버전의 로컬 CLI가 있으면 재사용합니다. 새 패키지가 필요하면 승인 후 [최신판 실행 명령](motion/explainroo.md)을 사용합니다. 기존 프로젝트는 제작 기록과 호환되는 버전을 우선합니다. 최신판 조회가 실패하면 확인한 로컬 버전과 조회 실패를 알립니다. 선택한 CLI에서 `version`과 `doctor --json`을 실행합니다. `doctor`의 종료 코드와 항목별 상태를 함께 확인합니다. 외부 WAV 조립에서는 내장 음성 런타임·모델, espeak-ng와 misaki의 누락을 화면 렌더에 필요한 Node.js·Chrome·FFmpeg 오류와 구분합니다. 이 경로에서는 `doctor --fetch`와 내장 음성 생성을 생략합니다. 3D에는 로컬 Three.js와 필요한 애드온, 브라우저의 WebGL 2 지원을 확인합니다. 물리를 미리 계산할 때만 해당 라이브러리를 확인합니다.
 
 ## 다른 도구를 지정한 경우
 
