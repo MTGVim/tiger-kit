@@ -122,7 +122,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 요청한 기능을 구현합니다. `/tk-develop yolo <구현 요청>`은 새 작업 브랜치를 올리고 검증 근거와 만화를 담은 Draft PR 하나를 엽니다. T3 Code에서는 발행 확인 후 해당 스레드의 정리를 요청합니다. |
+| [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 요청한 기능을 구현합니다. `/tk-develop yolo <구현 요청>`은 새 작업 브랜치를 올리고 검증 근거와 만화를 담은 Draft PR 하나를 엽니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그·보안·성능·구조·테스트·제품 중 여러 축을 골라 한 라운드씩 이어 가거나 전체를 탐색합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
