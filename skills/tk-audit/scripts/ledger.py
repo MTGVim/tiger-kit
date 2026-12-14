@@ -14,6 +14,7 @@ import sys
 from urllib.parse import urlparse
 
 
+AXES = ("bugs", "security", "perf", "tests", "arch", "deps", "docs", "policy", "usability")
 SEVERITY = ("low", "medium", "high", "critical")
 QUEUED = {"pending", "unverified"}
 VERDICTS = {"confirmed", "rejected", "uncertain", "unverified"}
@@ -99,19 +100,20 @@ def state_root(helper, main, *, create=False):
     return root
 
 
-def ledger_path(helper, root, *, create=False):
+def ledger_path(helper, root, axis, *, create=False):
     directory = root / "audit"
     helper.checked_directory(directory, create=create, private=True)
-    return directory / "ledger.json"
+    return directory / ("ledger.json" if axis == "bugs" else f"{axis}.json")
 
 
-def read_ledger(helper, path, ref):
+def read_ledger(helper, path, ref, axis):
     if helper.info(path) is None:
-        return {"version": 1, "ref": ref, "coverage": {}, "items": {}}
+        return {"version": 1, "axis": axis, "ref": ref, "coverage": {}, "items": {}}
     state = helper.read_json(path)
     require(isinstance(state, dict) and type(state.get("version")) is int and state["version"] == 1
             and all(isinstance(state.get(key), dict) for key in ("coverage", "items")),
             f"Unsupported or invalid audit ledger at {path}.")
+    require(state.setdefault("axis", "bugs") == axis, "Ledger axis mismatch.")
     require(state.get("ref") == ref, f"The audit ledger is bound to {state.get('ref')}.")
     return state
 
@@ -166,6 +168,7 @@ def plan(state, payload, blobs, commit):
     refresh = set(names(payload.get("refresh", []), "refresh"))
     exclude = set(names(payload.get("exclude", []), "exclude"))
     exclude_tracker = set(names(payload.get("exclude_tracker", []), "exclude_tracker"))
+    exclude_stale = set(names(payload.get("exclude_stale", []), "exclude_stale"))
     requested = names(payload.get("ids", []), "ids")
     require(all(key in state["items"] for key in requested), "ids must name existing audit items.")
     scoped = [
@@ -177,7 +180,8 @@ def plan(state, payload, blobs, commit):
     stale_items = []
     for item in scoped:
         if stale(item["snapshot"], blobs):
-            stale_items.append(item)
+            if item["id"] not in exclude_stale:
+                stale_items.append(item)
             refresh.add(item["location"]["path"])
             refresh.add(item["observations"][-1]["location"]["path"])
         else:
@@ -236,7 +240,8 @@ def plan(state, payload, blobs, commit):
             "pairs": len(files) * len(lenses), "pairs_covered": pairs,
             "remaining_files": len(remaining), "remaining_pairs": remaining_pairs,
             "remaining_cells": len(batches), "verification_queue": len(queue),
-            "tracker_queue": len(tracker_queue), "statuses": dict(statuses),
+            "tracker_queue": len(tracker_queue), "remaining_stale": len(stale_items),
+            "statuses": dict(statuses),
         },
     }
 
@@ -280,16 +285,23 @@ def record(state, payload, blobs, commit):
         snapshot = {file: blobs.get(file) for file in [path, *finding["evidence_files"]]}
         observation = {**finding, "lens": lens, "commit": commit}
         observation_key = json.dumps(observation, sort_keys=True)
-        issue_id = same_as or observations.get(observation_key) or f"AUD-BUG-{len(items) + 1:06d}"
+        owner = observations.get(observation_key)
+        require(not same_as or not owner or same_as == owner, "Observation belongs to a different audit ID.")
+        prefix = "BUG" if state["axis"] == "bugs" else state["axis"].upper()
+        issue_id = same_as or owner or f"AUD-{prefix}-{len(items) + 1:06d}"
         previous = items.get(issue_id)
         new_observation = previous is None or observation not in previous["observations"]
-        reopened = previous is None or (same_as is not None and new_observation)
+        changed = previous and any(previous["observations"][-1][key] != value
+                                   for key, value in finding.items())
+        reopened = previous is None or stale(previous["snapshot"], blobs) or (new_observation and changed)
         if reopened:
             history = previous["history"] if previous else []
             if previous:
                 history.append({key: previous[key] for key in (
                     "commit", "status", "resolution", "snapshot", "votes", "tracker", "resolved_by",
                 )})
+                if "archived_by" in previous:
+                    history[-1]["archived_by"] = previous["archived_by"]
             item = {
                 **finding, "id": issue_id, "revision": 1 if not previous else previous["revision"] + 1,
                 "commit": commit, "status": "pending", "resolution": "open", "snapshot": snapshot,
@@ -299,7 +311,7 @@ def record(state, payload, blobs, commit):
             items[issue_id] = item
         else:
             item = previous
-        if new_observation:
+        if reopened or new_observation:
             item["observations"].append(observation)
         observations[observation_key] = issue_id
         result.append(issue_id)
@@ -320,6 +332,9 @@ def vote(state, payload, blobs, commit):
     item = selected(state, payload)
     require(item["status"] in QUEUED and not stale(item["snapshot"], blobs),
             "Vote on a current queued item. A stale item needs fresh discovery.")
+    # A retry uses the discovery evidence and the current ballots only.
+    source = item["observations"][-1]
+    item["snapshot"] = {p: blobs.get(p) for p in [source["location"]["path"], *source["evidence_files"]]}
     votes = []
     perspectives = set()
     voters = set()
@@ -341,6 +356,9 @@ def vote(state, payload, blobs, commit):
         if verdict in {"confirmed", "rejected"} or "location" in ballot:
             entry["location"] = evidence_location(ballot.get("location"), blobs)
         entry["evidence_files"] = names(ballot.get("evidence_files", []), "evidence_files")
+        if verdict == "unverified":
+            votes.append(entry)
+            continue
         for path in entry["evidence_files"]:
             item["snapshot"][path] = blobs.get(path)
         if "location" in entry:
@@ -359,7 +377,8 @@ def vote(state, payload, blobs, commit):
         or any(entry.get("severity") in SEVERITY[1:] for entry in initial)
         or any(entry["verdict"] == "unverified" for entry in initial)
     )
-    if sum(counts.values()) < 2 or (third_required and 3 not in perspectives):
+    third_valid = any(v["perspective"] == 3 and v["verdict"] != "unverified" for v in votes)
+    if sum(counts.values()) < 2 or (third_required and not third_valid):
         status = "unverified"
     elif counts["confirmed"] >= 2:
         status = "confirmed"
@@ -406,6 +425,18 @@ def track(state, payload, blobs, commit):
     return entry_view(item, blobs)
 
 
+def archive(state, payload, blobs, commit):
+    item = selected(state, payload)
+    path = item["location"]["path"]
+    require(item["status"] in QUEUED | {"uncertain"} and path not in blobs,
+            "Only an undecided finding whose source was removed can be archived.")
+    item["snapshot"] = {path: None}
+    item["status"] = "archived"
+    item["archived_by"] = {"commit": commit, "reason": string(payload.get("reason"), "reason")}
+    item["revision"] += 1
+    return entry_view(item, blobs)
+
+
 def resolve(state, payload, blobs, commit):
     item = selected(state, payload)
     require(item["status"] == "confirmed" and item["resolution"] == "open",
@@ -420,7 +451,7 @@ def resolve(state, payload, blobs, commit):
     return entry_view(item, blobs)
 
 
-OPERATIONS = {operation.__name__: operation for operation in (plan, record, vote, track, resolve)}
+OPERATIONS = {operation.__name__: operation for operation in (plan, record, vote, track, resolve, archive)}
 
 
 def run(helper, args, payload):
@@ -428,20 +459,20 @@ def run(helper, args, payload):
     ref = verify_base(main, args.ref, args.commit)
     blobs = tree_blobs(main, args.commit)
     root = state_root(helper, main)
-    path = ledger_path(helper, root)
+    path = ledger_path(helper, root, args.axis)
     operation = OPERATIONS[args.operation]
     if args.operation == "plan":
-        return operation(read_ledger(helper, path, ref), payload, blobs, args.commit)
+        return operation(read_ledger(helper, path, ref, args.axis), payload, blobs, args.commit)
     if not root.is_dir() or helper.info(root / "workspace.json") is None:
         root = state_root(helper, main, create=True)
     with helper.exclusive(root / helper.WRITER_LOCK):
         require(primary_checkout(args.repo) == main and state_root(helper, main) == root,
                 "The primary checkout or state root changed. Plan again.")
         require(verify_base(main, args.ref, args.commit) == ref, "The default remote ref changed. Plan again.")
-        path = ledger_path(helper, root)
-        state = read_ledger(helper, path, ref)
+        path = ledger_path(helper, root, args.axis)
+        state = read_ledger(helper, path, ref, args.axis)
         output = operation(state, payload, blobs, args.commit)
-        path = ledger_path(helper, root, create=True)
+        path = ledger_path(helper, root, args.axis, create=True)
         require(verify_base(main, args.ref, args.commit) == ref, "The default remote ref changed. Plan again.")
         state["last_commit"] = args.commit
         state["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -453,6 +484,7 @@ def run(helper, args, payload):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=OPERATIONS)
+    parser.add_argument("--axis", choices=AXES, default="bugs")
     parser.add_argument("--repo", required=True, type=Path)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--ref", help="Local origin remote-tracking ref. Defaults to the target of origin/HEAD.")
@@ -462,6 +494,7 @@ def main():
         raw = sys.stdin.read()
         payload = object_value(json.loads(raw) if raw.strip() else {}, "input")
         result = run(helper, args, payload)
+        result["axis"] = args.axis
         print(json.dumps(result, ensure_ascii=True))
     except (LedgerError, OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")
