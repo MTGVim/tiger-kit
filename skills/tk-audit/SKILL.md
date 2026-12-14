@@ -20,8 +20,8 @@ metadata:
 /tk-audit [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]
 ```
 
-- 인자 없이 부르면 버그 한 걸음(추천), 다른 축 지정, 전체 일회성 감사 중 하나를 한 번 묻습니다.
-- `axis` · `bugs` 버그(기본), `security` 보안, `perf` 성능, `tests` 테스트, `arch` 아키텍처, `deps` 의존성, `docs` 문서, `policy` 비즈니스 정책, `usability` 사용성 중 하나 이상을 쉼표로 구분합니다. 선택한 축을 한 걸음씩 조사하고 메인 checkout의 장부에 자동 기록합니다. `repo`로 로컬 저장소를, `scope`로 경로나 과업을 지정합니다. `full`은 해당 범위의 발굴과 검증을 반복합니다.
+- 인자 없이 부르면 저장소를 먼저 확인한 뒤 감사 방식을 묻습니다. 저장소와 축을 지정하면 다시 묻지 않고 기존 장부에서 한 라운드를 이어 갑니다. 전체 검사는 `full`을 붙입니다.
+- `axis` · `bugs` 버그(기본), `security` 보안, `perf` 성능, `tests` 테스트, `arch` 아키텍처, `deps` 의존성, `docs` 문서, `policy` 비즈니스 정책, `usability` 사용성 중 하나 이상을 쉼표로 구분합니다. 선택한 축을 한 라운드에 함께 조사하고 메인 checkout의 장부에 자동 기록합니다. `repo`로 로컬 저장소를, `scope`로 경로나 과업을 지정합니다. `full`은 해당 범위의 발굴과 검증을 반복합니다.
 - 아래 옵션은 기존 일회성 감사에만 사용합니다. 이전 옵션 앞의 두 하이픈은 생략합니다.
 - `depth` · `quick`은 핵심 경로, `standard`는 표준 범위(기본값), `deep`은 상세 근거까지 점검합니다.
 - `focus` · `security` 보안, `perf` 성능, `tests` 테스트, `architecture` 아키텍처, `docs` 문서, `policy` 비즈니스 정책 중 하나를 고릅니다.
@@ -82,7 +82,8 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 <a id="invocation"></a>
 ## 호출
 
-- 인자 없는 명시 호출은 [질문 기준](../tk-questioning/references/overview.md)에 따라 기본 저장소·범위와 자동 저장 여부를 밝히고 한 번 묻습니다. 첫 선택지는 버그 한 걸음입니다. 다른 축은 같은 답에 이름을 적도록 안내하고 전체 일회성 감사도 제시합니다. 이미 선택한 방식은 다시 묻지 않습니다.
+- 기존 감사 결과나 티켓 후보만 요청하면 [장부 다시 보기](references/progressive.md#장부-다시-보기)를 따르고 종료합니다.
+- 인자 없는 명시 호출에만 [저장소와 감사 방식 선택](references/progressive.md#selection)을 적용합니다. 답에서 이미 정한 항목은 다시 묻지 않습니다. `repo`와 `axis`가 유효하면 저장이나 재개 여부도 묻지 않고 같은 저장소의 축별 장부에 자동 누적합니다.
 - 명시한 `axis`를 우선합니다. 빈 값과 미지원 축은 실행 전에 사용법과 함께 알리고 중복 축은 한 번만 처리합니다. 점진 감사는 [축별 장부 절차](references/progressive.md)를 적용하고 그 절차에서 종료합니다. 자동 선택된 일반 조사와 저장을 요청하지 않은 읽기 전용 조사는 기존 일회성 절차를 따릅니다.
 - 아래 호출과 워크플로는 일회성 감사에 적용합니다.
 - `depth`는 깊이와 한정된 검토 범위를 변경합니다.
