@@ -1,11 +1,11 @@
 ---
 name: tk-pr-comics
-description: "[user] 현재 Git 변경이나 GitHub PR·연결 이슈를 바탕으로 리뷰어에게 변경 이유와 원리를 설명하는 만화를 만듭니다. PR 작성이나 리뷰 중에는 자동 실행하지 않습니다."
-disable-model-invocation: true
+description: "현재 Git 변경이나 GitHub PR·연결 이슈를 바탕으로 변경 이유와 리뷰 순서를 설명하는 만화를 만듭니다. 직접 요청하거나 PR 발행 준비에서 만화를 선택한 경우에 사용합니다."
+disable-model-invocation: false
 argument-hint: "[<PR·이슈·작업 단서>]"
 metadata:
   tigerkit:
-    kind: user-invoked
+    kind: hybrid
     origin: tigerkit
     relationship: native
 ---
@@ -26,7 +26,7 @@ metadata:
 
 # PR 만화
 
-사용자가 명시적으로 호출한 경우에만 실행합니다. 저장소, 변경 유형, 대본, 컷 수, 출력 형식은 문맥에서 결정합니다. 사용자가 별도로 요청하지 않는 한 원격 게시, 댓글, PR 편집은 하지 않습니다.
+사용자가 직접 요청하거나 PR 발행 준비에서 PR 만화를 선택하면 실행합니다. 저장소, 변경 유형, 대본, 컷 수, 출력 형식은 문맥에서 결정합니다. 사용자가 별도로 요청하지 않는 한 원격 게시, 댓글, PR 편집은 하지 않습니다.
 
 ## 준비
 
@@ -84,7 +84,11 @@ PR의 주된 효과를 먼저 판별합니다. 접두사나 추가된 줄 수에
 
 주어와 사용자에게 미치는 결과가 드러나는 구어체로 대사를 다듬고 한 컷에 한 행동을 담습니다. 정보가 많으면 같은 단계를 여러 컷으로 확장합니다. 이전 컷을 똑같이 반복하지 말고 얼굴 확대, 화면, 측면, 손짓과 감정 변화를 섞습니다. 예시 입력, 실제 옵션, 보존 조건과 결과를 장면 안에 담고 PR 본문용 설명이나 별도의 사용 설명은 붙이지 않습니다.
 
+[개념 의존성](../tk-writing/references/reader-formatting.md#document-dependency)에 따라 `개념 | 처음 쓰이는 컷 | 설명된 컷`을 초안에서 대조합니다. 늦게 설명한 개념은 그 자리나 앞 컷에서 풉니다. 마지막 컷은 [리뷰 순서](references/writing.md#review-order)로 마칩니다. 그 앞에서 핵심 실행 경로와 목적이 다른 diff 조각을 2~3컷부터 나누어 설명합니다.
+
 ## 제작과 전달
+
+대본을 보여 주기 전에 [독립 리뷰](../tk-delegation/references/delegation.md)를 한 번 받습니다. 리뷰어에게 대본 텍스트와 네 가지 기준(컷 간 인과, 작업자 시점, 차분한 어조, 처음 읽는 사람이 이해할 문장)만 전달합니다. 리뷰어는 `LGTM` 또는 `[컷] 현재 문구 / 문제 / 수정 제안`을 반환합니다. 사용자 문구와 코드로 확인한 사실을 기준으로 제안을 한 번 반영합니다. 독립 리뷰를 실행할 수 없으면 그 한계를 밝힙니다.
 
 PR의 근거와 플롯을 반영한 뒤 [tk-comics의 대본 확인](../tk-comics/references/authoring.md#script-review)을 따릅니다. 확인한 대본을 [PR 대본 규격](references/story.md)에 맞춰 `story.json`으로 작성하고 아래 명령을 실행합니다. PR 전용 빌더는 플롯과 근거를 검사한 뒤 [만화 엔진](../tk-comics/SKILL.md)의 캐릭터와 식자, 손그림 선을 사용합니다. 배역은 대본에 지정하며 기본은 톰입니다. [외부 자산 고지](../tk-comics/NOTICE.md)를 유지합니다.
 
@@ -92,6 +96,8 @@ PR의 근거와 플롯을 반영한 뒤 [tk-comics의 대본 확인](../tk-comic
 python3 "$SKILL/scripts/build.py" "$OUT/story.json" "$OUT"
 ```
 
-빌더가 출력한 만화 이미지와 [공용 스타일](../tk-explain/references/html/assets/artifact-components.css)을 포함한 검수용 `index.html`을 열어 한글, 꼬리, 겹침, 잘린 얼굴, 컷 순서와 사실 관계를 확인합니다. 수정이 필요하면 [대본 확인](../tk-comics/references/authoring.md#script-review)의 수정 기준에 따라 다시 그립니다.
+빌더가 출력한 만화 이미지와 [공용 스타일](../tk-explain/references/html/assets/artifact-components.css)을 포함한 검수용 `index.html`을 열고 375px 미리보기에서 한글, 말풍선 꼬리, 겹침, 잘린 얼굴, 보드 글씨와 대비를 확인합니다. 코드 줄 번호와 리뷰 순서는 실제 diff와 대조합니다. 수정이 필요하면 [대본 확인](../tk-comics/references/authoring.md#script-review)의 수정 기준에 따라 다시 그립니다.
 
 [채팅 전달](../tk-writing/references/delivery.md) 기준에 따라 무손실 `comic.webp`와 원본 PR 링크 또는 로컬 비교 기준을 전합니다. PNG를 요청했거나 WebP를 만들지 못했으면 `comic.png`를 전달합니다. 다시 편집할 수 있도록 `comic.svg`와 `story.json`을 보존합니다. 검증에 중요한 한계가 있으면 짧게 덧붙입니다.
+
+PR 본문에 올리도록 승인을 받으면 정확한 산출물과 PR을 첨부 담당에게 넘깁니다. 긴 만화는 스크린샷 섹션 아래의 접힌 블록에 넣습니다.

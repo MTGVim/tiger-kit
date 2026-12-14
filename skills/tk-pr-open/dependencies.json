@@ -2,6 +2,7 @@
   "version": 1,
   "requires": [
     "tk-ask-repo",
+    "tk-pr-comics",
     "tk-questioning",
     "tk-verify",
     "tk-writing"

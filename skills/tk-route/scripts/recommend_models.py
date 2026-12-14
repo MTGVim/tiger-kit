@@ -1,13 +1,14 @@
 """Calculate read-only recommendation candidates from a tk-route research snapshot."""
 
 import argparse
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import json
 from html import escape
 from pathlib import Path
 from statistics import median
 
-from render_comparison import FAMILIES, validate
+from route_mode import DEFAULT_STANDARD_MIN_TOP_RATIO, load_config, standard_min_top_ratio
 
 
 EFFORTS = {"medium", "high"}
@@ -40,11 +41,29 @@ def measured_rows(data, provider, efforts=EFFORTS):
     ]
 
 
-def next_top(frontier, standard):
-    if standard is None:
-        return None
-    return next((row for row in frontier if row["cost"] > standard["cost"]
-                 and row["score"] > standard["score"]), None)
+def index_freshness(data, as_of):
+    benchmark = data["benchmark"]
+    collected = datetime.fromisoformat(data["collected_at"]).date()
+    if collected != as_of:
+        status = "snapshot_not_collected_today"
+    elif benchmark.get("current") is False:
+        status = "superseded_index"
+    elif benchmark.get("current") is not True or not benchmark.get("versionDate"):
+        status = "unverified_index"
+    else:
+        status = "current_index"
+    return {
+        "status": status, "as_of": as_of.isoformat(), "collected_on": collected.isoformat(),
+        "version_date": benchmark.get("versionDate"),
+    }
+
+
+def model_freshness(model, index_status):
+    lifecycle = model.get("lifecycle", "unverified")
+    if lifecycle != "latest":
+        return {"previous": "superseded_model", "deprecated": "deprecated_model",
+                "unverified": "unverified_model"}[lifecycle]
+    return index_status
 
 
 def candidate(row):
@@ -58,6 +77,8 @@ def candidate(row):
         "model": row["model"], "name": row["name"], "effort": row["effort"],
         "accuracy": row.get("accuracy"),
         "cost": str(row["cost"]), "score": row["score"],
+        "minutes": row["minutes"],
+        "efficiency_score": str(row["efficiency_score"]) if "efficiency_score" in row else None,
         "coding_evidence": coding or None,
     }
 
@@ -66,11 +87,11 @@ def pair(standard, top, reason):
     return {
         "standard": candidate(standard), "top": candidate(top), "reason": reason,
         "top_delta": {"cost": str(top["cost"] - standard["cost"]),
-                      "score": top["score"] - standard["score"]} if top else None,
+                      "score": top["score"] - standard["score"]} if top and standard else None,
     }
 
 
-def select(data, provider):
+def select(data, provider, minimum_ratio=DEFAULT_STANDARD_MIN_TOP_RATIO):
     rows = measured_rows(data, provider)
     if not rows:
         return {
@@ -84,17 +105,31 @@ def select(data, provider):
     premium = PREMIUM_FAMILIES.get(provider, set())
     frontier = pareto(row for row in rows if not premium.intersection(row["model"].split("-")))
 
-    standard = next((row for row in frontier if row["score"] >= score_median), None)
-    top = next_top(frontier, standard)
+    top = next((row for row in frontier if row["score"] >= score_median), None)
+    standard = None
+    if top:
+        minimum_score = Decimal(str(top["score"])) * Decimal(str(minimum_ratio))
+        eligible = []
+        for row in rows:
+            score = Decimal(str(row["score"]))
+            if (score < minimum_score or row["minutes"] is None
+                    or premium.intersection(row["model"].split("-"))):
+                continue
+            efficiency = (score / row["cost"]) * (score / Decimal(str(row["minutes"])))
+            eligible.append({**row, "efficiency_score": efficiency})
+        standard = min(eligible, key=lambda row: (-row["efficiency_score"], *sort_key(row)), default=None)
+    reason = ("no_top_above_median" if top is None else
+              "no_standard_with_time_above_floor" if standard is None else "selected")
     return {
         "cost_median": str(cost_median), "score_median": score_median,
-        "basic": pair(standard, top, "selected" if top else
-                      "no_higher_candidate" if standard else "no_standard_above_median"),
-        "session_default_candidate": candidate(standard),
+        "basic": pair(standard, top, reason),
+        "session_default_candidate": candidate(top),
     }
 
 
 def visual(data, provider):
+    from render_comparison import FAMILIES
+
     models = [m for m in data["models"] if m["provider"] == provider]
     ranked = [m for m in models if "visualRank" in m]
     families = FAMILIES.get(provider, ("carbon", "neon"))[-2:]
@@ -172,15 +207,31 @@ def visual(data, provider):
     return result
 
 
-def recommend(data, providers):
-    _, available = validate(data)
+def recommend(data, providers, *, minimum_ratio=DEFAULT_STANDARD_MIN_TOP_RATIO, as_of=None):
+    from render_comparison import validate
+
+    _, available = validate(data, require_plottable=False)
     missing = set(providers) - available.keys()
     if missing:
         raise ValueError("providers not present in snapshot: " + ", ".join(sorted(missing)))
     if data.get("scope") not in ("subscriptions", "recommendation"):
         raise ValueError("expected a subscription or recommendation snapshot")
+    as_of = as_of or datetime.now(timezone(timedelta(hours=9))).date()
+    freshness = index_freshness(data, as_of)
+    models = {
+        model["id"]: {
+            "status": model_freshness(model, freshness["status"]),
+            "unmeasured_efforts": [row["effort"] for row in model["rows"]
+                                   if row["score"] is None or row["cost"] is None],
+        }
+        for model in data["models"] if model["provider"] in providers
+    }
+    eligible = {**data, "models": [model for model in data["models"]
+                                  if models.get(model["id"], {}).get("status") == "current_index"]}
     return {"collected_at": data["collected_at"], "benchmark": data["benchmark"],
-            "providers": {provider: {**select(data, provider), "visual": visual(data, provider)}
+            "standard_min_top_ratio": minimum_ratio, "freshness": {**freshness, "models": models},
+            "providers": {provider: {**select(eligible, provider, minimum_ratio),
+                                     "visual": visual(eligible, provider)}
                           for provider in sorted(set(providers))}}
 
 
@@ -222,6 +273,7 @@ def preview(result, connected=()):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("research_json", type=Path)
+    parser.add_argument("--config", type=Path, help="추천 정책을 읽을 단일 대응표")
     parser.add_argument("--provider", action="append",
                         help="비교할 공급자 ID. 생략하면 OpenAI, Anthropic, Google을 모두 비교합니다.")
     parser.add_argument("--connected", action="append", default=[],
@@ -232,7 +284,9 @@ def main():
         providers = args.provider or ["openai", "anthropic", "google"]
         if args.connected and (not args.preview or not set(args.connected) <= set(providers)):
             parser.error("--connected는 미리보기에 포함된 공급자에만 사용할 수 있습니다.")
-        result = recommend(json.loads(args.research_json.read_bytes()), providers)
+        mapping, _ = load_config(args.config)
+        result = recommend(json.loads(args.research_json.read_bytes()), providers,
+                           minimum_ratio=standard_min_top_ratio(mapping))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.error(str(exc))
     print(preview(result, args.connected) if args.preview else json.dumps(result, ensure_ascii=False, indent=2))

@@ -1,7 +1,6 @@
 """Render a validated, offline model comparison from a dated research snapshot."""
 
 import argparse
-from calendar import monthrange
 from datetime import date, datetime, timedelta
 from html import escape
 import json
@@ -10,10 +9,11 @@ import os
 from pathlib import Path
 import re
 import runpy
-from statistics import median
 import subprocess
 import sys
 from urllib.parse import urlsplit
+
+from route_mode import DEFAULT_STANDARD_MIN_TOP_RATIO
 
 
 def url(value):
@@ -43,49 +43,50 @@ def money(value):
 
 # Only the newest public subscription version of each family enters the snapshot.
 FAMILIES = {"openai": ("terra", "sol", "astra"), "anthropic": ("sonnet", "opus", "fable")}
+MAIN_FAMILIES = {"openai": ("luna", *FAMILIES["openai"]),
+                 "anthropic": ("haiku", *FAMILIES["anthropic"]),
+                 "google": ("flash-lite", "flash", "carbon", "neon")}
 
 
-def candidates(models):
+def model_family(model):
+    model_id = f'-{model["id"]}-'
+    return next((name for name in MAIN_FAMILIES[model["provider"]] if f"-{name}-" in model_id),
+                model.get("family"))
+
+
+def candidates(data, minimum_ratio, as_of):
     """Select the Standard reference before any interactive model filtering."""
+    from recommend_models import index_freshness, model_freshness, select
+
+    models = data["models"]
+    index_status = index_freshness(data, as_of)["status"]
+    current = {**data, "models": [model for model in models
+                                 if model_freshness(model, index_status) == "current_index"]}
     rows = []
     for provider, families in {**FAMILIES, "google": ()}.items():
-        group = []
-        seen = set()
+        standard = select(current, provider, minimum_ratio)["basic"]["standard"]
         for model in models:
-            if model["provider"] != provider:
+            if model["provider"] != provider or model.get("lifecycle") in ("previous", "deprecated"):
                 continue
             if provider == "google":
                 role = model.get("candidateRole")
-                if role is None:
-                    continue
             else:
-                family = next((name for name in families if name in model["id"].split("-")), None)
-                if not family:
-                    continue
-                if family in seen:
-                    raise ValueError(f"provide one current version of {family}")
-                seen.add(family)
+                family = model_family(model)
                 role = "top" if family == families[-1] else "standard"
             for row in model["rows"]:
-                if row["effort"] in ("medium", "high"):
-                    row["role"] = role
-                    group.append((model, row))
-        # Keep missing measurements out of both the median and price ranking.
-        for metric, cost in (("coding", "codingCost"), ("accuracy", "cost")):
-            pool = [(model, row) for model, row in group if row["role"] == "standard"
-                    and row.get(metric) is not None and row.get(cost) is not None]
-            if not pool:
-                continue
-            threshold = median(row[metric] for _, row in pool)
-            eligible = [row for _, row in pool if row[metric] >= threshold]
-            best = min(eligible, key=lambda row: (row[cost], -row[metric]))
-            best["reference"] = {"metric": metric, "median": threshold, "count": len(pool)}
-            break
-        rows.extend(group)
+                if row["effort"] not in ("medium", "high"):
+                    continue
+                baseline = standard and (model["id"], row["effort"]) == (standard["model"], standard["effort"])
+                if baseline:
+                    row["reference"] = {"minimumRatio": minimum_ratio,
+                                        "efficiency": standard["efficiency_score"]}
+                if role or baseline:
+                    row["role"] = role or "standard"
+                    rows.append((model, row))
     return rows
 
 
-def validate(data):
+def validate(data, *, require_plottable=True):
     timestamp = datetime.fromisoformat(data["collected_at"])
     if timestamp.utcoffset() != timedelta(hours=9):
         raise ValueError("the snapshot must specify a KST acquisition time")
@@ -95,6 +96,15 @@ def validate(data):
         raise ValueError("benchmark name and version must be specified")
     if benchmark["metric"] != "cost_per_task":
         raise ValueError("this template plots benchmark cost per task only")
+    url(benchmark["source"])
+    if "current" in benchmark and type(benchmark["current"]) is not bool:
+        raise ValueError("benchmark.current must be a boolean")
+    if "versionDate" in benchmark or "versionDateSource" in benchmark:
+        version_date = benchmark.get("versionDate")
+        if (not isinstance(version_date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", version_date)
+                or date.fromisoformat(version_date) > timestamp.date() or not benchmark.get("versionDateSource")):
+            raise ValueError("expected a dated index release with a source by the acquisition date")
+        url(benchmark["versionDateSource"])
     scope = data.get("scope")
     if "scope" in data and scope not in ("subscriptions", "recommendation"):
         raise ValueError("unknown model comparison scope")
@@ -115,6 +125,7 @@ def validate(data):
     subscription_scope = scope in ("subscriptions", "recommendation")
     keys = set()
     visual_ranks = set()
+    latest_families = set()
     plottable = 0
     for model in data["models"]:
         model_id = model["id"]
@@ -135,10 +146,20 @@ def validate(data):
                 raise ValueError("expected a dated release with a source by the acquisition date")
             url(model["releaseSource"])
         if "candidateRole" in model and (
-            scope != "recommendation" or model["provider"] != "google"
+            not subscription_scope or model["provider"] != "google"
             or model["candidateRole"] not in ("standard", "top")
         ):
-            raise ValueError("candidateRole must be standard or top for a configured Google model")
+            raise ValueError("candidateRole must be standard or top for a Google subscription model")
+        if model.get("lifecycle", "unverified") not in ("latest", "previous", "deprecated", "unverified"):
+            raise ValueError(f"unexpected model lifecycle: {model_id}")
+        if "family" in model and (not isinstance(model["family"], str) or not re.fullmatch(r"[a-z0-9-]+", model["family"])):
+            raise ValueError(f"unexpected model family: {model_id}")
+        family = model_family(model)
+        if family and model.get("lifecycle") == "latest":
+            key = model["provider"], family
+            if key in latest_families:
+                raise ValueError(f"provide one current version of {model['provider']}/{family}")
+            latest_families.add(key)
         if model.get("hostStatus", "unverified") not in {"listed", "not-listed", "unverified"}:
             raise ValueError(f"unexpected host status: {model_id}")
         input_rate, output_rate = model["pricing"]
@@ -194,12 +215,12 @@ def validate(data):
                 raise ValueError(f"conflicting subscription coverage: {model_id}/{effort}")
             if subscription_scope and subscription is None and exclusion is None:
                 raise ValueError(f"subscription coverage is required: {model_id}/{effort}")
-    if not plottable:
+    if require_plottable and not plottable:
         raise ValueError("no measured cost and score pairs to plot")
     return timestamp, providers
 
 
-def prepare(data, template, table_assets):
+def prepare(data, template, table_assets, minimum_ratio=DEFAULT_STANDARD_MIN_TOP_RATIO):
     timestamp, providers = validate(data)
     subscription_scope = data.get("scope") in ("subscriptions", "recommendation")
     excluded = []
@@ -218,12 +239,6 @@ def prepare(data, template, table_assets):
                 })
             else:
                 visible = {key: value for key, value in row.items() if key != "personalUnavailableSource"}
-                if "knowledgeDate" in row:
-                    start = date.fromisoformat(row["knowledgeDate"])
-                    month = start.month % 12 + 1
-                    year = start.year + (month == 1)
-                    cutoff = date(year, month, min(start.day, monthrange(year, month)[1]))
-                    visible["recentKnowledge"] = timestamp.date() < cutoff
                 visible_rows.append(visible)
         if visible_rows:
             visible_models.append({**model, "rows": visible_rows})
@@ -231,7 +246,7 @@ def prepare(data, template, table_assets):
                for model in visible_models for row in model["rows"]):
         raise ValueError("no measured cost and score pairs after subscription exclusions")
     data = {**data, "models": visible_models}
-    rows = candidates(data["models"])
+    rows = candidates(data, minimum_ratio, timestamp.date())
     rows.sort(key=lambda item: (item[1]["score"] is None, -(item[1]["score"] or 0), item[0]["name"]))
     ranked = table_assets["rank_bands"]
     colored = table_assets["colored"]
@@ -256,8 +271,6 @@ def prepare(data, template, table_assets):
         company = escape(provider["name"])
         if row.get("accuracy") is not None:
             company += " · " + link("지식 " + row.get("knowledgeDate", "날짜 미확인"), row["accuracySource"])
-            if not row.get("recentKnowledge"):
-                company += " (참고용)"
         accuracy = row.get("accuracy")
         values = (accuracy, row["score"], row["cost"], row["minutes"], input_rate, output_rate)
         displayed = (None if accuracy is None else f"{accuracy}%", row["score"], money(row["cost"]), None if row["minutes"] is None else f'{row["minutes"]}분',
@@ -273,6 +286,9 @@ def prepare(data, template, table_assets):
             plans = f'<small class="model-plans">{" · ".join(links)}</small>'
         table.append(f'<tr {attributes}><th scope="row">{label}<span class="model-company">{company}</span>{plans}</th>{cells}</tr>')
     sources = []
+    benchmark = data["benchmark"]
+    if benchmark.get("versionDate"):
+        sources.append(f'<li>{link("지수 버전 공개일 " + benchmark["versionDate"], benchmark["versionDateSource"])}</li>')
     for provider in providers.values():
         links = [link("벤치마크", provider["bench"]), link("API 요금", provider["pricing"]),
                  link("API effort", provider["effort"]), link(provider["host"] + " 모델 목록", provider["hostSource"])]
@@ -344,14 +360,19 @@ def prepare(data, template, table_assets):
 
 
 def main():
+    from route_mode import load_config, standard_min_top_ratio
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path)
     parser.add_argument("template", type=Path)
     parser.add_argument("html_tools", type=Path)
     parser.add_argument("stage", type=Path)
+    parser.add_argument("--config", type=Path, help="추천 정책을 읽을 단일 대응표")
     args = parser.parse_args()
     table_assets = runpy.run_path(str(args.html_tools / "comparison_table.py"))
-    manuscript, files = prepare(json.loads(args.data.read_bytes()), args.template.read_text(encoding="utf-8"), table_assets)
+    mapping, _ = load_config(args.config)
+    manuscript, files = prepare(json.loads(args.data.read_bytes()), args.template.read_text(encoding="utf-8"),
+                                table_assets, standard_min_top_ratio(mapping))
     args.stage.mkdir(mode=0o700)
     figures = args.stage / "figures"
     figures.mkdir()

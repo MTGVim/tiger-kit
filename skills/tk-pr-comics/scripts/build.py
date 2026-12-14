@@ -5,10 +5,13 @@ import base64
 import html
 import json
 import math
+import re
 import sys
 from importlib import import_module
 from pathlib import Path
 from xml.etree import ElementTree as ET
+
+from boards import AMBER, GREEN, RED, render as render_board
 
 # Load the installed sibling even when called through a host symlink.
 COMICS = Path(__file__).resolve().parents[2] / "tk-comics"
@@ -136,7 +139,7 @@ def actor(i, s, x, y, z, flip, *, compact=False):
         y, z = 266, min(z, 0.65)
     if held and held not in comic.PROPS:
         raise ValueError("알 수 없는 소품입니다.")
-    look = {"lookingleft": -3, "lookingright": 3}.get(emotion, 0)
+    look = s.get("look", {"lookingleft": -3, "lookingright": 3}.get(emotion, 0))
     return comic.actor(
         name,
         x,
@@ -149,6 +152,7 @@ def actor(i, s, x, y, z, flip, *, compact=False):
         held=held,
         wear=s.get("wear", ""),
         look=look,
+        tilt=s.get("tilt", 0),
     )(i)
 
 
@@ -187,7 +191,22 @@ def balloon(x, y, w, h, lines, tip, shout):
     return result
 
 
-def scene(i, s, plot, badges):
+def board_text(x, y, value, size, width, color=INK, center=False):
+    return text(x, y, value, size, width, color, center, minimum_size=22)
+
+
+def panel_badge(i, s, plot, badges, mid=None):
+    if not badges or (badges == "section" and not s["_section_start"]):
+        return ""
+    stage = s["stage"] - 1
+    label = "배경" if s.get("intro") else "기대 결과" if stage == 4 and s.get("expected") else plot[stage]
+    title = s["_section"] if badges == "section" else f"{i + 1:02}  {label}"
+    if mid is None:
+        return rect(15, 13, 170, 40, INK, 20) + text(100, 41, title, 21, 147, "white", True)
+    return rect(mid - 84, 12, 168, 39, INK, 20) + text(mid, 39, title, 21, 146, "white", True)
+
+
+def scene(i, s, plot, badges, light):
     stage = s["stage"] - 1
     lines = s["lines"]
     if stage not in range(5):
@@ -196,7 +215,26 @@ def scene(i, s, plot, badges):
     right = kind in ("right", "close")
     w = 920
     h = 308
-    content = rect(0, 0, w, h, COLORS[stage], 0)
+    badge = panel_badge(i, s, plot, badges)
+    card_fill = "#fff" if light else INK
+    card_stroke = 3 if light else 0
+    lettering = board_text if light else text
+    body_color = INK if light else "white"
+    background = s.get("bg", COLORS[stage])
+    board = s.get("board")
+    if "widgets" in s:
+        if board is not None:
+            raise ValueError("한 컷에는 board 또는 widgets를 지정하세요.")
+        board = {"type": "window", "items": s["widgets"]}
+    if board is not None:
+        if kind not in ("screen", "compare") or len(lines) != 1:
+            raise ValueError("보드는 제목 한 줄이 있는 screen 또는 compare에 넣으세요.")
+        picture, h = render_board(board, rect, board_text, INK)
+        title_x = 204 if badge else 36
+        content = rect(0, 0, w, h, background, 0) + badge
+        content += board_text(title_x, 45, lines[0], 26, 898 - title_x) + picture
+        return panel_frame(i, w, h, content), h
+    content = rect(0, 0, w, h, background, 0)
     if kind == "close":
         content += '<path d="M654 0 H920 V308 H573Z" fill="#ffaf68" stroke="#211f31" stroke-width="4"/>'
     if kind == "idea":
@@ -206,53 +244,45 @@ def scene(i, s, plot, badges):
                 f"translate(158 168) rotate({a * 180 / math.pi})",
                 '<path d="M140 0 L920 -65 L920 65Z" fill="#fff1b6"/>',
             )
-    label = (
-        "배경"
-        if s.get("intro")
-        else "기대 결과"
-        if stage == 4 and s.get("expected")
-        else plot[stage]
-    )
-    if badges:
-        content += rect(15, 13, 170, 40, INK, 20) + text(
-            100, 41, f"{i + 1:02}  {label}", 21, 147, "white", True
-        )
+    content += badge
     notes = s.get("notes", [])
     if kind == "compare":
         before, after = s["before"], s["after"]
         if len(before) != len(after) or not 1 <= len(before) <= 3 or len(lines) != 1:
             raise ValueError("비교할 입력을 같은 순서로 1~3줄 배치하세요.")
-        content += text(204, 43, lines[0], 26, 698)
+        title_x = 36 if light and not badge else 204
+        content += text(title_x, 43, lines[0], 26, 902 - title_x)
         for col, values in enumerate((before, after)):
             x = 23 + col * 465
-            content += rect(x, 65, 409, 171, INK, 13)
-            content += text(
+            content += rect(x, 65, 409, 171, card_fill, 13, card_stroke)
+            content += lettering(
                 x + 19,
                 100,
                 s.get("labels", ["변경 전", "변경 후"])[col],
                 22,
                 360,
-                ["#ffada1", "#a4efd3"][col],
+                [RED, GREEN][col] if light else ["#ffada1", "#a4efd3"][col],
             )
             for j, v in enumerate(values):
-                content += text(
-                    x + 19, 113 + 112 * (j + 0.5) / len(values) + 7, v, 22, 372, "white"
+                content += lettering(
+                    x + 19, 113 + 112 * (j + 0.5) / len(values) + 7, v, 22, 372, body_color
                 )
         content += text(460, 166, "→", 32, 48, center=True)
         content += text(460, 282, s["why"], 24, 864, center=True)
     elif kind == "screen":
-        content += text(208, 45, s["lines"][0], 27, 685)
         if len(s["lines"]) != 1 or not 1 <= len(notes) <= 4:
             raise ValueError("화면 컷은 제목 한 줄과 본문 1~4줄")
-        content += rect(36, 76, 848, 205, INK)
+        title_x = 36 if light and not badge else 208
+        content += text(title_x, 45, lines[0], 27, 893 - title_x)
+        content += rect(36, 76, 848, 205, card_fill, 12, card_stroke)
         for j, v in enumerate(notes):
-            content += text(
+            content += lettering(
                 65,
                 76 + 205 * (j + 0.5) / len(notes) + 8,
                 v,
                 25,
                 790,
-                ["#b7eddc", "#fff", "#ffe091", "#fff"][j],
+                [GREEN, INK, AMBER, INK][j] if light else ["#b7eddc", "#fff", "#ffe091", "#fff"][j],
             )
     else:
         if kind not in ("left", "right", "close", "idea"):
@@ -292,23 +322,27 @@ def scene(i, s, plot, badges):
         )
         if notes:
             left = cx - 276
-            content += rect(left, 213, 552, 79, INK, 10)
+            content += rect(left, 213, 552, 79, card_fill, 10, card_stroke)
             for j, v in enumerate(notes):
-                content += text(
+                content += lettering(
                     left + 17,
                     213 + 79 * (j + 0.5) / len(notes) + 8,
                     v,
                     23,
                     516,
-                    "#fff4cc" if j == 0 else "white",
+                    INK if light else "#fff4cc" if j == 0 else "white",
                 )
+    return panel_frame(i, w, h, content), h
+
+
+def panel_frame(i, w, h, content):
     return (
         f'<clipPath id="frame{i}"><rect width="{w}" height="{h}" rx="15"/></clipPath><g clip-path="url(#frame{i})">{content}</g>'
         + rect(0, 0, w, h, "none", 15, 4)
     )
 
 
-def compact(i, s, plot, badges, side, slant):
+def compact(i, s, plot, badges, side, slant, light):
     """A dedicated portrait composition keeps lettering at reading size."""
     stage = s["stage"] - 1
     lines = s["lines"]
@@ -321,30 +355,21 @@ def compact(i, s, plot, badges, side, slant):
         and (len(lines) > 2 or s.get("character") == "rami")
     ):
         raise OverflowError
-    if len(notes) > 1 or not 1 <= len(lines) <= 3 or s["shot"] in ("screen", "compare"):
+    if (len(notes) > 1 or not 1 <= len(lines) <= 3 or s["shot"] in ("screen", "compare")
+            or "board" in s or "widgets" in s or (light and notes and len(notes[0].replace("**", "")) > 15)):
         raise OverflowError
     if s.get("shout") and len(lines) > 2:
         raise OverflowError
     mid = 227 + side * 460
     cx = mid + (10 if side else -10) if slant else mid
-    content = rect(0, 0, 920, 406, COLORS[stage], 0)
+    content = rect(0, 0, 920, 406, s.get("bg", COLORS[stage]), 0)
     if s["shot"] == "idea":
         for j in range(20):
             content += group(
                 f"translate({mid} 300) rotate({18 * j})",
                 '<path d="M70 0 L490 -44 L490 44Z" fill="#fff2bd"/>',
             )
-    if badges:
-        label = (
-            "배경"
-            if s.get("intro")
-            else "기대 결과"
-            if stage == 4 and s.get("expected")
-            else plot[stage]
-        )
-        content += rect(mid - 84, 12, 168, 39, INK, 20) + text(
-            mid, 39, f"{i + 1:02}  {label}", 21, 146, "white", True
-        )
+    content += panel_badge(i, s, plot, badges, mid)
     ax = mid + (-35 if side else 27)
     ay = 287
     content += actor(i, s, ax, ay, 1.0, side == 1, compact=True)
@@ -359,9 +384,9 @@ def compact(i, s, plot, badges, side, slant):
         s.get("shout", False),
     )
     if notes:
-        content += rect(mid - 180, 348, 360, 44, INK, 9) + text(
-            mid, 378, notes[0], 22, 336, "#fff3c8", True
-        )
+        lettering = board_text if light else text
+        content += rect(mid - 180, 348, 360, 44, "#fff" if light else INK, 9, 3 if light else 0)
+        content += lettering(mid, 378, notes[0], 22, 336, INK if light else "#fff3c8", True)
     top = 454 + slant
     bottom = 454 - slant
     outline = (
@@ -375,24 +400,27 @@ def compact(i, s, plot, badges, side, slant):
     )
 
 
-def rows(scenes, plot, badges):
+def rows(scenes, plot, badges, light):
     i = 0
     while i < len(scenes):
         split = scenes[i].get("pair")
-        if split and i + 1 < len(scenes):
+        gap = scenes[i].get("gap_before", 70 if i and light and scenes[i]["_section_start"] else 0)
+        next_panel = scenes[i + 1] if i + 1 < len(scenes) else None
+        if split and next_panel and not (light and (next_panel["_section_start"] or next_panel.get("gap_before"))):
             slant = {"diagonal": 28, "straight": 0, "reverse": -28}[split]
             try:
                 row = "".join(
-                    compact(i + j, scenes[i + j], plot, badges, j, slant)
+                    compact(i + j, scenes[i + j], plot, badges, j, slant, light)
                     for j in range(2)
                 )
             except (OverflowError, ValueError):
                 pass
             else:
-                yield row, 422
+                yield row, 422, gap
                 i += 2
                 continue
-        yield scene(i, scenes[i], plot, badges), 324
+        row, height = scene(i, scenes[i], plot, badges, light)
+        yield row, height + 16, gap
         i += 1
 
 
@@ -418,7 +446,33 @@ def build(d):
         raise ValueError(
             "플롯의 다섯 단계를 순서대로 포함하세요. 한 단계에 여러 컷을 쓸 수 있습니다."
         )
-    layout = list(rows(scenes, plot, d.get("badges", True)))
+    badges = d.get("badges", True)
+    if type(badges) is not bool and badges != "section":
+        raise ValueError('badges에는 true, false, "section"을 사용하세요.')
+    light = (badges == "section" or d.get("board_style") == "light"
+             or any({"board", "widgets", "section", "bg", "gap_before"} & s.keys() for s in scenes))
+    previous = None
+    for s in scenes:
+        if any(line.count("**") % 2 for line in s["lines"]):
+            raise ValueError("강조 표시 **는 한 줄 안에서 열고 닫으세요.")
+        previous_stage, previous_section = previous or (None, None)
+        section = s.get("section", previous_section if s["stage"] == previous_stage else plot[s["stage"] - 1])
+        if not isinstance(section, str) or not section.strip():
+            raise ValueError("section에는 구획 이름을 넣으세요.")
+        s["_section"] = section
+        s["_section_start"] = previous != (s["stage"], section)
+        previous = s["stage"], section
+        if "bg" in s and (not isinstance(s["bg"], str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", s["bg"])):
+            raise ValueError("bg는 #RRGGBB 색상이어야 합니다.")
+        gap = s.get("gap_before", 0)
+        if type(gap) is not int or not 0 <= gap <= 1000:
+            raise ValueError("gap_before는 0~1000 사이의 정수여야 합니다.")
+        look, tilt = s.get("look", 0), s.get("tilt", 0)
+        if type(look) not in (int, float) or not -3 <= look <= 3:
+            raise ValueError("look은 -3~3 사이의 수여야 합니다.")
+        if type(tilt) not in (int, float) or not -180 <= tilt <= 180:
+            raise ValueError("tilt는 -180~180 사이의 각도여야 합니다.")
+    layout = list(rows(scenes, plot, badges, light))
     try:
         header = text(21, 56, d["title"], 37, 665) + text(710, 53, d["pr"], 22, 225)
         y = 84
@@ -430,9 +484,10 @@ def build(d):
         for idx, label in enumerate(labels):
             header += text(22, 90 + idx * 30, label, 22, 915)
         y = 84 + len(labels) * 30
-    height = y + 12 + sum(h for _, h in layout)
+    height = y + 12 + sum(h + gap for _, h, gap in layout)
     body = rect(0, 0, 960, height, "#fffaf0", 0) + header
-    for row, h in layout:
+    for row, h, gap in layout:
+        y += gap
         body += group(f"translate(20 {y})", row)
         y += h
     body = "<defs>" + comic.defs() + "</defs>" + ink.style.finish(body)
@@ -457,5 +512,32 @@ if __name__ == "__main__":
     data = base64.b64encode(primary.read_bytes()).decode()
     title = html.escape(doc["title"], quote=True)
     (args.output / "index.html").write_text(
-        f'<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title><style>{css}body{{margin:0;background:var(--tk-stage)}}img{{display:block;margin:auto;width:100%;max-width:960px}}</style><img alt="{title}" src="data:image/{primary.suffix[1:]};base64,{data}"></html>'
+        f"""<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>{title}</title>
+<style>
+{css}
+body{{margin:0;background:var(--tk-stage)}}
+img{{display:block;margin:auto;width:100%;max-width:960px}}
+[data-mobile-preview]{{max-width:960px;margin:auto;padding-block:8px;color:var(--tk-stage-ink)}}
+[data-mobile-preview] summary{{padding-inline:8px}}
+[data-mobile-preview] img{{max-width:375px}}
+</style>
+<details data-mobile-preview><summary>375px 미리보기</summary></details>
+<img id="comic-preview" alt="{title}" src="data:image/{primary.suffix[1:]};base64,{data}">
+<script>
+const mobile = document.querySelector('[data-mobile-preview]');
+mobile.addEventListener('toggle', () => {{
+  if (mobile.open && !mobile.querySelector('img')) {{
+    const preview = document.querySelector('#comic-preview').cloneNode();
+    preview.removeAttribute('id');
+    mobile.append(preview);
+  }}
+}});
+</script>
+</html>
+""",
+        encoding="utf-8",
     )

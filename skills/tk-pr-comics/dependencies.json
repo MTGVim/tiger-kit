@@ -3,6 +3,7 @@
   "requires": [
     "tk-ask-repo",
     "tk-comics",
+    "tk-delegation",
     "tk-explain",
     "tk-questioning",
     "tk-writing"

@@ -15,26 +15,26 @@
 | 위치 | 필드 |
 | --- | --- |
 | 루트 | `collected_at`은 `+09:00`이 포함된 ISO 8601 시각, 고정 `scope: "subscriptions"`, `benchmark`, `providers`, `models`, `coverage` |
-| `benchmark` | `name`, `version`, `source`, 고정 `metric: "cost_per_task"` |
+| `benchmark` | `name`, `version`, `source`, 고정 `metric: "cost_per_task"`, 지수 버전의 공식 공개일 `versionDate`(YYYY-MM-DD)와 출처 `versionDateSource`, 원본에서 조회일의 현행 버전임을 확인한 경우 `current: true` (구버전은 `false`, 미확인은 생략) |
 | `providers[]` | `id`는 `openai`, `anthropic`, `google`을 각각 한 번 사용. `name`, `bench`, `pricing`, `effort`, `host`, `hostSource`. 요금제 문서가 모델 목록과 다르면 `plansSource` |
-| `models[]` | `provider`, 정확한 `id`, 표시명 `name`, 입력·출력 순서의 `pricing` 배열, `hostStatus`는 `listed`, `not-listed`, `unverified` 중 하나, `rows` |
+| `models[]` | `provider`, 정확한 `id`, 표시명 `name`, 입력·출력 순서의 `pricing` 배열, `hostStatus`는 `listed`, `not-listed`, `unverified` 중 하나, 공식 목록과 지수에서 확인한 `lifecycle` (`latest`, `previous`, `deprecated`, `unverified`), 모델 ID에서 식별하기 어려운 계열은 `family`, `rows` |
 | `rows[]` | 실제 비교 순서의 `effort`, `score`, `cost`, `minutes`. 공급사 공통 벤치마크 URL과 다르면 `source`. 확인 가능한 날에 한해 `measuredOn`을 `YYYY-MM-DD`로 기록. 표시할 행에는 `subscription`의 `plans` 배열과 공식 `source`를 기록. 공식 호스트 추론 설정의 출처가 다르면 `effortSource`에 함께 기록. 제외할 행에는 `subscriptionExclusion`의 `reason`과 공식 `source`를 기록 |
 | `coverage[]` | 누락 또는 제외 이유 `text`와 근거 `url` |
 
 [공통 후보와 선정 규칙](selection.md#recommendation-perspectives)에 따라 최신 버전 한 개씩 조사합니다. 해당 계열이 모델 ID에서 하이픈으로 분리되는 이름인지 확인합니다. 각 후보의 `rows[]`에 AA-Omniscience v1.1 정답률(0~100) `accuracy`, 출처 `accuracySource`, 확인한 기준일 `knowledgeDate`(YYYY-MM-DD), 같은 호스트의 AA Coding Agent Index 점수 `coding`, 작업당 USD `codingCost`, 출처 `codingSource`를 기록합니다. 미측정 수치는 null로 두고 지식 기준일의 종류, 코딩 지수 버전과 측정 조건, 누락 사유는 `coverage`에 밝힙니다. 다른 effort 점수를 가져오지 않습니다.
 
-Top 후보 영역에서 공급사와 Standard 기준을 바꾸고 파레토 후보와 추가 비용, 정답률 차이, 직전 후보 대비 차이를 검증합니다. 기본 기준은 전체 조사에서 계산합니다. 필터로 기준을 숨기면 남은 Standard 후보를 임시 기준으로 표시합니다. 추산이나 과거 자료를 설정 변경으로 연결하지 않습니다.
+Top 후보 영역의 기본 기준점은 조사 당시 [추천식으로 계산한 Standard](selection.md#recommendation-calculator)입니다. 같은 공급사에서 추가 비용과 지식 정답률 차이, 직전 파레토 후보 대비 차이를 검토합니다. Standard를 계산할 수 없거나 필터로 숨기면 남은 후보를 임시 기준으로 표시합니다. `compare`와 `recommend` 모두 Google 모델의 비교 역할을 `candidateRole: "standard"` 또는 `"top"`으로 기록합니다. 이 역할은 비교 화면에서 사용합니다. 추천은 지수의 측정값으로 계산합니다.
 
 차트의 점 상세와 Top 후보 원자료 표에서 해당 설정을 제공하는 요금제를 원본 링크와 함께 표시합니다. 요금제 문서의 무료 사용, 구독 가격, 한도와 작업당 API 비용은 각각의 조건으로 읽습니다.
 
 <a id="recommendation-evidence"></a>
 ## 추천용 비교 문서
 
-`recommend`는 기본적으로 세 회사의 공개 구독 자료를 조사해 작업공간에 비교 문서를 만듭니다. 명시적으로 범위를 좁힌 경우에만 해당 회사로 제한합니다. `research.json`은 `scope: "recommendation"`으로 작성합니다. [연결 확인](hosts.md#configured-hosts) 결과는 채팅에서만 표시하고, 개인 Page는 등록을 요청받았을 때만 만듭니다. Antigravity에서 확인한 Google 모델을 Standard 또는 Top 비교 후보로 삼으면 해당 모델에 `candidateRole: "standard"` 또는 `"top"`을 기록합니다. 이 표시는 비교 문서의 분석 역할이며 추천 계산에서 고가 모델을 판정하는 필드가 아닙니다. 나머지 필드, 출처 및 렌더 명령은 위 계약을 따릅니다. 사용자 계정 상태와 설정값은 등록할 HTML이나 공개 부속 자료에 넣지 않습니다.
+`recommend`는 기본적으로 세 회사의 공개 구독 자료를 조사해 작업공간에 비교 문서를 만듭니다. 명시적으로 범위를 좁힌 경우에만 해당 회사로 제한합니다. `research.json`은 `scope: "recommendation"`으로 작성합니다. [연결 확인](hosts.md#configured-hosts) 결과는 채팅에서만 표시하고, 개인 Page는 등록을 요청받았을 때만 만듭니다. 나머지 필드, 출처 및 렌더 명령은 위 계약을 따릅니다. 사용자 계정 상태와 설정값은 등록할 HTML이나 공개 부속 자료에 넣지 않습니다.
 
-Visual을 비교할 때 공급사의 공식 모델 목록과 구독 범위에서 확인한 최상위와 차상위 모델에 각각 `visualRank` 1과 2를 기록합니다. 같은 계열은 최신 버전 하나만 넣습니다. 순위 근거는 `coverage`에 출처와 함께 남깁니다. 확인한 모델이 하나뿐이면 그 모델만 표시합니다. 각 모델의 공식 출시일 `releaseDate`(YYYY-MM-DD)와 공식 발표 URL `releaseSource`를 함께 기록합니다. 출시일이 불명확하면 두 필드를 모두 생략합니다. 벤치마크 게시일이나 `knowledgeDate`로 채우지 않습니다. 순위가 없는 이전 자료는 Sol·Astra, Opus·Fable, Carbon·Neon 계열을 사용하므로 현재의 상위 모델과 일치하는지 확인한 후에만 제안합니다.
+Visual을 비교할 때 공급사의 공식 모델 목록과 구독 범위에서 확인한 최상위와 차상위 모델에 각각 `visualRank` 1과 2를 기록합니다. 같은 계열은 최신 버전 하나만 넣습니다. 모델 상태의 공식 출처는 `coverage`에 기록합니다. 순위 근거는 `coverage`에 출처와 함께 남깁니다. 확인한 모델이 하나뿐이면 그 모델만 표시합니다. 각 모델의 공식 출시일 `releaseDate`(YYYY-MM-DD)와 공식 발표 URL `releaseSource`를 함께 기록합니다. 출시일이 불명확하면 두 필드를 모두 생략합니다. 벤치마크 게시일이나 `knowledgeDate`로 채우지 않습니다. 순위가 없는 이전 자료는 Sol·Astra, Opus·Fable, Carbon·Neon 계열을 사용하므로 현재의 상위 모델과 일치하는지 확인한 후에만 제안합니다.
 
-비교 문서를 먼저 생성·검증한 뒤 같은 `research.json`을 [추천 계산 스크립트](selection.md#recommendation-calculator)에 전달합니다. 비교 화면의 Top 분석에 쓰는 코딩 기준과 추천의 종합 지수 기준은 각각 화면과 추천 결과에 표시합니다. 적용 후보는 최신성과 같은 호스트·버전·effort 조건을 따로 검사합니다. 코딩 벤치의 호스트, 버전, 측정일 또는 공식 공개일, 작업당 시간과 성공당 비용이 확인되면 근거와 함께 기록합니다. 비교에 필요한 측정이 없으면 해당 값을 비워 두고 이유를 남깁니다. 확인 가능한 코딩 실험과 커뮤니티 결과도 조건과 한계를 기록합니다. 문서 생성이나 검증이 막히면 실패 범위와 확인한 자료를 전달하고, 근거가 준비될 때까지 추천을 보류합니다.
+비교 문서를 먼저 생성·검증한 뒤 같은 `research.json`을 [추천 계산 스크립트](selection.md#recommendation-calculator)에 전달합니다. 비교 화면의 Top 분석에 쓰는 코딩 기준과 추천의 종합 지수 기준은 각각 화면과 추천 결과에 표시합니다. 적용 후보는 최신성과 같은 호스트·버전·effort 조건을 따로 검사합니다. 코딩 벤치의 호스트, 버전과 현재 상태, 확인된 측정일, 작업당 시간과 성공당 비용이 확인되면 근거와 함께 기록합니다. 비교에 필요한 측정이 없으면 해당 값을 비워 두고 이유를 남깁니다. 확인 가능한 코딩 실험과 커뮤니티 결과도 조건과 한계를 기록합니다. 문서 생성이나 검증이 막히면 실패 범위와 확인한 자료를 전달하고, 근거가 준비될 때까지 추천을 보류합니다.
 
 ## 생성과 전달
 

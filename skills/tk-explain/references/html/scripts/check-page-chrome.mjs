@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Offline report browser checks using the installed Chrome capture backend. */
-import {readFile, writeFile, mkdir} from 'node:fs/promises';
-import {join} from 'node:path';
+import {readFile, writeFile, mkdir, mkdtemp} from 'node:fs/promises';
+import {basename, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {withPage, evaluate} from './chrome-capture.mjs';
 
@@ -12,6 +12,7 @@ async function main() {
   const runtime = JSON.parse(await readFile(runtimeFile, 'utf8'));
   const results = [];
   await mkdir(evidenceDir, {recursive: true});
+  const captureDir = await mkdtemp(join(evidenceDir, 'chrome-pipe-'));
   for (const width of widths) {
     await withPage(async page => {
       await page.setViewportSize({width, height: 900});
@@ -32,10 +33,10 @@ async function main() {
           row.theme = theme;
           row.ratio = ratio;
           row.page_errors = [];
-          if ([0, 0.5, 1].includes(ratio) && [375, 1440].includes(width)) {
+          if ([0, 0.5, 1].includes(ratio) && [360, 375, 1440].includes(width)) {
             await evaluate(page, "Promise.all(document.getAnimations().filter(animation => " +
               "animation.effect?.target?.hasAttribute('data-tk-floating')).map(animation => animation.finished.catch(() => {})))");
-            const name = 'chrome-pipe-' + width + '-' + theme + '-' + ratio + '.png';
+            const name = join(basename(captureDir), width + '-' + theme + '-' + ratio + '.png');
             const png = await page.screenshot({clip: {x: 0, y: 0, width, height: 900}});
             await writeFile(join(evidenceDir, name), png, {flag: 'wx'});
             row.screenshot = name;

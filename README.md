@@ -86,7 +86,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### PR 변경을 만화로 설명하기
 
-PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요. 이미 열린 PR이나 연결된 이슈는 `/tk-pr-comics MTGVim/tiger-kit#583`처럼 지정합니다. 변경 전후를 비교하는 만화와 브라우저 미리보기를 만들며 GitHub에 게시하지 않습니다.
+PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요. 이미 열린 PR이나 연결된 이슈는 `/tk-pr-comics MTGVim/tiger-kit#583`처럼 지정합니다. 변경 전후와 리뷰 순서를 설명하는 만화와 브라우저 미리보기를 만듭니다. PR 발행을 준비할 때도 만화를 선택할 수 있으며, 게시하려면 첨부 범위를 승인해야 합니다.
 
 일반 만화와 PR 만화는 Python 3.10 이상과 rsvg-convert로 그립니다. cwebp가 있으면 무손실 WebP를 기본으로 전달하고, 없으면 PNG를 전달합니다. 편집용 SVG도 남깁니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터](skills/tk-char/references/characters.md)와 [말풍선·글꼴·Rough.js](skills/tk-comics/NOTICE.md)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
 
@@ -126,7 +126,7 @@ PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요
 | [tk-pr-respond](skills/tk-pr-respond/SKILL.md) | `hybrid` | 한 PR의 리뷰와 지원 CI에 대응합니다. |
 | [tk-pr-rebase](skills/tk-pr-rebase/SKILL.md) | `hybrid` | 지정 PR의 기준 브랜치 갱신과 `tk-pr-sweep`·`tk-pr-respond`의 승인된 작업 넘김을 처리합니다. |
 | [tk-pr-sweep](skills/tk-pr-sweep/SKILL.md) | `user` | 여러 PR을 분류하고 승인된 유지보수를 처리합니다. |
-| [tk-pr-comics](skills/tk-pr-comics/SKILL.md) | `user` | 현재 변경이나 PR을 리뷰어용 만화로 만듭니다. |
+| [tk-pr-comics](skills/tk-pr-comics/SKILL.md) | `hybrid` | 현재 변경이나 PR을 리뷰어용 만화로 만듭니다. |
 | [tk-pr-media](skills/tk-pr-media/SKILL.md) | `hybrid` | PR에 로컬 이미지·GIF·영상을 올립니다. |
 
 ### 이해·연구·학습

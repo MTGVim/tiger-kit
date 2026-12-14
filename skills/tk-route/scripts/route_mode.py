@@ -11,6 +11,7 @@ import re
 import stat
 import tempfile
 import hashlib
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -24,6 +25,17 @@ TIER_DESCRIPTIONS = {
 TIERS = tuple(TIER_DESCRIPTIONS)
 PROVIDERS = ("anthropic", "openai", "google")
 KNOWN_EFFORTS = frozenset(("low", "medium", "high", "xhigh", "max"))
+DEFAULT_STANDARD_MIN_TOP_RATIO = 0.8
+
+
+def standard_min_top_ratio(mapping):
+    policy = mapping.get("recommendationPolicy", {})
+    if not isinstance(policy, dict):
+        raise ValueError("recommendationPolicy 형식 오류")
+    ratio = policy.get("standardMinTopRatio", DEFAULT_STANDARD_MIN_TOP_RATIO)
+    if type(ratio) not in (int, float) or not 0 < ratio <= 1 or not math.isfinite(ratio):
+        raise ValueError("standardMinTopRatio는 0보다 크고 1 이하인 수여야 합니다")
+    return ratio
 
 
 def config_path():
@@ -406,6 +418,10 @@ def load_config(path=None):
 
 def validate(data):
     errors, warnings = [], []
+    try:
+        standard_min_top_ratio(data)
+    except ValueError as exc:
+        errors.append(str(exc))
     if data.get("version") != 2 or "modes" in data or "active" in data:
         errors.append("단일 대응표 v2만 허용합니다")
     providers = data.get("providers")

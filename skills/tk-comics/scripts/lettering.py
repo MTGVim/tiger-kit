@@ -61,7 +61,7 @@ class Lettering:
 style = Lettering({"rough": False})
 
 
-def text(x, y, value, size, width, color=INK, center=False):
+def text(x, y, value, size, width, color=INK, center=False, *, minimum_size=19):
     parts = re.split(r"\*\*(.+?)\*\*", value)
     plain = "".join(parts)
     rounded = (
@@ -86,7 +86,7 @@ def text(x, y, value, size, width, color=INK, center=False):
 
     units = sum(map(advance, plain))
     size = min(size + (1 if rounded else 0), int(width / max(1, units)))
-    if size < 19:
+    if size < minimum_size:
         raise ValueError("한 줄을 나누거나 컷을 추가하세요. " + value)
     if center:
         x -= units * size / 2

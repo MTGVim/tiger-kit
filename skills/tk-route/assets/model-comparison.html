@@ -145,7 +145,7 @@ noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);hei
 </div>
 <div id="top-results" aria-live="polite"></div>
 <p class="notice">지식은 AA-Omniscience v1.1 정답률, 비용은 종합 지수의 작업당 평균 API 비용입니다. 두 평가의 과제가 달라 추가 1달러당 정답률 변화는 참고용입니다. 구독 한도 소모량과는 다릅니다. 파레토 후보보다 저렴하면서 정답률이 같거나 높은 설정은 없습니다. 같은 비용이면 정답률이 높은 설정을 남깁니다.</p>
-<p class="notice">아래 표에는 위 그래프에서 켠 모델 중 Top 비교에 쓰인 Medium과 High 후보가 표시됩니다. 지식 자료의 기준일이 한 달 이상 지났거나 날짜를 모르면 비교용으로만 사용합니다. 실제 변경 전에는 계정 지원과 최신 측정값을 별도로 확인합니다.</p>
+<p class="notice">표는 그래프에서 켠 모델의 Medium·High 비교값을 보여 줍니다. 설정 변경을 제안할 때는 현행 지수와 계정 지원을 다시 확인합니다.</p>
 
 <div data-tk-comparison-table role="region" tabindex="0" aria-label="Top 후보 비교표 가로 스크롤">
 <table id="top-table" data-tk-sortable-table>
@@ -581,6 +581,7 @@ function redraw() {
 const topProvider = lookup("#top-provider");
 const topBase = lookup("#top-base");
 const topResults = lookup("#top-results");
+const chosenBases = new Map();
 const pool = data.models.flatMap(model => model.rows.filter(row=>row.role)
   .map(row=>({...row,model,key:model.id+":"+row.effort})));
 for (const provider of data.providers.filter(p=>pool.some(row=>row.model.provider===p.id))) {
@@ -607,8 +608,8 @@ function showCandidates() {
     return;
   }
   const ref=base.reference;
-  const reason=ref ? (ref.metric==="coding" ? "코딩 지수" : "코딩 자료가 없어 지식 정답률로 추산한")+
-    " 중앙값 "+Number(ref.median.toFixed(2))+(ref.metric==="coding"?"점":"%")+" 이상 중 최저 비용 (전체 측정 "+ref.count+"개)" : "비교 기준";
+  const reason=ref ? "조사일 Standard · Top 지능의 "+Math.round(ref.minimumRatio*100)+
+    "% 이상 중 비용·시간 효율 "+Number(ref.efficiency).toPrecision(4) : "임시 비교 기준";
   const info=node("p",reason+" · "+pointName(base));
   if (base.coding!=null) {
     info.append(" · ",node("a","코딩 지수 "+base.coding+"점 / "+money(base.codingCost??null),
@@ -639,9 +640,6 @@ function showCandidates() {
     const next=edge.find(p=>p.cost>best.cost && p.score>best.score);
     if (next) box.append(node("div",pointName(next)+"까지 올리면 "+signed(next.cost-best.cost,money)+"에 "+pp(next.score-best.score)));
   } else box.append(node("b","표시된 측정값 중 기준보다 지식 정답률이 높은 후보가 없습니다."));
-  if (best && (!base.recentKnowledge || !best.recentKnowledge)) {
-    box.append(node("small","한 달 이상 지났거나 날짜를 확인하지 못한 자료가 포함된 비교용 결과입니다."));
-  }
   topResults.append(box);
   const span=key=>Math.max(0,...measured.map(p=>Math.abs(p[key])))||1;
   const maxCost=span("delta"),maxGain=span("gain");
@@ -672,16 +670,20 @@ function showCandidates() {
     group.filter(p=>p.accuracy==null || p.cost==null).map(pointName).join(", ")));
 }
 function resetBase() {
-  const choices=pool.filter(p=>p.model.provider===topProvider.value && p.role==="standard" && isVisible(p.model));
-  const previous=topBase.value;
+  const choices=pool.filter(p=>p.model.provider===topProvider.value &&
+    (p.role==="standard" || p.reference) && isVisible(p.model));
+  const chosen=chosenBases.get(topProvider.value);
   topBase.replaceChildren(...choices.map(p=>new Option(pointName(p),p.key)));
-  const active=choices.find(p=>p.key===previous) || choices.find(p=>p.reference) || choices[0];
+  const active=choices.find(p=>p.key===chosen) || choices.find(p=>p.reference) || choices[0];
   if (active) topBase.value=active.key;
   topBase.disabled=!active;
   showCandidates();
 }
 topProvider.addEventListener("change",resetBase);
-topBase.addEventListener("change",showCandidates);
+topBase.addEventListener("change",()=>{
+  chosenBases.set(topProvider.value,topBase.value);
+  showCandidates();
+});
 lookup("#top-controls").hidden=!topProvider.options.length;
 function filterTable() {
   resetBase();
