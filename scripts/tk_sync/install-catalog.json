@@ -34,10 +34,12 @@
       "requires": [
         "tk-ask-repo",
         "tk-brainstorm",
+        "tk-delegation",
         "tk-handoff",
         "tk-questioning",
         "tk-research",
         "tk-review",
+        "tk-route",
         "tk-verify",
         "tk-writing"
       ]

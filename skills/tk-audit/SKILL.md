@@ -1,8 +1,8 @@
 ---
 name: tk-audit
-description: "저장소 전반이나 명시된 범주의 기술적 문제·품질·개선 기회를 근거 기반으로 읽기 전용 감사해 달라는 요청에 사용합니다. 실제 제품 과업의 마찰과 개선 기회를 관찰·조사하는 읽기 전용 요청을 담당하며, 대안 비교가 함께 요청된 경우도 포함합니다. 일반 코드 질문, 특정 변경의 독립 리뷰, 버그 수정, 구현 요청에 자동 적용하지 않습니다."
+description: "원격 기본 브랜치의 버그를 장부에 이어서 조사하거나 저장소 전체 또는 특정 범주의 기술적 문제와 개선 기회를 감사할 때 사용합니다. 실제 제품 과업의 마찰과 개선 기회를 관찰·조사하는 읽기 전용 요청을 담당하며, 대안 비교가 함께 요청된 경우도 포함합니다. 일반 코드 질문, 특정 변경의 독립 리뷰, 버그 수정, 구현 요청에 자동 적용하지 않습니다."
 license: MIT
-argument-hint: "[--depth quick|standard|deep] [--focus security|perf|tests|architecture|docs|policy] [--scope branch] [--next] [--save [<경로>]]"
+argument-hint: "[repo <저장소>] [axis bugs] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]"
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -17,22 +17,27 @@ metadata:
 ## 사용법
 
 ```text
-/tk-audit [--depth quick|standard|deep] [--focus security|perf|tests|architecture|docs|policy] [--scope branch] [--next] [--save [<경로>]]
+/tk-audit [repo <저장소>] [axis bugs] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]
 ```
 
-- `--depth` · 감사 깊이를 정합니다. 기본값은 `standard`입니다.
-- `--focus` · 감사할 범주를 정합니다.
-- `--scope branch` · merge-base 이후의 변경과 직접 소비자로 범위를 좁힙니다. `--focus`와 함께 쓸 수 있습니다.
-- `--next` · 근거가 있는 후속 작업을 발굴하고 기존 작업 항목과 중복되는지 확인합니다.
-- `--save` · 감사 결과를 저장합니다. 경로를 생략하면 현재 worktree의 감사 장부에 보존합니다.
+- 인자 없이 부르면 버그 점진 감사(추천)와 기존 전체 감사 중 하나를 한 번 묻습니다.
+- `axis bugs` · 원격 기본 브랜치의 버그를 한 걸음씩 조사하고 메인 checkout의 장부에 자동 기록합니다. `repo`로 로컬 저장소를, `scope`로 경로나 과업을 지정합니다. `full`은 해당 범위의 발굴과 검증을 반복합니다.
+- 아래 옵션은 기존 일회성 감사에만 사용합니다. 이전 옵션 앞의 두 하이픈은 생략합니다.
+- `depth` · `quick`은 핵심 경로, `standard`는 표준 범위(기본값), `deep`은 상세 근거까지 점검합니다.
+- `focus` · `security` 보안, `perf` 성능, `tests` 테스트, `architecture` 아키텍처, `docs` 문서, `policy` 비즈니스 정책 중 하나를 고릅니다.
+- `scope branch` · merge-base 이후의 변경과 직접 소비자로 범위를 좁힙니다. `focus`와 함께 쓸 수 있습니다.
+- `next` · 근거가 있는 후속 작업을 발굴하고 기존 작업 항목과 중복되는지 확인합니다.
+- `save` · 감사 결과를 저장합니다. 경로를 생략하면 현재 worktree의 감사 장부에 보존합니다.
 
 ```text
-/tk-audit --depth quick --focus perf
-/tk-audit --scope branch --focus security --save
-/tk-audit --next
+/tk-audit axis bugs scope "결제 흐름"
+/tk-audit repo admin axis bugs full
+/tk-audit depth quick focus perf
+/tk-audit scope branch focus security save
+/tk-audit next
 ```
 
-기존 `--focus branch`와 `--focus next` 호출은 각각 `--scope branch`와 `--next`로 바꿉니다.
+`repo`, 자연어 `scope`나 `full`만 지정해도 점진 감사를 사용합니다. `scope branch`는 일회성 변경 감사에만 사용합니다. 두 방식의 옵션을 섞으면 사용법을 안내하고 멈춥니다.
 
 감사와 요청한 결과 저장을 수행합니다. 구현은 tk-develop이 담당합니다.
 
@@ -68,7 +73,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 
 `$tk-audit`, `/tk-audit`, 호스트 선택 또는 기술적 위험이나 제품 과업의 사용성 개선 기회를 찾아 달라는 명확한 요청으로 시작합니다. 단순 저장소 질문은 `tk-ask-repo`, 특정 변경의 판정은 `tk-review`, 원인 진단과 기능 구현은 `tk-develop`이 담당합니다(원인만 묻는 경우에는 진단 전용 읽기 경로). 일반 구현 중 예방적 감사를 자동으로 추가하거나 깊이·범위를 임의로 확대하지 않습니다.
 읽기 전용으로 조사하고 소스, 테스트, 설정과 이력을 보존합니다.
-지속적으로 보존할 발견 사항의 장부는 현재 worktree에 귀속된 `<state-root>/audit.md`입니다.
+일회성 감사에서 지속적으로 보존할 발견 사항의 장부는 현재 worktree에 귀속된 `<state-root>/audit.md`입니다.
 
 ## 제품 사용성 감사
 
@@ -77,23 +82,25 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 <a id="invocation"></a>
 ## 호출
 
-- 인자 없는 호출은 모든 범주를 표준 깊이로 감사합니다.
-- `--depth`는 깊이와 한정된 검토 범위를 변경합니다.
-- `--focus`는 `security`, `perf`, `tests`, `architecture`, `docs` 중 원하는 범주를 선택합니다. `docs`는 [문서](references/documentation.md)를 사용합니다.
-- `--focus policy`: [policy-refactoring.md](references/policy-refactoring.md)를 사용해 비즈니스 정책의 복잡성에 집중합니다.
-- `--scope branch`는 선택한 범주를 merge-base 이후 변경과 직접 소비자에서 점검하고 `introduced | pre-existing`을 표시합니다. 범주를 생략하면 모든 범주를 같은 범위에서 점검합니다.
-- `--next`는 [작업 발굴](references/work-discovery.md)을 사용해 근거가 있는 기술 작업을 발굴하고 기존 tracker를 확인합니다. 기회와 결함을 구분합니다.
-- `--save`: 인계나 이후 재사용을 위해 현재 발견 사항을 보존합니다.
+- 인자 없는 명시 호출은 [질문 기준](../tk-questioning/references/overview.md)에 따라 기본 저장소·범위와 자동 저장 여부를 밝히고 한 번 묻습니다. 첫 선택지는 버그 한 걸음, 둘째는 모든 범주의 표준 일회성 감사입니다. 이미 선택한 방식은 다시 묻지 않습니다.
+- 점진 감사는 [버그 장부 절차](references/progressive.md)를 적용하고 그 절차에서 종료합니다. 자동 선택된 일반 조사와 저장을 요청하지 않은 읽기 전용 조사는 기존 일회성 절차를 따릅니다.
+- 아래 호출과 워크플로는 일회성 감사에 적용합니다.
+- `depth`는 깊이와 한정된 검토 범위를 변경합니다.
+- `focus`는 `security`, `perf`, `tests`, `architecture`, `docs` 중 원하는 범주를 선택합니다. `docs`는 [문서](references/documentation.md)를 사용합니다.
+- `focus policy`: [policy-refactoring.md](references/policy-refactoring.md)를 사용해 비즈니스 정책의 복잡성에 집중합니다.
+- `scope branch`는 선택한 범주를 merge-base 이후 변경과 직접 소비자에서 점검하고 `introduced | pre-existing`을 표시합니다. 범주를 생략하면 모든 범주를 같은 범위에서 점검합니다.
+- `next`는 [작업 발굴](references/work-discovery.md)을 사용해 근거가 있는 기술 작업을 발굴하고 기존 tracker를 확인합니다. 기회와 결함을 구분합니다.
+- `save`: 인계나 이후 재사용을 위해 현재 발견 사항을 보존합니다.
 
-깊이, 범주, 범위와 저장 플래그를 조합할 수 있습니다. `--next`를 함께 쓰면 지정한 범주와 범위에서 후속 작업을 발굴합니다. 저장 경로를 지정한 경우 [산출물 경로](#artifact-paths)를 확인하고 해당 경로에 이번 결과를 Markdown으로 기록합니다. 기존 파일과 충돌하면 덮어쓰기 승인을 확인합니다. 지정한 경로는 감사 장부의 위치를 변경하지 않습니다. 구현하거나, Seed를 작성하거나, issue를 발행하거나, worktree를 만들지 않습니다.
+깊이, 범주, 범위와 저장 플래그를 조합할 수 있습니다. `next`를 함께 쓰면 지정한 범주와 범위에서 후속 작업을 발굴합니다. 저장 경로를 지정한 경우 [산출물 경로](#artifact-paths)를 확인하고 해당 경로에 이번 결과를 Markdown으로 기록합니다. 기존 파일과 충돌하면 덮어쓰기 승인을 확인합니다. 지정한 경로는 감사 장부의 위치를 변경하지 않습니다. 구현하거나, Seed를 작성하거나, issue를 발행하거나, worktree를 만들지 않습니다.
 
 <a id="workflow"></a>
-## 워크플로
+## 일회성 감사 워크플로
 
 1. 저장소 지침, 루트 설정, 검증 명령, 구조와 관련 Git 이력을 읽습니다.
    동작, 요구사항, 소유권, 영향이나 도메인 의미를 판단하기 전에 저장소 소유 맥락이 있으면 [도메인 맥락](../tk-ask-repo/references/domain-context.md)을 필요에 따라 읽습니다. 관련 대응 맥락만 읽고 최신 코드나 런타임 근거와 충돌하면 말없이 한쪽을 선택하지 말고 충돌을 드러냅니다.
 2. [audit-playbook.md](references/audit-playbook.md)를 사용해 선택한 범주를 점검합니다.
-   `--next`에서 tracker가 중요하고 그 정책/출처를 모르면 [저장소 설정](../tk-ask-repo/references/repository-context.md)을 읽고, 전체 중복 검증 범위를 주장하기 전에 최소 면담으로 사용자가 결정할 범위를 확정합니다. 일반 기술 감사에는 설정이 필요하지 않습니다.
+   `next`에서 tracker가 중요하고 그 정책/출처를 모르면 [저장소 설정](../tk-ask-repo/references/repository-context.md)을 읽고, 전체 중복 검증 범위를 주장하기 전에 최소 면담으로 사용자가 결정할 범위를 확정합니다. 일반 기술 감사에는 설정이 필요하지 않습니다.
    명시적인 `policy` 범위이거나 구체적으로 복잡한 비즈니스 정책 분기가 실제 감사 후보일 때만 [policy-refactoring.md](references/policy-refactoring.md)를 읽습니다. 일반 아키텍처 감사에서는 읽지 않습니다.
    빈 catch나 무시한 예외, 오류를 근거 없는 빈 값/기본값 성공으로 바꾸는 처리, 손실된 오류 맥락, 부분 변경을 성공으로 보고하는 처리, 필수 전파/rollback 누락도 점검합니다. 관찰 가능한 계약, telemetry나 호출자 처리가 명시적이고 안전하게 만드는 의도적 fallback은 문제로 표시하지 않습니다.
 3. 인용한 근거를 다시 열어 중복, 의도된 동작과 잘못된 귀속을 제거합니다.
@@ -103,7 +110,7 @@ ID를 부여하기 전에 저장소나 런타임 근거가 같은 근본 원인,
 
 잠재적인 아키텍처 발견 사항에서는 ADR이 관찰된 절충을 직접 소유할 때만 설계 근거를 읽습니다. 의도적인 ADR 절충을 일반적인 code smell로 보고하지 않습니다. 현재 근거가 실제 마찰이나 변경된 제약을 보여줄 때만 `revisit ADR`을 제시하고 관련 없는 ADR이나 맥락 tree를 훑지 않습니다.
 
-현재 턴에서 결과를 활용할 수 있으면 기본적으로 대화형 보고를 사용합니다. 사용자가 경로 없는 `--save` 또는 안정적인 `AUD-*` ID를 요청하거나, 후속 인계에 장부가 필요하거나, 복잡하거나 중단된 검토 범위를 지속적으로 복구해야 할 때만 장부를 보존합니다. 감사 깊이만으로 산출물이 필요하지는 않습니다.
+현재 턴에서 결과를 활용할 수 있으면 기본적으로 대화형 보고를 사용합니다. 사용자가 경로 없는 `save` 또는 안정적인 `AUD-*` ID를 요청하거나, 후속 인계에 장부가 필요하거나, 복잡하거나 중단된 검토 범위를 지속적으로 복구해야 할 때만 장부를 보존합니다. 감사 깊이만으로 산출물이 필요하지는 않습니다.
 
 <a id="-checkpoint---stop--ledger-preflight"></a>
 ## 🔴 CHECKPOINT · 🛑 STOP · 장부 사전 점검

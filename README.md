@@ -20,7 +20,7 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 
 ## 시작하기
 
-스킬의 사용법은 `/tk-스킬이름 --help` 또는 `$tk-스킬이름 --help`로 확인할 수 있습니다. `-h`와 `help`도 같은 도움말을 표시합니다. 예를 들어 `/tk-audit --scope branch --focus perf`는 현재 브랜치에서 바뀐 코드와 직접 소비자의 성능을 감사합니다. [공통 호출 규칙](skills/tk-writing/references/cli-arguments.md)
+스킬의 사용법은 `/tk-스킬이름 --help` 또는 `$tk-스킬이름 --help`로 확인할 수 있습니다. `-h`와 `help`도 같은 도움말을 표시합니다. 예를 들어 `/tk-audit axis bugs scope "결제 흐름"`은 원격 기본 브랜치에서 결제 흐름의 버그를 조사하고 다음 감사에 이어 쓸 장부를 갱신합니다. [공통 호출 규칙](skills/tk-writing/references/cli-arguments.md)
 
 일반 작업은 목적에 맞는 스킬 하나로 시작합니다. 이후 필요한 리뷰, 검증 및 다른 스킬은 기존 작업 절차에 따라 조합합니다. 모든 호출 순서를 외울 필요는 없습니다.
 
@@ -107,7 +107,7 @@ PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
-| [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소의 기술적 문제와 제품 사용성 개선 기회를 읽기 전용으로 조사합니다. |
+| [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그 감사를 장부에 이어 가거나 저장소의 기술적 문제와 제품 사용성을 조사합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
 | [tk-merge-conflict](skills/tk-merge-conflict/SKILL.md) | `hybrid` | 활성 Git 충돌의 의도를 복원하고 해결합니다. |
