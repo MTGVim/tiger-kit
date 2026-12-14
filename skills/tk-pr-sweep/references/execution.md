@@ -13,7 +13,7 @@
 workspace를 만들기 전에 행의 Git 상태를 조사합니다. `git rev-parse --show-superproject-working-tree`로 submodule을 제외한 뒤에만 `GIT_DIR != GIT_COMMON`을 linked-worktree 신호로 취급합니다. 이것은 행 소유권을 입증하지 않습니다. 호스트가 만든 workspace는 경로, 정확한 PR head, 행 식별 정보와 전용 출처가 최신이고 모호하지 않을 때만 재사용합니다.
 
 workspace를 만들거나 자식을 배정하기 전에 아래 **자원 제한**에 따라 setup과 실행 동시성 범위를 선택합니다.
-새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../../tk-develop/references/workspace-setup.md)를 읽습니다. Orca가 설치되어 있으면 [저장소 workspace 설정](workspace-setup.md)도 읽습니다. 수동 생성 경로에서 setup hook을 직접 실행하지 말고 공통 폴백의 결정을 받습니다. 중복 의존성 설치를 추가하거나 lifecycle을 우회하지 않습니다.
+새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../../tk-develop/references/workspace-setup.md)를 읽습니다. Orca가 설치되어 있으면 [저장소 workspace 설정](workspace-setup.md)도 읽습니다. 수동 생성에는 [공통 폴백](../../tk-develop/references/workspace-setup.md#workspace-setup-fallback)을 적용하고, 계획에 명시된 준비와 권한을 재사용합니다. 등록 hook은 호스트에 맡기고 준비된 의존성을 재사용하며 호스트의 수명 주기를 지킵니다.
 
 `EnterWorktree`, `WorktreeCreate`, `/worktree` 또는 `--worktree`처럼 에이전트가 호출할 수 있는 네이티브 기능이 있으면 우선하고, 이후 경로, 브랜치 또는 detached 상태와 HEAD를 새로 읽습니다. 안전한 네이티브 기능이 없을 때만 수동 `git worktree`를 사용합니다. 승인된 head에서 시작하고 충돌과 무관한 작업을 피하며 결과를 검증합니다. 격리를 위해 setup commit을 만들지 않습니다.
 
@@ -45,7 +45,7 @@ scheduler, 전역 lock, 용량 설정이나 원장을 만들지 않습니다. �
 
 행 내부의 실패가 이후의 독립적인 행을 멈추게 하지는 않습니다. 식별 정보나 권한 오염, 모호한 저장소 범위 또는 신뢰할 수 없는 triage 같은 시스템 전체 실패에만 Sweep을 중단합니다. 자식이 돌아온 뒤 각 PR을 triage합니다.
 행의 필수 발행을 검증한 뒤에는 재검토 대기 중이어도 아래 **승인된 정리**에 따라 승인된 실행 소유 workspace 정리를 수행합니다. 보호 조건이나 정리 실패 시에는 해당 행만 유지합니다.
-모든 행이 끝나면 설정된 모든 저장소에 대해 최신 triage를 실행하고 실제 정리 결과 또는 보존한 경로를 보고합니다.
+모든 행이 끝나면 이번 실행의 저장소 범위에서 triage를 다시 실행하고 실제 정리 결과나 보존한 경로를 보고합니다.
 
 <a id="authorized-cleanup"></a>
 ## 승인된 정리

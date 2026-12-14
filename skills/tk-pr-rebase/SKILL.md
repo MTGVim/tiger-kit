@@ -40,7 +40,7 @@ metadata:
 
 현재 설치된 담당 스킬에서 해당 분기의 기준을 읽습니다. 소유자나 자원이 없거나 일치하지 않으면 해당 작업을 중단합니다. 기억, 다른 설치본, 미승인 설치로 대체하지 않고 `/tk-update dry-run`으로 갱신 방법을 확인합니다. 참조는 지식으로 사용하고 실행과 변경은 기존 승인 범위에서만 수행합니다.
 
-- 사용자 소유 결정, 누락된 승인이나 미충족 선행 조건을 질문 또는 질문 도구 입력으로 제시하기 직전에, 이번 작업에서 [질문 라운드](../tk-questioning/references/questions.md)를 읽었는지 확인하고 누락했으면 읽습니다. 독립적인 결정과 승인은 별도 질문으로 두고 승인 선택지를 결정 질문에 섞지 않습니다.
+- 사용자 결정이나 승인이 필요해 보이면 [질문 기준](../tk-questioning/references/questions.md)을 적용합니다. 질문 직전에 [참조 색인](../tk-questioning/references/overview.md)과 질문 기준을 끝까지 읽고, 전용 도구로 한 번에 하나만 묻습니다.
 - 사용자에게 완료 보고, 산출물 경로 인계나 여러 속성을 비교하는 대화 응답을 전달하기 전에 [대화 전달](../tk-writing/references/delivery.md)을 읽습니다. 작업별 출력 계약이 우선합니다.
 
 <a id="approval-continuity"></a>
@@ -70,7 +70,7 @@ submodule을 배제한 뒤에만 linked-worktree 신호이며, linked worktree�
 인계가 워크스페이스 생성을 포함하는지 먼저 확인합니다. 명시적인 워크스페이스 동의를 요구하는 더 엄격한 사용자 규칙을
 보존합니다. rebase 요청만으로 그 규칙을 무시하지 않습니다. 정확한 격리가 기존 승인에
 포함되면 다시 질문하지 않고 재사용합니다. 그렇지 않으면 생성 전에 누락된 결정을 받습니다.
-새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../tk-develop/references/workspace-setup.md)를 읽습니다. 호스트 경로를 쓸 수 없으면 setup hook을 직접 실행하지 말고 공통 폴백의 결정을 받습니다. Sweep에서 받은 해당 행의 기존 결정은 재사용합니다.
+새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../tk-develop/references/workspace-setup.md)를 읽습니다. 호스트 경로를 쓸 수 없으면 [공통 폴백](../tk-develop/references/workspace-setup.md#workspace-setup-fallback)을 적용하고 Sweep에서 받은 해당 행의 기존 결정을 재사용합니다.
 그다음 현재 도구 목록에서 `EnterWorktree`, `WorktreeCreate`, `/worktree`, `--worktree` 같은 구체적인
 기본 진입점을 확인합니다. 이는 기능 예시이며 지속적인 제공자
 경로 규칙이 아닙니다. 사용 가능한 에이전트 호출형 기본 worktree·워크스페이스 기능을 우선하고,

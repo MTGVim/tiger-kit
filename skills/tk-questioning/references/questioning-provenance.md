@@ -2,6 +2,8 @@
 
 2026-12-14 · 질문 반복과 로컬 승인 줄이기
 
+- **adapt** · 같은 [Superpowers 판본의 대화 기준](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming/SKILL.md#the-conversation)을 제작과 설정에도 적용합니다. 근거 있는 가역적 세부 사항은 직접 정하고, 브레인스토밍의 목적과 우선순위처럼 사용자의 답에 따라 결과가 달라지는 결정은 남깁니다. 같은 실행에 필요한 권한을 한 번 확인하되 선택적 설정 변경이나 발행까지 허용하지 않습니다.
+
 - **keep** · [Superpowers의 대화 원칙](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming/SKILL.md#the-conversation)처럼 요청과 프로젝트에서 확인할 수 있는 사실을 먼저 조사합니다. 결과를 바꾸지 않는 진행 방법은 근거와 함께 알립니다.
 - **adapt** · GSD의 자유 응답 처리([제보 판본](https://github.com/gsd-build/get-shit-done/blob/b0e5717e1ab805e8105b5ead391396d433335f05/get-shit-done/references/questioning.md), [확인한 최신 판본](https://github.com/gsd-build/get-shit-done/blob/bdcaab2c752d9a33a1a1ca9acf3a3c81fb991815/get-shit-done/references/questioning.md))를 되묻기와 새 지시에도 적용합니다. TigerKit에서는 그대로 남은 결정만 한 줄로 알립니다.
 - **adapt** · gstack의 `never-ask`는 사용자가 지정한 질문에 추천을 적용하고 되돌리기 어려운 행동은 다시 확인합니다([제보 판본](https://github.com/garrytan/gstack/blob/f4fd7b362d6916762c56b7d687a7d3680f6a3876/plan-tune/SKILL.md), [확인한 최신 판본](https://github.com/garrytan/gstack/blob/6bcdf07b377de1a4a51e62b1bc225b0d377a8701/plan-tune/SKILL.md)). TigerKit에서는 요청이 허용한 가역적 작업에 한해 근거 있는 방법을 직접 정합니다.
