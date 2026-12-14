@@ -2,7 +2,7 @@
 name: tk-inquiry
 description: "사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 답변을 요구하지 않는 공지나 공유 메시지는 tk-writing 기준으로 작성합니다. 현재 사용자와 결정을 확정하는 tk-brainstorm, 메시지 전송, 이슈 수정은 담당하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[yolo] <수신자와 필요한 답> [--channel slack|github|jira|email|markdown] [--save [<경로>]]"
+argument-hint: "<수신자와 필요한 답> [--channel slack|github|jira|email|markdown] [--save [<경로>]]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,14 @@ metadata:
     relationship: adapted
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-inquiry [yolo] <수신자와 필요한 답> [--channel slack|github|jira|email|markdown] [--save [<경로>]]
+/tk-inquiry <수신자와 필요한 답> [--channel slack|github|jira|email|markdown] [--save [<경로>]]
 ```
 
-- `yolo` · 확인한 맥락으로 질문 초안을 완성합니다. 전송 권한은 별도로 확인합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 - `--channel` · 초안을 붙여 넣을 채널을 정합니다.
 - `--save` · 초안을 Markdown 파일로 저장합니다. 경로를 생략하면 산출물 경로 기준을 적용합니다.
 

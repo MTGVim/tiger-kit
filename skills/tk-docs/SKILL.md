@@ -2,7 +2,7 @@
 name: tk-docs
 description: "저장소가 계속 관리할 문서를 작성·정리·갱신하거나 탐색 구조, 도메인 용어, ADR, 재현 가능한 트러블슈팅을 정리해 달라는 요청에 사용합니다."
 disable-model-invocation: false
-argument-hint: "[yolo] <저장소 문서 요청>"
+argument-hint: "<저장소 문서 요청>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,13 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-docs [yolo] <저장소 문서 요청>
+/tk-docs <저장소 문서 요청>
 ```
-
-- `yolo` · 기존 용어와 관례를 적용해 요청한 문서 작성과 검증을 마칩니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-docs README 설치 절차를 최신 명령에 맞춰 고쳐 줘

@@ -2,7 +2,7 @@
 name: tk-audit
 description: "감사 현황, 진행률, 장부, 검증 대기 또는 티켓 후보를 조회할 때 사용합니다. 원격 기본 브랜치를 여러 축으로 장부에 이어서 조사하거나 저장소 전체 또는 특정 범주의 기술적 문제와 개선 기회를 감사할 때 사용합니다. 실제 제품 과업의 마찰과 개선 기회를 관찰·조사하는 읽기 전용 요청을 담당하며, 대안 비교가 함께 요청된 경우도 포함합니다. 일반 코드 질문, 특정 변경의 독립 리뷰, 버그 수정, 구현 요청에 자동 적용하지 않습니다."
 license: MIT
-argument-hint: "[yolo] show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]"
+argument-hint: "show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]"
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -12,15 +12,14 @@ metadata:
     relationship: adapted
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-audit [yolo] show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]
+/tk-audit show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]
 ```
 
-- `yolo` · 대상과 감사 축을 근거로 정하고 요청한 범위까지 검사합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 - `show` · 현재 worktree가 속한 저장소의 전체 축 현황과 티켓 후보를 표로 봅니다. `repo`와 `axis`로 대상을 좁힙니다. `tickets`는 티켓 후보만, `pending`은 검증 대기만, `all`은 기각·해결을 포함한 전체 기록을 표시합니다.
 - 인자 없이 부르면 확인한 현재 저장소에서 버그 감사를 한 라운드 진행한다고 알립니다. 대상이나 감사 목적을 근거로 정할 수 없을 때만 질문합니다. 전체 검사는 `full`을 붙입니다.
 - `axis` · `bugs` 버그(기본), `security` 보안, `perf` 성능, `structure` 구조, `tests` 테스트, `product` 제품 중 하나 이상을 쉼표로 구분합니다. 각 축에서 관련 문서도 대조합니다. [축별 검토 기준](references/progressive.md#축별-검토-기준)에 따라 기존 축 ID도 지원합니다. 선택한 축을 한 라운드에 함께 조사하고 메인 checkout의 장부에 자동 기록합니다. `repo`로 로컬 저장소를, `scope`로 경로나 과업을 지정합니다. `full`은 해당 범위의 발굴과 검증을 반복합니다.

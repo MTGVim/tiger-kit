@@ -2,7 +2,7 @@
 name: tk-research
 description: "외부 선행 사례·접근법 비교, 스킬·워크플로 증류 제안, 지속 연구와 재개, 제작 결과의 공개·블라인드 갤러리 비교와 기존 비교 재개·결정 기록에 사용합니다. 배경·근거·한계를 대화로 보고하며 HTML 등 산출물은 요청한 경우에 만듭니다. 스킬 정본 수정이나 제품 구현은 담당하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[yolo] <연구 목표 또는 결정 요청> [--save [<경로>]] | resume [<경로>]"
+argument-hint: "<연구 목표 또는 결정 요청> [--save [<경로>]] | resume [<경로>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,14 @@ metadata:
     relationship: adapted
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-research [yolo] <연구 목표 또는 결정 요청> [--save [<경로>]] | resume [<경로>]
+/tk-research <연구 목표 또는 결정 요청> [--save [<경로>]] | resume [<경로>]
 ```
 
-- `yolo` · 목표와 제약에서 조사 방향을 정하고 근거와 한계를 보고합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 - `resume [<경로>]` · 검증된 연구 또는 비교 기록을 재개합니다.
 - `--save` · 연구 결과를 저장합니다. 경로를 생략하면 산출물 경로 기준을 적용합니다.
 

@@ -22,23 +22,9 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 
 스킬의 사용법은 `/tk-스킬이름 --help` 또는 `$tk-스킬이름 --help`로 확인할 수 있습니다. `-h`와 `help`도 같은 도움말을 표시합니다. 예를 들어 `/tk-audit axis bugs scope "결제 흐름"`은 원격 기본 브랜치에서 결제 흐름의 버그를 조사하고 다음 감사에 이어 쓸 장부를 갱신합니다. [공통 호출 규칙](skills/tk-writing/references/cli-arguments.md)
 
+이전의 `yolo` 옵션은 폐기했습니다. 스킬 이름 바로 뒤에 이 옵션을 쓰면 사용법만 안내합니다. 옵션을 빼고 요청하면 이미 정한 범위에서 진행합니다. Draft PR도 필요하면 “검색 필터를 고치고 검증한 뒤 Draft PR까지 열어 줘”처럼 명시하세요. [변경 이유와 기존 기록 보존](docs/adr/0040-separate-decisions-from-execution.md)
+
 일반 작업은 목적에 맞는 스킬 하나로 시작합니다. 이후 필요한 리뷰, 검증 및 다른 스킬은 기존 작업 절차에 따라 조합합니다. 모든 호출 순서를 외울 필요는 없습니다.
-
-**일반 모드에서는 사용자가 근무 중입니다.** 실무는 에이전트가 처리하고 중요한 판단은 추천안과 함께 상의합니다.
-
-**`yolo`에서는 사용자가 휴가 중이고 업무를 전권 위임했습니다.** 에이전트가 맡은 범위의 중요한 판단까지 직접 내리고, 복귀 후 검토할 수 있게 근거와 결과를 남깁니다. [두 모드를 나눈 이유](docs/adr/0039-delegating-decisions-in-yolo-mode.md)
-
-모든 스킬에서 이름 바로 뒤에 [`yolo`](skills/tk-writing/references/cli-arguments.md#yolo)를 붙여 사용합니다. 같은 작업에서 자동으로 호출되는 스킬도 이 방식을 이어받습니다. 기존 권한 안에서 스스로 되돌릴 수 있고 타인에게 영향이나 새 비용이 없는 설치·설정은 먼저 처리합니다. 추가 승인은 질문 도구로 한 번 요청하고 다른 일을 계속합니다. 끝까지 답이 없으면 해당 항목만 미처리로 남깁니다.
-
-메인 세션이 [보고서](skills/tk-writing/references/cli-arguments.md#yolo-report) 한 부를 `.tigerkit/yolo/<session-id>/REPORT.md`에 남깁니다. 같은 세션에서 다른 스킬에 맡긴 `yolo` 요청도 이 파일에 이어 쓰고, 자동으로 호출한 하위 스킬의 결과는 해당 요청에 모읍니다. 완료한 일과 검증 근거, 중요한 판단, 환경 변경과 복구 방법, 문제 해결 과정과 남은 일을 확인할 수 있습니다. 읽기 전용 작업처럼 파일을 쓸 수 없으면 같은 내용을 결과로 전달합니다.
-
-```text
-/tk-video yolo 개기일식이 생기는 원리를 한국어 내레이션과 함께 보여 줘
-/tk-brainstorm yolo 첫 방문자가 바로 체험할 수 있는 가입 흐름을 제안해 줘
-/tk-pr-sweep yolo
-```
-
-영상의 구성과 화자는 기존 선호와 요청을 바탕으로 정합니다. 브레인스토밍에서는 대안을 비교해 방향을 정하고 가정과 위험을 남깁니다. PR 정리 중 로그인이 필요한 PR이 있으면 다른 PR부터 처리합니다. `yolo`만으로 새 원격 쓰기 권한이 생기지는 않습니다. 직접 `/tk-develop yolo <구현 요청>`으로 맡긴 경우에만 새 작업 브랜치와 Draft PR 하나까지 발행합니다.
 
 | 하고 싶은 일 | 권장 시작 스킬 |
 | --- | --- |
@@ -102,7 +88,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### PR 변경을 만화로 설명하기
 
-현재 변경을 만화로 보려면 `/tk-pr-comics`를 실행하세요. 이미 열린 PR이나 연결된 이슈는 `/tk-pr-comics MTGVim/tiger-kit#583`처럼 지정합니다. 변경 전후와 리뷰 순서를 설명하는 만화와 브라우저 미리보기를 만듭니다. 일반 PR은 발행 준비 중에 필요한 만화를 만들고 첨부 범위까지 한 번에 승인받습니다. `tk-develop yolo`는 검수한 만화를 Draft에 포함합니다.
+현재 변경을 만화로 보려면 `/tk-pr-comics`를 실행하세요. 이미 열린 PR이나 연결된 이슈는 `/tk-pr-comics MTGVim/tiger-kit#583`처럼 지정합니다. 변경 전후와 리뷰 순서를 설명하는 만화와 브라우저 미리보기를 만듭니다. PR 발행을 준비할 때는 변경을 설명하는 데 도움이 되는 경우에 만화를 만들고 첨부 범위까지 한 번에 승인받습니다.
 
 일반 만화와 PR 만화는 Python 3.10 이상과 rsvg-convert로 그립니다. cwebp가 있으면 무손실 WebP를 기본으로 전달하고, 없으면 PNG를 전달합니다. 편집용 SVG도 남깁니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터](skills/tk-char/references/characters.md)와 [말풍선·글꼴·Rough.js](skills/tk-comics/NOTICE.md)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
 
@@ -122,7 +108,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 요청한 기능을 구현합니다. `/tk-develop yolo <구현 요청>`은 새 작업 브랜치를 올리고 검증 근거와 만화를 담은 Draft PR 하나를 엽니다. |
+| [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 기획과 API를 확인해 준비된 범위부터 구현하고 검증합니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그·보안·성능·구조·테스트·제품 중 여러 축을 골라 한 라운드씩 이어 가거나 전체를 탐색합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
@@ -139,9 +125,9 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-pr-open](skills/tk-pr-open/SKILL.md) | `hybrid` | 검증된 변경의 PR 발행을 준비하고 승인된 작업을 수행합니다. |
-| [tk-pr-respond](skills/tk-pr-respond/SKILL.md) | `hybrid` | 한 PR의 리뷰와 지원 CI에 대응합니다. |
+| [tk-pr-respond](skills/tk-pr-respond/SKILL.md) | `hybrid` | 한 PR에서 사람이 남긴 지적은 사용자와 대응 방향을 정하고, 봇 지적과 CI 실패는 근거를 확인해 처리합니다. |
 | [tk-pr-rebase](skills/tk-pr-rebase/SKILL.md) | `hybrid` | 지정 PR의 기준 브랜치 갱신과 `tk-pr-sweep`·`tk-pr-respond`의 승인된 작업 넘김을 처리합니다. |
-| [tk-pr-sweep](skills/tk-pr-sweep/SKILL.md) | `user` | 여러 PR을 분류하고 승인된 유지보수를 처리합니다. Draft에 남은 브라우저 검증은 PR별로 이어갑니다. |
+| [tk-pr-sweep](skills/tk-pr-sweep/SKILL.md) | `user` | 여러 PR에 같은 리뷰 대응 기준을 적용하고 막힌 PR과 독립적인 승인 작업을 계속합니다. Draft에 남은 브라우저 검증은 PR별로 이어갑니다. |
 | [tk-pr-comics](skills/tk-pr-comics/SKILL.md) | `hybrid` | 현재 변경이나 PR을 리뷰어용 만화로 만듭니다. |
 | [tk-pr-media](skills/tk-pr-media/SKILL.md) | `hybrid` | PR에 로컬 이미지·GIF·영상을 올립니다. |
 
@@ -164,7 +150,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-brainstorm](skills/tk-brainstorm/SKILL.md) | `hybrid` | 프로젝트 방향과 제품 설계를 논의하고, 필요할 때 UI 배치와 독립 시제품을 비교합니다. |
+| [tk-brainstorm](skills/tk-brainstorm/SKILL.md) | `hybrid` | 아이디어와 제품 설계를 논의하고 미결 사항이 있는 티켓 초안도 대화에서 정리합니다. 필요하면 UI 배치와 시제품을 비교합니다. |
 | [tk-inquiry](skills/tk-inquiry/SKILL.md) | `hybrid` | 다른 담당자에게 보낼 질문 초안을 작성합니다. |
 | [tk-adhd](skills/tk-adhd/SKILL.md) | `hybrid` | 현재 맥락을 복구하고 사용자·에이전트의 다음 행동을 구분하며 잘못된 판단도 읽기 전용으로 교정합니다. |
 | [tk-rewrite](skills/tk-rewrite/SKILL.md) | `hybrid` | 기존 글을 요청에 맞춰 다듬습니다. `--mode check`로 글을 검수합니다. |

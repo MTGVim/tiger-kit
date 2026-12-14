@@ -669,9 +669,10 @@ def initialize_local_workspace(root, current):
     update_metadata(root, current, meta)
 
 
-def workspace_root(current, scopes, create):
+def run_local_workspace(args, current):
+    create = args.command == "create"
     root = local_state_root(current["worktree"], is_git=True, create=create)
-    for scope in scopes:
+    for scope in args.scope:
         path = root / scope
         entry = info(path)
         if entry is not None:
@@ -682,7 +683,7 @@ def workspace_root(current, scopes, create):
     else:
         local_workspace_metadata(root, current)
         local_ignore(root)
-    return root
+    print(root)
 
 
 def prepare_secret_directory(args, current):
@@ -714,7 +715,7 @@ def run_workspace(args):
     current = identity(args.repo)
     command = args.command
     if command in ("resolve", "create"):
-        print(workspace_root(current, args.scope, command == "create"))
+        run_local_workspace(args, current)
         return
     if command == "secret-dir":
         prepare_secret_directory(args, current)
@@ -950,10 +951,11 @@ def run_relocation(args):
 
 
 
-def session_root(directory, create):
-    cwd, is_git = project_directory(directory)
+def run_session(args):
+    cwd, is_git = project_directory(args.cwd)
     if is_git:
         raise StateError("Git repository detected; use worktree state")
+    create = args.command == "session-create"
     root = local_state_root(cwd, is_git=False, create=create)
     meta = root / "session.json"
     def verify():
@@ -967,91 +969,7 @@ def session_root(directory, create):
     else:
         verify()
         local_ignore(root)
-    return root
-
-
-def run_session(args):
-    print(session_root(args.cwd, args.command == "session-create"))
-
-
-def append_report(path, session, request, section):
-    header = f"# yolo 실행 보고서\n\n<!-- tigerkit:yolo-session {session} -->\n"
-    marker = f"<!-- tigerkit:yolo-request {request} -->"
-    block = f"\n{marker}\n{section}\n".encode("utf-8")
-    if not checked_directory(path.parent):
-        # Publish the complete first report and its directory in one rename.
-        content = header.encode("utf-8") + block
-        with tempfile.TemporaryDirectory(dir=path.parent.parent) as staging:
-            target = Path(staging) / path.name
-            with os.fdopen(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as handle:
-                handle.write(content)
-                handle.flush()
-                os.fsync(handle.fileno())
-            if info(path.parent) is not None:
-                raise StateError(f"Session directory already exists: {path.parent}")
-            Path(staging).rename(path.parent)
-    else:
-        if path.parent.name not in os.listdir(path.parent.parent) or path.name not in os.listdir(path.parent):
-            raise StateError(f"Missing report or path spelling conflict: {path}")
-        previous = path.lstat()
-        safe_entry(path, previous, directory=False)
-        original = path.read_bytes()
-        report = original.decode("utf-8")
-        if not report.startswith(header):
-            raise StateError(f"Unrecognized report or session mismatch: {path}")
-        if marker in report:
-            saved = report.split(marker, 1)[1].split("<!-- tigerkit:yolo-request ", 1)[0]
-            if saved.strip() != section:
-                raise StateError(f"Request already recorded with different content: {request}")
-            return
-        content = original + block
-        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
-            temporary = Path(handle.name)
-            try:
-                handle.write(content)
-                handle.flush()
-                os.fsync(handle.fileno())
-                handle.close()
-                current = path.lstat()
-                safe_entry(path, current, directory=False)
-                if not os.path.samestat(previous, current) or path.read_bytes() != original:
-                    raise StateError(f"Report changed during update: {path}")
-                temporary.replace(path)
-            finally:
-                temporary.unlink(missing_ok=True)
-    if path.read_bytes() != content:
-        raise StateError(f"Cannot verify session report: {path}")
-
-
-def run_yolo_report(args):
-    for key in (args.session, args.request):
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", key):
-            raise StateError("Invalid session or request ID")
-    section = sys.stdin.buffer.read().decode("utf-8").strip()
-    if not section.startswith("## ") or "<!-- tigerkit:yolo-" in section:
-        raise StateError("Expected a Markdown request section starting with '## ' and no reserved markers")
-    directory = args.repo or args.cwd
-    is_git = args.repo is not None
-    if project_directory(directory) != (directory, is_git):
-        raise StateError("Expected the original absolute worktree root or non-Git session directory")
-
-    def resolve(create):
-        if is_git:
-            return workspace_root(identity(directory), ["yolo"], create)
-        return session_root(directory, create)
-
-    root = resolve(True)
-    report = root / "yolo" / args.session / "REPORT.md"
-    with exclusive(root / WRITER_LOCK):
-        if resolve(False) != root:
-            raise StateError("Session report root changed")
-        checked_directory(root / "yolo", create=True)
-        if "yolo" not in os.listdir(root):
-            raise StateError(f"Report directory spelling conflict: {root / 'yolo'}")
-        if is_git and git(directory, "check-ignore", "-q", "--", str(report)).returncode:
-            raise StateError(f"Cannot verify Git exclusion for report: {report}")
-        append_report(report, args.session, args.request, section)
-    print(report)
+    print(root)
 
 
 def session_cleanup_plan(keys, own_locks=False):
@@ -1141,15 +1059,8 @@ def main():
             sub.add_argument("--select", metavar="LEGACY_RELATIVE_FILE", action="append", default=[])
         if name in {"resolve", "create"}:
             sub.add_argument("--scope", action="append", default=[],
-                             choices=sorted(LEGACY_FILES | LEGACY_DIRS | {"secret-input", "artifacts", "yolo"}))
+                             choices=sorted(LEGACY_FILES | LEGACY_DIRS | {"secret-input", "artifacts"}))
         sub.set_defaults(handler=run_workspace)
-    sub = commands.add_parser("yolo-report", help="Append one main-session request from UTF-8 Markdown on stdin")
-    location = sub.add_mutually_exclusive_group(required=True)
-    location.add_argument("--repo", type=Path, help="Original absolute Git worktree root")
-    location.add_argument("--cwd", type=Path, help="Original absolute directory outside Git")
-    sub.add_argument("--session", required=True)
-    sub.add_argument("--request", required=True)
-    sub.set_defaults(handler=run_yolo_report)
     sub = commands.add_parser("secret-dir")
     sub.add_argument("--repo", required=True, type=Path)
     sub.add_argument("--run-id", required=True)

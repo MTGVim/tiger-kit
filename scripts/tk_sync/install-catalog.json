@@ -96,7 +96,6 @@
         "tk-brainstorm",
         "tk-delegation",
         "tk-handoff",
-        "tk-pr-media",
         "tk-pr-open",
         "tk-questioning",
         "tk-research",
@@ -185,6 +184,7 @@
       "requires": [
         "tk-ask-repo",
         "tk-pr-comics",
+        "tk-pr-media",
         "tk-questioning",
         "tk-verify",
         "tk-writing"
@@ -305,6 +305,7 @@
         "tk-audio",
         "tk-delegation",
         "tk-explain",
+        "tk-pr-media",
         "tk-questioning",
         "tk-skill-vet",
         "tk-verify",
@@ -321,7 +322,7 @@
     },
     "tk-writing": {
       "requires": [
-        "tk-ask-repo"
+        "tk-questioning"
       ]
     }
   },

@@ -3,6 +3,7 @@
   "requires": [
     "tk-ask-repo",
     "tk-pr-comics",
+    "tk-pr-media",
     "tk-questioning",
     "tk-verify",
     "tk-writing"

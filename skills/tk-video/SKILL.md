@@ -2,7 +2,7 @@
 name: tk-video
 description: "ExplainRoo로 2D 설명 영상과 Three.js를 활용한 3D 영상과 애니메이션을 만들거나, 화면 녹화와 제공 영상을 데모로 조립하고 검증합니다."
 disable-model-invocation: false
-argument-hint: "[yolo] <영상 제작 요청>"
+argument-hint: "<영상 제작 요청>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,19 +10,17 @@ metadata:
     relationship: adapted
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-video [yolo] <영상 제작 요청>
+/tk-video <영상 제작 요청>
 ```
-
-- `yolo` · 주제와 자료에 맞게 구성·연출을 정하고 제작과 검증을 진행합니다. 주제를 찾을 수 없으면 주제만 묻습니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-video 일부가 긁힌 QR코드를 읽는 원리를 2D 영상으로 보여 줘
-/tk-video yolo 지구와 달의 움직임을 3D로 설명해 줘
+/tk-video 지구와 달의 움직임을 3D로 설명해 줘
 /tk-video 화면 녹화 두 편을 하나의 데모로 묶어 줘
 ```
 
@@ -35,8 +33,6 @@ metadata:
 # 영상 제작
 
 기획·제작·시각 검증을 위임할 때는 [위임 기준](../tk-delegation/references/delegation.md)에 따라 `visual` 티어를 우선합니다. 이 설정은 작업을 맡는 에이전트에 적용하며 제작 도구는 기존 선택을 유지합니다.
-
-`yolo`에서는 요청과 대화, 첨부 자료에서 주제나 편집할 원본을 먼저 찾습니다. 주제를 추론할 단서가 없고 사용자가 주제 선정까지 맡기지 않았다면 질문 도구로 주제 하나만 묻습니다. 주제가 분명하면 대상과 용도에 맞춰 길이·비율·장면 구성과 연출을 정합니다. 요청한 내레이션을 합성할 때는 같은 모드와 지정한 조건을 `tk-audio`에 넘깁니다. 추가 합성 동의나 비용 등 새 권한이 필요하면 해당 단계만 보류합니다.
 
 영상 제작 요청을 받으면 [작업별 경로](references/backend-selection.md)를 구분하고 **자료 조사와 기획 전에** [영상 제작 도구와 음원 점검](references/external-production.md)을 먼저 마칩니다. 대본이나 기획안만 요청받으면 제작 도구 점검을 생략합니다.
 

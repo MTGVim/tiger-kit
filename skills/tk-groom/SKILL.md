@@ -2,7 +2,7 @@
 name: tk-groom
 description: "에이전트 환경의 기존 스킬·규칙·메모리·훅·플러그인과 런타임을 읽기 전용으로 점검하거나, 별도로 승인된 기계적 정리 작업을 할 때 사용합니다."
 disable-model-invocation: false
-argument-hint: "[yolo] [<감사 범위>] [apply]"
+argument-hint: "[<감사 범위>] [apply]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,14 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-groom [yolo] [<감사 범위>] [apply]
+/tk-groom [<감사 범위>] [apply]
 ```
 
-- `yolo` · 감사 결과를 정리합니다. 수정은 적용을 요청한 범위에서만 진행합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 - `<감사 범위>`는 점검할 에이전트, 작업 디렉터리와 스킬·규칙·메모리·훅·플러그인·런타임 범위를 나타냅니다. 생략하면 현재 호스트와 설치 상태를 가볍게 확인합니다.
 - `apply`는 확인된 기계적 변경의 적용 분기를 선택합니다. 대상과 백업 범위를 먼저 확인합니다. 요청과 기존 승인에 포함된 가역적 정리는 한 줄로 알리고 진행합니다. 삭제 등 추가 권한이 필요한 항목만 정확한 대상을 보여 주고 승인받습니다.
 

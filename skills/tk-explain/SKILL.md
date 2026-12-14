@@ -2,7 +2,7 @@
 name: tk-explain
 description: "개념·원리·코드·시스템·변경을 시각적 또는 대화형 HTML 설명 자료로 제작합니다. 지식 도감도 포함하며 채팅 설명은 tk-writing이 맡습니다."
 disable-model-invocation: false
-argument-hint: "[yolo] <HTML 설명 주제> | playground"
+argument-hint: "<HTML 설명 주제> | playground"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,14 @@ metadata:
     relationship: adapted
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-explain [yolo] <HTML 설명 주제> | playground
+/tk-explain <HTML 설명 주제> | playground
 ```
 
-- `yolo` · 주제와 독자에 맞게 구성과 표현을 정하고 요청한 자료를 검증합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 - `playground` · 설치된 디자인 시스템 예시를 엽니다.
 
 ```text

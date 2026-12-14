@@ -2,7 +2,7 @@
 name: tk-retro
 description: "현재 또는 지정한 코딩 세션의 실행 과정·반복 실수·도구 낭비를 회고하거나, 관찰된 Agent Skill 장애의 원인을 조사하고 재발 방지 개선안을 제안합니다. 현재 또는 지정 세션에서 관찰한 스킬 문제의 상류 피드백 초안 요청도 다룹니다. 일반 코드 리뷰, 정적 스킬 카탈로그 감사, 직접 구현에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[yolo] [<회고할 세션 또는 경험>]"
+argument-hint: "[<회고할 세션 또는 경험>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,13 @@ metadata:
     relationship: adapted
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-retro [yolo] [<회고할 세션 또는 경험>]
+/tk-retro [<회고할 세션 또는 경험>]
 ```
-
-- `yolo` · 확인한 사실로 개선안을 정리합니다. 회고 범위에서 설정이나 코드를 바꾸지 않습니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-retro

@@ -1,6 +1,6 @@
 interface:
   short_description: "[user] 여러 PR을 `fresh triage`로 읽고 지금 할 일과 기다릴 일을 자연스럽게 브리핑합니다."
-  default_prompt: "`tk-pr-sweep`로 `configured repositories`를 `deterministic fresh triage`하고, 사용자에게는 지금 처리할 PR과 기다릴 PR을 이유와 함께 자연스럽게 설명하세요. 보고 모드는 읽기만 하세요. 각 PR을 새로 읽고 이미 받은 승인을 재사용하며 누락된 권한만 한 번 확인하세요. yolo에서는 요청한 가역적 로컬 작업과 독립된 PR을 계속 진행하세요. 중첩 SDD PR 제어기는 기본 순차 실행으로 제한하고 `Sweep`이 작업 `Unit`이나 원장을 직접 소유하지 않게 하세요."
+  default_prompt: "사람의 지적은 사용자와 대응 방향을 정하고 도구의 지적은 근거를 확인하세요. 이미 정한 내용은 재사용하세요. `tk-pr-sweep`로 `configured repositories`를 `deterministic fresh triage`하고, 사용자에게는 지금 처리할 PR과 기다릴 PR을 이유와 함께 자연스럽게 설명하세요. 실행 모드는 `batch` 계획을 한 번 승인받고 각 PR을 새로 읽어 담당 절차로 처리하세요. 중첩 SDD PR 제어기는 기본 순차 실행으로 제한하고 `Sweep`이 작업 `Unit`이나 원장을 직접 소유하지 않게 하세요."
 
 policy:
   allow_implicit_invocation: false

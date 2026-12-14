@@ -2,7 +2,7 @@
 name: tk-compound
 description: "[user] 여러 완료 PR과 관련 세션 이력에 나타난 반복 문제와 재발 방지 기회를 분석하는 명시 호출 전용 읽기 전용 회고입니다. 단일 PR 리뷰·세션 회고·일반 구현 완료에 자동 연결하지 않습니다."
 license: MIT
-argument-hint: "[yolo] [--since <기간>] [--focus <범주>] [<PR>...]"
+argument-hint: "[--since <기간>] [--focus <범주>] [<PR>...]"
 disable-model-invocation: true
 metadata:
   tigerkit:
@@ -11,15 +11,14 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-compound [yolo] [--since <기간>] [--focus <범주>] [<PR>...]
+/tk-compound [--since <기간>] [--focus <범주>] [<PR>...]
 ```
 
-- `yolo` · 반복되는 원인을 조사하고 우선순위와 인계 권고를 제시합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 - `--since <기간>` · 리뷰 활동 기간을 지정합니다. 기본값은 최근 30일입니다.
 - `--focus <범주>` · 진단 범주를 지정합니다.
 

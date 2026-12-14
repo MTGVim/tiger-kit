@@ -2,7 +2,7 @@
 name: tk-pr-media
 description: "기존 GitHub PR 본문 또는 지정된 댓글에 로컬 이미지·GIF·MP4를 첨부합니다. 명시적 미디어 요청이나 정확한 근거 인계에만 사용합니다."
 disable-model-invocation: false
-argument-hint: "[yolo] <PR과 로컬 미디어 경로>"
+argument-hint: "<PR과 로컬 미디어 경로>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,13 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-pr-media [yolo] <PR과 로컬 미디어 경로>
+/tk-pr-media <PR과 로컬 미디어 경로>
 ```
-
-- `yolo` · 첨부할 파일과 대상을 검사하고 승인된 범위에서 게시합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-pr-media PR #42 본문에 ./screen.png를 첨부해 줘
@@ -68,7 +66,7 @@ metadata:
 스킬 이름에 따라 분기하거나 허용 목록을 만들거나 그 이름을 요구하지 않습니다. 필수 근거가 없거나 유효하지 않다면
 근거 인계를 `Blocked`로 표시합니다. 이미 생성된 `tk-pr-open` PR은 보존합니다.
 
-일반 발행의 최종 승인이 정확한 미디어와 첨부 대상을 포함하면 그 승인을 재사용합니다. 명시적인 [`tk-develop yolo` Draft 인계](../tk-pr-open/references/yolo-draft.md)는 새 Draft의 저장소·번호·head SHA·본문, 검사한 산출물과 준비된 검토 경로를 일치시킨 뒤 사용합니다. 검토된 도구가 없으면 [공통 준비 기준](../tk-writing/references/cli-arguments.md#yolo)에 따라 설치와 재검사를 진행합니다. 설치 권한, 로그인, 사용자 조작이나 신뢰 확인이 여전히 필요하면 원격 쓰기 없이 보류해 발행 담당자에게 반환합니다. 이 경우 대체 경로는 이미 허용되고 검토된 경로만 고려합니다.
+발행의 최종 승인이 정확한 미디어와 첨부 대상을 포함하면 그 승인을 재사용합니다. 경로에 설치, 로그인, 사용자 조작이나 신뢰 확인이 새로 필요하면 원격 쓰기 없이 보류해 발행 담당자에게 반환합니다. 이 경우 대체 경로는 이미 허용되고 검토된 경로만 고려합니다.
 
 확장 경로를 분류하고 실행하려면 [references/gh-attach.md](references/gh-attach.md)를 사용합니다.
 [references/cdp-fallback.md](references/cdp-fallback.md)는

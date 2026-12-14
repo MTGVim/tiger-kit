@@ -1,7 +1,7 @@
 ---
 name: tk-update
 description: "TigerKit, 공통 사용자 지침과 uv로 설치한 tiger-audio를 갱신합니다. full로 호출하면 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 갱신 스크립트를 실행합니다."
-argument-hint: "[yolo] [full | force | dry-run | alias]"
+argument-hint: "[full | force | dry-run | alias]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -9,15 +9,13 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-update [yolo] [full | force | dry-run | alias]
+/tk-update [full | force | dry-run | alias]
 ```
-
-- `yolo` · 지정한 갱신 범위를 유지합니다. 예행 실행에서는 변경하지 않습니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-update

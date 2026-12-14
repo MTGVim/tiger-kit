@@ -2,7 +2,7 @@
 name: tk-questioning
 description: "사용자의 결정이나 승인이 필요한지 판단하고, 필요한 질문만 호스트의 질문 도구로 하나씩 묻습니다. 일반 대화와 외부 스킬에도 적용합니다."
 disable-model-invocation: false
-argument-hint: "[yolo] <질문을 만들거나 점검할 상황>"
+argument-hint: "<질문을 만들거나 점검할 상황>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,13 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-questioning [yolo] <질문을 만들거나 점검할 상황>
+/tk-questioning <질문을 만들거나 점검할 상황>
 ```
-
-- `yolo` · 위임된 판단을 먼저 처리하고 진행을 막는 결정이나 누락된 승인만 하나씩 묻습니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-questioning 이번 구현의 승인 질문을 작성해 줘

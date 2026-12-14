@@ -2,7 +2,7 @@
 name: tk-merge-conflict
 description: "의도 증거를 바탕으로 활성 `merge`, `rebase`, `cherry-pick`, `revert` 충돌을 해결하고 작업을 완료합니다. 활성 충돌이 없는 일반 파일 수정에는 적용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[yolo] [<충돌 해결 요청>]"
+argument-hint: "[<충돌 해결 요청>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,13 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-merge-conflict [yolo] [<충돌 해결 요청>]
+/tk-merge-conflict [<충돌 해결 요청>]
 ```
-
-- `yolo` · 양쪽 변경 의도가 양립하면 충돌을 해결하고 검증합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-merge-conflict

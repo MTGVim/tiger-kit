@@ -360,8 +360,7 @@ session.md routing
 - `parent` `Sweep`에서 이미 승인한 `material` `decision`을 `child`가 반복 질문하지 않습니다.
 - `user-level` `pr-triage.json`은 `repository` 범위와 선택적인 댓글별
   `toolAuthoredCommentMarkers` 및 `informationalCommentMarkers` HTML 주석 접두어를 유지합니다. 작성자
-  마커는 답글 컨펌에만 사용하고, 정보성 마커는 해당 댓글만 답글 대상에서 제외합니다. 재리뷰 대상은
-  계속 계정 상태로 판정합니다.
+  마커는 해당 댓글의 대응 방향과 답글을 사용자에게 확인할 때 적용합니다. 사람이 쓴 지적은 사용자와 대응 방향을 정하고, 도구가 쓴 지적은 근거를 확인해 승인된 계획 안에서 처리합니다. 정보성 마커는 해당 댓글만 답글 대상에서 제외합니다. 재검토 대상은 계속 계정 상태로 판정합니다.
 
 ## 대화형 UX
 

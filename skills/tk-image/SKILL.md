@@ -2,7 +2,7 @@
 name: tk-image
 description: "이미지·만화·카드뉴스 제작과 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다."
 disable-model-invocation: false
-argument-hint: "[yolo] <이미지 생성 또는 편집 요청>"
+argument-hint: "<이미지 생성 또는 편집 요청>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,13 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-image [yolo] <이미지 생성 또는 편집 요청>
+/tk-image <이미지 생성 또는 편집 요청>
 ```
-
-- `yolo` · 요청과 자료에 맞는 제작 방식과 표현을 정하고 이미지를 검수합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-image 투명 배경의 고양이 캐릭터를 PNG로 만들어 줘

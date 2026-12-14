@@ -2,7 +2,7 @@
 name: tk-review
 description: "특정 PR·커밋 범위·현재 worktree를 리뷰하거나 변경의 Spec/AC·품질을 독립 판정해 달라는 명확한 요청에 사용합니다. 대상이 특정되지 않은 일반 코드 질문, 구현·수정·발행에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[yolo] [<변경 범위 또는 PR>]"
+argument-hint: "[<변경 범위 또는 PR>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,13 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-review [yolo] [<변경 범위 또는 PR>]
+/tk-review [<변경 범위 또는 PR>]
 ```
-
-- `yolo` · 검토할 범위를 확인해 독립적으로 점검하고 근거와 한계를 보고합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-review main..HEAD

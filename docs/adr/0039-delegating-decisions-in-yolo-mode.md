@@ -1,5 +1,7 @@
 # ADR 0039 · 일반 모드와 `yolo`에서 중요한 판단을 맡는 사람
 
+상태 · 2026-12-15 [ADR 0040](0040-separate-decisions-from-execution.md)으로 대체했습니다. 아래 내용은 당시의 결정이며 현재 실행 권한을 부여하지 않습니다.
+
 ## 배경
 
 [ADR 0035](0035-outcome-driven-autonomy-and-verification.md)는 목표와 권한 안에서 구현 방법을 직접 정하고 결과를 검증하도록 했습니다. 사용자가 중간에 답할 수 없는 상황에서는 제품 방향이나 표현을 고를 때마다 작업이 멈췄습니다. 반면 함께 방향을 정하는 대화에서는 이런 선택을 놓고 상의하는 과정 자체가 중요합니다.
@@ -27,6 +29,6 @@
 
 ## 결과
 
-같은 업무를 위해 모델이 자동 호출한 스킬과 위임받은 작업자는 판단 방식과 허용 범위를 이어받습니다. 다른 작업의 권한이나 명시 호출에만 부여되는 권한은 이어받지 않습니다. 별도의 전역 설정이나 실행 기록 시스템은 두지 않습니다. 사용자가 돌아와 스킬별 폴더를 뒤지지 않고 전체 경과를 읽을 수 있도록 메인 세션만 [실행 보고서](../../skills/tk-writing/references/cli-arguments.md#yolo-report) 한 부에 같은 세션의 `yolo` 요청을 순서대로 추가합니다. 보고서는 `.tigerkit/yolo/<session-id>/REPORT.md`에 두고 요청별 판단과 결과에서 검증 근거를 연결합니다. 하위 작업자는 결과를 부모에게 돌려줍니다. 읽기 전용 작업에서는 결과 메시지로 전달합니다. 보고서는 과거 결정과 실행을 설명하며 다음 실행에 권한을 부여하지 않습니다.
+같은 업무를 위해 모델이 자동 호출한 스킬과 위임받은 작업자는 판단 방식과 허용 범위를 이어받습니다. 다른 작업의 권한이나 명시 호출에만 부여되는 권한은 이어받지 않습니다. 별도의 전역 설정이나 실행 기록 시스템은 두지 않습니다. 사용자가 돌아와 스킬별 폴더를 뒤지지 않고 전체 경과를 읽을 수 있도록 메인 세션만 [실행 보고서](https://github.com/MTGVim/tiger-kit/blob/6156b772ac5f108c45320d5baf35f5f1c5371e85/skills/tk-writing/references/cli-arguments.md#yolo-report) 한 부에 같은 세션의 `yolo` 요청을 순서대로 추가합니다. 보고서는 `.tigerkit/yolo/<session-id>/REPORT.md`에 두고 요청별 판단과 결과에서 검증 근거를 연결합니다. 하위 작업자는 결과를 부모에게 돌려줍니다. 읽기 전용 작업에서는 결과 메시지로 전달합니다. 보고서는 과거 결정과 실행을 설명하며 다음 실행에 권한을 부여하지 않습니다.
 
-[공통 실행 기준](../../skills/tk-writing/references/cli-arguments.md#yolo) · [질문과 승인](../../skills/tk-questioning/references/questions.md) · [Draft 발행](../../skills/tk-develop/references/yolo.md)
+[공통 실행 기준](https://github.com/MTGVim/tiger-kit/blob/6156b772ac5f108c45320d5baf35f5f1c5371e85/skills/tk-writing/references/cli-arguments.md#yolo) · [질문과 승인](https://github.com/MTGVim/tiger-kit/blob/6156b772ac5f108c45320d5baf35f5f1c5371e85/skills/tk-questioning/references/questions.md) · [Draft 발행](https://github.com/MTGVim/tiger-kit/blob/6156b772ac5f108c45320d5baf35f5f1c5371e85/skills/tk-develop/references/yolo.md)

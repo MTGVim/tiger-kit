@@ -2,7 +2,7 @@
 name: tk-handoff
 description: "현재 작업의 인수인계 스냅샷을 파일로 저장하거나 기존 스냅샷을 선택해 재개합니다. 인자 없는 호출은 반드시 파일을 생성합니다. 일반 현황 질문에는 적용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[yolo] [<주제> | resume [<경로>]]"
+argument-hint: "[<주제> | resume [<경로>]]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,15 +10,14 @@ metadata:
     relationship: native
 ---
 
-직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-handoff [yolo] [<주제> | resume [<경로>]]
+/tk-handoff [<주제> | resume [<경로>]]
 ```
 
-- `yolo` · 현재 작업을 정리해 기록합니다. 재개할 때는 대상과 현재 권한을 확인합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 - `resume [<경로>]` · 경로를 지정한 인수인계를 복원합니다. 경로를 생략하면 기존 파일에서 선택합니다.
 
 ```text
