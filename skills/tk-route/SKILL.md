@@ -1,17 +1,18 @@
 ---
 name: tk-route
 description: "최신 모델의 지능과 비용을 비교하는 HTML을 만들고, 위임 모델 대응표와 현재 worktree의 위임 정책을 관리합니다."
-argument-hint: "[compare | recommend | set <inherit|light|standard|top|visual> | unset | map reset]"
+argument-hint: "[yolo] [compare | recommend | set <inherit|light|standard|top|visual> | unset | map reset]"
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-route [compare | recommend | set <inherit|light|standard|top|visual> | unset | map reset]
+/tk-route [yolo] [compare | recommend | set <inherit|light|standard|top|visual> | unset | map reset]
 ```
 
+- `yolo` · 근거에 따라 모델과 설정을 추천합니다. 변경은 승인된 대상과 값에 한정합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 - `compare` · 공식 구독 요금제에서 제공하는 모델의 지능과 비용을 비교하는 HTML을 작업공간에 만듭니다. 개인 라이브러리 등록을 요청받으면 Open Artifacts에 등록합니다.
 - `recommend` · 단일 추천표에서 OpenAI, Anthropic, Google을 비교하고 연결된 공급사에 ✅를 붙입니다. T3 Code에서는 새 스레드 기본값과 Top 추천값을 매번 비교합니다.
 - `set <inherit|light|standard|top|visual>` · 현재 worktree의 위임 정책을 지정합니다.

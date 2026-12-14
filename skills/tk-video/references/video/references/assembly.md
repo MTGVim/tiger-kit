@@ -126,7 +126,7 @@ MP4는 `libx264`, `yuv420p`와 명시적 CRF 18을 사용합니다. `--crf <inte
 
 도우미는 실제 codec, 길이와 전체 디코딩을 확인하고 미디어 품질을 기존 애플리케이션 필드 `verification_status: not-assessed`와 별도로 보고합니다. 사실 내용을 판단하거나 사람이 내레이션을 들었음을 입증할 수는 없습니다. Contact sheet와 실제 frame을 검사합니다. 반복 frame 경고는 `evidence`에 관한 것입니다. `explainer`에서 정지 이미지를 유지하는 것은 의도적입니다.
 
-Hard 자막에는 실제 `subtitles` filter를 사전 점검하고 이름이 지정된 `filename` 옵션을 사용합니다. Filter가 없으면 exit 2가 `media_status: blocked`, 선행 조건 `ffmpeg-subtitles-filter`, 일치하는 SRT와 디코딩 가능한 영상을 반환합니다. MP4에는 soft 자막 track도 포함되고 GIF에는 sidecar만 있습니다. 이는 복구 가능한 출력이며 화면에 입힌 자막 성공이 아닙니다. Blocked 결과를 반환하거나 우회책을 고려하기 전에 정확한 누락 capability로 `tk-wizard` 설치 안내 질문을 제시합니다. Frame 합성 자막을 구현하지 않습니다. ffmpeg-full 같은 플랫폼별 패키지를 제안하기 전에 기존 패키지/PATH 충돌을 검사합니다.
+Hard 자막에는 실제 `subtitles` filter를 사전 점검하고 이름이 지정된 `filename` 옵션을 사용합니다. Filter가 없으면 exit 2가 `media_status: blocked`, 선행 조건 `ffmpeg-subtitles-filter`, 일치하는 SRT와 디코딩 가능한 영상을 반환합니다. MP4에는 soft 자막 track도 포함되고 GIF에는 sidecar만 있습니다. 이는 복구 가능한 출력이며 화면에 입힌 자막 성공이 아닙니다. 누락된 필터는 [영상 도구 준비](../../external-production.md)에 따라 복구하고 재검사합니다. 직접 복구할 수 없는 사용자 조작만 `tk-wizard`에 인계합니다. Frame 합성 자막을 구현하지 않습니다. ffmpeg-full 같은 플랫폼별 패키지를 제안하기 전에 기존 패키지/PATH 충돌을 검사합니다.
 
 UI 녹화(`evidence`)의 기본 hard 자막은 검정 하단 band(`pad`)를 추가하여 전체 UI를 보존합니다. 기본 명목 글자 크기는 최종 출력 높이의 5%입니다. `--caption-size <px>`로 재정의합니다(양수이며 최대 원본 높이의 절반). Band는 글자 높이 2개를 담으며 최소 48px입니다. 도우미는 크기와 가운데 정렬 세로 여백을 libass의 288-unit SRT 좌표계로 변환합니다. Receipt는 명목 `caption_size_px`와 `caption_band_px`를 노출합니다. 실제 글리프 경계는 설치 font에 따라 달라집니다. 한국어 자막의 글꼴 후보와 배포 조건은 [한글 글꼴 참고](korean-fonts.md)를 확인합니다. Soft 자막 style은 player가 계속 담당합니다. 디코딩 frame에서 글리프 지원, 줄바꿈과 band 넘침을 검사하고 필요하면 자막을 줄이거나 나눕니다. Render된 explainer 카드는 작성한 레이아웃을 유지합니다.
 
@@ -207,7 +207,7 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 
 내장 음성이 있는 렌더는 승인된 재생 타이밍의 원본 WAV를 `narration_reference_path`로 지정합니다. 음악이나 효과음이 섞인 트랙은 조립 전 최종 믹스 WAV를 음원 대조 기준으로 사용합니다. 내레이션이 있는 animation에서 마지막 발화 뒤에 무음·음악·효과음이 남으면 영상 0초부터 마지막 발화 끝까지만 담은 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. 이 파일은 자막 종료 시각을 검증하며 전체 믹스를 대체하지 않습니다. 조립기는 이 파일의 끝과 마지막 자막 끝이 한 프레임 이내인지 확인합니다. 별도 WAV 입력과 합성된 장면 WAV는 `narration_requested: true`에서 조립기가 자동 대조합니다. 조립기는 실제 최종 MP4와 기준 WAV를 같은 모노 8kHz PCM으로 디코딩합니다. MP4 재생 시작부터 오디오 트랙이 시작될 때까지는 무음으로 반영합니다. 1초 단위로 비무음 구간의 파형 유사도와 레벨 및 끝부분 무음을 비교합니다. `audio_comparison`의 상태와 불일치 초를 확인합니다. 이 비교에서는 -45dBFS 근처보다 조용한 구간을 제외하며, 소리가 있는 구간의 진폭 비율은 0.5~2, 파형 유사도는 0.8 이상이어야 합니다. 기준 WAV와 타임라인이 다르면 먼저 승인된 타임라인으로 맞춥니다. 최종본 청취에서 원고의 첫·중간·마지막 발화와 자막 동기화를 별도로 확인합니다.
 
-`scripts/build_movie.py --diagnose-ffmpeg`로 설치된 FFmpeg와 `subtitles` 필터를 확인합니다. PATH의 FFmpeg에 필터가 없고 override를 지정하지 않았다면 `brew --prefix ffmpeg-full` 아래 실행 파일에서 필터를 확인한 뒤에만 해당 경로를 선택합니다. 출력에 `subtitles_filter: true`로 표시된 경로를 hard 자막과 합성 고지에 사용합니다. 새 설치에는 별도 권한이 필요합니다.
+`scripts/build_movie.py --diagnose-ffmpeg`로 설치된 FFmpeg와 `subtitles` 필터를 확인합니다. PATH의 FFmpeg에 필터가 없고 override를 지정하지 않았다면 `brew --prefix ffmpeg-full` 아래 실행 파일에서 필터를 확인한 뒤에만 해당 경로를 선택합니다. 출력에 `subtitles_filter: true`로 표시된 경로를 hard 자막과 합성 고지에 사용합니다. 새 설치도 같은 준비 기준을 따릅니다.
 
 <a id="tts-disclosure-gate"></a>
 ## TTS 고지 게이트

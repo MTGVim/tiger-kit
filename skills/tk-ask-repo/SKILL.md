@@ -2,7 +2,7 @@
 name: tk-ask-repo
 description: "특정 저장소의 코드 동작, 값의 출처, 구조·존재 여부, 영향 범위와 책임 위치를 근거 기반으로 읽기 전용 조사해 달라는 자연어 질문에 사용합니다. 구현·수정·일반 지식 질문·광범위한 품질 감사에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "<저장소 질문>"
+argument-hint: "[yolo] <저장소 질문>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     relationship: native
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-ask-repo <저장소 질문>
+/tk-ask-repo [yolo] <저장소 질문>
 ```
+
+- `yolo` · 확인 가능한 근거를 직접 조사하고 남은 가정을 구분해 답합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-ask-repo 설정 파일을 어디서 읽는지 알려 줘

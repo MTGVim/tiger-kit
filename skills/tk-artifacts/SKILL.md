@@ -2,7 +2,7 @@
 name: tk-artifacts
 description: "완성된 로컬 산출물을 Open Artifacts Page에 등록·갱신하고, 등록 결과를 조회하거나 고아 항목을 정리합니다."
 disable-model-invocation: false
-argument-hint: "<등록·갱신·조회 요청 | gc>"
+argument-hint: "[yolo] <등록·갱신·조회 요청 | gc>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     relationship: adapted
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-artifacts <등록·갱신·조회 요청 | gc>
+/tk-artifacts [yolo] <등록·갱신·조회 요청 | gc>
 ```
+
+- `yolo` · 요청한 등록·조회 범위에서 진행합니다. 정리 대상과 삭제 권한을 확인합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-artifacts 이 완성된 설명 HTML을 Page로 등록해 줘

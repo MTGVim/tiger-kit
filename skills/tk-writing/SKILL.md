@@ -2,7 +2,7 @@
 name: tk-writing
 description: "사람이 읽는 글을 작성·수정·검수할 때 명확한 글쓰기, 저작 품질 및 전달 기준을 적용합니다. 외부 스킬과 일반 대화에도 사용합니다."
 disable-model-invocation: false
-argument-hint: "<저작 또는 글 검수 요청>"
+argument-hint: "[yolo] <저작 또는 글 검수 요청>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     relationship: native
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-writing <저작 또는 글 검수 요청>
+/tk-writing [yolo] <저작 또는 글 검수 요청>
 ```
+
+- `yolo` · 요청과 기존 문체를 바탕으로 작성하거나 검수합니다. [공통 실행 기준](references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-writing 이 공지가 처음 읽는 사람에게 명확한지 검수해 줘

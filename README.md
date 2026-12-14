@@ -24,6 +24,22 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 
 일반 작업은 목적에 맞는 스킬 하나로 시작합니다. 이후 필요한 리뷰, 검증 및 다른 스킬은 기존 작업 절차에 따라 조합합니다. 모든 호출 순서를 외울 필요는 없습니다.
 
+**일반 모드에서는 사용자가 근무 중입니다.** 실무는 에이전트가 처리하고 중요한 판단은 추천안과 함께 상의합니다.
+
+**`yolo`에서는 사용자가 휴가 중이고 업무를 전권 위임했습니다.** 에이전트가 맡은 범위의 중요한 판단까지 직접 내리고, 복귀 후 검토할 수 있게 근거와 결과를 남깁니다. [두 모드를 나눈 이유](docs/adr/0039-delegating-decisions-in-yolo-mode.md)
+
+모든 스킬에서 이름 바로 뒤에 [`yolo`](skills/tk-writing/references/cli-arguments.md#yolo)를 붙여 사용합니다. 같은 작업에서 자동으로 호출되는 스킬도 이 방식을 이어받습니다. 기존 권한 안에서 스스로 되돌릴 수 있고 타인에게 영향이나 새 비용이 없는 설치·설정은 먼저 처리합니다. 추가 승인은 질문 도구로 한 번 요청하고 다른 일을 계속합니다. 끝까지 답이 없으면 해당 항목만 미처리로 남깁니다.
+
+실행마다 [보고서](skills/tk-writing/references/cli-arguments.md#yolo-report)를 `.tigerkit/evidence/<skill>/<run-id>/REPORT.md`에 남깁니다. 완료한 일과 검증 근거, 중요한 판단, 환경 변경과 복구 방법, 문제 해결 과정과 남은 일을 확인할 수 있습니다. 읽기 전용 작업처럼 파일을 쓸 수 없으면 같은 내용을 결과로 전달합니다.
+
+```text
+/tk-video yolo 개기일식이 생기는 원리를 한국어 내레이션과 함께 보여 줘
+/tk-brainstorm yolo 첫 방문자가 바로 체험할 수 있는 가입 흐름을 제안해 줘
+/tk-pr-sweep yolo
+```
+
+영상의 구성과 화자는 기존 선호와 요청을 바탕으로 정합니다. 브레인스토밍에서는 대안을 비교해 방향을 정하고 가정과 위험을 남깁니다. PR 정리 중 로그인이 필요한 PR이 있으면 다른 PR부터 처리합니다. `yolo`만으로 새 원격 쓰기 권한이 생기지는 않습니다. 직접 `/tk-develop yolo <구현 요청>`으로 맡긴 경우에만 새 작업 브랜치와 Draft PR 하나까지 발행합니다.
+
 | 하고 싶은 일 | 권장 시작 스킬 |
 | --- | --- |
 | 기능 개발, 수정 또는 리팩터링 | [tk-develop](skills/tk-develop/SKILL.md) |

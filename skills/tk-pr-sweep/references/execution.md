@@ -1,8 +1,7 @@
 <a id="approved-sweep-execution"></a>
 # 승인된 Sweep 실행
 
-일괄 승인 후, 적어도 한 행이 코드/Git을 변경하거나 자식 작업을 배정할 때만 이 참조를 읽습니다.
-보고 전용 및 승인 전 경로에는 필요하지 않습니다.
+이미 허용된 행에서 코드/Git을 변경하거나 자식 작업을 배정하기 전에 이 참조를 읽습니다. `yolo`의 가역적 준비와 검증에도 해당하는 격리·자원 조건을 적용합니다. 보고 전용이나 실행 없는 계획 단계에서는 이 참조를 건너뜁니다.
 
 <a id="isolation"></a>
 ## 격리
@@ -25,6 +24,10 @@ workspace 자식은 입증된 workspace를 전달받고 사용할 때만 격리�
 ## 자식 범위와 Seed
 
 Sweep은 PR 큐 컨트롤러이며 작업 수준 SDD 컨트롤러가 아닙니다. PR 담당자가 하나의 workspace 안에서 Unit과 검토자를 처리합니다. 중첩 컨트롤러가 늘어나지 않도록 담당자가 SDD를 선택한 행은 기본적으로 순차 실행합니다. 다른 모든 행에는 아래 자원 제한을 적용합니다. setup 소유권, 완료 근거와 실행 동시성 범위를 각 자식에게 전달합니다.
+
+같은 작업을 수행하는 자식에게 `yolo`를 전달할 때는 정확한 PR, head, 허용된 준비·검증·수정·발행 범위를 각각 명시합니다. 자식은 실제 대상과 승인 범위를 확인하고, 일치하는 작업은 이어갑니다. 새 권한이 필요하면 그 행동을 보류하고 사유와 근거를 Sweep에 돌려줍니다.
+
+발행 전 로컬 인계는 [Respond의 로컬 작업](../../tk-pr-respond/references/sweep-handoff.md#local-only)을 따릅니다. 로컬 권한을 확인한 경우에만 해당 범위의 Seed를 준비하며 원격 쓰기 권한은 포함하지 않습니다.
 
 Sweep 전체 Seed를 만들지 않습니다. 자식은 담당자가 지속 맥락이나 SDD를 선택할 때만 현재 작업의 마커와 정확한 PR/head를 가진 Ready `<state-root>/SEED.md`를 사용합니다. 읽기·쓰기는 [공통 Seed 경로 계약](../../tk-develop/references/seed-files.md)을 따릅니다. Seed를 쓰는 자식은 사용자 승인 대기 중 lock을 잡지 않고, 승인 후 같은 workspace의 공통 writer lock으로 현재 file ID/hash·PR/head·task/owner·approval을 다시 확인한 뒤 publish와 legacy cleanup까지 lock을 유지합니다. 다른 자식과 lock을 공유할 수 없거나 snapshot이 달라졌으면 파일을 바꾸지 않고 `Blocked`로 돌려보냅니다. 답글만 수행하는 작업은 Seed도 격리만을 위한 workspace도 사용하지 않습니다. 순수 rebase는 담당자의 격리 계약을 따릅니다. Seed에는 피드백, 목표, 결정, 접근법, AC, 검증과 발행 경계를 포함합니다. 화면에 보이는 UI 텍스트에는 정확히 렌더링된 문자열 또는 검증된 진입 경로와 근거를 전달합니다. 의역, 식별자, enum 추론 또는 검증되지 않은 묶음 주장은 전달하지 않습니다.
 

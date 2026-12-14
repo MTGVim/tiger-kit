@@ -2,7 +2,7 @@
 name: tk-comics
 description: "한국어 대본과 배역을 정하고 4컷 만화, 세로 웹툰, 개념 설명 만화를 코드로 그립니다. 대사와 장면을 구성하고 무손실 WebP나 PNG로 저장하거나 만화 갤러리를 만들 때 씁니다. PR 분석은 명시 호출 전용입니다."
 disable-model-invocation: false
-argument-hint: "[<이야기·형식·등장인물>]"
+argument-hint: "[yolo] [<이야기·형식·등장인물>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     relationship: native
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-comics [<이야기·형식·등장인물>]
+/tk-comics [yolo] [<이야기·형식·등장인물>]
 ```
+
+- `yolo` · 대본과 연출을 정하고 검수한 뒤 요청한 만화를 완성합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-comics 토비와 치로가 구름을 빌려주는 네 컷 만화를 그려 주세요.

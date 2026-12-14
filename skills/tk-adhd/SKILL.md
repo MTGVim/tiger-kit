@@ -1,7 +1,7 @@
 ---
 name: tk-adhd
 description: "현재 상황과 목표를 놓쳤거나 다음 행동이 불명확할 때 대화와 확인 가능한 상태를 복구하고, 사용자와 에이전트의 다음 행동 및 필요한 결정을 구분합니다. AI의 판단 교정도 지원하며 호출 자체는 실행 승인이 아닙니다."
-argument-hint: "[<상황 또는 판단할 내용>]"
+argument-hint: "[yolo] [<상황 또는 판단할 내용>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     role: decision-review
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-adhd [<상황 또는 판단할 내용>]
+/tk-adhd [yolo] [<상황 또는 판단할 내용>]
 ```
+
+- `yolo` · 맥락을 복구하고 다음 행동을 추천합니다. 이 호출에서는 원래 작업을 재개하지 않습니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-adhd

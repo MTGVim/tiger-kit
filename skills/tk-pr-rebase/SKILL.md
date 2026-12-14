@@ -2,7 +2,7 @@
 name: tk-pr-rebase
 description: "특정 PR의 기준 브랜치 변경이나 충돌에 rebase가 필요할 때 사용합니다. 활성 `tk-pr-sweep` 또는 `tk-pr-respond`가 정확한 PR/base/head와 승인된 rebase 범위를 넘기는 handoff도 받습니다. 일반 브랜치 작업과 rebase 근거가 확인되지 않은 리뷰 대응에는 자동 적용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "<PR 또는 저장소>"
+argument-hint: "[yolo] <PR 또는 저장소>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     relationship: native
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-pr-rebase <PR 또는 저장소>
+/tk-pr-rebase [yolo] <PR 또는 저장소>
 ```
+
+- `yolo` · 기준 브랜치와 충돌을 확인하고 승인된 갱신 범위에서 진행합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-pr-rebase PR #42를 main 기준으로 rebase해 줘

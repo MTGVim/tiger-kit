@@ -2,7 +2,7 @@
 name: tk-wizard
 description: "사용자가 직접 수행해야 하는 설정·인증·권한·device pairing·migration 절차를 안내합니다. 에이전트가 사용자 대신 작업하려고 토큰·비밀번호·쿠키 등 인증정보를 받아야 할 때도 자동 선택하여 안전한 파일 경로로 인계합니다. 복잡하거나 반복할 절차에는 검증한 일회성 Bash Wizard를 제공합니다."
 disable-model-invocation: false
-argument-hint: "<직접 수행할 설정 또는 이전 작업>"
+argument-hint: "[yolo] <직접 수행할 설정 또는 이전 작업>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     relationship: adapted
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-wizard <직접 수행할 설정 또는 이전 작업>
+/tk-wizard [yolo] <직접 수행할 설정 또는 이전 작업>
 ```
+
+- `yolo` · 허용된 준비를 진행하고 직접 입력이나 필수 확인이 필요한 지점에서만 멈춥니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-wizard 새 장치 연결 절차를 안내해 줘

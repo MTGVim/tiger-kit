@@ -2,7 +2,7 @@
 name: tk-verify
 description: "웹과 데스크톱 앱의 실제 화면·동작·접근성을 검증하거나 승인된 데모 근거를 캡처합니다. 웹의 headless 세션과 데스크톱의 실제 창에서 기준에 맞는 제공자를 사용합니다."
 disable-model-invocation: false
-argument-hint: "[<대상과 검증 요청>]"
+argument-hint: "[yolo] [<대상과 검증 요청>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     relationship: adapted
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-verify [<대상과 검증 요청>]
+/tk-verify [yolo] [<대상과 검증 요청>]
 ```
+
+- `yolo` · 허용된 환경에서 가능한 검증을 끝내고 실패와 미검증을 구분합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-verify https://example.com의 모바일 메뉴를 검증해 줘

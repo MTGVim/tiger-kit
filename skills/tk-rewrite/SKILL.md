@@ -2,7 +2,7 @@
 name: tk-rewrite
 description: "이미 작성된 글이나 답변을 사용자가 원하는 어조·뉘앙스·독자·상황에 맞게 다듬습니다. 더 부드럽게·단호하게·자연스럽게, AI 말투 제거, 글 구성 개선과 검토 요청에 사용합니다. 새 설명 자료 제작, 세션 조회, 코드 수정에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[<글 또는 문서>] [--mode tone|nuance|structure|deslop|check]"
+argument-hint: "[yolo] [<글 또는 문서>] [--mode tone|nuance|structure|deslop|check]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -11,14 +11,15 @@ metadata:
     upstream-skill: plain-writing, humanizer-kr, fluent-korean
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-rewrite [<글 또는 문서>] [--mode tone|nuance|structure|deslop|check]
+/tk-rewrite [yolo] [<글 또는 문서>] [--mode tone|nuance|structure|deslop|check]
 ```
 
+- `yolo` · 원문의 의미와 어조를 보존해 다듬습니다. 검사만 요청하면 결과만 보고합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 - `--mode` · 말투(`tone`), 뉘앙스(`nuance`), 구조(`structure`), AI 말투 제거(`deslop`), 검수(`check`) 중 요청을 구체화합니다. 기존 값 `review`도 `check`와 동일하게 처리합니다.
 
 ```text

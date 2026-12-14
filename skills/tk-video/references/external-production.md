@@ -1,6 +1,6 @@
 # 영상 제작 도구와 음원 점검
 
-[외부 도구 준비](../../tk-skill-vet/references/external-tools.md)에 따라 아래에서 이번 영상에 쓰는 항목을 모두 점검한 뒤 필요한 설치를 제안합니다. 도구 하나가 없어도 다른 항목의 점검을 계속합니다.
+[외부 도구 준비](../../tk-skill-vet/references/external-tools.md)에 따라 아래에서 이번 영상에 쓰는 항목을 모두 점검한 뒤 필요한 설치에 기존 승인과 `yolo`의 가역적 준비 권한을 적용합니다. 도구 하나가 없어도 다른 항목의 점검을 계속합니다.
 
 - 새 모션은 선택한 제작 도구의 실행 환경만 확인합니다. 기존 영상만 편집할 때는 조립에 필요한 FFmpeg와 FFprobe를 확인합니다. 사용자가 도구를 지정한 경우에는 해당 도구의 요건을 적용합니다.
 - 제품 데모에 새 화면 녹화가 필요하면 [tk-verify](../../tk-verify/SKILL.md)에서 브라우저나 데스크톱에 맞는 도구와 녹화 기능의 사용 가능 여부를 먼저 확인합니다. 실제 조작과 녹화는 승인된 제작 범위에서 진행합니다.
@@ -23,4 +23,4 @@ Node.js 20.11 이상, Chrome 또는 Chromium, FFmpeg와 FFprobe를 확인합니�
 
 지정한 버전의 공식 설치 요건과 실제 경로를 확인합니다. Motionmaxxing은 설치된 `SKILL.md`, `runtime/`, Node.js, Python, Chrome과 FFmpeg·FFprobe를 확인합니다. 인증 설정과 선택 도구를 조회할 권한이 있을 때만 `scripts/providers.sh`를 실행합니다. 외부 스킬이 필요하면 [정적 검토와 승인](../../tk-skill-vet/references/workflow.md#review-and-approval)을 거쳐 [사용자의 스킬 관리 도구](../../tk-skill-vet/references/external-tools.md#skill-install-manager)로 검토한 버전을 준비합니다.
 
-스크립트가 실패하거나 경로를 확인할 수 없으면 현재 세션에서 OS별 설치 경로와 실제 실행 결과를 확인하고 동일한 검사로 재검증합니다. 필수 기능이 부족하면 필요한 도구의 설치·보완 또는 중단을 제안합니다. 별도 제작 환경과 버전 고정은 [비교·평가 작업의 독립 제작 세션](../../tk-delegation/references/external-production.md#independent-production)에 사용합니다.
+스크립트가 실패하거나 경로를 확인할 수 없으면 현재 세션에서 OS별 설치 경로와 실제 실행 결과를 확인하고 동일한 검사로 재검증합니다. 필수 기능이 부족하면 허용된 설치·복구를 진행하고 해결하지 못한 기능만 보류합니다. 별도 제작 환경과 버전 고정은 [비교·평가 작업의 독립 제작 세션](../../tk-delegation/references/external-production.md#independent-production)에 사용합니다.

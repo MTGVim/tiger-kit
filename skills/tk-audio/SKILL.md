@@ -2,7 +2,7 @@
 name: tk-audio
 description: "텍스트에서 새 음성을 합성하거나 새 음악·효과음·환경음을 만들 때 사용합니다. 단독 제작과 영상·게임의 음원 제작, TTS 엔진·화자 비교를 포함합니다."
 disable-model-invocation: false
-argument-hint: "<음성·음악·효과음 요청>"
+argument-hint: "[yolo] <음성·음악·효과음 요청>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -14,16 +14,18 @@ metadata:
 ## 사용법
 
 ```text
-/tk-audio <음성·음악·효과음 요청>
+/tk-audio [yolo] <음성·음악·효과음 요청>
 ```
 
+- `yolo` · 현재 요청과 저장된 선호로 엔진·화자를 정하고 가능한 합성과 검증을 마칩니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
+
 ```text
-/tk-audio 이 대본을 한국어 내레이션으로 만들어 줘
+/tk-audio yolo 이 대본을 한국어 내레이션으로 만들어 줘
 /tk-audio 반복 재생할 20초 빗소리를 만들어 줘
 /tk-audio 은은한 피아노 배경음악을 30초 만들어 줘
 ```
 
-명시 호출에서는 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 오디오 제작
 

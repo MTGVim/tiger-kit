@@ -1,7 +1,7 @@
 ---
 name: tk-update
 description: "TigerKit, 공통 사용자 지침과 uv로 설치한 tiger-audio를 갱신합니다. full로 호출하면 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 갱신 스크립트를 실행합니다."
-argument-hint: "[full | force | dry-run | alias]"
+argument-hint: "[yolo] [full | force | dry-run | alias]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -9,11 +9,15 @@ metadata:
     relationship: native
 ---
 
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+
 ## 사용법
 
 ```text
-/tk-update [full | force | dry-run | alias]
+/tk-update [yolo] [full | force | dry-run | alias]
 ```
+
+- `yolo` · 지정한 갱신 범위를 유지합니다. 예행 실행에서는 변경하지 않습니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-update
@@ -23,7 +27,7 @@ metadata:
 ```
 
 - 인자 없이 호출하면 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. `full`은 설치된 타사 전역 스킬과 도구도 갱신합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
-- `alias`는 터미널에서 같은 스크립트를 호출하는 별칭을 설정합니다. [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 따릅니다.
+- `alias`는 터미널에서 같은 스크립트를 호출하는 별칭을 설정합니다.
 
 처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. 새 리비전의 TigerKit은 전체 스킬을 지정한 세 호스트에 추가합니다. 이후 Skills CLI가 설치본을 확인하는 범위는 기본 실행에서 TigerKit 저장소이고, `full`에서는 모든 전역 스킬입니다. Skills CLI가 원본에서 삭제됐다고 보고한 스킬은 설치 장부와 대조한 뒤 자동으로 정리합니다. 설치 사본은 사용자 수정까지 포함해 `$XDG_STATE_HOME/tiger-kit/retired-skills/`(기본 위치 `~/.local/state/tiger-kit/retired-skills/`)에 먼저 백업합니다. 각 백업의 `restore.json`에서 원래 위치를 확인할 수 있습니다. 백업에 실패하거나 설치 대상이 바뀌면 해당 사본을 보존합니다. 기존 음성·음악·효과음 스킬은 해당 설치 위치마다 `tk-audio`가 등록되고 `tiger-audio` 0.0.3 이상을 실행할 수 있을 때 정리합니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
 

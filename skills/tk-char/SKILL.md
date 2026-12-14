@@ -2,7 +2,7 @@
 name: tk-char
 description: "코드로 만화 캐릭터를 만들고 모습과 코디를 바꿔 SVG와 캐릭터 시트를 제작합니다. 캐릭터 작업실을 열거나 같은 인물을 여러 그림에서 재사용할 때도 씁니다."
 disable-model-invocation: false
-argument-hint: "[<캐릭터·코디·시트 요청>]"
+argument-hint: "[yolo] [<캐릭터·코디·시트 요청>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     relationship: native
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-char [<캐릭터·코디·시트 요청>]
+/tk-char [yolo] [<캐릭터·코디·시트 요청>]
 ```
+
+- `yolo` · 요청과 기존 캐릭터 설정으로 코디와 구성을 정합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-char 곱슬머리에 헤드셋을 쓴 톰의 세 방향 시트를 만들어 주세요.

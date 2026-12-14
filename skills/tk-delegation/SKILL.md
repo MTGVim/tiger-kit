@@ -2,7 +2,7 @@
 name: tk-delegation
 description: "위임의 필요성을 판단하거나 실제 위임 전에 역할·능력 티어·독립 리뷰·재수정 기준을 정할 때 사용합니다. 외부 스킬의 위임에도 적용합니다."
 disable-model-invocation: false
-argument-hint: "<위임 상황 또는 판단할 내용>"
+argument-hint: "[yolo] <위임 상황 또는 판단할 내용>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -10,13 +10,15 @@ metadata:
     relationship: native
 ---
 
-명시 호출은 업무 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
+직접 호출하거나 상위 작업에서 `yolo`를 이어받으면 실행 전에 [공통 CLI 인자 규칙](../tk-writing/references/cli-arguments.md)을 적용합니다.
 
 ## 사용법
 
 ```text
-/tk-delegation <위임 상황 또는 판단할 내용>
+/tk-delegation [yolo] <위임 상황 또는 판단할 내용>
 ```
+
+- `yolo` · 위임 필요성과 역할을 판단합니다. 실행 권한은 원래 작업에서 확인합니다. [공통 실행 기준](../tk-writing/references/cli-arguments.md#yolo)을 적용합니다.
 
 ```text
 /tk-delegation 이 변경의 구현과 독립 리뷰 역할을 나눠 줘
