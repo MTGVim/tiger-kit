@@ -1,6 +1,10 @@
 # ADR 0033 · 2D와 3D 모션에 Motionmaxxing 채택
 
-## 결정
+## 상태
+
+2026년 12월 14일 Claude Code에서 제작 시간이 길어 사용자 결정으로 새 모션의 기본 도구를 [ExplainRoo](../../skills/tk-video/references/motion/explainroo.md)로 변경했습니다. 기존 프로젝트 수정과 명시적 도구 선택은 [영상 제작 경로](../../skills/tk-video/references/backend-selection.md)를 따릅니다.
+
+## 당시 결정
 
 2026년 12월 12일 사용자 선택에 따라 새 모션은 [tk-video](../../skills/tk-video/SKILL.md)에서 Motionmaxxing을 기본으로 사용합니다. [ADR 0025](0025-motion-backend-selection.md), [ADR 0029](0029-motion-backend-explainroo.md), [ADR 0030](0030-retire-motion-graphics-backend.md)의 백엔드별 기본 배정을 대체합니다. 실제 녹화 조립과 명시적으로 요청한 도구, 편집 가능한 타임라인은 [해당 제작 경로](../../skills/tk-video/references/backend-selection.md)를 유지합니다.
 

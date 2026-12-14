@@ -1,0 +1,66 @@
+# ExplainRoo로 2D와 3D 영상 만들기
+
+[콘티와 제작 범위](workflow.md#video-planning-frontier)를 승인받은 뒤 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 아래 `explainroo`는 버전을 확인한 로컬 CLI 또는 `npx --yes explainroo@0.6.2`입니다. 새 프로젝트에만 `explainroo init film --size 16:9 --title "제목"`을 실행합니다. 비율과 제목은 콘티에 맞춥니다.
+
+## 음성과 장면의 시간표
+
+1. 내레이션이 있으면 승인된 녹음을 사용하거나 [tk-audio](../../../tk-audio/SKILL.md)로 먼저 문장별 WAV를 합성합니다. 엔진과 화자, 합성 기록을 보존하고 발음과 쉼을 확인합니다. [표시용 자막과 낭독 원고](../video/references/narration.md#caption-and-speech-text)를 문장 번호로 연결합니다. 내레이션이 없으면 콘티에서 정한 동작과 읽는 시간으로 장면 길이를 정합니다.
+2. 각 WAV의 실측 길이와 여백으로 문장 시작과 끝, 장면 경계와 자막 시각을 정합니다. 장면 길이는 최소 1초로 잡고 출력 프레임 단위로 올림합니다. 단어에 맞춰 움직이는 장면은 그 단어가 실제로 들리는 시각을 확인합니다. 대사를 고치면 바뀐 WAV부터 다시 측정해 이후 시각을 갱신합니다.
+3. 한국어는 외부 WAV로 조립합니다. 0.6.2는 `recording`에서도 `language: "ko"`를 거부합니다. 화면 전용 프로젝트는 `video.json`에 아래 설정을 합치고 `targetSeconds`를 생략합니다. `en`은 빈 발화 장면을 처리하는 프로젝트 설정입니다. 한글 문구는 그대로 그립니다. `script.md`에는 `## intro {min=4.5}`처럼 장면 ID와 길이만 적고 발화란은 비웁니다. 내장 `voice` 단계는 건너뜁니다.
+4. `scenes.js`에서 같은 ID의 함수를 작성합니다. `at`에는 영상 전체 시각에서 해당 장면의 시작 시각을 뺀 초를 넣습니다. 시각표에 맞춰 첫 대사부터 자막을 표시하고, 사용자가 정한 자막 방식을 우선합니다.
+
+```json
+{"language":"en","pace":1,"end":0,"captions":false,"music":false,"watermark":false}
+```
+
+## 장면과 3D 구현
+
+2D는 장면의 안전 영역인 `s.safe` 안에 글자와 도형을 배치합니다. `s.draw`로 직접 그린 내용은 검사기가 내부 글자까지 확인할 수 없으므로 실제 크기에서 읽어 봅니다.
+
+- 3D 장면은 승인된 Three.js와 같은 버전의 애드온을 프로젝트 `vendor/`에 둡니다. 예를 들어 Three.js 0.170.0의 `three.module.js`와 필요한 `RoundedBoxGeometry`, `Reflector`를 사용합니다. 불러오는 하위 모듈도 상대 경로 구조대로 보존합니다. 애드온의 `three` 참조가 같은 로컬 모듈로 해석되도록 상대 경로나 로컬 번들을 사용합니다. 외부 네트워크 없이 대표 장면에서 모듈 로딩과 WebGL 2를 확인합니다.
+- 모델과 카메라, 조명과 재질을 구성하고 화면 밖 캔버스에 그립니다. `s.draw` 안에서 장면 시각 `s.t` 또는 전체 시각 `s.T`로 자세와 카메라를 정한 뒤 `renderer.render(scene, camera)` 직후 `ctx.drawImage(renderer.domElement, …)`로 합성합니다. 렌더러와 모델은 재사용하되 직전 프레임의 자세나 실시간 타이머에 의존하지 않습니다.
+- 충돌이나 낙하는 필요할 때만 cannon-es 등으로 고정 시간 간격마다 미리 계산합니다. 위치와 회전을 로컬 JS 모듈로 내보내고 두 표본 사이를 보간합니다. 0.6.2의 프로젝트 서버는 JSON 파일 요청을 거부합니다. 같은 시각을 순서대로 재생할 때와 되감아 볼 때 비교하고, 접촉 직전과 직후의 깊이·가림·반사를 확인합니다. WebGL이 실패하면 실제 렌더 브라우저의 오류를 확인하고, 합의한 3D 표현을 바꿔야 할 때는 그 변경을 먼저 확인합니다.
+
+## 수정과 렌더
+
+수정한 장면은 `explainroo still film intro@2.4`처럼 장면 ID와 장면 안의 시각을 지정해 확인합니다. 전체 흐름은 `explainroo sheet film`으로 확인합니다. 동작이 바뀌면 전환을 포함한 해당 구간만 먼저 렌더합니다. 아래 초 단위 범위는 실제 장면에 맞춥니다. 검토본과 전체본은 별도 경로에 쓰고, 기존 통과본이 있으면 새 파일명을 사용합니다.
+
+```sh
+explainroo render film --from 1 --to 4 --quality fast --scale 0.5 --out preview.mp4
+explainroo render film --quality final --out render.mp4
+```
+
+전체 렌더 전에 `explainroo check film`으로 배치와 시간을 검사하고 경고 원인을 확인합니다. 음량이나 자막만 바뀌고 장면 시각이 같으면 기존 화면 렌더를 재사용합니다. 최종 MP4의 프레임률과 길이를 확인합니다. 가변 프레임률이면 [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video) 전에 콘티의 고정 프레임률로 변환하고 경계 시각을 대조합니다.
+
+## 최종 음원과 자막
+
+- 문장별 WAV는 [배치 도우미](../video/scripts/place_narration.py)에 영상 시작 기준 초로 전달합니다. 예를 들어 `timeline.json`에 `{"duration_s":4.5,"clips":[{"path":"intro.wav","start_s":0.2}]}`를 적고 `python3 <tk-video>/references/video/scripts/place_narration.py --timeline timeline.json --out narration.wav`로 배치합니다. 각 클립의 끝이 전체 길이 안에 들어가야 합니다.
+- 화면 렌더에 무음 트랙이나 기본 효과음이 있으면 외부 음원을 붙이기 전에 `ffmpeg -n -i render.mp4 -map 0:v:0 -c:v copy -an picture.mp4`로 화면 사본을 만듭니다. 낭독만 있을 때는 `mode: animation`과 이 사본의 `video_path`를 지정하고 `python3 <tk-video>/references/video/scripts/build_movie.py --manifest narration.json --audio narration.wav --output final.mp4`로 조립합니다.
+- 배경음이나 효과음도 있으면 승인한 음원을 시간표대로 섞고 말하는 동안 배경음을 낮춥니다. 전체 길이에 맞춘 스테레오 믹스를 화면 사본에 한 번만 넣고 `audio_role: mixed`, `narration_reference_path`에 기준 믹스 WAV를 지정합니다. 내장 오디오를 쓸 때는 `--audio`를 생략합니다.
+- 내레이션이 있으면 `narration_requested: true`, 합성 음성이 있으면 `tts_receipts`와 [합성 고지](../video/references/assembly.md#tts-disclosure-gate)를 적용합니다. 마지막 발화 뒤 여백이 있으면 영상 시작부터 마지막 발화 끝까지의 낭독 전용 WAV를 `speech_reference_path`에 넣습니다. 마지막 자막도 그 시각에 한 프레임 이내로 맞춥니다.
+- 같은 입력으로 `--check-only`를 먼저 실행합니다. [전달 묶음](../video/references/assembly.md#narrated-output-bundle)의 실제 MP4에서 `audio_comparison` 결과, 첫·중간·마지막 발화와 화면·자막의 동기, 합성 고지와 한글 표시를 확인합니다. [피드백 플레이어](studio.md)에는 검증한 조립본을 연결합니다.
+
+## 프로젝트 한글 글꼴
+
+시스템에 설치된 글꼴을 Explainroo 장면에 쓰려면 사용이 허용된 파일을 프로젝트 `assets/fonts/`에 복사합니다. `video.json`의 `fonts`에 프로젝트 기준 상대 경로를 넣습니다. 기본 글꼴은 [tk-explain의 Pretendard Regular WOFF2](../../../tk-explain/references/html/assets/pretendard-regular.woff2)를 사용합니다. 이 파일을 프로젝트의 `assets/fonts/pretendard-regular.woff2`로 복사하고 다음 값을 기존 설정에 합칩니다. 사용이 허용된 굵은 글꼴 파일을 이미 확보한 경우에는 해당 파일과 굵기를 추가로 등록합니다. 따로 확보한 글꼴이 없으면 Regular로 진행합니다.
+
+```json
+{
+  "theme": "korean-look.json",
+  "fonts": [{"family": "Pretendard", "src": "assets/fonts/pretendard-regular.woff2", "weight": 400}]
+}
+```
+
+아래 `korean-look.json`은 등록한 글꼴을 본문과 제목 역할에 지정합니다.
+
+```json
+{
+  "extends": "clean",
+  "fonts": {
+    "body": {"family": "Pretendard", "weight": 400},
+    "display": {"family": "Pretendard", "weight": 400}
+  }
+}
+```
+
+한글 문구가 있는 장면을 `still`로 렌더해 글리프와 줄바꿈을 확인합니다. 원본 프로젝트나 웹폰트를 외부에 공유하기 전에 글꼴 배포 조건을 확인합니다. [Explainroo 설정](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/settings.md#custom-looks) · [한글 글꼴 배포](../video/references/korean-fonts.md#영상과-글꼴-파일의-배포)

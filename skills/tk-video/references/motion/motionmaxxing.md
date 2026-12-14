@@ -1,6 +1,6 @@
 # Motionmaxxing으로 2D·3D 영상 만들기
 
-[Motionmaxxing 기획과 본 제작 승인](workflow.md#video-planning-frontier)을 마치면 승인된 콘티로 공식 제작 절차를 이어갑니다. 기획에서 정한 음향은 기존 파일을 재사용하거나 [tk-audio](../../../tk-audio/SKILL.md)에서 만든 WAV를 `mix.py`에 전달합니다. ElevenLabs 키가 없어도 선택한 내레이션과 음향을 유지합니다.
+기존 Motionmaxxing 프로젝트를 수정하거나 사용자가 이 도구를 지정했을 때만 적용합니다. 설치본의 `SKILL.md`와 `runtime/`을 확인하고 공식 기획 지침과 [콘티 검토 및 본 제작 승인](workflow.md#video-planning-frontier)을 마치면 승인된 콘티로 공식 제작 절차를 이어갑니다. 기획에서 정한 음향은 기존 파일을 재사용하거나 [tk-audio](../../../tk-audio/SKILL.md)에서 만든 WAV를 `mix.py`에 전달합니다. ElevenLabs 키가 없어도 선택한 내레이션과 음향을 유지합니다.
 
 아래 명령은 제작 작업공간에서 실행합니다. `SKILL`은 해당 설치본의 절대 경로입니다. 새 프로젝트에만 템플릿을 복사합니다.
 

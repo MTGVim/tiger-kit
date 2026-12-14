@@ -139,7 +139,7 @@ PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
 | [tk-char](skills/tk-char/SKILL.md) | `hybrid` | 캐릭터를 만들고 표정·동작·코디를 조합해 SVG와 시트로 내보냅니다. |
 | [tk-comics](skills/tk-comics/SKILL.md) | `hybrid` | 대본과 연출을 정해 4컷 만화, 세로 웹툰과 개념 설명 만화를 만듭니다. |
-| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Motionmaxxing으로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. |
+| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | ExplainRoo와 Three.js로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. |
 | [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신·전달과 고아 항목 정리를 맡습니다. |
 | [tk-audio](skills/tk-audio/SKILL.md) | `hybrid` | 새 음성·음악·효과음을 만들고 검증한 WAV와 제작에 필요한 기록을 전달합니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거를 조사하고 접근법을 비교합니다. |

@@ -110,11 +110,13 @@ Manim — 제거됨, 사유: 신규 제작에서 제외.
 
 [Netflix 한국어 자막 지침](https://partnerhelp.netflixstudios.com/hc/en-us/articles/216001127-Korean-Timed-Text-Style-Guide)의 2025-07-07 판 I.9·I.12와 [NIST FIPS 180-4](https://doi.org/10.6028/NIST.FIPS.180-4)의 알고리즘 표기를 확인했습니다. Explainroo `v0.6.2`(`6b618b5117dd4a2c7df13900907da2726bec4c1b`)의 `docs writing`은 화면 표기와 발음을 한 문장 안에서 구별합니다. TigerKit은 이 구분을 기존 `caption`과 낭독 원고에 적용합니다. 유지(`keep`)는 한국어 수 표현의 문맥에 따른 선택입니다. 적응(`adapt`)은 화면·실습과 함께 읽는 수치 및 공식 명칭을 자막 원문에서 먼저 확인하고 실제 전달 자막과 대조하는 절차입니다. 제외(`omit`)는 배급사 전용 규격과 낭독형을 역변환하는 치환 목록입니다.
 
-## 음원 생성과 믹싱
+## ExplainRoo 제작 경로 (2026-12-14)
 
-[Motionmaxxing의 공식 기획 절차](https://github.com/Tejashmakwana/motionmaxxing/blob/8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c/SKILL.md#how-you-work)에서 사용자 반응, 아이디어 비교와 콘티 설계를 유지합니다(keep). TigerKit의 도구 점검 직후 이 절차를 시작하고, 여기서 고른 콘셉트로 기존 본 제작 승인을 받도록 연결합니다(adapt).
+Claude Code에서 Motionmaxxing 제작 시간이 길어 사용자가 새 영상의 기본 도구를 ExplainRoo로 변경했습니다. [현재 소스](https://github.com/vincentsch/explainroo/blob/5dbd3af80c278d3646afd0da0a4e524032cf52d8/AGENTS.md)와 npm 배포본 [0.6.2](https://github.com/vincentsch/explainroo/tree/6b618b5117dd4a2c7df13900907da2726bec4c1b)를 대조했습니다.
 
-[Motionmaxxing의 음원 도구](https://github.com/Tejashmakwana/motionmaxxing/blob/8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c/references/tools.md)와 [환경 검사기](https://github.com/Tejashmakwana/motionmaxxing/blob/8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c/scripts/providers.sh)를 확인했습니다. 파일 배치와 믹싱은 유지하고(keep), 준비 상태는 각 음원 생성 도구의 검사 결과까지 확인하도록 조정합니다(adapt). 로컬 음원 경로에서는 ElevenLabs를 통한 생성과 키 설정을 제외합니다(omit).
+- 유지(`keep`)합니다. [발화가 없는 장면의 길이](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/writing.md), [시각 기반 장면 API](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/scene-api.md)와 구간 렌더를 활용합니다.
+- 조정(`adapt`)합니다. 한국어 음성은 tk-audio에서 준비하고 실측 시간으로 화면과 자막을 맞춥니다. Three.js 장면은 [로컬 모듈 제공 범위](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/src/server.js)에 맞춰 구성합니다.
+- 제외(`omit`)합니다. 외부 WAV를 쓸 때 내장 음성 모델 설치와 중복 합성을 생략합니다. Motionmaxxing은 기존 프로젝트와 사용자가 지정한 작업에 적용합니다.
 
 ## 내레이션 자막의 크기와 위치
 

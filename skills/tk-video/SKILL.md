@@ -1,6 +1,6 @@
 ---
 name: tk-video
-description: "Motionmaxxing으로 2D·3D 설명 영상과 애니메이션을 만들거나, 화면 녹화와 제공 영상을 데모로 조립하고 검증합니다."
+description: "ExplainRoo로 2D 설명 영상과 Three.js를 활용한 3D 영상과 애니메이션을 만들거나, 화면 녹화와 제공 영상을 데모로 조립하고 검증합니다."
 disable-model-invocation: false
 argument-hint: "<영상 제작 요청>"
 metadata:
@@ -36,7 +36,7 @@ metadata:
 
 영상 제작 요청을 받으면 [작업별 경로](references/backend-selection.md)를 구분하고 **자료 조사와 기획 전에** [영상 제작 도구와 음원 점검](references/external-production.md)을 먼저 마칩니다. 대본이나 기획안만 요청받으면 제작 도구 점검을 생략합니다.
 
-새 2D·3D 영상의 제작 도구가 Motionmaxxing이면 도구 점검 직후 [Motionmaxxing 기획](references/motion/workflow.md#video-planning-frontier)을 바로 시작합니다. 메인 세션은 [백엔드와 표현 선택](../tk-questioning/references/questions.md#backend-frontier)에 따라 확정한 조건과 맡긴 선택을 넘기고, 사용자가 직접 정할 사항을 확인합니다. Motionmaxxing에서 고른 콘셉트와 대표 장면으로 본 제작 승인을 받습니다.
+새 2D·3D 영상은 도구 점검 직후 [영상 기획](references/motion/workflow.md#video-planning-frontier)을 바로 시작합니다. 메인 세션은 [백엔드와 표현 선택](../tk-questioning/references/questions.md#backend-frontier)에 따라 확정한 조건과 맡긴 선택을 넘기고, 사용자가 직접 정할 사항을 확인합니다. 콘셉트와 대표 장면으로 본 제작 승인을 받습니다. 기본 도구인 [ExplainRoo](references/motion/explainroo.md)에서는 내레이션이 있으면 실측 음성에 맞춰 장면을 만들고, 3D는 Three.js로 구현합니다.
 
 기존 녹화 조립이나 편집, 사용자가 지정한 다른 도구는 [작업별 경로](references/backend-selection.md)와 해당 [영상 워크플로](references/video/workflow.md)를 따릅니다.
 
