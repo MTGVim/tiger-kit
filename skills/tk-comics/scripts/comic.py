@@ -3,6 +3,7 @@
 import sys
 from math import sin, cos, pi
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from html import escape
 import shutil, subprocess
 from xml.etree import ElementTree as ET
@@ -368,16 +369,77 @@ def render(title, panels, *, cols=1, paper="#fffaf1", rough=True, heading=True):
     return document(title, box(0, 0, w, y, paper, 0) + s, w, y)
 
 
-def save(file, title, panels, **kw):
-    out = Path(file).with_suffix(".svg")
-    svg = render(title, panels, **kw)
-    out.write_text(svg, encoding="utf-8")
-    print(out, len(panels), "panels", len(svg.encode()), "bytes")
-    if shutil.which("rsvg-convert"):
-        subprocess.run(
-            ["rsvg-convert", "-w", "960", "-o", str(out.with_suffix(".png")), str(out)],
-            check=True,
+def raster(svg, paper=None):
+    """한 번 그린 PNG에서 무손실 WebP를 만든다. 긴 웹툰은 PNG로 유지한다."""
+    if not shutil.which("rsvg-convert"):
+        raise RuntimeError("만화 이미지 출력에 rsvg-convert가 필요합니다.")
+    command = ["rsvg-convert", "-w", "960"]
+    # 비율에 따라 끝 행이 반투명해지면 브라우저의 PNG 변환에서 색이 반올림된다.
+    if paper and paper.startswith("#") and len(paper) in (4, 7):
+        command.extend(["--background-color", paper])
+    if isinstance(svg, Path):
+        command.append(str(svg))
+    png = subprocess.run(
+        command,
+        input=None if isinstance(svg, Path) else svg.encode(),
+        stdout=subprocess.PIPE,
+        check=True,
+    ).stdout
+    if not png.startswith(b"\x89PNG\r\n\x1a\n") or len(png) < 24:
+        raise ValueError("rsvg-convert의 PNG 출력을 확인하세요.")
+    if not shutil.which("cwebp") or int.from_bytes(png[20:24], "big") > 16383:
+        return png, None
+    try:
+        result = subprocess.run(
+            ["cwebp", "-quiet", "-lossless", "-exact", "-o", "-", "--", "-"],
+            input=png,
+            stdout=subprocess.PIPE,
         )
+    except OSError as error:
+        print(f"cwebp를 실행할 수 없어 PNG를 사용합니다. {error}", file=sys.stderr)
+        return png, None
+    webp = result.stdout
+    if result.returncode or webp[:4] != b"RIFF" or webp[8:16] != b"WEBPVP8L":
+        print("무손실 WebP 변환에 실패해 PNG를 사용합니다.", file=sys.stderr)
+        return png, None
+    return png, webp
+
+
+def export(file, svg, paper=None):
+    """편집 원본과 호환용 PNG를 보존하고 전달할 파일을 반환한다."""
+    out = Path(file).with_suffix(".svg")
+    image = out.with_suffix(".png")
+    compressed = out.with_suffix(".webp")
+    for target in (out, image, compressed):
+        if target.is_symlink() or (target.exists() and not target.is_file()):
+            raise ValueError(f"출력 경로를 확인하세요. {target}")
+    # 원본 옆에서 변환해야 대본의 상대 이미지 경로가 유지된다.
+    tmp = NamedTemporaryFile(dir=out.parent, suffix=".svg", delete=False)
+    staged = Path(tmp.name)
+    try:
+        with tmp:
+            tmp.write(svg.encode())
+        png, webp = raster(staged, paper)
+        if not webp and compressed.exists() and not (out.exists() and image.exists()):
+            raise FileExistsError(
+                f"기존 WebP와 겹치지 않는 새 경로를 지정하세요. {compressed}"
+            )
+        image.write_bytes(png)
+        if webp:
+            compressed.write_bytes(webp)
+        else:
+            # 다시 그릴 때 이전 회차의 기본 전달본이 남지 않게 한다.
+            compressed.unlink(missing_ok=True)
+        staged.replace(out)
+    finally:
+        staged.unlink(missing_ok=True)
+    primary = compressed if webp else image
+    print("만화", primary, "원본", out)
+    return primary
+
+
+def save(file, title, panels, **kw):
+    return export(file, render(title, panels, **kw), kw.get("paper", "#fffaf1"))
 
 
 if __name__ == "__main__":
@@ -395,8 +457,10 @@ if __name__ == "__main__":
             bool(shutil.which("node")),
             "PNG",
             bool(shutil.which("rsvg-convert")),
+            "WebP",
+            bool(shutil.which("cwebp")),
         )
-        render(
+        svg = render(
             "한글 확인",
             [
                 panel(
@@ -408,6 +472,8 @@ if __name__ == "__main__":
             ],
         )
         print("SVG OK")
+        _, webp = raster(svg)
+        print("WebP OK" if webp else "PNG OK")
     else:
         if not args.output:
             parser.error("새 출력 파일 경로가 필요합니다.")

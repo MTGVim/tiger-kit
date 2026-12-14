@@ -12,8 +12,8 @@ PR 만화에서 쓰던 한글 식자와 말풍선을 일반 만화에서도 쓸 
 tk-pr-comics → tk-comics → tk-char
 ```
 
-- [tk-char](../../skills/tk-char/SKILL.md)는 인물 속성, 의상, 소품, 손과 몸의 윤곽, 시점과 그리기 순서를 소유한다. Python만으로 독립 SVG와 시트를 만든다. 작업실 HTML을 만들 때는 TigerKit의 공용 전달 셸을 쓴다.
-- [tk-comics](../../skills/tk-comics/SKILL.md)는 대본과 배역을 정하고 컷과 배경, 글자와 말풍선을 합성한다. 저장한 인물을 그대로 쓸 때는 창작 절차를 반복하지 않는다.
+- [tk-char](../../skills/tk-char/SKILL.md)는 인물 속성, 의상, 소품, 손과 몸의 윤곽, 시점과 그리기 순서를 소유한다. Python만으로 독립 SVG와 시트를 만든다. 작업실과 만화 갤러리는 TigerKit 공용 문서 빌더로 조립하고 하단에서 피드백을 받는다.
+- [tk-comics](../../skills/tk-comics/SKILL.md)는 대본과 배역을 정하고 컷과 배경, 글자와 말풍선을 합성한다. 일반 만화와 PR 만화 모두 편집용 SVG를 보존하고 완성본은 무손실 WebP로 전달한다. 한글과 선의 경계를 그대로 유지하면서 파일 크기를 줄일 수 있다. 변환 도구가 없거나 WebP의 크기 제한을 넘으면 PNG를 쓴다.
 - [tk-pr-comics](../../skills/tk-pr-comics/SKILL.md)는 명시적으로 호출할 때 변경 근거와 전후 비교, 리뷰어용 플롯을 맡는다. 기존 JSON의 자세와 표정은 [대본 규격](../../skills/tk-pr-comics/references/story.md)에 따라 새 배역에 맞춘다. Dee 전용 그림은 제외했다.
 
 ## 독립 배포를 다시 검토할 조건

@@ -1,15 +1,46 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const art=JSON.parse($('#art').textContent);
-function download(filename,text,type='image/svg+xml'){
- const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');
- a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+function saveUrl(filename,url){
+ const link=document.createElement('a');
+ link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
+}
+function download(filename,text){
+ const url=URL.createObjectURL(new Blob([text],{type:'image/svg+xml'}));
+ saveUrl(filename,url);
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function chooseStory(key){
  all('.story').forEach(n=>n.hidden=n.id!==key);
  all('[data-story]').forEach(n=>n.setAttribute('aria-pressed',n.dataset.story===key));
 }
 all('[data-story]').forEach(n=>n.onclick=()=>chooseStory(n.dataset.story));
-all('[data-file]').forEach(n=>n.onclick=()=>{const a=document.createElement('a');a.href=$('#'+n.dataset.file+' img').currentSrc;a.download=n.dataset.file+'.svg';a.click()});
+all('[data-file]').forEach(button=>{
+ const key=button.dataset.file, img=$('#'+key+' picture img'), png=$('#'+key+' [data-png]');
+ function update(){
+  const webp=(img.currentSrc||img.src).startsWith('data:image/webp;');
+  button.textContent=webp?'WebP 저장':'PNG 저장';
+  png.hidden=!webp;
+ }
+ img.addEventListener('load',update);
+ update();
+ button.onclick=()=>{
+  const url=img.currentSrc||img.src;
+  saveUrl(key+(url.startsWith('data:image/webp;')?'.webp':'.png'),url);
+ };
+ png.onclick=async()=>{
+  const status=png.nextElementSibling;
+  status.textContent='';
+  try{
+   await img.decode();
+   const canvas=document.createElement('canvas');
+   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   canvas.getContext('2d').drawImage(img,0,0);
+   const url=canvas.toDataURL('image/png');
+   if(!url.startsWith('data:image/png;'))throw Error();
+   saveUrl(key+'.png',url);
+  }catch{status.textContent='PNG를 저장하지 못했습니다. 다시 시도해 주세요.'}
+ };
+});
 const by=id=>document.getElementById(id),val=id=>by(id).value;
 const lib=art.library,traitsKeys=Object.keys(lib.options);
 function seeded(seed){

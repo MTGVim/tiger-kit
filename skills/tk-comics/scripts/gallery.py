@@ -1,7 +1,7 @@
 """동봉한 일곱 대본을 읽고 모바일과 두 열 구성을 한 파일에 담는다."""
 
 from comic import *
-from tkchar.studio import studio, sprites, src, tile, button, feedback
+from tkchar.studio import studio, sprites, src, tile, button, enc
 import runpy
 
 stories = [
@@ -51,6 +51,12 @@ stories = [
 stories.insert(0, stories.pop())
 
 
+def image_source(svg, paper):
+    png, webp = raster(svg, paper)
+    kind = "webp" if webp else "png"
+    return f"data:image/{kind};base64,{enc(webp or png)}"
+
+
 def gallery(output):
     cards = articles = ""
     for i, (key, title, genre, note) in enumerate(stories):
@@ -72,15 +78,17 @@ def gallery(output):
             f'<img alt="" src="{thumb}"><small>{genre}</small><b>{title}</b>',
             f'data-story="{key}" aria-pressed="{str(not i).lower()}"',
         )
+        paper = opts.get("paper", "#fffaf1")
         sm = (
-            f'<source media="(max-width:760px)" srcset="{src(mobile)}">'
+            f'<source media="(max-width:760px)" srcset="{image_source(mobile, paper)}">'
             if mobile
             else ""
         )
+        image = image_source(svg, paper)
         articles += f'''<article class="story reader" id="{key}" data-feedback-anchor="{title}" {"hidden" if i else ""}>
         <div class="line"><h3>{title}</h3><small>{genre}</small></div><p>{note}</p>
-        <picture>{sm}<img src="{src(svg)}" alt="{title}. {note}"></picture>
-        <div class="flex">{button("만화 SVG 저장", f'data-file="{key}"')}{feedback(key)}</div>
+        <picture>{sm}<img src="{image}" alt="{title}. {note}"></picture>
+        <div class="flex">{button("만화 저장", f'data-file="{key}"')}{button("PNG 저장", f'data-png="{key}"')}<small role="status"></small></div>
         <details><summary>대사와 화면 문구</summary>'''
         root = ET.fromstring(svg)
         for j, frame in enumerate(
@@ -135,7 +143,7 @@ def gallery(output):
         cuts += f'<figure><img src="{src(framed)}" alt="{label}">{label}<code>{shape}</code></figure>'
 
     cover = f'<img style="max-width:238px;padding:10px;background:#fffaf1;border-radius:12px" src="{src((pr.ASSETS / "logo.svg").read_text())}" alt="TigerKit Comics"><img src="{src((pr.ASSETS / "cover.svg").read_text())}" alt="톰과 친구들이 한자리에 모였습니다.">'
-    shelf = f"""<section id="shelf" data-feedback-anchor="만화 일곱 편"><h2>만화 읽기</h2><div class="catalog">{cards}</div>{articles}</section>
+    shelf = f"""<div class="catalog">{cards}</div>{articles}
 """
     effects = f"""<h3>감정과 움직임</h3>{marks}<h3>말풍선과 설명 상자</h3><div data-ht-image-ignore class="sprites wide">{balloons}</div>
 <h3>배경과 화면 효과</h3><div data-ht-image-ignore class="sprites wide">{backs[backs.index(">") + 1 :]}<h3>컷 모양 네 가지</h3><div class="sprites wide">{cuts}</div>

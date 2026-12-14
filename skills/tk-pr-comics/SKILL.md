@@ -1,6 +1,6 @@
 ---
 name: tk-pr-comics
-description: "[user] 현재 Git 변경이나 GitHub PR·연결 이슈를 바탕으로 리뷰어에게 변경 이유와 원리를 설명하는 SVG 만화를 만듭니다. PR 작성이나 리뷰 중에는 자동 실행하지 않습니다."
+description: "[user] 현재 Git 변경이나 GitHub PR·연결 이슈를 바탕으로 리뷰어에게 변경 이유와 원리를 설명하는 만화를 만듭니다. PR 작성이나 리뷰 중에는 자동 실행하지 않습니다."
 disable-model-invocation: true
 argument-hint: "[<PR·이슈·작업 단서>]"
 metadata:
@@ -30,7 +30,7 @@ metadata:
 
 ## 준비
 
-스킬 루트를 `$SKILL`로 두고 작업 전에 Python 3.10 이상과 Node.js를 확인하고, 같은 설치 모음에서 `python3 -B "$SKILL/../tk-comics/scripts/comic.py" check`의 종료 코드와 SVG OK를 확인합니다. 로컬 변경은 Git, 원격 조회는 GitHub 읽기 도구 또는 인증된 gh를 확인합니다. Node.js가 없으면 손그림 효과를 제외한 기본 선으로 제작할 수 있습니다. npm 설치나 이미지 API는 필요 없습니다. [작업 경로](../tk-ask-repo/references/repository/references/worktree-state.md)에 따라 새 작업의 출력 폴더 `$OUT`을 정합니다. 원격 자료만 쓰고 저장소가 없으면 사용자 지정 경로나 새 작업 전용 폴더를 사용합니다. 설치 폴더에는 쓰지 않습니다.
+스킬 루트를 `$SKILL`로 두고 작업 전에 Python 3.10 이상과 Node.js를 확인하고, 같은 설치 모음에서 `python3 -B "$SKILL/../tk-comics/scripts/comic.py" check`의 종료 코드 0과 SVG OK, 이어서 WebP OK 또는 PNG OK를 확인합니다. 이미지 출력에는 rsvg-convert가 필요합니다. cwebp가 있으면 무손실 WebP도 만듭니다. 필수 도구를 설치하려면 먼저 승인을 확인합니다. 로컬 변경은 Git, 원격 조회는 GitHub 읽기 도구 또는 인증된 gh를 확인합니다. Node.js가 없으면 손그림 효과를 제외한 기본 선으로 제작할 수 있습니다. npm 설치나 이미지 API는 필요 없습니다. [작업 경로](../tk-ask-repo/references/repository/references/worktree-state.md)에 따라 새 작업의 출력 폴더 `$OUT`을 정합니다. 원격 자료만 쓰고 저장소가 없으면 사용자 지정 경로나 새 작업 전용 폴더를 사용합니다. 설치 폴더에는 쓰지 않습니다.
 
 [저작 기준](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 적용합니다. [질문 기준](../tk-questioning/references/overview.md)과 [질문 라운드](../tk-questioning/references/questions.md)는 사용자에게 질문하기 직전에 읽습니다.
 
@@ -92,4 +92,6 @@ PR의 주된 효과를 먼저 판별합니다. 접두사나 추가된 줄 수에
 python3 "$SKILL/scripts/build.py" "$OUT/story.json" "$OUT"
 ```
 
-[공용 스타일](../tk-explain/references/html/assets/artifact-components.css)을 포함한 미리보기 index.html 또는 comic.svg를 실제로 렌더링해 한글, 꼬리, 겹침, 잘린 얼굴, 컷 순서, 사실 관계를 확인하고 대본을 고쳐 다시 생성합니다. SVG 자체가 독립적으로 열리는지 확인합니다. index.html은 검수용으로만 사용합니다. [채팅 전달](../tk-writing/references/delivery.md) 기준에 따라 최종 만화는 독립 SVG로 전달하고, SVG 경로와 원본 PR 링크 또는 로컬 비교 기준을 전합니다. 중요한 검증 한계만 짧게 덧붙입니다.
+빌더가 출력한 만화 이미지와 [공용 스타일](../tk-explain/references/html/assets/artifact-components.css)을 포함한 검수용 `index.html`을 열어 한글, 꼬리, 겹침, 잘린 얼굴, 컷 순서와 사실 관계를 확인합니다. 문제가 있으면 대본을 고쳐 다시 생성합니다.
+
+[채팅 전달](../tk-writing/references/delivery.md) 기준에 따라 무손실 `comic.webp`와 원본 PR 링크 또는 로컬 비교 기준을 전합니다. PNG를 요청했거나 WebP를 만들지 못했으면 `comic.png`를 전달합니다. 다시 편집할 수 있도록 `comic.svg`와 `story.json`을 보존합니다. 검증에 중요한 한계가 있으면 짧게 덧붙입니다.

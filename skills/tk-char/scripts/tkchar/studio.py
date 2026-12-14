@@ -2,6 +2,9 @@
 
 import re
 import sys
+import subprocess
+from tempfile import TemporaryDirectory
+from shutil import copyfileobj
 from pathlib import Path
 from .drawing import *
 from .avatar import IRIS, overlay, ear_layer, tail, identity_marks
@@ -194,10 +197,6 @@ def button(label, attrs=""):
     return f'<button type="button" data-tk-ui="button" {attrs}>{label}</button>'
 
 
-def feedback(id):
-    return button("의견 남기기", f'data-tk-feedback-target="{id}"')
-
-
 def opt(label, id, keys, names, default=None):
     return (
         f'<label>{label}<select id="{id}" data-tk-ui="field">'
@@ -313,7 +312,13 @@ def studio(output, *, shelf="", effects="", cover=""):
     H = root / "references/html"
     for f in [
         root / "SKILL.md",
+        H / "scripts/build_page.py",
+        H / "scripts/deliver_page.py",
+        H / "scripts/check_page.py",
+        H / "scripts/package_html.py",
         H / "scripts/add_feedback_studio.py",
+        H / "assets/page.css",
+        H / "assets/page.js",
         H / "scripts/html_controls.py",
         H / "assets/pretendard-regular.woff2",
         H / "assets/pretendard-ofl.md",
@@ -327,27 +332,15 @@ def studio(output, *, shelf="", effects="", cover=""):
         or "name: tk-explain" not in header[1].splitlines()
     ):
         raise RuntimeError("tk-explain 식별자가 다릅니다.")
-    sys.path.insert(0, str(H / "scripts"))
-    from add_feedback_studio import inject, write_new
-
     data = json.dumps(
         gesture_data(), ensure_ascii=False, separators=(",", ":")
     ).replace("<", chr(92) + "u003c")
     title = "오늘도 한 컷" if shelf else "캐릭터 작업실"
-    nav = '<a href="#shelf">만화 읽기</a>' if shelf else ""
     logo = (
         cover
         or f'<img style="max-width:92px" alt="토비" src="{src((ASSETS / "logo.svg").read_text())}">'
     )
-    html = f"""<!doctype html><html lang="ko" data-default-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} · TigerKit</title><style>
-@font-face{{font-family:Pretendard;font-weight:400;src:url(data:font/woff2;base64,{enc((H / "assets/pretendard-regular.woff2").read_bytes())}) format("woff2")}}
-/* {(H / "assets/pretendard-ofl.md").read_text()} */
-{(ASSETS / "studio.css").read_text()}</style></head>
-<body data-tk-ui="canvas"><header data-tk-topbar><strong data-tk-slot="title">TigerKit</strong><span data-tk-slot="meta">{title}</span></header>
-<main><div class="hero" data-ht-image-ignore>{logo}<h1>{title}</h1>
-<nav><a href="#cast">등장인물</a>{nav}<a href="#character">캐릭터 작업실</a><a href="#assets">소품과 연출</a></nav></div>
-<section id="cast" data-feedback-anchor="새 캐릭터 시트"><div class="line"><h2>톰과 친구들</h2>{feedback("cast")}</div>
+    cast = f"""<div class="hero" data-ht-image-ignore>{logo}</div>
 <p>톰은 곱슬머리에 헤드셋을 쓰고 초록 집업을 입었습니다. 보미는 카디건, 준은 데님 셔츠, 나리는 줄무늬 티에 작은 가방을 멨습니다.</p>
 {sample("roster", "왼쪽부터 톰, 보미, 준, 나리입니다.")}
 <div class="flex castlinks everyday">{"".join(button(name + " 선택", f'data-choose="who/{k}"') for k, name in [("tom", "톰"), ("bomi", "보미"), ("jun", "준"), ("nari", "나리")])}</div>
@@ -357,9 +350,8 @@ def studio(output, *, shelf="", effects="", cover=""):
 {sample("quest", "윗줄은 설이, 소라, 루아입니다. 아랫줄은 늑대 수인 로웬, 엘프 이안, 고양이 수인 하루입니다.")}
 <details><summary>소라의 긴 머리와 톰의 손 살펴보기</summary>{sample("final", "톰이 양팔을 뻗은 모습과 소라의 정면, 사선, 뒷모습")}</details>
 <div class="flex castlinks">{"".join(button(name + " 선택", f'data-choose="who/{k}"') for k, name in [("seol", "설이"), ("sora", "소라"), ("lua", "루아")])}{"".join(button(name + " 선택", f'data-guest="{i}"') for i, name in enumerate(["로웬", "이안", "하루"]))}</div>
-<details><summary>일상 인물과 판타지 인물의 앞·옆·뒤 비교</summary>{sample("daily", "일상 캐릭터 네 명의 정면, 사선, 뒷모습")}{sample("fantasy", "기본 판타지 캐릭터 세 명의 정면, 사선, 뒷모습")}</details></section>
-{shelf}
-<section id="character" data-feedback-anchor="캐릭터 작업실"><div class="line"><h2>캐릭터 작업실</h2>{feedback("character")}</div>
+<details><summary>일상 인물과 판타지 인물의 앞·옆·뒤 비교</summary>{sample("daily", "일상 캐릭터 네 명의 정면, 사선, 뒷모습")}{sample("fantasy", "기본 판타지 캐릭터 세 명의 정면, 사선, 뒷모습")}</details>"""
+    character_lab = f"""
 <p>캐릭터를 고르고 양손의 위치를 바꿔 보세요. 아래 코드를 대본의 컷에 넣으면 같은 자세로 등장합니다.</p>
 <div class="lab" data-tk-ui="card"><div class="preview" data-ht-image-ignore><img id="sample" alt="토비" src="{tile(character("tobi", "excited", "wave"), "-166 -159 332 318")}">
 <pre id="code"></pre><div class="flex">{button("캐릭터 SVG 저장", 'id="char-save"')}{button("처음으로", 'id="reset"')}{button("코드 복사", 'id="copy-code"')}</div><small id="copy-info" role="status"></small></div>
@@ -376,8 +368,66 @@ def studio(output, *, shelf="", effects="", cover=""):
 <p class="sub">토비의 줄무늬 꼬리, 라미의 솜꼬리, 몽구의 짧은 꼬리와 치로의 꽁지깃을 그렸습니다. 비트 뒤통수에는 나사로 고정한 덮개가 있습니다.</p>
 <h3>토비의 이마 무늬</h3><img style="width:100%;border-radius:14px" src="{src((ASSETS / "tobi.svg").read_text())}" alt="왼쪽 사선, 정면, 오른쪽 사선의 토비"><p class="sub">정면의 가운데 줄은 수직입니다. 사선에서는 머리 중앙에서 눈코입 쪽으로 휘고, 고개를 기울이면 머리와 함께 회전합니다.</p><h3>토비의 표정 16가지</h3><p>그림을 누르면 작업실에서 선택한 캐릭터에게 적용됩니다.</p>{faces}
 <h3>라미의 자세 12가지</h3>{bodies}
-<details><summary>소매와 손끝을 직접 조절한 예시 16개</summary>{sample("reach", "톰, 소라, 토비, 보미가 서로 다른 높이와 각도로 손을 뻗고 있습니다.")}</details><details><summary>양손 위치를 바꾼 예시 20개</summary>{sample("gestures", "다섯 친구가 각자 팔을 흔들고, 벌리고, 모으고, 양손을 듭니다.")}</details></section>
-<section id="assets" data-feedback-anchor="소품과 연출"><div class="line"><h2>소품과 연출</h2>{feedback("assets")}</div><h3>손에 들거나 장면에 놓는 소품</h3>{props}
-{effects}</section></main>
-<script type="application/json" id="art">{data}</script><script>{(ASSETS / "studio.js").read_text()}</script></body></html>"""
-    write_new(output, inject(html, owner=owner, theme="system"))
+<details><summary>소매와 손끝을 직접 조절한 예시 16개</summary>{sample("reach", "톰, 소라, 토비, 보미가 서로 다른 높이와 각도로 손을 뻗고 있습니다.")}</details><details><summary>양손 위치를 바꾼 예시 20개</summary>{sample("gestures", "다섯 친구가 각자 팔을 흔들고, 벌리고, 모으고, 양손을 듭니다.")}</details>"""
+    assets = f"""<h3>손에 들거나 장면에 놓는 소품</h3>{props}
+{effects}
+<script type="application/json" id="art">{data}</script><script>{(ASSETS / "studio.js").read_text()}</script>"""
+
+    sections = [("cast", "톰과 친구들", cast)]
+    if shelf:
+        sections.append(("shelf", "만화 읽기", shelf))
+    sections.extend(
+        [
+            ("character", "캐릭터 작업실", character_lab),
+            ("assets", "소품과 연출", assets),
+        ]
+    )
+    output = Path(output).absolute()
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    if output.parent.is_symlink() or output.suffix.lower() != ".html":
+        raise ValueError("실제 출력 폴더에 새 HTML 파일을 지정하세요.")
+    # macOS의 /var/folders 등 상위 시스템 경로를 정규화하고 파일명은 그대로 둔다.
+    output = output.parent.resolve(strict=True) / output.name
+    with TemporaryDirectory(dir=output.parent) as folder:
+        work = Path(folder)
+        # 공용 다운로드의 ASCII 이름과 사용자가 고른 한글 파일명을 분리한다.
+        delivery = work / ("gallery.html" if shelf else "studio.html")
+        manuscript = work / "studio.md"
+        source = work / "source.html"
+        lines = [f"# {title}"]
+        for key, heading, fragment in sections:
+            (work / f"{key}.html").write_text(fragment, encoding="utf-8")
+            lines.extend([f"## {heading} {{#{key}}}", f"[[figure:{key}]]"])
+        manuscript.write_text("\n\n".join(lines), encoding="utf-8")
+        subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                H / "scripts/build_page.py",
+                manuscript,
+                source,
+                "--figures",
+                work,
+                "--extra-css",
+                ASSETS / "studio.css",
+                "--page-width",
+                "wide",
+            ],
+            check=True,
+        )
+        subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                H / "scripts/deliver_page.py",
+                source,
+                delivery,
+                "--owner-skill",
+                owner,
+            ],
+            check=True,
+        )
+        with delivery.open("rb") as src_file, output.open("xb") as dest:
+            copyfileobj(src_file, dest)
+    print(output)

@@ -1,6 +1,6 @@
 # 만화 대본 작성
 
-`$OUT`에서 실행하면 아래 대본은 `page.svg`를 만듭니다. 같은 이름의 파일을 덮어쓰므로 새 경로를 사용합니다.
+`$OUT`에서 실행하면 아래 대본은 무손실 `page.webp`, 호환용 `page.png`, 편집용 `page.svg`를 만듭니다. `save`는 전달할 이미지의 경로를 반환합니다. cwebp가 없거나 변환에 실패하면 PNG를 반환합니다. 높이가 16,383px를 넘는 웹툰도 PNG로 저장합니다. 새 경로를 사용합니다. 같은 이름으로 다시 그리면 기존 출력 묶음을 교체하고 PNG로만 저장할 때 이전 WebP를 지웁니다.
 
 ```python
 from comic import *
@@ -18,7 +18,7 @@ save("page", "제목", [
 - 사람과 판타지 배역은 tom 톰, bomi 보미, jun 준, nari 나리, seol 설이, sora 소라, lua 루아입니다. [캐릭터 사전](../../tk-char/references/characters.md)에서 복장과 소품을 찾을 수 있습니다. `fx`에는 spark heart anger sweat idea zz shock rush music drop이 있습니다.
 - 배경은 cream studio cafe park night rain sunset burst speed blush dots quiet 또는 색상 코드입니다. 자유 작화는 panel 안에 SVG 문자열이나 `p("M10 20L50 40","#fff",3)`, `e(x,y,rx,ry,색,선굵기)`, `box(x,y,w,h,색,모서리,선굵기)`를 섞으세요. 끼워 넣는 코드와 SVG는 직접 작성한 신뢰할 수 있는 입력만 사용하세요.
 
-SVG나 PNG를 열어 시선, 글자, 손과 물건, 꼬리와 귀가 겹치는 곳을 확인하세요. 두 열 작품은 같은 패널 목록을 한 열로도 저장할 수 있습니다.
+전달할 WebP나 PNG를 열어 시선, 글자, 손과 물건, 꼬리와 귀가 겹치는 곳을 확인하세요. 두 열 작품은 같은 패널 목록을 한 열로도 저장할 수 있습니다.
 
 ## 작품별 예시
 

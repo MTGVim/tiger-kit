@@ -29,7 +29,7 @@ metadata:
 
 [저작 기준](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 적용합니다. 결정이 필요하면 [질문 기준](../tk-questioning/references/overview.md)과 [질문 라운드](../tk-questioning/references/questions.md)를 읽습니다.
 
-Python 3.10 이상에서 아래 명령의 종료 코드와 SVG OK를 확인합니다. 캐릭터 엔진은 표준 라이브러리만 사용합니다. 작업실 HTML을 만들 때는 같은 설치 모음의 [공용 전달 셸](../tk-explain/references/html/references/feedback-studio.md)도 확인합니다.
+Python 3.10 이상에서 아래 명령의 종료 코드와 SVG OK를 확인합니다. 캐릭터 엔진은 표준 라이브러리만 사용합니다. 작업실 HTML을 만들 때는 같은 설치 모음의 [공용 빌더](../tk-explain/references/html/references/html-assembly.md)와 [공용 전달 셸](../tk-explain/references/html/references/feedback-studio.md)도 확인합니다. 작업실과 갤러리를 수정할 때는 각 스킬의 생성 코드와 에셋을 수정하고 HTML을 다시 만듭니다.
 
 ```sh
 python3 -B "$SKILL/scripts/tigerchar.py" check

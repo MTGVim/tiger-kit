@@ -1,4 +1,4 @@
-"""Build a standalone PR comic. Python 3.10+, standard library only."""
+"""PR 대본을 검증하고 만화 이미지와 검수용 HTML을 만든다."""
 
 import argparse
 import base64
@@ -453,9 +453,9 @@ if __name__ == "__main__":
     ).read_text()
     svg = build(doc)
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "comic.svg").write_text(svg)
-    data = base64.b64encode(svg.encode()).decode()
+    primary = comic.export(args.output / "comic.svg", svg)
+    data = base64.b64encode(primary.read_bytes()).decode()
     title = html.escape(doc["title"], quote=True)
     (args.output / "index.html").write_text(
-        f'<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title><style>{css}body{{margin:0;background:var(--tk-stage)}}img{{display:block;margin:auto;width:100%;max-width:960px}}</style><img alt="{title}" src="data:image/svg+xml;base64,{data}"></html>'
+        f'<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{title}</title><style>{css}body{{margin:0;background:var(--tk-stage)}}img{{display:block;margin:auto;width:100%;max-width:960px}}</style><img alt="{title}" src="data:image/{primary.suffix[1:]};base64,{data}"></html>'
     )
