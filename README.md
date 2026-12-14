@@ -107,7 +107,7 @@ PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
-| [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소를 확인한 뒤 버그나 다른 축을 한 라운드씩 조사하거나 보안과 나머지 8개 축을 구분해 전체 검사합니다. 같은 저장소와 축을 지정하면 질문 없이 장부에서 이어 갑니다. |
+| [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 저장소를 확인한 뒤 버그나 다른 축을 한 라운드씩 조사하거나 보안과 나머지 8개 축을 구분해 전체 검사합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
 | [tk-merge-conflict](skills/tk-merge-conflict/SKILL.md) | `hybrid` | 활성 Git 충돌의 의도를 복원하고 해결합니다. |

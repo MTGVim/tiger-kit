@@ -1,8 +1,8 @@
 ---
 name: tk-audit
-description: "원격 기본 브랜치를 여러 축으로 장부에 이어서 조사하거나 저장소 전체 또는 특정 범주의 기술적 문제와 개선 기회를 감사할 때 사용합니다. 실제 제품 과업의 마찰과 개선 기회를 관찰·조사하는 읽기 전용 요청을 담당하며, 대안 비교가 함께 요청된 경우도 포함합니다. 일반 코드 질문, 특정 변경의 독립 리뷰, 버그 수정, 구현 요청에 자동 적용하지 않습니다."
+description: "감사 현황, 진행률, 장부, 검증 대기 또는 티켓 후보를 조회할 때 사용합니다. 원격 기본 브랜치를 여러 축으로 장부에 이어서 조사하거나 저장소 전체 또는 특정 범주의 기술적 문제와 개선 기회를 감사할 때 사용합니다. 실제 제품 과업의 마찰과 개선 기회를 관찰·조사하는 읽기 전용 요청을 담당하며, 대안 비교가 함께 요청된 경우도 포함합니다. 일반 코드 질문, 특정 변경의 독립 리뷰, 버그 수정, 구현 요청에 자동 적용하지 않습니다."
 license: MIT
-argument-hint: "[repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]"
+argument-hint: "show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]"
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -17,9 +17,10 @@ metadata:
 ## 사용법
 
 ```text
-/tk-audit [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]
+/tk-audit show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]
 ```
 
+- `show` · 현재 worktree가 속한 저장소의 전체 축 현황과 티켓 후보를 표로 봅니다. `repo`와 `axis`로 대상을 좁힙니다. `tickets`는 티켓 후보만, `pending`은 검증 대기만, `all`은 기각·해결을 포함한 전체 기록을 표시합니다.
 - 인자 없이 부르면 저장소를 먼저 확인한 뒤 감사 방식을 묻습니다. 저장소와 축을 지정하면 다시 묻지 않고 기존 장부에서 한 라운드를 이어 갑니다. 전체 검사는 `full`을 붙입니다.
 - `axis` · `bugs` 버그(기본), `security` 보안, `perf` 성능, `tests` 테스트, `arch` 아키텍처, `deps` 의존성, `docs` 문서, `policy` 비즈니스 정책, `usability` 사용성 중 하나 이상을 쉼표로 구분합니다. 선택한 축을 한 라운드에 함께 조사하고 메인 checkout의 장부에 자동 기록합니다. `repo`로 로컬 저장소를, `scope`로 경로나 과업을 지정합니다. `full`은 해당 범위의 발굴과 검증을 반복합니다.
 - 아래 옵션은 기존 일회성 감사에만 사용합니다. 이전 옵션 앞의 두 하이픈은 생략합니다.
@@ -30,6 +31,8 @@ metadata:
 - `save` · 감사 결과를 저장합니다. 경로를 생략하면 현재 worktree의 감사 장부에 보존합니다.
 
 ```text
+/tk-audit show
+/tk-audit show tickets repo admin axis bugs,perf
 /tk-audit axis bugs scope "결제 흐름"
 /tk-audit repo admin axis bugs,tests full
 /tk-audit depth quick focus perf
@@ -82,7 +85,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 <a id="invocation"></a>
 ## 호출
 
-- 기존 감사 결과나 티켓 후보만 요청하면 [장부 다시 보기](references/progressive.md#장부-다시-보기)를 따르고 종료합니다.
+- `show` 또는 “감사 현황 보여줘”, “성능 감사 어디까지 했어?”, “admin 버그 장부 열어줘”처럼 기존 결과만 요청하면 감사 옵션보다 먼저 [장부 다시 보기](references/progressive.md#장부-다시-보기)를 따르고 종료합니다.
 - 인자 없는 명시 호출에만 [저장소와 감사 방식 선택](references/progressive.md#selection)을 적용합니다. 답에서 이미 정한 항목은 다시 묻지 않습니다. `repo`와 `axis`가 유효하면 저장이나 재개 여부도 묻지 않고 같은 저장소의 축별 장부에 자동 누적합니다.
 - 명시한 `axis`를 우선합니다. 빈 값과 미지원 축은 실행 전에 사용법과 함께 알리고 중복 축은 한 번만 처리합니다. 점진 감사는 [축별 장부 절차](references/progressive.md)를 적용하고 그 절차에서 종료합니다. 자동 선택된 일반 조사와 저장을 요청하지 않은 읽기 전용 조사는 기존 일회성 절차를 따릅니다.
 - 아래 호출과 워크플로는 일회성 감사에 적용합니다.
