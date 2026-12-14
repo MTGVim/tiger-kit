@@ -36,17 +36,19 @@ metadata:
 
 영상 제작 요청을 받으면 [작업별 경로](references/backend-selection.md)를 구분하고 **자료 조사와 기획 전에** [영상 제작 도구와 음원 점검](references/external-production.md)을 먼저 마칩니다. 대본이나 기획안만 요청받으면 제작 도구 점검을 생략합니다.
 
-새 2D·3D 영상은 도구 점검 직후 [영상 기획](references/motion/workflow.md#video-planning-frontier)을 바로 시작합니다. 메인 세션은 [백엔드와 표현 선택](../tk-questioning/references/questions.md#backend-frontier)에 따라 확정한 조건과 맡긴 선택을 넘기고, 사용자가 직접 정할 사항을 확인합니다. 콘셉트와 대표 장면으로 본 제작 승인을 받습니다. 기본 도구인 [ExplainRoo](references/motion/explainroo.md)에서는 내레이션이 있으면 실측 음성에 맞춰 장면을 만들고, 3D는 Three.js로 구현합니다.
+새 2D·3D 영상은 도구 점검 직후 [영상 기획](references/motion/workflow.md#video-planning-frontier)을 바로 시작합니다. 메인 세션은 [백엔드와 표현 선택](../tk-questioning/references/questions.md#backend-frontier)에 따라 확정한 조건과 맡긴 선택을 넘기고, 사용자가 직접 정할 사항을 확인합니다. 기본 도구인 [ExplainRoo](references/motion/explainroo.md)에서는 내레이션이 있으면 실측 음성에 맞춰 장면을 만들고, 3D는 Three.js로 구현합니다.
 
 기존 녹화 조립이나 편집, 사용자가 지정한 다른 도구는 [작업별 경로](references/backend-selection.md)와 해당 [영상 워크플로](references/video/workflow.md)를 따릅니다.
 
 <a id="production-approval"></a>
-## 제작과 검증 계획 승인
+## 제작과 검증 계획
 
-본 제작 또는 위임 전에 기획, 대표 장면, 전달 MP4·HTML, 요청받은 Page 등록 범위, 확인할 화면·재생·음성·자막과 독립 리뷰 여부를 제시합니다. 새 모션의 제작안에는 선택한 제작 스킬과 실행 도구, 형식, 내레이션 방식과 사용할 음원을 명시합니다. [콘티 검토](references/motion/workflow.md#video-planning-frontier)에서 실제 대사나 화면 문구를 함께 보여 줍니다. [공통 질문 기준](../tk-questioning/references/questions.md)에 따라 범위가 확정된 승인을 받습니다. 같은 범위의 기존 승인은 재사용합니다. 시각·모션 검증을 위임할 때는 [위임 기준](../tk-delegation/references/delegation.md)을 적용합니다.
+요청 범위에서 되돌릴 수 있는 기획·콘티·제작·검증은 방법과 이유를 한 줄로 알리고 진행합니다. 대표 장면과 전달 MP4·HTML을 안내합니다. 제작 계획에는 사용할 도구·음원과 확인할 화면·재생·음성·자막을 적습니다. 요청받은 Page 등록과 필요한 독립 리뷰 범위도 기록합니다. 시각·모션 검증을 위임할 때는 [위임 기준](../tk-delegation/references/delegation.md)을 적용합니다.
 
-제작자는 첫 명령 전에 승인된 도구와 실제 프로젝트의 스킬 경로, 입력, 출력 형식을 대조합니다. 변경이 필요한 경우 기존 승인을 벗어나는 범위만 확인합니다.
+사용자가 직접 정하기로 했거나 사용자만 답할 수 있는 결정은 [공통 질문 기준](../tk-questioning/references/questions.md)에 따라 전용 질문 도구로 한 번에 하나씩 확인합니다. 새 음성 합성에 동의했는지 확인합니다. 설치·다운로드·비용·외부 전송·발행 등 별도 권한이 필요한 행동은 실제 대상과 행동을 밝히고 누락된 승인만 한 번 받습니다. 이미 같은 범위를 승인받았으면 재사용합니다.
 
-내레이션 선택을 확인하고 새 음성은 [tk-audio](../tk-audio/SKILL.md)에 맡깁니다. 승인된 배경음악·효과음도 같은 스킬에서 생성합니다. 최종 조립 및 음성·자막 동기 검수는 영상 제작자가 수행합니다. 실제 브라우저 재생 검사에서는 [검증 세션 음소거](../tk-verify/references/browser/workflow.md#media-playback-mute)를 적용합니다. 발음과 음질의 청취 검사는 별도로 수행합니다.
+제작자는 첫 명령 전에 선택한 도구와 실제 프로젝트의 스킬 경로, 입력, 출력 형식을 대조합니다.
+
+내레이션 요청과 기존 결정을 재사용하고 새 음성은 [tk-audio](../tk-audio/SKILL.md)에 맡깁니다. 승인된 배경음악·효과음도 같은 스킬에서 생성합니다. 최종 조립 및 음성·자막 동기 검수는 영상 제작자가 수행합니다. 실제 브라우저 재생 검사에서는 [검증 세션 음소거](../tk-verify/references/browser/workflow.md#media-playback-mute)를 적용합니다. 발음과 음질의 청취 검사는 별도로 수행합니다.
 
 원본 MP4는 작업 묶음에 보관합니다. 최종 영상의 피드백 HTML은 [영상 피드백 빌더](references/video/references/assembly.md#feedback-player)의 `make_feedback_player.py`로 생성합니다. 빌더가 MP4를 내장하고 영상 재생과 시각별 피드백, MP4 다운로드를 같은 HTML에서 제공합니다. 개인 라이브러리 등록을 요청받으면 [tk-artifacts](../tk-artifacts/references/library.md)로 공유 HTML을 등록합니다. 최신 Page에서 자막과 재생 종료를 확인하고 내려받은 MP4를 내장 전 공유 사본과 대조합니다. [공유용 MP4 압축 지침](references/video/references/assembly.md#compressed-video-delivery)에 따라 압축 여부와 크기를 안내합니다. 등록이나 확인이 실패하면 로컬 파일과 원인을 함께 전달합니다.

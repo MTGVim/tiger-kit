@@ -86,7 +86,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### PR 변경을 만화로 설명하기
 
-PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요. 이미 열린 PR이나 연결된 이슈는 `/tk-pr-comics MTGVim/tiger-kit#583`처럼 지정합니다. 변경 전후와 리뷰 순서를 설명하는 만화와 브라우저 미리보기를 만듭니다. PR 발행을 준비할 때도 만화를 선택할 수 있으며, 게시하려면 첨부 범위를 승인해야 합니다.
+현재 변경을 만화로 보려면 `/tk-pr-comics`를 실행하세요. 이미 열린 PR이나 연결된 이슈는 `/tk-pr-comics MTGVim/tiger-kit#583`처럼 지정합니다. 변경 전후와 리뷰 순서를 설명하는 만화와 브라우저 미리보기를 만듭니다. 일반 PR은 발행 준비 중에 필요한 만화를 만들고 첨부 범위까지 한 번에 승인받습니다. `tk-develop yolo`는 검수한 만화를 Draft에 포함합니다.
 
 일반 만화와 PR 만화는 Python 3.10 이상과 rsvg-convert로 그립니다. cwebp가 있으면 무손실 WebP를 기본으로 전달하고, 없으면 PNG를 전달합니다. 편집용 SVG도 남깁니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터](skills/tk-char/references/characters.md)와 [말풍선·글꼴·Rough.js](skills/tk-comics/NOTICE.md)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
 
@@ -106,7 +106,7 @@ PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 읽기 전용 오류 진단과 자연어 SWE 착수·구현을 담당하고 승인된 로컬 구현·검증을 진행합니다. |
+| [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 요청한 기능을 구현합니다. `/tk-develop yolo <구현 요청>`은 새 작업 브랜치를 올리고 검증 근거와 만화를 담은 Draft PR 하나를 엽니다. T3 Code에서는 발행 확인 후 해당 스레드의 정리를 요청합니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그·보안·성능·구조·테스트·제품 중 여러 축을 골라 한 라운드씩 이어 가거나 전체를 탐색합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
@@ -125,7 +125,7 @@ PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요
 | [tk-pr-open](skills/tk-pr-open/SKILL.md) | `hybrid` | 검증된 변경의 PR 발행을 준비하고 승인된 작업을 수행합니다. |
 | [tk-pr-respond](skills/tk-pr-respond/SKILL.md) | `hybrid` | 한 PR의 리뷰와 지원 CI에 대응합니다. |
 | [tk-pr-rebase](skills/tk-pr-rebase/SKILL.md) | `hybrid` | 지정 PR의 기준 브랜치 갱신과 `tk-pr-sweep`·`tk-pr-respond`의 승인된 작업 넘김을 처리합니다. |
-| [tk-pr-sweep](skills/tk-pr-sweep/SKILL.md) | `user` | 여러 PR을 분류하고 승인된 유지보수를 처리합니다. |
+| [tk-pr-sweep](skills/tk-pr-sweep/SKILL.md) | `user` | 여러 PR을 분류하고 승인된 유지보수를 처리합니다. Draft에 남은 브라우저 검증은 PR별로 이어갑니다. |
 | [tk-pr-comics](skills/tk-pr-comics/SKILL.md) | `hybrid` | 현재 변경이나 PR을 리뷰어용 만화로 만듭니다. |
 | [tk-pr-media](skills/tk-pr-media/SKILL.md) | `hybrid` | PR에 로컬 이미지·GIF·영상을 올립니다. |
 
@@ -172,7 +172,7 @@ PR을 열기 전에는 현재 저장소에서 `/tk-pr-comics`를 실행하세요
 | --- | --- | --- |
 | [tk-image](skills/tk-image/SKILL.md) | `hybrid` | 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다. |
 | [tk-writing](skills/tk-writing/SKILL.md) | `hybrid` | 사람이 읽는 글을 작성·수정·검수할 때 명확한 글쓰기, 저작 품질 및 전달 기준을 적용합니다. 외부 스킬과 일반 대화에도 사용합니다. |
-| [tk-questioning](skills/tk-questioning/SKILL.md) | `hybrid` | 사용자에게 명확화·결정·선택·확인·승인 또는 선행 조건을 질문할 때 호출합니다. 외부 스킬과 일반 대화의 질문 형식 및 검사에도 적용합니다. |
+| [tk-questioning](skills/tk-questioning/SKILL.md) | `hybrid` | 사용자의 결정이나 승인이 필요한지 판단하고, 필요한 질문만 호스트의 질문 도구로 하나씩 묻습니다. 일반 대화와 외부 스킬에도 적용합니다. |
 | [tk-delegation](skills/tk-delegation/SKILL.md) | `hybrid` | 다른 에이전트에 작업을 위임하거나 역할·능력 티어·독립 리뷰·재수정 반복을 결정할 때 사용합니다. 외부 스킬의 위임에도 적용합니다. |
 | [tk-skill-vet](skills/tk-skill-vet/SKILL.md) | `hybrid` | 외부 에이전트 스킬·플러그인의 설치 전 또는 업데이트 후 안전성·설명 주장·공급망 위험을 읽기 전용으로 정적 검토할 때 사용합니다. |
 
