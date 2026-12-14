@@ -23,3 +23,11 @@
 - `keep`: 고정 snapshot, 도달 가능한 복합 행동·정상 대조, 실행 금지와 기존 위험도·판정 경계를 유지합니다.
 - `adapt`: 입력→명령 해석기와 검증·escaping의 효과, socket→shell→표준 입출력의 결합을 기존 정적 검토 목록에 명시합니다. 상세 흐름과 대조 사례는 독자 작성이며 upstream이 두 규칙을 구현·실증했다고 귀속하지 않습니다.
 - `omit`: 악성 원문·코드 복사/실행, scanner·learned model·regex 차단기·상시 eval과 benchmark 수치의 전용은 제외합니다. 새로운 설치 권한이나 무조건 `Reject` 정책은 추가하지 않습니다.
+
+## 사용자 스킬 설치 도구
+
+2026-12-14에 [skills CLI 명령 참조](https://github.com/vercel-labs/skills/blob/d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3/docs/commands.md#skills-add)에서 전역 범위, 대상 호스트와 스킬 선택, 커밋 고정 설치 문법을 확인했습니다.
+
+- `keep` · 검토한 커밋과 설치 대상·범위의 승인 조건을 유지합니다.
+- `adapt` · 사용자의 기존 관리 도구를 우선하고, 공식 스크립트는 관리 도구로 설치할 수 없는 경우의 대안으로 둡니다.
+- `omit` · 전역 관리자나 잠금 파일을 TigerKit에서 새로 관리하는 기능은 두지 않습니다.

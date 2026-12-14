@@ -17,12 +17,13 @@ tiger-audio를 사용하거나 후보로 검토할 때 [tk-audio의 읽기 전�
 
 새 2D·3D 모션은 현재 세션에서 Motionmaxxing으로 제작합니다. [공식 설치 안내](https://github.com/Tejashmakwana/motionmaxxing#install)를 확인하고 실제 호스트에서 로드한 `SKILL.md`와 `runtime/`을 확인합니다. 현재 설치본이 필요한 기능을 제공하면 그대로 사용합니다.
 
-Motionmaxxing이 없으면 [외부 스킬 검토와 승인](../../tk-skill-vet/references/workflow.md#review-and-approval)에 따라 설치 또는 중단을 사용자에게 제시합니다. 설치를 승인받았으면 [공식 저장소](https://github.com/Tejashmakwana/motionmaxxing)를 사용해 승인된 호스트의 사용자 스킬 경로에 등록합니다. 별도 Git 사본이 있으면 공식 `install.sh`의 `--dir`로 해당 경로를 지정해 기본 심볼릭 링크 방식을 사용합니다. 설치기의 대상과 기존 파일을 확인한 뒤 실행합니다. 설치 후 현재 호스트에서 로드되지 않으면 호스트의 스킬 새로고침 또는 재시작 절차를 안내합니다.
+Motionmaxxing이 없으면 [외부 스킬 검토와 승인](../../tk-skill-vet/references/workflow.md#review-and-approval)에 따라 설치 또는 중단을 사용자에게 제시합니다. [외부 스킬 설치 도구 선택](../../tk-skill-vet/references/external-tools.md#skill-install-manager)에 따라 사용자가 관리하는 도구와 범위를 확인하고, 승인받은 명령으로 [공식 저장소](https://github.com/Tejashmakwana/motionmaxxing)의 검토한 버전을 설치합니다. 설치 후 현재 호스트에서 로드되지 않으면 호스트의 스킬 새로고침 또는 재시작 절차를 안내합니다.
 
-공식 저장소를 별도 사본으로 준비할 경우, 승인한 실제 절대 경로에 다음 절차를 사용합니다. `TARGET`은 사용자 전역 스킬 디렉터리 아래의 `motionmaxxing` 경로입니다.
+skills CLI가 사용자 전역 스킬을 관리하면 `npx skills add Tejashmakwana/motionmaxxing@<검토한 커밋> -g --skill motionmaxxing -a <대상 호스트>`를 제안합니다. 관리 도구가 있지만 검토한 버전이나 승인할 호스트를 지원하지 않으면 설치를 보류하고 이유를 알립니다.
+
+다음 공식 스크립트 예시는 사용자 전역 스킬 관리 도구가 없는 환경에 적용합니다. `SOURCE`에는 검토한 커밋의 체크아웃을 설치 후에도 보존할 승인된 절대 경로를, `TARGET`에는 사용자 전역 스킬 디렉터리 아래 `motionmaxxing`의 절대 경로를 지정합니다. 설치기는 기본으로 `TARGET`에서 `SOURCE`로 심볼릭 링크를 만듭니다. 승인받은 설치 대상과 기존 파일을 확인한 뒤 실행합니다.
 
 ```sh
-git clone https://github.com/Tejashmakwana/motionmaxxing "$SOURCE"
 bash "$SOURCE/install.sh" --dir "$TARGET"
 ```
 
