@@ -1,6 +1,7 @@
 """Draw the structured review boards used by the PR comic builder."""
 
 from html import escape
+import re
 from unicodedata import east_asian_width
 
 
@@ -26,7 +27,18 @@ def code_lines(source, width):
     return lines
 
 
-def render(board, rect, text, ink):
+def wrap_code(source):
+    lines = [""]
+    for part in re.findall(r"\s|\S+", source.expandtabs(4)):
+        if text_width(part) > 54:
+            raise ValueError("코드에서 공백 없는 구절이 보드 폭(54열)을 넘습니다. 줄을 요약하세요.")
+        if text_width(lines[-1] + part) > 54:
+            lines.append("")
+        lines[-1] += part
+    return lines
+
+
+def render(board, rect, text, ink, report=None):
     if not isinstance(board, dict):
         raise ValueError("board는 객체여야 합니다.")
     kind = board.get("type")
@@ -50,7 +62,7 @@ def render(board, rect, text, ink):
         body.append(text(56, y + 25, board.get("hunk", "@@"), 22, 808, MUTED))
         y += 35
     if kind in ("diff", "code"):
-        for row in board["rows"]:
+        for line_number, row in enumerate(board["rows"], 1):
             if kind == "diff":
                 sign, number, source, note = row
                 fill = {"+": "#e6ffec", "-": "#ffebe9", " ": "#ffffff", "…": "#ddf4ff"}.get(sign)
@@ -64,9 +76,17 @@ def render(board, rect, text, ink):
             number_present = kind == "diff" and number is not None
             if number_present and (type(number) is not int or not 1 <= number <= 999999):
                 raise ValueError("diff 줄 번호는 양의 정수여야 합니다.")
-            if "\n" in source or "\r" in source:
-                raise ValueError("코드는 실제 줄마다 하나씩 기록하세요.")
-            lines = code_lines(source or ("…" if kind == "diff" and sign == "…" else ""), 54)
+            try:
+                if not isinstance(source, str):
+                    raise ValueError("코드에 문자열을 넣으세요.")
+                if "\n" in source or "\r" in source:
+                    raise ValueError("코드는 실제 줄마다 하나씩 기록하세요.")
+                lines = wrap_code(source or ("…" if kind == "diff" and sign == "…" else ""))
+            except ValueError as error:
+                if report is None:
+                    raise ValueError(f"코드 {line_number}행 · {error}") from None
+                report(f"코드 {line_number}행 · {error}")
+                lines = [""]
             height = 34 * (len(lines) + bool(note))
             body.append(rect(40, y, 840, height, fill, 0))
             body.append(code_text(56, y + 25, gutter))

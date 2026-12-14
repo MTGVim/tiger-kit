@@ -206,7 +206,7 @@ def panel_badge(i, s, plot, badges, mid=None):
     return rect(mid - 84, 12, 168, 39, INK, 20) + text(mid, 39, title, 21, 146, "white", True)
 
 
-def scene(i, s, plot, badges, light):
+def scene(i, s, plot, badges, light, report=None):
     stage = s["stage"] - 1
     lines = s["lines"]
     if stage not in range(5):
@@ -218,7 +218,20 @@ def scene(i, s, plot, badges, light):
     badge = panel_badge(i, s, plot, badges)
     card_fill = "#fff" if light else INK
     card_stroke = 3 if light else 0
-    lettering = board_text if light else text
+    if report is not None:
+        def checked(call):
+            def measure(*args, **kwargs):
+                try:
+                    return call(*args, **kwargs)
+                except ValueError as error:
+                    report(str(error))
+                    return ""
+            return measure
+        body_text = checked(board_text)
+        lettering = body_text if light else checked(text)
+    else:
+        body_text = board_text
+        lettering = board_text if light else text
     body_color = INK if light else "white"
     background = s.get("bg", COLORS[stage])
     board = s.get("board")
@@ -227,12 +240,17 @@ def scene(i, s, plot, badges, light):
             raise ValueError("한 컷에는 board 또는 widgets를 지정하세요.")
         board = {"type": "window", "items": s["widgets"]}
     if board is not None:
-        if kind not in ("screen", "compare") or len(lines) != 1:
+        if kind not in ("screen", "compare"):
             raise ValueError("보드는 제목 한 줄이 있는 screen 또는 compare에 넣으세요.")
-        picture, h = render_board(board, rect, board_text, INK)
+        if len(lines) != 1 or any("\n" in line or "\r" in line for line in lines):
+            message = "보드 컷의 제목은 한 줄이어야 합니다."
+            if report is None:
+                raise ValueError(message)
+            report(message)
+        picture, h = render_board(board, rect, body_text, INK, report)
         title_x = 204 if badge else 36
         content = rect(0, 0, w, h, background, 0) + badge
-        content += board_text(title_x, 45, lines[0], 26, 898 - title_x) + picture
+        content += body_text(title_x, 45, lines[0].split("\n", 1)[0] if lines else "", 26, 898 - title_x) + picture
         return panel_frame(i, w, h, content), h
     content = rect(0, 0, w, h, background, 0)
     if kind == "close":
@@ -400,7 +418,7 @@ def compact(i, s, plot, badges, side, slant, light):
     )
 
 
-def rows(scenes, plot, badges, light):
+def rows(scenes, plot, badges, light, errors=None):
     i = 0
     while i < len(scenes):
         split = scenes[i].get("pair")
@@ -419,12 +437,21 @@ def rows(scenes, plot, badges, light):
                 yield row, 422, gap
                 i += 2
                 continue
-        row, height = scene(i, scenes[i], plot, badges, light)
-        yield row, height + 16, gap
+        def report(message):
+            errors.append(f"{i + 1:02} 컷 · {message}")
+
+        try:
+            row, height = scene(i, scenes[i], plot, badges, light, report if errors is not None else None)
+        except (ValueError, TypeError, KeyError) as error:
+            if errors is None:
+                raise
+            report(str(error))
+        else:
+            yield row, height + 16, gap
         i += 1
 
 
-def build(d):
+def prepare(d, errors=None):
     basis = d.get("basis")
     if (
         not isinstance(basis, dict)
@@ -437,7 +464,6 @@ def build(d):
         raise ValueError(
             "변경 목적과 근거가 필요합니다. 자료로 파악할 수 없다면 사용자에게 변경 목적을 먼저 물어보세요."
         )
-    ink.style = ink.Lettering(d)
     scenes = [dict({"character": d.get("character", "tom")}, **s) for s in d["scenes"]]
     plot = PLOTS[d["plot"]]
     if [s["stage"] for s in scenes] != sorted(s["stage"] for s in scenes) or set(
@@ -452,9 +478,12 @@ def build(d):
     light = (badges == "section" or d.get("board_style") == "light"
              or any({"board", "widgets", "section", "bg", "gap_before"} & s.keys() for s in scenes))
     previous = None
-    for s in scenes:
+    for index, s in enumerate(scenes, 1):
         if any(line.count("**") % 2 for line in s["lines"]):
-            raise ValueError("강조 표시 **는 한 줄 안에서 열고 닫으세요.")
+            message = "강조 표시 **는 한 줄 안에서 열고 닫으세요."
+            if errors is None:
+                raise ValueError(message)
+            errors.append(f"{index:02} 컷 · {message}")
         previous_stage, previous_section = previous or (None, None)
         section = s.get("section", previous_section if s["stage"] == previous_stage else plot[s["stage"] - 1])
         if not isinstance(section, str) or not section.strip():
@@ -472,7 +501,33 @@ def build(d):
             raise ValueError("look은 -3~3 사이의 수여야 합니다.")
         if type(tilt) not in (int, float) or not -180 <= tilt <= 180:
             raise ValueError("tilt는 -180~180 사이의 각도여야 합니다.")
-    layout = list(rows(scenes, plot, badges, light))
+    return scenes, plot, badges, light
+
+
+CUT_NUMBER = r"(?:[0-9]{2,}|[①-⑳](?:-[0-9]+)?)"
+CUT_REFERENCE = re.compile(rf"(?<![0-9①-⑳-])({CUT_NUMBER}(?:\s*·\s*{CUT_NUMBER})*)\s+컷")
+
+
+def reference_errors(scenes, badges):
+    errors = []
+    displayed = {f"{index:02}" for index in range(1, len(scenes) + 1)} if badges is True else set()
+    for index, scene_data in enumerate(scenes, 1):
+        board = scene_data.get("board")
+        if not isinstance(board, dict) or board.get("type") not in ("review_order", "code", "diff"):
+            continue
+        rows = board.get("rows")
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, (list, tuple)) or not row or not isinstance(row[-1], str):
+                continue
+            for reference in CUT_REFERENCE.findall(row[-1]):
+                if any(number.strip() not in displayed for number in reference.split("·")):
+                    errors.append(f"{index:02} 컷 · {reference} 컷에 해당하는 배지 번호를 확인하세요.")
+    return errors
+
+
+def title_header(d):
     try:
         header = text(21, 56, d["title"], 37, 665) + text(710, 53, d["pr"], 22, 225)
         y = 84
@@ -484,6 +539,32 @@ def build(d):
         for idx, label in enumerate(labels):
             header += text(22, 90 + idx * 30, label, 22, 915)
         y = 84 + len(labels) * 30
+    return header, y
+
+
+def check(d):
+    errors = []
+    scene_data = prepare(d, errors=errors)
+    scenes, _, badges, _ = scene_data
+    errors.extend(reference_errors(scenes, badges))
+    ink.style = ink.Lettering({**d, "rough": False})
+    try:
+        title_header(d)
+    except ValueError as error:
+        errors.append(str(error))
+    for _ in rows(*scene_data, errors=errors):
+        pass
+    return errors
+
+
+def build(d):
+    scenes, plot, badges, light = prepare(d)
+    errors = reference_errors(scenes, badges)
+    if errors:
+        raise ValueError("\n".join(errors))
+    ink.style = ink.Lettering(d)
+    layout = list(rows(scenes, plot, badges, light))
+    header, y = title_header(d)
     height = y + 12 + sum(h + gap for _, h, gap in layout)
     body = rect(0, 0, 960, height, "#fffaf0", 0) + header
     for row, h, gap in layout:
@@ -500,13 +581,25 @@ def build(d):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("story", type=Path)
-    p.add_argument("output", type=Path)
+    p.add_argument("output", type=Path, nargs="?")
+    p.add_argument("--check", action="store_true", help="대본의 컷 참조와 글 배치를 검사합니다.")
     args = p.parse_args()
-    doc = json.loads(args.story.read_text())
+    if args.check == (args.output is not None):
+        p.error("--check 또는 출력 경로 중 하나를 지정하세요.")
+    try:
+        doc = json.loads(args.story.read_text(encoding="utf-8"))
+        if args.check:
+            errors = check(doc)
+            if errors:
+                p.exit(2, "\n".join(errors) + "\n")
+            print("대본 검사 통과")
+            raise SystemExit(0)
+        svg = build(doc)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        p.exit(2, str(error) + "\n")
     css = (
         comic.sibling("tk-explain", "references/html/assets/artifact-components.css")
     ).read_text()
-    svg = build(doc)
     args.output.mkdir(parents=True, exist_ok=True)
     primary = comic.export(args.output / "comic.svg", svg)
     data = base64.b64encode(primary.read_bytes()).decode()

@@ -19,6 +19,7 @@ Template source/compliance
 Template checklist: exact item + checked/unchecked + required/observed environment + evidence/limitation
 PR evidence requirement/state
 Evidence manifest entries/paths
+PR 만화: 권장 | 요청 시 | N/A + 이유
 Reviewed head/tree + diff basis + coverage/evidence (publication input)
 Review requirement/basis + reviewed | no review performed | missing review evidence
 Publication candidate head/tree + comparison with reviewed target
@@ -60,6 +61,7 @@ See the required plan fields in [retrospective stack split](split-to-stack.md).
 - base/head를 제시합니다. 스택이라면 정확한 하위→상위 브랜치와 보존되는 원본 트리 불변 조건도 제시합니다.
 - 유효한 `PR state`를 제시합니다.
 - 검사·근거 상태를 제시합니다.
+- PR 만화 판단과 이번 변경에 해당하는 이유를 제시합니다.
 - 로컬 커밋 분기를 사용했다면 승인한 경로·메시지와 실행 결과 head/tree를 제시합니다. 로컬 커밋 승인과 원격 행동 승인을 구분합니다.
 - 검토 대상과 발행 후보의 비교 결과, 바뀐 범위의 재검토 결과 또는 허용된 생략 사유를 제시합니다.
 - 원격 행동별 대상·변경·순서와 개별 승인 여부를 제시합니다. 부가 행동이 없으면 `N/A`로 둡니다.

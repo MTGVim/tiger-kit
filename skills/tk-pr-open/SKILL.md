@@ -123,6 +123,8 @@ PR 제목·본문을 작성하거나 업데이트하기 전에 [PR 본문 준비
 <a id="publication-approval-packet"></a>
 ## 발행 승인 자료
 
+모든 발행 승인 자료에 `PR 만화: 권장 | 요청 시 | N/A` 중 해당 판단과 이 PR에 해당하는 이유 한 구절을 넣습니다. [PR 만화 선택](references/media-evidence.md#pr-comic-choice)의 기준은 미디어 입력과 관계없이 읽습니다.
+
 발행 점검 지점 전에 [승인 자료](references/approval-packet.md)를 읽습니다. 정확한 저장소, single/stacked 형태, 원격 행동별 대상·승인, draft/ready 상태, base/head/tree, 검토 대상, refspec, 제목·본문, 템플릿 체크 상태, 근거와 제외 사항을 연결합니다. 최종 확인 전에 해당 참조의 검토 대상 대조를 완료하고 구체적으로 렌더링된 미리보기를 보여주며 전체 자료를 유지합니다. `<state-root>/pr-open.md`는 해당 참조의 저장 조건을 충족할 때만 사용합니다. 새 PR은 ready가 기본값이며, 변경 요청이 없으면 기존 PR 상태를 보존합니다.
 
 <a id="-checkpoint---stop--publication-boundary"></a>

@@ -95,7 +95,7 @@ metadata:
    경로·화면 근거가 없으면 만들어 내지 말고 누락을 공개합니다. staging 파일명은
    머리글, 캡션이나 충분한 설명이 아닙니다. PR 본문에 첨부하는 PR 만화는 스크린샷 섹션 아래에
    접힌 블록으로 넣습니다. `<details>`의 `<summary>`는 `📖 PR 만화 · 변경 배경과 리뷰 순서 (펼치기)`로 씁니다.
-   요약 다음과 닫는 태그 앞에 빈 줄을 두고, 생성된 이미지 Markdown 토큰은 그대로 유지합니다.
+   요약 다음과 닫는 태그 앞에 빈 줄을 둡니다. PR 만화에는 `<img src="<생성 URL>" alt="PR 만화" width="480">`처럼 표시 너비를 지정합니다. 너비는 확인한 원본 픽셀 폭의 절반을 정수로 내린 값입니다. 예를 들어 960px 이미지는 480px로 표시합니다. 생성 URL의 경로·쿼리·인코딩을 보존하고 HTML 속성에 필요한 이스케이프만 적용합니다.
    [GFM 검사](../tk-pr-open/references/gfm-rendering.md)에서 접힌 블록 안의 이미지까지 확인합니다.
 3. [gh-attach](references/gh-attach.md)를 사용하여 적격 경로를 선택하고
    실행하거나, 브라우저 경로를 선택한 뒤에만
@@ -107,7 +107,7 @@ metadata:
    확장 기능 설치는 여기서 계속 담당합니다. 마법사가 끝난 뒤 정확한 저장소, 대상, 이미지 집합과
    경로를 재개합니다.
 5. 본문·댓글을 쓰기 직전에 [GFM 렌더링](../tk-pr-open/references/gfm-rendering.md)을 읽고, 생성된 미디어 토큰까지 반영한 정확한 후보를 검사합니다. 미디어 섹션 삽입도 포함하며, 실패·확인 불가 상태에서는 해당 쓰기를 보류합니다. 업로드와 본문 변경이 결합된 경로는 같은 참조의 사전 작성 본문 확인·사후 토큰 치환 확인을 구분합니다. GitHub API나 동등한 수단으로 요청된 본문이나 댓글만 업데이트합니다.
-   `Pass` 전에 대상을 다시 읽고, 생성된 모든 이미지 토큰이 바이트까지 일치하게 정확히 한 번 나타나는지,
+   `Pass` 전에 대상을 다시 읽고, 생성된 각 이미지 토큰이 아래의 보존 규칙에 맞게 정확히 한 번 나타나는지,
    쌍의 역할·캡션이 올바르게 연결된 상태인지, 인증된 fetch에서 모든 자산이
    디코딩 가능한 `image/*` 바이트인지 검증합니다. 업로드 ref 도달 가능성은 해당 ref를 만드는
    `gh-attach` 경로에서만 검사합니다. 브라우저 첨부에는 ref를 만들어 내지 말고 `not applicable`로
@@ -130,7 +130,7 @@ Route: gh-attach | playwright-cli | CDP
 Entry: <exact reviewed command | browser route>
 Generated Markdown: <asset refs | none>
 Remote ref: <refs/uploads/issues/<pr-number> | not applicable (browser attachment) | none | unknown>
-Verification: image-token byte match and single occurrence: <Pass | Fail | unavailable>; image bytes/type: <Pass | Fail | unavailable>; upload ref reachability: <Pass | Fail | unavailable | not applicable (browser attachment)>; gfm: <Pass | Fail | unavailable; exact candidate or combined-route pre/post scope>; rendering: <checked | not performed | unavailable>
+Verification: single occurrence and image-token byte match or PR comic src/width match: <Pass | Fail | unavailable>; image bytes/type: <Pass | Fail | unavailable>; upload ref reachability: <Pass | Fail | unavailable | not applicable (browser attachment)>; gfm: <Pass | Fail | unavailable; exact candidate or combined-route pre/post scope>; rendering: <checked | not performed | unavailable>
 Changed: <body/comment changed | unchanged | unknown>
 Cleanup: <owned staging path removed | failed | not applicable>
 Status: Pass | Fail | Pending | Blocked | Unverifiable
@@ -164,8 +164,7 @@ Status: Pass | Fail | Pending | Blocked | Unverifiable
 - 서명된 URL, JWT나 비밀이 포함된 원시 쿼리 문자열을 로그에 남기거나 반환하지 않습니다. 안전성이 검증되고
   origin이 없는 `display_route`는 이 금지 대상이 아닙니다. manifest에서 제공한 pathname, query와 fragment를 정확히 보존합니다.
 - 표시되는 출력에서는 비밀이 포함된 값(서명 매개변수, JWT, 토큰)만 마스킹하고, `raw=true` 같은
-  렌더링 매개변수는 보존합니다. alt,
-  URL과 렌더링 매개변수를 포함하여 생성된 각 이미지 Markdown 토큰의 바이트를 그대로 유지합니다. 주변 표 배치는 이미지 아래 캡션을 두도록 다시 구성할 수 있습니다.
+  렌더링 매개변수는 보존합니다. 일반 이미지의 Markdown 토큰은 alt와 URL을 포함해 바이트 그대로 유지합니다. PR 본문의 접힌 만화에는 위의 `img` 형식을 사용하고, HTML 속성을 해석한 `src`가 생성 URL과 바이트까지 일치하는지와 `width`가 맞는지 확인합니다. 주변 표 배치는 이미지 아래 캡션을 두도록 다시 구성할 수 있습니다.
   마스킹하거나 요약한 출력에서 링크를 다시 만들지 않습니다.
   비밀이 포함된 원본을 로그, receipt나 근거 산출물에 복사하지 않습니다.
 
