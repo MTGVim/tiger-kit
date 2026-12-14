@@ -26,7 +26,7 @@ UTF-8 JSON을 사용합니다. 경로는 manifest를 기준으로 해석합니�
 선택적인 항목 `title`은 평가 주제에, `script`는 정확한 공통 원문에 사용합니다. `description`은 평가 안내를 제공합니다. 이 중립 필드는 현재 항목의 sticky 맥락에 유지됩니다. 긴 맥락은 내부 scroll을 사용하고 keyboard 접근성을 유지합니다.
 helper는 공통 레이블과 텍스트의 literal 이름/ID를 점검합니다. 로고, 음성으로 말한 이름, watermark와 기타 의미상 단서는 수동으로 확인합니다. helper는 의미상 익명성을 입증할 수 없습니다.
 
-패키지 내부 산출물 경로 점검 후 다음을 실행합니다.
+패키지 내부 산출물 경로 점검 후, 아래의 `<package>`에 설치된 `tk-research/references/blind-comparison`의 절대 실경로를 넣어 실행합니다. 호스트의 스킬 링크를 통해 호출하면 빌더가 실행 파일의 실경로를 기준으로 같은 설치 모음의 공용 자원을 확인합니다.
 
 ```bash
 python3 <package>/scripts/build_gallery.py build manifest.json --output <new-run-directory> --evidence-dir <new-evidence-run-directory> --theme system
@@ -36,7 +36,7 @@ python3 <package>/scripts/build_gallery.py summarize - --key <matching-run-direc
 ```
 
 `--evidence-dir`은 `<state-root>/evidence/tk-artifacts/comparisons/<run-id>/` 아래의 새 경로로 지정하며 전달 폴더와 겹치거나 중첩하지 않습니다. 원본 HTML만 그곳에 보존하고 로컬 공개 자원은 전달 위치를 기준으로 검사·기록합니다. 기존 근거를 보존하고 새 근거는 고유 경로에 기록합니다.
-build 전에 HTML 출력 선호 설정에 따라 `--theme`을 결정합니다. 출력 디렉터리는 점검된 실행 소유 상태 경로나 명시적인 목적지 아래의 새 디렉터리여야 합니다. 실행 파일은 symlink 상위 경로, 기존 목적지와 입력 파일을 포함한 목적지를 거부합니다.
+build 전에 HTML 출력 선호 설정에 따라 `--theme`을 결정합니다. 출력은 점검된 실행 소유 상태 경로나 명시적인 목적지 아래의 새 디렉터리로 지정합니다. 목적지와 그 상위 경로는 실경로여야 하며, 입력 파일은 목적지 밖에 둡니다.
 소유 스킬의 metadata 검증은 호출자가 먼저 수행해야 하는 소유권 및 출력 점검을 대체하지 않습니다.
 helper는 준비된 파일을 하나의 오프라인 HTML에 data URL로 포함하고 중립적인 ASCII `item-0001-slot-0001.ext` 표시용 사본도 유지합니다. 정답 키는 불투명 token을 원래 ID, 이름, 항목 콘텐츠 fingerprint, 비공개 실패와 seed 기반 레이블 순서에 연결합니다.
 채팅 전용 집계에서는 붙여넣은 JSON을 stdin(`ratings: -`)으로 전달하고 `--output`을 생략합니다. 명령은 입력이나 결과를 저장하지 않고 검증된 요약을 출력합니다. `--blind`는 키에서 도출된 신원을 불투명 ID와 익명 후보 별칭으로 대체합니다. 이 별칭은 항목별로 섞인 표시 레이블이 아닙니다. 승인된 신원 공개에서만 해당 옵션을 생략합니다.
@@ -77,7 +77,7 @@ python3 <package>/scripts/build_gallery.py build manifest.json --output <new-run
 python3 <package>/scripts/build_gallery.py build manifest.json --output <new-run-directory> --evidence-dir <new-evidence-run-directory> --delivery split --theme system
 ```
 
-single 전달은 피드백 주입본 `gallery.html`, 중립 표시·링크 파일과 `answer-key.json`을 유지합니다. 영상·음원이 있는 single 빌드는 공유용 미디어를 `gallery.html`에 내장합니다. 요청받은 분리형 웹 전달에는 기존 `gallery-web.html` 또는 split의 `index.html`과 중립 자원을 사용합니다.
+single 전달은 피드백 주입본 `gallery.html`, 중립 표시·링크 파일과 `answer-key.json`을 유지합니다. 영상·음원이 있는 single 빌드는 공유용 미디어를 `gallery.html`에 내장합니다. build가 끝나면 최종 `gallery.html` 크기를 바이트로 출력합니다. 요청받은 분리형 웹 전달에는 기존 `gallery-web.html` 또는 split의 `index.html`과 중립 자원을 사용합니다.
 기본 single-gallery는 기존 인코딩 공개 매핑과 평가 schema를 사용합니다. 기본 single-versus 전달은 인코딩된 최소 정답 키(이름, 검증 명단, revision과 입력에 있는 제작 LLM 정보를 포함하며 비공개 진단은 제외)를 포함합니다. 명시적 공개 전에는 눈에 보이는 DOM/콘텐츠 밖에 유지됩니다. 오프라인 인코딩은 소스 검토에 대한 비밀 보장이 아닙니다.
 우승자 화면의 `결과 보기`는 선택한 파일과 같은 loader로 embedded 키를 검증한 뒤 한 번의 행동으로 결과 표를 공개합니다. 완료/reload 후 자동 공개하지 않습니다.
 

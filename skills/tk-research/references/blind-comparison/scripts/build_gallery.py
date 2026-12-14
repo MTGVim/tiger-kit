@@ -22,7 +22,7 @@ class SharedOwnerError(ValueError):
     """Safe installation guidance, never private comparison input."""
 
 
-PACKAGE = Path(__file__).absolute().parents[1]
+PACKAGE = Path(__file__).resolve().parents[1]
 COLLECTION = PACKAGE.parents[2]
 VET = COLLECTION / 'tk-skill-vet'
 WRITING = COLLECTION / 'tk-explain/references/html'
@@ -398,12 +398,22 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
     if has_media:
         playback = (WRITING / 'assets/media-playback.js').read_text(encoding='utf-8')
         template = template.replace('</body>', '<script>' + playback + '</script></body>', 1)
+    # Inline image bytes already live in the rendered <img>; the app uses the card metadata.
+    page_items = []
+    for item in public["items"]:
+        cards = [
+            {field: value for field, value in card.items() if field != "src"}
+            if card["kind"] == "image" and card.get("src", "").startswith("data:") else card
+            for card in item["cards"]
+        ]
+        page_items.append({**item, "cards": cards})
+    page_data = {**public, "items": page_items}
     theme_attr = f'data-default-theme="{theme}"' + (f' data-theme="{theme}"' if theme != 'system' else '')
     answer_outputs = [{field: row[field] for field in ("item", "candidate", "llm")} for row in key["outputs"] if "llm" in row]
     values = {"THEME_ATTR": theme_attr, "TITLE": html.escape(public["title"]),
               "VERSION": html.escape(public["version"]), "COUNT": str(public["candidate_count"]),
               "TRANSFORMS": ''.join('<li>' + html.escape(x) + '</li>' for x in public['transformations']),
-              "SECTIONS": ''.join(sections) + ('<section id="grand-final" hidden><h2>통합 결승</h2><div class="versus-stage"><div class="sample-grid" id="final-grid"></div><span class="versus-mark" aria-hidden="true">VS</span></div></section>' if mode == "versus" else ''), "DATA": safe_json(public),
+              "SECTIONS": ''.join(sections) + ('<section id="grand-final" hidden><h2>통합 결승</h2><div class="versus-stage"><div class="sample-grid" id="final-grid"></div><span class="versus-mark" aria-hidden="true">VS</span></div></section>' if mode == "versus" else ''), "DATA": safe_json(page_data),
               "KEY_JS": (PACKAGE / "assets/key-loader.js").read_text(encoding="utf-8") if external_key or mode == "versus" else "",
               "EMBEDDED_KEY": base64.b64encode(json.dumps({"schema": 1, "study": key["study"], "version": key["version"],
                   "comparison": key.get("comparison"), "candidates": {token: {"name": row["name"]} for token, row in key["candidates"].items()},
@@ -703,6 +713,9 @@ def main():
     try:
         if args.command == 'build':
             build(args.manifest, args.output, args.previous_key, args.theme, args.mode, args.delivery, args.answer_key, args.evidence_dir)
+            if args.delivery == 'single':
+                page = Path(args.output) / 'gallery.html'
+                print(f'{page.name} · {page.stat().st_size:,}바이트')
         else:
             summary = summarize(read_json(args.ratings), read_json(args.key), blind=args.blind)
             if args.output:
