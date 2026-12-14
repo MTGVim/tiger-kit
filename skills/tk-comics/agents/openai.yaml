@@ -1,5 +1,4 @@
 interface:
-  display_name: "만화 제작"
   short_description: "한국어 대본과 배역을 정하고 4컷 만화, 세로 웹툰, 개념 설명 만화를 코드로 그립니다."
   default_prompt: "$tk-comics 토비와 치로가 구름을 빌려주는 네 컷 만화를 그려 주세요."
 policy:

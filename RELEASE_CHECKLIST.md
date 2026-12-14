@@ -12,6 +12,17 @@
 ```bash
 python3 scripts/skill_dependencies.py validate \
   --root . --catalog scripts/tk_sync/install-catalog.json
+# Codex 표시명 재정의 검사
+python3 - <<'PYTHON'
+from pathlib import Path
+import yaml
+
+for path in sorted(Path('skills').glob('tk-*/agents/openai.yaml')):
+    metadata = yaml.safe_load(path.read_text(encoding='utf-8')) or {}
+    if 'display_name' in (metadata.get('interface') or {}):
+        raise SystemExit(f'{path}에서 interface.display_name을 제거하세요.')
+print('Codex 스킬 표시명 검사 통과')
+PYTHON
 (
   pycache_dir=$(mktemp -d) || exit
   trap 'rm -rf -- "$pycache_dir"' EXIT
@@ -71,6 +82,7 @@ python3 scripts/skill_dependencies.py build-catalog \
 
 ## 배포 스킬과 설치 안내 검수
 
+- Codex 목록에서 `skills:tk-*` 형식으로 표시되도록 `agents/openai.yaml`의 `interface.display_name`을 생략합니다. 호스트가 `SKILL.md`의 `name`을 사용하도록 두고, 한국어 설명은 `interface.short_description`에 씁니다. 위 기본 명령으로 전체 스킬의 표시명 재정의 여부를 검사합니다.
 - 스킬의 호출 정책이나 표기를 바꾸면 `SKILL.md`의 `description`, Codex의 `agents/openai.yaml` 표시 문구와 README 카탈로그를 함께 대조합니다. 각 호스트에서 자동 호출이 꺼진 설명에만 `[user]`를 표시합니다. `disable-model-invocation`과 `allow_implicit_invocation`은 호출 동작을 바꾸는 요청이 있을 때 수정합니다.
 - README의 설치 명령이나 지원 환경을 바꾸면 안내한 명령을 격리 홈에서 실행합니다. 비대화형 명령은 표준 입력 없이 실행해 확인 질문이 없는지, 선택한 호스트마다 안내된 심볼릭 링크가 만들어지는지, 카탈로그의 필수 스킬이 모두 있는지 확인합니다. 변경본을 검증할 때 원격 주소 대신 로컬 소스를 썼다면 그 차이를 기록합니다. 실행하지 못한 플랫폼은 미검증으로 표시합니다.
 - 스킬을 폐기하면 README의 카탈로그와 예시, 활성 스킬의 참조, 설치 카탈로그, 기존 설치본 정리에 쓰는 퇴역 정책을 함께 확인합니다. 깨끗한 설치에서 빠졌는지와 기존 설치에서 정리가 필요한지는 각각 확인합니다.
