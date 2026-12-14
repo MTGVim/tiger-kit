@@ -86,12 +86,12 @@ PR의 주된 효과를 먼저 판별합니다. 접두사나 추가된 줄 수에
 
 ## 제작과 전달
 
-[대본 규격](references/story.md)에 따라 story.json을 직접 쓰고 아래 명령을 실행합니다. PR 전용 빌더는 플롯과 근거를 검사한 뒤 [만화 엔진](../tk-comics/SKILL.md)의 캐릭터와 식자, 손그림 선을 사용합니다. 배역은 대본에 지정하며 기본은 톰입니다. [외부 자산 고지](../tk-comics/NOTICE.md)를 유지합니다.
+PR의 근거와 플롯을 반영한 뒤 [tk-comics의 대본 확인](../tk-comics/references/authoring.md#script-review)을 따릅니다. 확인한 대본을 [PR 대본 규격](references/story.md)에 맞춰 `story.json`으로 작성하고 아래 명령을 실행합니다. PR 전용 빌더는 플롯과 근거를 검사한 뒤 [만화 엔진](../tk-comics/SKILL.md)의 캐릭터와 식자, 손그림 선을 사용합니다. 배역은 대본에 지정하며 기본은 톰입니다. [외부 자산 고지](../tk-comics/NOTICE.md)를 유지합니다.
 
 ```sh
 python3 "$SKILL/scripts/build.py" "$OUT/story.json" "$OUT"
 ```
 
-빌더가 출력한 만화 이미지와 [공용 스타일](../tk-explain/references/html/assets/artifact-components.css)을 포함한 검수용 `index.html`을 열어 한글, 꼬리, 겹침, 잘린 얼굴, 컷 순서와 사실 관계를 확인합니다. 문제가 있으면 대본을 고쳐 다시 생성합니다.
+빌더가 출력한 만화 이미지와 [공용 스타일](../tk-explain/references/html/assets/artifact-components.css)을 포함한 검수용 `index.html`을 열어 한글, 꼬리, 겹침, 잘린 얼굴, 컷 순서와 사실 관계를 확인합니다. 수정이 필요하면 [대본 확인](../tk-comics/references/authoring.md#script-review)의 수정 기준에 따라 다시 그립니다.
 
 [채팅 전달](../tk-writing/references/delivery.md) 기준에 따라 무손실 `comic.webp`와 원본 PR 링크 또는 로컬 비교 기준을 전합니다. PNG를 요청했거나 WebP를 만들지 못했으면 `comic.png`를 전달합니다. 다시 편집할 수 있도록 `comic.svg`와 `story.json`을 보존합니다. 검증에 중요한 한계가 있으면 짧게 덧붙입니다.
