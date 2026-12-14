@@ -118,6 +118,8 @@ Claude Code에서 Motionmaxxing 제작 시간이 길어 사용자가 새 영상�
 - 조정(`adapt`)합니다. 한국어 음성은 tk-audio에서 준비하고 실측 시간으로 화면과 자막을 맞춥니다. Three.js 장면은 [로컬 모듈 제공 범위](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/src/server.js)에 맞춰 구성합니다.
 - 제외(`omit`)합니다. 외부 WAV를 쓸 때 내장 음성 모델 설치와 중복 합성을 생략합니다. Motionmaxxing은 기존 프로젝트와 사용자가 지정한 작업에 적용합니다.
 
+새 3D 프로젝트는 [Three.js 애드온의 본체 참조](https://github.com/mrdoob/three.js/blob/61de141e9c36721b1a339eb497f3b9f6a9d68bdb/examples/jsm/geometries/RoundedBoxGeometry.js)와 [cannon-es의 고정 간격 계산](https://github.com/pmndrs/cannon-es/blob/dd971c4a604acdbb211955382e7a80de1f31edfb/src/world/World.ts)을 유지합니다(keep). 최신판 선택은 새 프로젝트에 적용하고 수정에는 제작 당시 버전을 재사용합니다(adapt). 렌더 중 외부 모듈 다운로드는 제외합니다(omit).
+
 ## 내레이션 자막의 크기와 위치
 
 - 유지 · [Motionmaxxing의 타이포그래피 지침](https://github.com/Tejashmakwana/motionmaxxing/blob/8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c/references/type.md)은 장면 제목과 강조 문구에 적용합니다.
