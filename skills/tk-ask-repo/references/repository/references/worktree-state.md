@@ -18,6 +18,21 @@ python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py create 
 - 승인된 실행에 비밀 입력 디렉터리가 필요하면 설치된 도우미에 `secret-dir --repo <절대-worktree> --run-id <실행-ID>`를 전달합니다. 도우미는 공통 writer lock을 잡고 `secret-input/<실행-ID>/`을 준비하거나 확인합니다. 다른 사용자가 상태 루트에 쓸 수 있으면 비밀 입력을 준비하지 않습니다. 비밀 경로의 이름, 현재 사용자 소유, 심볼릭 링크 여부, POSIX 모드 `0700`과 `input.json`의 Git 제외를 검사하고 디렉터리 절대 경로만 출력합니다. 입력 파일 생성과 검증은 호출한 업무가 같은 lock 계약에 따라 수행합니다.
 - `direct/no-Seed`와 진단 전용 분기는 Seed 파일이나 Seed 전용 lock에 접근하지 않습니다. 임시 파일이나 실행 근거가 필요한 경우에만 각각 `--scope tmp` 또는 `--scope evidence`로 준비합니다. 읽기 전용 동작은 어떤 상태 디렉터리도 만들지 않습니다.
 
+<a id="yolo-report"></a>
+## 세션 보고서 저장
+
+메인 세션에서만 [실행 보고서 작성 기준](../../../../tk-writing/references/cli-arguments.md#yolo-report)에 맞춘 이번 요청의 `## ` 절 하나를 UTF-8 표준 입력으로 전달합니다. 세션과 요청 ID는 영문자나 숫자로 시작하는 영문자·숫자·밑줄·하이픈 1~128자입니다. 이 형식에 맞지 않는 호스트 ID는 원본 전체의 SHA-256 소문자 16진수로 변환합니다. 기존 파일 내용이나 내부 식별 주석은 입력에 포함하지 않습니다.
+
+처음 확인한 Git 여부와 기준 디렉터리의 실제 절대 경로를 세션에서 유지합니다. Git 안에서는 `resolve --repo <작업-위치> --scope yolo`가 반환한 상태 루트의 부모를 `--repo`에 지정합니다. Git 밖에서는 `session-resolve --cwd <작업-위치>`로 확인한 상태 루트의 부모를 `--cwd`에 지정합니다. 작업 폴더가 달라져도 최초 인자를 재사용합니다.
+
+```sh
+python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py yolo-report --repo <최초-worktree-최상위> --session <메인-세션-ID> --request <요청-ID>
+```
+
+도우미는 Git 안에서는 최초 worktree의 `yolo` 범위, Git 밖에서는 최초 작업 디렉터리의 상태 루트를 사용합니다. 공통 쓰기 잠금 안에서 위치와 소유권을 재확인하고 `yolo/<session-id>/REPORT.md`에 이전 내용을 보존해 이번 절을 추가합니다. 추가 후 내용을 다시 읽어 확인하고 절대 경로를 출력합니다. 이 명령에 별도로 잠금을 걸지 않습니다.
+
+같은 요청 ID와 본문으로 재시도하면 기존 경로를 반환합니다. 같은 ID의 내용이 다르거나 파일 식별·경로·잠금이 충돌하면 기존 기록을 보존하고 실패합니다. 이전 스킬별 실행 보고서는 그대로 둡니다.
+
 ## Worktree 식별과 기록 보존
 
 Git의 실제 worktree 최상위에서 `.tigerkit/`을 상태 루트로 사용합니다. 처음 쓰기 전에 추적 파일이 있는지 확인합니다. 새 `.tigerkit/.gitignore`에는 `*` 한 줄을 씁니다. 기존 제외 규칙이 이미 모두 제외하면 그대로 씁니다. 추적 파일, 충돌하는 제외 규칙 또는 안전하지 않은 경로를 발견하면 대상 경로를 보고합니다. 저장소 루트의 `.gitignore`는 그대로 둡니다.

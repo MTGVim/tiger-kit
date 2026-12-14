@@ -30,7 +30,7 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 
 모든 스킬에서 이름 바로 뒤에 [`yolo`](skills/tk-writing/references/cli-arguments.md#yolo)를 붙여 사용합니다. 같은 작업에서 자동으로 호출되는 스킬도 이 방식을 이어받습니다. 기존 권한 안에서 스스로 되돌릴 수 있고 타인에게 영향이나 새 비용이 없는 설치·설정은 먼저 처리합니다. 추가 승인은 질문 도구로 한 번 요청하고 다른 일을 계속합니다. 끝까지 답이 없으면 해당 항목만 미처리로 남깁니다.
 
-실행마다 [보고서](skills/tk-writing/references/cli-arguments.md#yolo-report)를 `.tigerkit/evidence/<skill>/<run-id>/REPORT.md`에 남깁니다. 완료한 일과 검증 근거, 중요한 판단, 환경 변경과 복구 방법, 문제 해결 과정과 남은 일을 확인할 수 있습니다. 읽기 전용 작업처럼 파일을 쓸 수 없으면 같은 내용을 결과로 전달합니다.
+메인 세션이 [보고서](skills/tk-writing/references/cli-arguments.md#yolo-report) 한 부를 `.tigerkit/yolo/<session-id>/REPORT.md`에 남깁니다. 같은 세션에서 다른 스킬에 맡긴 `yolo` 요청도 이 파일에 이어 쓰고, 자동으로 호출한 하위 스킬의 결과는 해당 요청에 모읍니다. 완료한 일과 검증 근거, 중요한 판단, 환경 변경과 복구 방법, 문제 해결 과정과 남은 일을 확인할 수 있습니다. 읽기 전용 작업처럼 파일을 쓸 수 없으면 같은 내용을 결과로 전달합니다.
 
 ```text
 /tk-video yolo 개기일식이 생기는 원리를 한국어 내레이션과 함께 보여 줘

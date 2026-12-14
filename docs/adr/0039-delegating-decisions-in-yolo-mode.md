@@ -27,6 +27,6 @@
 
 ## 결과
 
-같은 업무를 위해 모델이 자동 호출한 스킬과 위임받은 작업자는 판단 방식과 허용 범위를 이어받습니다. 다른 작업의 권한이나 명시 호출에만 부여되는 권한은 이어받지 않습니다. 별도의 전역 설정이나 실행 기록 시스템은 두지 않습니다. 복귀한 사용자가 한 요청의 경과를 복기할 수 있도록 기존 근거 폴더에 [실행 보고서](../../skills/tk-writing/references/cli-arguments.md#yolo-report) 한 부를 남깁니다. 읽기 전용 작업에서는 결과 메시지로 전달합니다. 보고서는 과거 결정과 실행을 설명하며 다음 실행에 권한을 부여하지 않습니다.
+같은 업무를 위해 모델이 자동 호출한 스킬과 위임받은 작업자는 판단 방식과 허용 범위를 이어받습니다. 다른 작업의 권한이나 명시 호출에만 부여되는 권한은 이어받지 않습니다. 별도의 전역 설정이나 실행 기록 시스템은 두지 않습니다. 사용자가 돌아와 스킬별 폴더를 뒤지지 않고 전체 경과를 읽을 수 있도록 메인 세션만 [실행 보고서](../../skills/tk-writing/references/cli-arguments.md#yolo-report) 한 부에 같은 세션의 `yolo` 요청을 순서대로 추가합니다. 보고서는 `.tigerkit/yolo/<session-id>/REPORT.md`에 두고 요청별 판단과 결과에서 검증 근거를 연결합니다. 하위 작업자는 결과를 부모에게 돌려줍니다. 읽기 전용 작업에서는 결과 메시지로 전달합니다. 보고서는 과거 결정과 실행을 설명하며 다음 실행에 권한을 부여하지 않습니다.
 
 [공통 실행 기준](../../skills/tk-writing/references/cli-arguments.md#yolo) · [질문과 승인](../../skills/tk-questioning/references/questions.md) · [Draft 발행](../../skills/tk-develop/references/yolo.md)

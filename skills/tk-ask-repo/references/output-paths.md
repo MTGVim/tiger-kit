@@ -1,6 +1,6 @@
 # 작업 출력 경로
 
-[worktree 상태 도우미](repository/references/worktree-state.md)가 반환한 상태 루트 아래 `tmp/<skill>/<run-id>/`, `evidence/<skill>/<run-id>/`, `retro/`를 사용합니다. 쓰기 전에 대상·소유권과 잠금을 확인합니다. 최종 사용자 파일을 보관하는 묶음은 [등록용 산출물 경로](output-paths.md)를 사용합니다.
+[worktree 상태 도우미](repository/references/worktree-state.md)가 반환한 상태 루트 아래 `tmp/<skill>/<run-id>/`, `evidence/<skill>/<run-id>/`, `retro/`를 사용합니다. 세션별 [`yolo` 보고서](repository/references/worktree-state.md#yolo-report)는 `yolo/<session-id>/REPORT.md`에 모읍니다. 쓰기 전에 대상·소유권과 잠금을 확인합니다. 최종 사용자 파일을 보관하는 묶음은 [등록용 산출물 경로](output-paths.md)를 사용합니다.
 
 <a id="goal-state"></a>
 ## 과거 목표와 실행 기록
