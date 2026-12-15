@@ -308,28 +308,6 @@ for a, n, x, y, b in [("left", "왼손", 92, 90, 8), ("right", "오른손", 122,
 
 def studio(output, *, shelf="", effects="", cover=""):
     owner = "tk-comics" if shelf else "tk-char"
-    root = ASSETS.parents[1] / "tk-explain"
-    H = root / "references/html"
-    for f in [
-        root / "SKILL.md",
-        H / "scripts/build_page.py",
-        H / "scripts/deliver_page.py",
-        H / "scripts/check_page.py",
-        H / "scripts/package_html.py",
-        H / "scripts/add_feedback_studio.py",
-        H / "assets/page.css",
-        H / "assets/page.js",
-        H / "scripts/html_controls.py",
-    ]:
-        if not f.is_file() or f.resolve() != f:
-            raise RuntimeError(f"tk-explain 설치를 확인하세요. {f}")
-    header = (root / "SKILL.md").read_text().split("---", 2)
-    if (
-        len(header) != 3
-        or header[0].strip()
-        or "name: tk-explain" not in header[1].splitlines()
-    ):
-        raise RuntimeError("tk-explain 식별자가 다릅니다.")
     data = json.dumps(
         gesture_data(), ensure_ascii=False, separators=(",", ":")
     ).replace("<", chr(92) + "u003c")
@@ -380,6 +358,40 @@ def studio(output, *, shelf="", effects="", cover=""):
             ("assets", "소품과 연출", assets),
         ]
     )
+    filename = "gallery.html" if shelf else "studio.html"
+    return deliver_sections(
+        output, title, sections, owner, filename, ASSETS / "studio.css"
+    )
+
+
+def deliver_sections(output, title, sections, owner, filename, css=None):
+    """작업실, 만화 갤러리와 학습 만화에 같은 문서 셸을 사용한다."""
+    root = ASSETS.parents[1] / "tk-explain"
+    H = root / "references/html"
+    for f in [
+        root / "SKILL.md",
+        H / "scripts/build_page.py",
+        H / "scripts/deliver_page.py",
+        H / "scripts/check_page.py",
+        H / "scripts/package_html.py",
+        H / "scripts/add_feedback_studio.py",
+        H / "assets/page.css",
+        H / "assets/page.js",
+        H / "scripts/html_controls.py",
+    ]:
+        if not f.is_file() or f.resolve() != f:
+            raise RuntimeError(f"tk-explain 설치를 확인하세요. {f}")
+    header = (root / "SKILL.md").read_text().split("---", 2)
+    if (
+        len(header) != 3
+        or header[0].strip()
+        or "name: tk-explain" not in header[1].splitlines()
+    ):
+        raise RuntimeError("tk-explain 식별자가 다릅니다.")
+    if filename not in {"studio.html", "gallery.html", "lesson.html"}:
+        raise ValueError("전달할 HTML 파일 이름을 확인하세요.")
+    if any(not re.fullmatch(r"[a-z0-9-]+", key) for key, _, _ in sections):
+        raise ValueError("문서 구역의 이름을 확인하세요.")
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
@@ -390,7 +402,7 @@ def studio(output, *, shelf="", effects="", cover=""):
     with TemporaryDirectory(dir=output.parent) as folder:
         work = Path(folder)
         # 공용 다운로드의 ASCII 이름과 사용자가 고른 한글 파일명을 분리한다.
-        delivery = work / ("gallery.html" if shelf else "studio.html")
+        delivery = work / filename
         manuscript = work / "studio.md"
         source = work / "source.html"
         lines = [f"# {title}"]
@@ -407,8 +419,7 @@ def studio(output, *, shelf="", effects="", cover=""):
                 source,
                 "--figures",
                 work,
-                "--extra-css",
-                ASSETS / "studio.css",
+                *(["--extra-css", css] if css else []),
                 "--page-width",
                 "wide",
             ],

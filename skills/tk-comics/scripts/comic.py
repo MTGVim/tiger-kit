@@ -12,6 +12,8 @@ if __name__ == "__main__":
     sys.modules["comic"] = sys.modules[__name__]
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lettering as pr
+from comic_layout import Region, marked, lettering, protect, review
+import warnings
 
 
 def sibling(name, entry):
@@ -38,6 +40,13 @@ from importlib import import_module
 if Path(import_module("tigerchar").__file__).resolve() != _char:
     raise ImportError("설치된 tk-char 모듈을 확인하세요.")
 from tkchar.drawing import *
+from tkchar.drawing import actor as draw_actor
+
+
+def actor(name, x, y, z=1, *args, speaker=None, **kwargs):
+    layer = draw_actor(name, x, y, z, *args, **kwargs)
+    return marked(layer, Region("face", speaker or str(name), x, y, 122 * z, 100 * z))
+
 
 BACKS = "cream studio cafe park night rain sunset burst speed blush dots quiet".split()
 MARKS = "spark heart anger sweat idea zz shock rush music drop".split()
@@ -230,7 +239,8 @@ def word(value, x, y, size=37, turn=0, color=INK, rim="white", width=530):
         )
         return g(f"translate({x} {y}) rotate({turn})", halo + t)
 
-    return draw
+    actual = min(size + 1, int(width / max(1, length(value, 1))))
+    return marked(draw, lettering(value, x, y, length(value, actual), actual, turn))
 
 
 def length(t, size):
@@ -250,18 +260,19 @@ def length(t, size):
     )
 
 
-def say(value, x, y, tip=None, kind="talk", *, size=30, width=None):
+def say(value, x, y, tip=None, kind="talk", *, size=30, width=None, speaker=None):
     """Bubble coordinates refer to the center. tip is a point in panel coordinates."""
 
+    lines = value.split("|")
+    if not 1 <= len(lines) <= 4 or min(map(len, lines)) == 0 or size < 22:
+        raise ValueError(value)
+    longest = max(length(t, size) for t in lines)
+    w = width or max(94, longest + 57)
+    if kind == "shout" and width is None:
+        w = max(200, longest * 1.66 + 56)
+    h = len(lines) * size * 1.19 + 35 + (32 if kind == "shout" else 0)
+
     def draw(i):
-        lines = value.split("|")
-        if not 1 <= len(lines) <= 4 or min(map(len, lines)) == 0 or size < 22:
-            raise ValueError(value)
-        longest = max(length(t, size) for t in lines)
-        w = width or max(94, longest + 57)
-        if kind == "shout" and width is None:
-            w = max(200, longest * 1.66 + 56)
-        h = len(lines) * size * 1.19 + 35 + (32 if kind == "shout" else 0)
         if longest > w - 22 or x - w / 2 < 0 or x + w / 2 > 600 or y - h / 2 < 0:
             raise ValueError("Balloon exceeds frame: " + value)
         a, b = x - w / 2, y - h / 2
@@ -292,11 +303,11 @@ def say(value, x, y, tip=None, kind="talk", *, size=30, width=None):
                 s = s.replace("<rect ", '<rect stroke-dasharray="7 7" ')
         if tip is not None and kind not in ("caption", "screen", "shout"):
             tx, ty = tip
-            x0 = x + max(-w * 0.25, min(w * 0.25, (tx - x) * 0.68))
+            x0 = region.tail_x()
             y0 = b + h - 3
             if kind == "think":
-                for t, r in ((0.32, 8), (0.72, 5), (1, 2)):
-                    s += e(x0 + (tx - x0) * t, y0 + (ty - y0) * t, r, r, fill, 2.4)
+                for dx, dy, r in region.dots():
+                    s += e(dx, dy, r, r, fill, 2.4)
             else:
                 s += p(
                     f"M{x0 - 12} {y0}Q{x0 - 8} {y0 + 12} {tx} {ty}Q{x0 + 10} {y0 + 9} {x0 + 12} {y0}",
@@ -316,7 +327,76 @@ def say(value, x, y, tip=None, kind="talk", *, size=30, width=None):
             for j, t in enumerate(lines)
         )
 
-    return draw
+    has_tail = kind in ("talk", "think", "whisper")
+    region = Region(
+        "talk" if has_tail or kind == "shout" else "caption",
+        value,
+        x,
+        y,
+        w,
+        h,
+        size,
+        tip if has_tail else None,
+        speaker,
+        dotted=kind == "think",
+    )
+    return marked(draw, region)
+
+
+def _wrap(value, width, size):
+    lines = []
+    for paragraph in value.split("|"):
+        while length(paragraph, size) > width:
+            split = max(
+                (
+                    i
+                    for i in range(1, len(paragraph))
+                    if paragraph[i] == " " and length(paragraph[:i], size) <= width
+                ),
+                default=0,
+            )
+            if not split:
+                raise ValueError("긴 낱말은 |로 나누세요. " + value)
+            lines.append(paragraph[:split])
+            paragraph = paragraph[split + 1 :].lstrip()
+        lines.append(paragraph)
+    return "|".join(lines)
+
+
+def scene(bg, cast, *, scenery=(), h=420):
+    """같은 배경과 배역의 위치를 유지하고 컷마다 연기와 앞쪽 소품을 바꾼다."""
+
+    def frame(acting, *foreground, gap=22):
+        actors = []
+        for role, directions in acting.items():
+            name, x, y, z = cast[role]
+            actors.append(actor(name, x, y, z, speaker=role, **directions))
+        return panel(bg, *scenery, *actors, *foreground, h=h, gap=gap)
+
+    return frame
+
+
+def dialogue(bg, *turns, size=28, zoom=1, gap=22):
+    """한두 사람의 (이름, 대사, 표정, 자세)를 순서대로 배치한다."""
+    if len(turns) not in (1, 2) or not 0.5 <= zoom <= 1.2 or size < 24:
+        raise ValueError("한두 명, 배율 0.5~1.2, 글자 크기 24 이상을 사용하세요.")
+    slot = 600 / len(turns)
+    wrapped = [_wrap(t[1], slot - 76, size) for t in turns]
+    rows = max(t.count("|") + 1 for t in wrapped)
+    top = 16 + (rows * size * 1.19 + 35) / 2
+    scale = (1 if len(turns) == 1 else 0.82) * zoom
+    face_y = top * 2 + max(145 if t[0] == "rami" else 109 for t in turns) * scale + 18
+    layers = []
+    for i, ((name, _, emotion, pose), line) in enumerate(zip(turns, wrapped)):
+        x = slot * (i + 0.5)
+        who = str(i + 1)
+        layers.append(
+            actor(name, x, face_y, scale, emotion, pose, flip=bool(i), speaker=who)
+        )
+        layers.append(
+            say(line, x, top, (x, face_y - 86 * scale), size=size, speaker=who)
+        )
+    return panel(bg, *layers, h=int(face_y + 145 * scale + 15), gap=gap)
 
 
 def panel(bg, *layers, h=420, gap=22, cut="round"):
@@ -438,7 +518,11 @@ def export(file, svg, paper=None):
     return primary
 
 
-def save(file, title, panels, **kw):
+def save(file, title, panels, *, viewport=375, minimum=14, **kw):
+    for issue in review(
+        panels, cols=kw.get("cols", 1), viewport=viewport, minimum=minimum
+    ):
+        warnings.warn(issue, stacklevel=2)
     return export(file, render(title, panels, **kw), kw.get("paper", "#fffaf1"))
 
 
