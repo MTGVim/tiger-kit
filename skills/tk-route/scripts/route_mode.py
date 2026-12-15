@@ -1186,9 +1186,8 @@ def main(argv=None):
             print("application record:", "present" if rec.exists() else "absent")
         if args.rule_file:
             print("managed rule marker:", rule_apply(args.rule_file, "status", args.host or "unknown"))
-        print("profile files: unverified\nprofile load: unverified\nselection rule: unverified")
-        for tier in TIERS:
-            print(f"{tier} effective model/effort: unverified")
+        print("unverified: profile files, profile load, selection rule, "
+              f"effective model/effort ({', '.join(TIERS)})")
     elif args.cmd == "path":
         print("destination:", pth)
     elif args.cmd == "validate":
