@@ -144,7 +144,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | [tk-video](skills/tk-video/SKILL.md) | `hybrid` | ExplainRoo와 Three.js로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. |
 | [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신·전달과 고아 항목 정리를 맡습니다. |
 | [tk-audio](skills/tk-audio/SKILL.md) | `hybrid` | 새 음성·음악·효과음을 만들고 검증한 WAV와 제작에 필요한 기록을 전달합니다. |
-| [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거를 조사하고 접근법을 비교합니다. |
+| [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거와 접근법을 비교하고 스킬·프롬프트의 행동 변화와 성능 개선 효과를 평가합니다. |
 
 ### 대화·글쓰기
 

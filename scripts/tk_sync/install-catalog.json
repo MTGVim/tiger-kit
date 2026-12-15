@@ -48,6 +48,7 @@
       "requires": [
         "tk-ask-repo",
         "tk-audit",
+        "tk-delegation",
         "tk-explain",
         "tk-questioning",
         "tk-research",
