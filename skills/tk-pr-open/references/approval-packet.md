@@ -21,7 +21,7 @@ PR evidence requirement/state
 Evidence manifest entries/paths
 PR 만화: 포함 | 생략 | N/A + 이유
 Reviewed head/tree + diff basis + coverage/evidence (publication input)
-Review requirement/basis + reviewed | no review performed | missing review evidence
+Review requirement/basis + per scope: reviewed | intentional omission | no review performed | missing review evidence
 Publication candidate head/tree + comparison with reviewed target
 Known exclusions: unreviewed delta + re-review result | optional omission reason/approval
 Remote actions: operation + exact target + proposed change + order + explicit approval
@@ -85,11 +85,13 @@ See the required plan fields in [retrospective stack split](split-to-stack.md).
 
 최종 발행 확인 전에 적용되는 저장소·사용자 지침과 구현 담당 절차의 리뷰 요구를 확인합니다. 검토 대상 입력이 있으면 head/tree와 현재 발행 후보의 head/tree 및 검토 diff 기준을 비교합니다. head가 달라도 tree와 diff 기준이 같다고 입증되면 내용 차이 없음으로 기록합니다.
 
-입력이 없으면 리뷰를 수행하지 않은 경우와 수행했지만 대상 근거가 누락된 경우를 구분합니다. 리뷰가 필수가 아니고 실제로 수행하지 않았음이 확인되면 `검토 입력 없음, 미검토 범위 = 전체 base...HEAD diff`와 그 기준 base/head/tree·리뷰 요구의 근거를 `Known exclusions`에 적습니다. 그 미검토 범위를 사용자에게 제시하고 명시적으로 승인받은 뒤에만 발행할 수 있으며, 검토 완료로 표기하지 않습니다. 이 승인은 검토 입력이 없다는 사실과 전체 미검토 범위를 포함해야 하며 일반 PR 요청에서 추론하지 않습니다.
+구현 단계에서 사용자가 생략하기로 한 리뷰는 저장소와 비교 기준, 대상 내용, 생략 범위와 이유, 적용되는 리뷰 요구를 대조합니다. 현재도 생략이 허용되고 대상이 일치하면 해당 범위는 미검토로 표시하고 `Known exclusions`에 사유와 결정을 적습니다. 전체 변경의 리뷰를 생략했을 때도 같은 결정을 재사용합니다. 리뷰나 생략 승인을 다시 요청하지 않고 미검토 범위를 최종 미리보기에 포함해 원격 발행 승인을 받습니다. 이후 추가되거나 달라진 내용은 아래 변경 범위 대조 절차를 따릅니다.
 
-검토 대상 입력이 없는데 리뷰가 필수이거나, 리뷰 요구·수행 여부를 확인할 수 없거나, 수행한 리뷰의 대상 근거가 누락·불명확하면 `Unverifiable`로 발행을 보류합니다. 필수 리뷰를 완료하고 유효한 대상 근거가 있는 경우에는 위의 정상 대조 경로를 따릅니다. 보류할 때는 필요한 base/head/tree와 미충족 범위를 명시하고 구현 담당자의 기존 리뷰 절차로 돌아가거나 그 정확한 대상으로 `/tk-review`를 요청하도록 안내합니다. 이 스킬이 리뷰를 자동 호출하지 않으며, 테스트·정적 검사나 생략 승인으로 필수 독립 리뷰를 대신하지 않습니다.
+이전 결정이 적용되지 않는 범위는 별도로 확인합니다. 리뷰 입력이 없으면 실제로 수행하지 않은 경우와 수행했지만 대상 근거가 누락된 경우를 구분합니다. 리뷰가 선택 사항이고 수행하지 않았음이 확인되면 기준 base/head/tree, 리뷰 요구의 근거와 미검토 범위(전체라면 `전체 base...HEAD diff`)를 `Known exclusions`에 적습니다. 해당 범위를 검토하지 않았다는 사실을 최종 발행 승인에 명시해 함께 확인합니다. 일반 PR 요청은 발행 준비 의사로만 해석하고, 실제 검토한 범위만 검토 완료로 표시합니다.
 
-내용이 다르면 `Known exclusions`에 바뀐 범위를 기록합니다. 재검토가 필수이거나 구현 담당자가 기존 권한으로 재검토를 이어갈 수 있으면 해당 담당자에게 반환하고, 결과를 받으면 새 후보를 대조합니다. 사용자만 정할 선택적 재검토 여부가 남으면 질문 도구로 한 가지를 확인합니다. 선택적 검토 생략이 허용되면 미검토 범위와 사유를 최종 발행 자료에 적고 한 번의 발행 승인에 포함합니다. 검토 여부는 실제 근거대로 표시합니다. 스택은 원본 검토 트리와 최종 tip의 일치 및 계층별 검증을 함께 보존합니다.
+필수 리뷰를 수행하지 않았거나, 리뷰 요구·수행 여부를 확인할 수 없거나, 수행한 리뷰의 대상 근거가 누락·불명확하면 `Unverifiable`로 발행을 보류합니다. 필수 리뷰를 완료하고 유효한 대상 근거가 있는 경우에는 위의 정상 대조 경로를 따릅니다. 보류할 때는 필요한 base/head/tree와 미충족 범위를 명시하고 구현 담당자의 기존 리뷰 절차로 돌아가거나 그 정확한 대상으로 `/tk-review`를 요청하도록 안내합니다. 이 스킬이 리뷰를 자동 호출하지 않으며, 테스트·정적 검사나 생략 승인으로 필수 독립 리뷰를 대신하지 않습니다.
+
+검토하거나 생략하기로 한 대상과 내용이 다르면 `Known exclusions`에 바뀐 범위를 기록합니다. 변경된 범위에만 리뷰 요구를 다시 확인합니다. 재검토가 필수이거나 구현 담당자가 기존 권한으로 재검토를 이어갈 수 있으면 해당 담당자에게 반환하고, 결과를 받으면 새 후보를 대조합니다. 사용자만 정할 선택적 재검토 여부가 남으면 질문 도구로 한 가지를 확인합니다. 선택적 검토 생략이 허용되면 미검토 범위와 사유를 최종 발행 자료에 적고 한 번의 발행 승인에 포함합니다. 검토 여부는 실제 근거대로 표시합니다. 스택은 원본 검토 트리와 최종 tip의 일치 및 계층별 검증을 함께 보존합니다.
 
 <a id="additional-remote-actions"></a>
 ## 부가 원격 행동
