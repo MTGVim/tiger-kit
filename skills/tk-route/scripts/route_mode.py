@@ -460,17 +460,19 @@ def validate(data):
     return errors, warnings
 
 
-def plan(data, provider):
+def plan(data, provider, *, include_roles=True):
     if provider not in data["providers"] and provider not in PROVIDERS:
         raise ValueError(f"알 수 없는 공급자: {provider}")
     table = data["providers"].get(provider, {})
-    rows = ["| 티어 | 맡는 일 | 저장된 모델 / effort | 출처 |", "|---|---|---|---|"]
+    rows = (["| 티어 | 맡는 일 | 저장된 모델 / effort | 출처 |", "|---|---|---|---|"]
+            if include_roles else ["| 티어 | 저장된 모델 / effort | 출처 |", "|---|---|---|"])
     for tier in TIERS:
         cell = table.get(tier)
         model_effort = f"{cell['model']} / {cell['effort']}" if cell else "미설정"
         origin = "사용자 override" if f"{provider}.{tier}" in data.get("overrides", {}) else ""
         description = data.get("tiers", {}).get(tier, TIER_DESCRIPTIONS[tier])
-        rows.append(f"| {tier} | {description} | {model_effort} | {origin} |")
+        role = f" {description} |" if include_roles else ""
+        rows.append(f"| {tier} |{role} {model_effort} | {origin} |")
     return "\n".join(rows)
 
 
@@ -1177,8 +1179,8 @@ def main(argv=None):
               if requested else "business tier at delegation")
         print("host support: unverified; actual delegated model/effort: unverified")
         providers = [args.provider] if args.provider else dict.fromkeys((*PROVIDERS, *data["providers"]))
-        for provider in providers:
-            print("\nprovider:", provider, "\n" + plan(data, provider))
+        for index, provider in enumerate(providers):
+            print("\nprovider:", provider, "\n" + plan(data, provider, include_roles=index == 0))
         if args.host:
             if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.host):
                 raise ValueError("잘못된 호스트")
