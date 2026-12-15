@@ -90,7 +90,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 현재 변경을 만화로 보려면 `/tk-pr-comics`를 실행하세요. 이미 열린 PR이나 연결된 이슈는 `/tk-pr-comics MTGVim/tiger-kit#583`처럼 지정합니다. 변경 전후와 리뷰 순서를 설명하는 만화와 브라우저 미리보기를 만듭니다. PR 발행을 준비할 때는 변경을 설명하는 데 도움이 되는 경우에 만화를 만들고 첨부 범위까지 한 번에 승인받습니다.
 
-일반 만화와 PR 만화는 Python 3.10 이상과 rsvg-convert로 그립니다. cwebp가 있으면 무손실 WebP를 기본으로 전달하고, 없으면 PNG를 전달합니다. 편집용 SVG도 남깁니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터](skills/tk-char/references/characters.md)와 [말풍선·글꼴·Rough.js](skills/tk-comics/NOTICE.md)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
+일반 만화와 PR 만화는 Python 3.10 이상과 rsvg-convert로 그립니다. cwebp가 있으면 무손실 WebP를 기본으로 전달하고, 없으면 PNG를 전달합니다. 편집용 SVG도 남깁니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터](skills/tk-char/references/characters.md)와 [말풍선·글꼴·Rough.js](skills/tk-comics/THIRD_PARTY_NOTICES.txt)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
 
 ### 세션 인수인계
 
@@ -201,4 +201,4 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 - [설치 마이그레이션](MIGRATION.md)
 - [TigerKit 라이선스](LICENSE)
 
-제3자 라이선스와 저작권 고지는 해당 스킬의 배포 파일에 포함합니다.
+제3자 자료를 배포하는 스킬은 해당 스킬 루트의 `THIRD_PARTY_NOTICES.txt`에 라이선스 원문과 저작권 고지를 포함합니다.

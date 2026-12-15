@@ -152,9 +152,9 @@ metadata:
 
 TigerKit에서는 필수 하위 에이전트 런타임 가정, `grill-me`와
 `grill-with-docs` 같은 래퍼, 자동 구현 전환과 영속 상태를 제거합니다. 원본
-저작권 및 MIT 고지는 [LICENSE.txt](LICENSE.txt)에 있습니다.
+저작권 및 MIT 고지는 [제3자 고지](THIRD_PARTY_NOTICES.txt)에 있습니다.
 
-초기 목적 탐색과 실질적 대안 비교는 [Superpowers brainstorming](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/brainstorming/SKILL.md)을 참고했습니다. 기존 질문 라운드와 대화 기본값을 적용하며 상류의 필수 설계 문서·구현 전이·시각 서버는 사용하지 않습니다. 원문 고지는 [UPSTREAM-LICENSES.txt](UPSTREAM-LICENSES.txt)에 있습니다.
+초기 목적 탐색과 실질적 대안 비교는 [Superpowers brainstorming](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/brainstorming/SKILL.md)을 참고했습니다. 기존 질문 라운드와 대화 기본값을 적용하며 상류의 필수 설계 문서·구현 전이·시각 서버는 사용하지 않습니다. 원문 고지는 [제3자 고지](THIRD_PARTY_NOTICES.txt)에 있습니다.
 
 <a id="artifact-paths"></a>
 ## 산출물 경로

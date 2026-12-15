@@ -35,7 +35,7 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+         font: 15px/1.55 var(--tk-font, system-ui, sans-serif); }
   header .download { display: inline-flex; align-items: center; justify-content: center; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 8px; text-decoration: none; }
   header .download:hover { border-color: var(--accent); }
   header .download:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -122,6 +122,7 @@
   #capOverlay > div { position: absolute; }
   #capOverlay[data-bottom] > div { translate: 0 var(--caption-controls-shift, 0px); }
   #capOverlay .cap-line { white-space: pre; color: #fff; }
+  video::cue { font-family: sans-serif; color: white; background: rgba(0, 0, 0, .7); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   @media (max-width: 640px) {
     .speed { flex-wrap: wrap; flex: 0 1 auto; min-width: 0; }
@@ -130,7 +131,6 @@
     .side .head { flex-wrap: wrap; }
   }
 </style>
-__NATIVE_CAPTION_STYLE__
 </head>
 <body>
 <header data-tk-topbar>
@@ -243,15 +243,15 @@ __SHARED_HTML_CONTROLS__
       toggle.setAttribute('aria-pressed', String(track.mode === 'showing'));
     });
   }
-  // === CAPTIONS: overlay drawn from the assembler's caption style (same font, size, ink-fitted box, position) ===
+  // === CAPTIONS: overlay drawn from the assembler's caption style (reference size and positioning, measured with the browser font) ===
   const STYLE = DATA.caption_style;
   if (STYLE && CUES.length) {
     let showCaptions = true;
     const W = STYLE.video.width, H = STYLE.video.height, size = STYLE.size * H, pad = STYLE.pad * H;
     const modern = STYLE.version === 2;
     const padY = modern ? STYLE.pad_y * H : pad, centerX = modern ? STYLE.center_x * W : W / 2;
-    // libass fits ascender+descender into the size; CSS sizes the em, so scale by the font's em/(ascent+descent)
-    const font = `${STYLE.font.weight} ${size * STYLE.font.em_per_size}px "${STYLE.font.family}"`;
+    const family = getComputedStyle(document.body).fontFamily;
+    const font = `${STYLE.font.weight} ${size * STYLE.font.em_per_size}px ${family}`;
     const overlay = document.createElement('div');
     overlay.id = 'capOverlay'; overlay.hidden = true; overlay.setAttribute('aria-hidden', 'true');
     Object.assign(overlay.style, { width: W + 'px', height: H + 'px' });
@@ -262,13 +262,7 @@ __SHARED_HTML_CONTROLS__
                left: m.actualBoundingBoxLeft, ascent: m.actualBoundingBoxAscent, fontAscent: m.fontBoundingBoxAscent, fontDescent: m.fontBoundingBoxDescent }; };
     function wrap(cue) {
       const text = cue.text;
-      // Use the measured ASS split when available. Python offsets count code points.
-      if (modern && STYLE.breaks) {
-        const at = STYLE.breaks[cue.start_ms], chars = Array.from(text.trim());
-        if (!at && !text.includes('\n')) return [text.trim()];
-        if (at && at < chars.length) return [chars.slice(0, at).join(''), chars.slice(at).join('').trimStart()];
-      }
-      // Older receipts and standalone styles need browser measurements.
+      // Keep explicit subtitle lines and measure wrapping with the browser's font.
       const lines = [], limit = STYLE.wrap_width * H;
       for (const paragraph of text.replace(/\r/g, ' ').split('\n')) {
         let rest = paragraph.trim();
@@ -299,7 +293,7 @@ __SHARED_HTML_CONTROLS__
         borderRadius: STYLE.radius * H + 'px', background: `rgba(${rgb.join(',')},${alpha})` });
       nodes.push(box);
       let top = y + (h - blockH) / 2;
-      for (const l of lines) { // place each line so its ink box starts where libass put it
+      for (const l of lines) { // position the measured glyph outline
         const el = document.createElement('div'); el.className = 'cap-line'; el.textContent = l.text;
         Object.assign(el.style, { font, lineHeight: (l.fontAscent + l.fontDescent) + 'px', color: '#' + STYLE.text_color,
           left: (x + pad + (blockW - l.w) / 2 + l.left) + 'px', top: (top + l.ascent - l.fontAscent) + 'px' });
@@ -309,10 +303,10 @@ __SHARED_HTML_CONTROLS__
       const result = { nodes, rect: [x, y, w, h], lines: lines.length };
       layouts.set(cue, result); return result;
     }
-    let shown = null, fontReady = false, fontFailed = false, fallbackTrack;
+    let shown = null, fallbackTrack;
     function useNativeCaptions() {
       return document.fullscreenElement === video || video.webkitDisplayingFullscreen ||
-        document.pictureInPictureElement === video || fontFailed ||
+        document.pictureInPictureElement === video ||
         (video.readyState >= 1 && (video.videoWidth !== W || video.videoHeight !== H));
     }
     function drawCaptions() {
@@ -321,7 +315,7 @@ __SHARED_HTML_CONTROLS__
       if (fallbackTrack) fallbackTrack.mode = native && showCaptions ? 'showing' : 'disabled';
       const ms = (video.currentTime || 0) * 1000;
       const i = cueAt(ms);
-      const cue = !native && showCaptions && fontReady && video.readyState >= 1 &&
+      const cue = !native && showCaptions && video.readyState >= 1 &&
         i >= 0 && ms < CUES[i].end_ms ? CUES[i] : null;
       if (cue === shown) return;
       shown = cue;
@@ -341,8 +335,6 @@ __SHARED_HTML_CONTROLS__
       const shift = Math.max(0, clearance - (1 - STYLE.box_bottom) * H);
       overlay.style.setProperty('--caption-controls-shift', `-${shift}px`);
     }
-    document.fonts.load(font).then((faces) => { fontReady = !!faces.length; fontFailed = !fontReady; drawCaptions(); },
-      () => { fontFailed = true; drawCaptions(); });
     const frame = () => {
       drawCaptions();
       framePending = !video.paused;

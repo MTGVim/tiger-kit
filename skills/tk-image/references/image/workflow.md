@@ -49,4 +49,4 @@
 
 ## 출처
 
-[출처와 조정](references/sources.md)에 고정 revision과 `keep | adapt | omit` 판단을 기록했습니다. [LICENSE.txt](LICENSE.txt)를 독립 배포에 포함합니다.
+[출처와 조정](references/sources.md)에 고정 revision과 `keep | adapt | omit` 판단을 기록했습니다. [제3자 고지](../../THIRD_PARTY_NOTICES.txt)를 독립 배포에 포함합니다.

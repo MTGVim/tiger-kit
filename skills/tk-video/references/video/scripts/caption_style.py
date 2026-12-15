@@ -19,7 +19,7 @@ import struct
 import sys
 
 VERSION = 2
-FONT_NAME = "Pretendard"                # libass FontName and the player's @font-face family
+FONT_NAME = "Pretendard"                # libass FontName
 FONT_DIR = "assets/pretendard"         # video/ relative; build_movie copies it to libass fontsdir
 FONT_FILE = "pretendard-regular.otf"   # the only face in FONT_DIR; libass Bold=-1 emboldens it synthetically
 BAND_SIZE = .05                        # SRT slides and appended bands

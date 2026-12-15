@@ -16,4 +16,4 @@ omit: Waza의 자동 리뷰/발행 통합, collector·runtime framework·memory 
 IME·네이티브·PDF 전용 진단, 강제 표식·회귀 테스트 suite 복제는 도입하지 않습니다.
 `tk-review`는 기존 명시 호출 전용 계약을 유지합니다. 일반 리뷰 요청에 특정 호스트의 `/code-review`
 존재를 가정하거나 자동으로 호출하지 않습니다. 원본의 성능·호스트 라우팅 효과는 실행 검증하지 않았습니다.
-각 독립 배포 패키지의 `LICENSE.txt`에 MIT 고지를 보존합니다.
+각 독립 배포 패키지의 `THIRD_PARTY_NOTICES.txt`에 MIT 고지를 보존합니다.

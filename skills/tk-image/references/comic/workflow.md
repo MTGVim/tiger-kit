@@ -50,4 +50,4 @@
 
 ## 출처
 
-[출처와 적용 판단](references/sources.md)에 고정 revision과 조정 범위를 기록합니다. [LICENSE.txt](LICENSE.txt)의 고지를 독립 배포에도 유지합니다.
+[출처와 적용 판단](references/sources.md)에 고정 revision과 조정 범위를 기록합니다. [제3자 고지](../../THIRD_PARTY_NOTICES.txt)의 고지를 독립 배포에도 유지합니다.

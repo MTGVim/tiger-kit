@@ -320,8 +320,6 @@ def studio(output, *, shelf="", effects="", cover=""):
         H / "assets/page.css",
         H / "assets/page.js",
         H / "scripts/html_controls.py",
-        H / "assets/pretendard-regular.woff2",
-        H / "assets/pretendard-ofl.md",
     ]:
         if not f.is_file() or f.resolve() != f:
             raise RuntimeError(f"tk-explain 설치를 확인하세요. {f}")

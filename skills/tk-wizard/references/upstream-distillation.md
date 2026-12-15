@@ -4,7 +4,7 @@
 2026-11-04에 `mattpocock/skills`의 최신 `main`을
 [`4ae2317ddb22b046e26455e4f9c9b3aaaf62212d`](https://github.com/mattpocock/skills/tree/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d)로
 고정하고 `skills/engineering/wizard/SKILL.md`, `template.sh`, `docs/engineering/wizard.md`를 확인했습니다.
-관계는 `adapted`이며 원본 MIT 고지는 [LICENSE.txt](../LICENSE.txt)에 보존합니다.
+관계는 `adapted`이며 원본 MIT 고지는 [제3자 고지](../THIRD_PARTY_NOTICES.txt)에 보존합니다.
 
 - **keep:** 근거 있는 단계, 값의 출처·목적지, 현재 행동과 진행 표시, 일반/비밀 입력 구분과 재실행입니다.
   짧은 절차에는 기존 대화를 유지합니다.

@@ -36,7 +36,7 @@
 
 공용 조작 영역은 기본 44px 이상이며 키보드 포커스를 표시합니다. 공용 아이콘에는 `data-tk-icon`과 `aria-hidden="true"`를 지정하고 아이콘만 표시하는 버튼에는 접근성 이름을 붙입니다.
 
-한글을 포함한 문서의 공용 서체는 Pretendard입니다. 기준 배포본은 [Pretendard v1.3.9](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9), revision `5c41199ea0024a9e0b2cb31735265056e5472d76`의 [SIL Open Font License 1.1](https://github.com/orioncactus/pretendard/blob/5c41199ea0024a9e0b2cb31735265056e5472d76/LICENSE)을 따릅니다. 문서 빌더는 영상 자막에 쓰는 것과 같은 Pretendard Regular WOFF2와 라이선스 고지를 HTML에 포함합니다. 별도로 제작하는 HTML도 Pretendard를 우선하며 기기에 글꼴이 없고 HTML에 포함하지 않은 경우 시스템 한글 서체로 표시합니다.
+문서 빌더와 독립 HTML은 기기에 설치된 시스템 글꼴로 표시합니다. 공용 글꼴 우선순위는 컴포넌트 CSS의 `--tk-font`를 따릅니다. 기본 전달 HTML은 글꼴 파일 없이 오프라인에서 열립니다.
 
 <a id="comparison-table"></a>
 ### 수치 비교표
@@ -98,7 +98,7 @@ JavaScript 전에 해당 상태를 HTML로 렌더링하고 JavaScript 없이는 
 저장한 HTML의 자체 완결성, 앵커 대상, 이스케이프를 검사합니다.
 화면 검사 범위는 아래에 따라 담당 스킬이 결정합니다. 요청한 렌더링을 이용할 수 없으면 `Unverifiable`입니다.
 
-실시간 도해 출처는 호출 패키지의 출처 파일에 보관하고, 호출 패키지의 `LICENSE.txt`에 MIT 고지를 보존합니다.
+실시간 도해 출처는 호출 패키지의 출처 파일에 보관하고, 호출 패키지의 `THIRD_PARTY_NOTICES.txt`에 MIT 고지를 보존합니다.
 
 <a id="presentation-profiles"></a>
 ## 표현 프로필

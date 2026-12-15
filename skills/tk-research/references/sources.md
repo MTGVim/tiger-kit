@@ -88,7 +88,7 @@
 
 설치된 동작은 SKILL.md, `experiments.md`, `state.md`와 `persistence.md`가 소유합니다.
 과거 압박 시나리오는 Git 이력에 있습니다. 저장소 eval framework는 폐기되었습니다.
-증류 출처의 테스트는 설계 근거로 읽었으며 실행하거나 TigerKit 검증이라고 주장하지 않았습니다. 원본 증류 출처 라이선스는 아래에 보존되어 있습니다.
+증류 출처의 테스트는 설계 근거로 읽었으며 실행하거나 TigerKit 검증이라고 주장하지 않았습니다.
 사용자의 loop 호출 정정으로 패키지는 모델 호출이 활성화된 `hybrid`로 바뀝니다. 선택에는 구체적인 지속 조사·재개 요청이 필요하며 선택 자체는 권한을 부여하지 않습니다.
 
 <a id="continuing-project-revision-reviewed-2026-10-02"></a>
@@ -125,12 +125,12 @@
 MDN `nav`/`details`와 W3C bypass-blocks는 기본 탐색·접근성 의미를 설명하며 조사 효과를 설명하지 않습니다. 비교 로컬 eval은 동률과 비용·재개·부정적 결과의 한계를 보존합니다.
 
 설치된 담당 문서는 `SKILL.md`입니다. 지속 동작은 조건에 따라 `persistent-research.md`,
-`experiments.md`, `state.md`와 `persistence.md`가 담당합니다. 위 과거 증류 출처 결정은 출처 기록이며 현재 운영 권한이 아닙니다. 원본 라이선스 텍스트는 [upstream 라이선스](../UPSTREAM-LICENSES.txt)에 있습니다.
+`experiments.md`, `state.md`와 `persistence.md`가 담당합니다. 위 출처 기록에서 검토한 리비전과 당시 도입 결정을 확인할 수 있습니다. 배포에 동봉하는 원문 고지는 [업스트림 라이선스](../THIRD_PARTY_NOTICES.txt)에 있습니다.
 
 <a id="shared-clear-writing"></a>
 ## 공통 명확한 글쓰기
 
-`../../tk-writing/references/clear-writing.md`는 `tk-writing`이 소유하는 단일 참조 계약입니다. 이전 `tk-rewrite` 계보는 `tk-explain/references/sources.md`에 기록되어 있습니다. 원본 MIT 고지는 이 패키지의 `LICENSE.txt`에 유지됩니다. 참조를 읽어도 별도 글쓰기 워크플로 실행 권한이나 출력 상태 소유권은 부여되지 않습니다.
+`../../tk-writing/references/clear-writing.md`는 `tk-writing`이 소유하는 단일 참조 계약입니다. 이전 `tk-rewrite` 계보는 `tk-explain/references/explanation/references/sources.md`에 기록되어 있습니다. 원본 MIT 고지는 조사 스킬의 `THIRD_PARTY_NOTICES.txt`에 있습니다. 참조를 읽어도 별도 글쓰기 워크플로 실행 권한이나 출력 상태 소유권은 부여되지 않습니다.
 
 <a id="html-quality-extension-2026-10-07"></a>
 ## HTML 품질 확장(2026-10-07)

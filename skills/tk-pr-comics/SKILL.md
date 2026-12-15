@@ -90,7 +90,7 @@ PR의 주된 효과를 먼저 판별합니다. 접두사나 추가된 줄 수에
 
 대본을 확정하기 전에 [독립 리뷰](../tk-delegation/references/delegation.md)를 한 번 받습니다. 리뷰어에게 대본 텍스트와 네 가지 기준(컷 간 인과, 작업자 시점, 차분한 어조, 처음 읽는 사람이 이해할 문장)만 전달합니다. 리뷰어는 `LGTM` 또는 `[컷] 현재 문구 / 문제 / 수정 제안`을 반환합니다. 사용자 문구와 코드로 확인한 사실을 기준으로 제안을 한 번 반영합니다. 독립 리뷰를 실행할 수 없으면 그 한계를 밝힙니다.
 
-PR의 근거와 플롯을 반영한 뒤 [tk-comics의 대본 확인](../tk-comics/references/authoring.md#script-review)을 적용합니다. 단독 요청이나 명시적인 대본 확인 요청은 해당 확인 절차를 따릅니다. PR 발행 담당자가 로컬 제작을 맡긴 경우에는 확정한 목적과 표현 요구 안에서 대본을 검토하고 바로 제작합니다. 확인한 대본을 [PR 대본 규격](references/story.md)에 맞춰 `story.json`으로 작성하고 아래 명령을 실행합니다. PR 전용 빌더는 플롯과 근거를 검사한 뒤 [만화 엔진](../tk-comics/SKILL.md)의 캐릭터와 식자, 손그림 선을 사용합니다. 배역은 대본에 지정하며 기본은 톰입니다. [외부 자산 고지](../tk-comics/NOTICE.md)를 유지합니다.
+PR의 근거와 플롯을 반영한 뒤 [tk-comics의 대본 확인](../tk-comics/references/authoring.md#script-review)을 적용합니다. 단독 요청이나 명시적인 대본 확인 요청은 해당 확인 절차를 따릅니다. PR 발행 담당자가 로컬 제작을 맡긴 경우에는 확정한 목적과 표현 요구 안에서 대본을 검토하고 바로 제작합니다. 확인한 대본을 [PR 대본 규격](references/story.md)에 맞춰 `story.json`으로 작성하고 아래 명령을 실행합니다. PR 전용 빌더는 플롯과 근거를 검사한 뒤 [만화 엔진](../tk-comics/SKILL.md)의 캐릭터와 식자, 손그림 선을 사용합니다. 배역은 대본에 지정하며 기본은 톰입니다. [외부 자산 고지](../tk-comics/THIRD_PARTY_NOTICES.txt)를 유지합니다.
 
 ```sh
 python3 "$SKILL/scripts/build.py" --check "$OUT/story.json"

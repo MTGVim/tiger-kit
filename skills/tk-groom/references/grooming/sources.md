@@ -142,7 +142,7 @@ Apache-2.0이며 코드·문장·fixture를 제품에 가져오지 않았습니�
 `tw93/Waza@6095341ad46b063619f4d0a5afc1c6fa8f1b4696`의 `skills/health/SKILL.md`와
 `skills/think/SKILL.md`를 2026-11-11에 본문 대조했습니다. 기존 범위·읽기 전용 감사·조건부 설계
 비교는 keep, 실제 MCP 상태/권한 수단 및 최소안/핵심 전제 검토는 adapt, collector·자동 실행·
-새 프레임워크는 omit합니다. MIT 고지는 이 패키지의 `LICENSE.txt`에 보존합니다.
+새 프레임워크는 omit합니다. MIT 고지는 이 패키지의 `THIRD_PARTY_NOTICES.txt`에 보존합니다.
 https://github.com/tw93/Waza/tree/6095341ad46b063619f4d0a5afc1c6fa8f1b4696
 
 ## 제거된 제작 경로

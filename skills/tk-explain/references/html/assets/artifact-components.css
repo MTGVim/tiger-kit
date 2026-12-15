@@ -21,7 +21,7 @@
   --tk-topbar-height: 52px;
   --tk-control-gap: .5rem;
   --tk-section-gap: 1rem;
-  --tk-font: Pretendard, "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --tk-font: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
 
 /* The document canvas belongs to the shell, including when a builder supplies its own body styles. */

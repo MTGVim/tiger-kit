@@ -138,7 +138,7 @@ TigerKit fixture는 사용할 수 없음, 부분 제공, 의도적 누락, 전�
 이미 가르친 자료를 빠르게 찾아보는 유용한 보조 자료를 유지합니다. 선택적인 과정 내부
 `reference/` 단위, 링크, 필수 주의사항과 출처를 기존 주제 식별 정보, 이어가기와 HTML 계약에
 맞게 적응합니다. 장별 할당량, 빈 골격, 루트 workspace framework, flashcard, 알림, 숙달 추론과
-새 렌더링 의존성을 제외합니다. 출처의 원래 MIT 고지는 이 패키지의 `LICENSE.txt`에 이미 포함되어 있습니다.
+새 렌더링 의존성을 제외합니다. 출처의 원래 MIT 고지는 이 패키지의 `THIRD_PARTY_NOTICES.txt`에 이미 포함되어 있습니다.
 
 upstream 증류를 위한 유지보수 기록이며 스킬의 읽기 경로에 포함되지 않습니다.
 
@@ -174,7 +174,7 @@ upstream 증류를 위한 유지보수 기록이며 스킬의 읽기 경로에 �
 프로젝트 친숙도는 기존 독자·맥락 계약을 독립적으로 확장한 것이며, 검증된 upstream 프로젝트
 친숙도 규칙이 있다는 주장이 아닙니다.
 
-원래 MIT 고지는 호출 패키지의 `LICENSE.txt`에 있습니다.
+원래 MIT 고지는 호출 패키지의 `THIRD_PARTY_NOTICES.txt`에 있습니다.
 
 평가 강도와 확실성의 구분에는 `dotoricode/korean-humanizer`, `4fc566b7d7ded76887f7a85c0886e44796e5e38c`의 `references/ko-ai-signals.md`와 네이티브 스킬 QA를 참고합니다. 양보 표현 보존에는 `conorbronsdon/avoid-ai-writing`, `bdeb726580634868b254972d8eab1a9340d9db16`의 `FALSE_CONCESSION`, PR #359와 그 fixture를 참고합니다. 의미 보존과 과잉 교정 금지 사례를 적응하고 detector 정규식, taxonomy, 출력 템플릿과 런타임 도구는 제외합니다.
 
@@ -196,7 +196,7 @@ upstream 증류를 위한 유지보수 기록이며 스킬의 읽기 경로에 �
 가벼운 상호작용과 읽을 수 있는 정적 상태를 유지합니다. 공유 순수 모델 계산, 작은 조작부,
 검증된 기본값과 단순화 모델 공개를 적응합니다. upstream 템플릿, 외부 의존성, 강제적인 그림 우선
 배치와 자동 열기는 제외합니다. 별도의 upstream 동작 평가와 런타임 효과는 검증되지 않았습니다.
-호출 패키지의 `LICENSE.txt`가 MIT 고지를 보존합니다.
+호출 패키지의 `THIRD_PARTY_NOTICES.txt`가 MIT 고지를 보존합니다.
 
 ## interactive-examples.md
 
@@ -233,7 +233,7 @@ upstream 증류를 위한 유지보수 기록이며 스킬의 읽기 경로에 �
 그 token 유출 점검은 이해, 전이나 TigerKit 학습 효과를 입증하지 않습니다. upstream harness는
 실행하지 않았습니다. TigerKit 동작 시나리오는 독립적으로 작성했습니다. 실제 수업 진행 점검은
 구현 근거이며 통제된 학습 비교가 아닙니다. Matt Pocock의 MIT 고지는 이미 있었으며 Hammer의
-MIT 고지는 `LICENSE.txt`에 포함되어 있습니다.
+MIT 고지는 `THIRD_PARTY_NOTICES.txt`에 포함되어 있습니다.
 
 <a id="content-only-document-assembly-2026-10-25"></a>
 ## 콘텐츠만으로 문서 조립하기 (2026-10-25)

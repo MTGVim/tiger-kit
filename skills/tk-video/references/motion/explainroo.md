@@ -43,7 +43,7 @@ explainroo render film --quality final --out render.mp4
 
 ## 프로젝트 한글 글꼴
 
-시스템에 설치된 글꼴을 Explainroo 장면에 쓰려면 사용이 허용된 파일을 프로젝트 `assets/fonts/`에 복사합니다. `video.json`의 `fonts`에 프로젝트 기준 상대 경로를 넣습니다. 기본 글꼴은 [tk-explain의 Pretendard Regular WOFF2](../../../tk-explain/references/html/assets/pretendard-regular.woff2)를 사용합니다. 이 파일을 프로젝트의 `assets/fonts/pretendard-regular.woff2`로 복사하고 다음 값을 기존 설정에 합칩니다. 사용이 허용된 굵은 글꼴 파일을 이미 확보한 경우에는 해당 파일과 굵기를 추가로 등록합니다. 따로 확보한 글꼴이 없으면 Regular로 진행합니다.
+시스템에 설치된 글꼴을 Explainroo 장면에 쓰려면 사용이 허용된 파일을 프로젝트 `assets/fonts/`에 복사합니다. `video.json`의 `fonts`에 프로젝트 기준 상대 경로를 넣습니다. 기본 글꼴은 [영상 스킬의 Pretendard Regular WOFF2](../video/assets/pretendard-regular.woff2)를 사용합니다. 이 파일을 프로젝트의 `assets/fonts/pretendard-regular.woff2`로 복사하고 다음 값을 기존 설정에 합칩니다. 사용이 허용된 굵은 글꼴 파일을 이미 확보한 경우에는 해당 파일과 굵기를 추가로 등록합니다. 따로 확보한 글꼴이 없으면 Regular로 진행합니다.
 
 ```json
 {

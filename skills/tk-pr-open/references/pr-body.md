@@ -46,6 +46,6 @@ PR 본문과 QA 단계에 UI 근거 기준을 적용합니다. 발행 전에 필
 
 PR을 생성하거나 기존 본문을 갱신하기 직전에 [GFM 렌더링](gfm-rendering.md)을 읽습니다. 미디어 참조와 최종 템플릿까지 반영한 정확한 후보를 실제 저장소 context로 렌더링하고, 의도하지 않은 취소선이나 끊긴 코드 스팬이 없는지 확인합니다. 본문이 바뀌면 다시 검사하고, 확인 실패·불가 상태에서는 해당 본문 발행을 보류합니다. 소스 Markdown과 템플릿을 보존하며 렌더링 HTML로 교체하지 않습니다.
 
-출처: 가역성·영향 범위 보호 조건은 `mattpocock/skills@d81f3a183412e71a5b1e84ca21bc1a35eea03a60`의 `skills/engineering/pr/SKILL.md`를 적응시켰습니다. TigerKit의 템플릿, 근거와 발행 계약은 유지하고 upstream의 필수 본문과 라벨은 제외합니다. 원본 MIT 고지: [LICENSE.txt](../LICENSE.txt).
+출처: 가역성·영향 범위 보호 조건은 `mattpocock/skills@d81f3a183412e71a5b1e84ca21bc1a35eea03a60`의 `skills/engineering/pr/SKILL.md`를 적응시켰습니다. TigerKit의 템플릿, 근거와 발행 계약은 유지하고 upstream의 필수 본문과 라벨은 제외합니다. 원본 MIT 고지: [제3자 고지](../THIRD_PARTY_NOTICES.txt).
 
 PR에 수동 QA 목록을 넣을 때는 구현·검증 단계에서 준비한 Markdown 체크리스트를 사용합니다. 목록이 필요하고 전달받은 내용이 없으면 호출자에게 요청합니다.
