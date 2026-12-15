@@ -1,3 +1,8 @@
+제3자 라이선스 및 저작권 고지
+
+========================================================================
+스킬 공통 고지
+
 MIT License
 
 Copyright (c) 2026 Matt Pocock
@@ -22,57 +27,13 @@ SOFTWARE.
 
 ---
 
-MIT License
-
-Copyright (c) 2025 Tom Rochette
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-Attribution: security-audit-skill
-
-MIT License
-
-Copyright (c) 2025-2026 Cloudflare, Inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
 Repeated MIT license notice
 
 Copyright (c) 2026 Matt Pocock
 
 The complete identical MIT license notice is included earlier in this file.
+
+---
 
 MIT License
 
@@ -378,114 +339,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Shreya Shankar
-
-The complete identical MIT license notice is included earlier in this file.
-
-addyosmani/clarity
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Addy Osmani
-
-The complete identical MIT license notice is included earlier in this file.
-
-nicobailon/visual-explainer
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Nico Bailon
-
-The complete identical MIT license notice is included earlier in this file.
-
-mattpocock/skills
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Matt Pocock
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 humanizer-kr contributors
-
-The complete identical MIT license notice is included earlier in this file.
+========================================================================
+업스트림 고지
 
 MIT License
 
-Copyright (c) 2026 snflkd
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR IN CONNECTION WITH
-THE SOFTWARE.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 epoko77-ai
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-K-Humanizer
-
-Repeated MIT license notice
-
-Copyright (c) 2026 K-Humanizer contributors
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-avoid-ai-writing
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Conor Bronsdon
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-AIScientists-Dev/academic-humanizer
-MIT License
-
-Copyright (c) 2026 AIScientists-Dev
-
-This work builds on "humanizer" by blader (https://github.com/blader/humanizer, MIT) and adopts
-standards from "ARMS" (https://github.com/koaeraser/ARMS); see the Acknowledgments in README.md.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-associated documentation files (the "Software"), to deal in the Software without restriction,
-including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
-and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial
-portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
-
-
-anything-to-course
-MIT License
-
-Copyright (c) 2026 lowwwbank
+Copyright (c) 2026 Rohan K George
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -504,58 +363,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-
-vividoc
-MIT License
-
-Copyright (c) 2025 viviDoc Contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-dotoricode/korean-humanizer
-
-Repeated MIT license notice
-
-Copyright (c) 2026 dotoricode
-
-The complete identical MIT license notice is included earlier in this file.
 
 ---
 
-Repeated MIT license notice
-
-Copyright (c) 2025 Every
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Cathryn Lavery
-
-The complete identical MIT license notice is included earlier in this file.
-
-SebastianElvis/hammer
-
 MIT License
 
-Copyright (c) 2026 Runchao Han
+Copyright (c) 2026 Matt Pocock
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -574,101 +387,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Shreya Shankar
-
-The complete identical MIT license notice is included earlier in this file.
-
-addyosmani/clarity
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Addy Osmani
-
-The complete identical MIT license notice is included earlier in this file.
-
-nicobailon/visual-explainer
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Nico Bailon
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 humanizer-kr contributors
-
-The complete identical MIT license notice is included earlier in this file.
-
-MIT License
-
-Copyright (c) 2026 snflkd
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR IN CONNECTION WITH
-THE SOFTWARE.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 epoko77-ai
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-K-Humanizer
-
-Repeated MIT license notice
-
-Copyright (c) 2026 K-Humanizer contributors
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-avoid-ai-writing
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Conor Bronsdon
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-AIScientists-Dev/academic-humanizer
-MIT License
-
-Copyright (c) 2026 AIScientists-Dev
-
-This work builds on "humanizer" by blader (https://github.com/blader/humanizer, MIT) and adopts
-standards from "ARMS" (https://github.com/koaeraser/ARMS); see the Acknowledgments in README.md.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-associated documentation files (the "Software"), to deal in the Software without restriction,
-including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
-and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial
-portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
 
 MIT License
 
@@ -692,39 +410,31 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-dotoricode/korean-humanizer
-
-Repeated MIT license notice
-
-Copyright (c) 2026 dotoricode
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Matt Pocock
-
-The complete identical MIT license notice is included earlier in this file.
-
----
-
-Repeated MIT license notice
+MIT License
 
 Copyright (c) 2025 Every
 
-The complete identical MIT license notice is included earlier in this file.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Repeated MIT license notice
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Copyright (c) 2025 Cathryn Lavery
-
-The complete identical MIT license notice is included earlier in this file.
-
-joshuawheelock/grill-me
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 MIT License
 
-Copyright (c) 2026 grill-me contributors
+Copyright (c) 2025 Claude AI Research Skills Contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -744,11 +454,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-ysk8hori/delta-typescript-graph-action
-
 MIT License
 
-Copyright (c) 2023 ホリちゃん
+Copyright (c) 2026 Udit Goenka
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -768,21 +476,58 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+MIT License
+
+Copyright (c) 2026 Companion, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+references/blind-comparison
+
+MIT License
+
+Copyright (c) 2026 Matt Pocock
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ---
 
-Explanation-selection provenance notices
-
-The principle descriptions are independently authored selective adaptations. No upstream
-code, instruction block, template, artwork or bundled font is redistributed. Existing
-notices above are unchanged; the source license notices below are retained for provenance.
-
-
-JimLiu/baoyu-skills @ 1567581c26ec29f4216c6e6835415bf30343b0e3
-
 MIT License
 
-Copyright (c) 2026 Jim Liu
+Copyright (c) 2025 Every
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -802,34 +547,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-
-OrRon/EpicInfographics @ bf97e589df21302aacb24d9c7631393e81b9a015
-
 MIT License
 
-Copyright (c) 2026 epic-infographics contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-associated documentation files (the "Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
-following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial
-portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
-LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
-EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
-USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-excalidraw/excalidraw @ e7b534668a60add7f725531f3c9abf32508c7b4e
-
-MIT License
-
-Copyright (c) 2020 Excalidraw
+Copyright (c) 2025 Cathryn Lavery
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -849,9 +569,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-
-anthropics/skills canvas-design @ ca45fc496a3436251f191354091d557da31c15b5
-
+========================================================================
+Google Gemini DemoLab (deep-research 보강)
 
                                  Apache License
                            Version 2.0, January 2004
@@ -1041,7 +760,7 @@ anthropics/skills canvas-design @ ca45fc496a3436251f191354091d557da31c15b5
       same "printed page" as the copyright notice for easier
       identification within third-party archives.
 
-   Copyright 2026 Anthropic, PBC.
+   Copyright [yyyy] [name of copyright owner]
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -1055,342 +774,3 @@ anthropics/skills canvas-design @ ca45fc496a3436251f191354091d557da31c15b5
    See the License for the specific language governing permissions and
    limitations under the License.
 
-Repeated MIT license notice
-
-Copyright (c) 2026 Matt Pocock
-
-The complete identical MIT license notice is included earlier in this file.
-
-Attribution: security-audit-skill
-
-Repeated MIT license notice
-
-Copyright (c) 2025-2026 Cloudflare, Inc.
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Every
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Matt Pocock
-
-The complete identical MIT license notice is included earlier in this file.
-
----
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Matt Pocock
-
-The complete identical MIT license notice is included earlier in this file.
-
----
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Thariq Shihipar
-
-The complete identical MIT license notice is included earlier in this file.
-
-addyosmani/clarity
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Addy Osmani
-
-The complete identical MIT license notice is included earlier in this file.
-
-nicobailon/visual-explainer
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Nico Bailon
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Shreya Shankar
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 humanizer-kr contributors
-
-The complete identical MIT license notice is included earlier in this file.
-
-MIT License
-
-Copyright (c) 2026 snflkd
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR IN CONNECTION WITH
-THE SOFTWARE.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 epoko77-ai
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-K-Humanizer
-
-Repeated MIT license notice
-
-Copyright (c) 2026 K-Humanizer contributors
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-avoid-ai-writing
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Conor Bronsdon
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-AIScientists-Dev/academic-humanizer
-MIT License
-
-Copyright (c) 2026 AIScientists-Dev
-
-This work builds on "humanizer" by blader (https://github.com/blader/humanizer, MIT) and adopts
-standards from "ARMS" (https://github.com/koaeraser/ARMS); see the Acknowledgments in README.md.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-associated documentation files (the "Software"), to deal in the Software without restriction,
-including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
-and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial
-portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
-
-dotoricode/korean-humanizer
-
-Repeated MIT license notice
-
-Copyright (c) 2026 dotoricode
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Matt Pocock
-
-The complete identical MIT license notice is included earlier in this file.
-
----
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Every
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Cathryn Lavery
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Matt Pocock
-
-The complete identical MIT license notice is included earlier in this file.
-
----
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Every
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Cathryn Lavery
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Matt Pocock
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2025 Cathryn Lavery
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Shreya Shankar
-
-The complete identical MIT license notice is included earlier in this file.
-
-addyosmani/clarity
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Addy Osmani
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 humanizer-kr contributors
-
-The complete identical MIT license notice is included earlier in this file.
-
-MIT License
-
-Copyright (c) 2026 snflkd
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR IN CONNECTION WITH
-THE SOFTWARE.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 epoko77-ai
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-K-Humanizer
-
-Repeated MIT license notice
-
-Copyright (c) 2026 K-Humanizer contributors
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-avoid-ai-writing
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Conor Bronsdon
-
-The complete identical MIT license notice is included earlier in this file.
-
-
-AIScientists-Dev/academic-humanizer
-MIT License
-
-Copyright (c) 2026 AIScientists-Dev
-
-This work builds on "humanizer" by blader (https://github.com/blader/humanizer, MIT) and adopts
-standards from "ARMS" (https://github.com/koaeraser/ARMS); see the Acknowledgments in README.md.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-associated documentation files (the "Software"), to deal in the Software without restriction,
-including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
-and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial
-portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
-
-dotoricode/korean-humanizer
-
-Repeated MIT license notice
-
-Copyright (c) 2026 dotoricode
-
-The complete identical MIT license notice is included earlier in this file.
-
-Repeated MIT license notice
-
-Copyright (c) 2026 Matt Pocock
-
-The complete identical MIT license notice is included earlier in this file.
-
-MIT License
-
-Copyright (c) 2025 devswha
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-MIT License
-
-Copyright (c) 2026 Ayoub Ghriss
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.

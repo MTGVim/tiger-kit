@@ -149,6 +149,12 @@ class ReportPageTests(unittest.TestCase):
         self.assertEqual(build_page.inline(f'[{bold_code}](https://example.test)'),
                          '<a href="https://example.test"><strong>앞 <code>a**b</code> 뒤</strong></a>')
 
+    def test_report_uses_system_fonts_without_embedding_a_font(self):
+        page = build_page.build('# 보고서\n\n## 본문\n한글과 English', self.args)
+        self.assertIn('--tk-font: system-ui,', page)
+        self.assertNotIn('@font-face', page)
+        self.assertNotIn('data:font/', page)
+
     def test_properties_preserve_literal_values_and_render_links_under_title(self):
         manuscript = (
             '---\n프론트: "[저장소](https://example.test/repo)"\n확인일: 2026-12-10\n'

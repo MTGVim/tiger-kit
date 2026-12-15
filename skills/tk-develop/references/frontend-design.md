@@ -12,4 +12,4 @@
 
 ## 출처
 
-[google-gemini/demolab — gemini-frontend-design](https://github.com/google-gemini/demolab/blob/6a5e364114af46a31afd64f833a41e3d83271da6/skills/gemini-frontend-design/SKILL.md)의 첫 화면 목적 적합성, 장식 억제, 전체 화면 일관성 원칙을 독립적으로 재서술하고 조건부 적용으로 조정했습니다. 원문의 수치 제한과 별도 검수 절차는 도입하지 않습니다. [Apache-2.0 고지](demolab-LICENSE.txt). 효과의 모델별 실측은 아직 없습니다.
+[google-gemini/demolab — gemini-frontend-design](https://github.com/google-gemini/demolab/blob/6a5e364114af46a31afd64f833a41e3d83271da6/skills/gemini-frontend-design/SKILL.md)의 첫 화면 목적 적합성, 장식 억제, 전체 화면 일관성 원칙을 독립적으로 재서술하고 조건부 적용으로 조정했습니다. 원문의 수치 제한과 별도 검수 절차는 도입하지 않습니다. [Apache-2.0 고지](../THIRD_PARTY_NOTICES.txt). 효과의 모델별 실측은 아직 없습니다.

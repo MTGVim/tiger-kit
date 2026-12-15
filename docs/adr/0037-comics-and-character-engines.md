@@ -32,4 +32,4 @@ tk-pr-comics → tk-comics → tk-char
 
 ![톰과 다섯 친구가 모인 갤러리 표지](../comics/cover.png)
 
-[처음 제공된 캐릭터 콘셉트 원본](../comics/concept.png)은 디자인 배경을 설명할 때 사용한다. 그림 속 역할은 초기 예시이며 실제 배역은 대본마다 달라진다. 별도 프로젝트의 README에 옮길 때는 원본과 로고의 사용 범위, [글꼴과 라이브러리 고지](../../skills/tk-comics/NOTICE.md)를 함께 확인한다.
+[처음 제공된 캐릭터 콘셉트 원본](../comics/concept.png)은 디자인 배경을 설명할 때 사용한다. 그림 속 역할은 초기 예시이며 실제 배역은 대본마다 달라진다. 별도 프로젝트의 README에 옮길 때는 원본과 로고의 사용 범위, [글꼴과 라이브러리 고지](../../skills/tk-comics/THIRD_PARTY_NOTICES.txt)를 함께 확인한다.

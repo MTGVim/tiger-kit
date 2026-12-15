@@ -30,4 +30,4 @@
 작성한 콘텐츠를 변경한 뒤에는 다시 생성하고 검사를 최종 바이트에 결합합니다.
 렌더링한 HTML 전달에는 설치된 글쓰기 공통 참조의 [공통 작성자 검사](../html/references/html-render.md#responsive-author-checks)를 기본으로 적용합니다. 설명의 정확성 및 교육 품질과 독립 리뷰 기준은 이 제작 분기에서 검사합니다. 별도 요청이 필요한 확장 브라우저·기기 행렬과 기본 검사를 구분합니다. 승인된 독립 검수를 마치지 못하면 해당 관문은 `Unverifiable`로 남깁니다.
 
-[출처](references/sources.md)와 [라이선스](LICENSE.txt)를 보존합니다.
+[출처](references/sources.md)와 [라이선스](../../THIRD_PARTY_NOTICES.txt)를 보존합니다.

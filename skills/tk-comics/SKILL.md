@@ -29,7 +29,7 @@ metadata:
 
 [저작 기준](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 적용합니다. 결정이 필요하면 [질문 기준](../tk-questioning/references/overview.md)과 [질문 라운드](../tk-questioning/references/questions.md)를 읽습니다.
 
-Python 3.10 이상에서 아래 명령을 실행합니다. 종료 코드 0과 SVG OK, 이어서 WebP OK 또는 PNG OK를 확인합니다. 이 검사는 한글이 들어간 컷을 실제로 변환합니다. 이미지 출력에는 rsvg-convert가 필요합니다. cwebp가 있으면 무손실 WebP를 만들고, Node.js가 있으면 손그림 선을 더합니다. 필수 도구가 없으면 누락된 항목을 알리고 설치 승인을 확인합니다. [자산 고지](NOTICE.md)를 유지합니다.
+Python 3.10 이상에서 아래 명령을 실행합니다. 종료 코드 0과 SVG OK, 이어서 WebP OK 또는 PNG OK를 확인합니다. 이 검사는 한글이 들어간 컷을 실제로 변환합니다. 이미지 출력에는 rsvg-convert가 필요합니다. cwebp가 있으면 무손실 WebP를 만들고, Node.js가 있으면 손그림 선을 더합니다. 필수 도구가 없으면 누락된 항목을 알리고 설치 승인을 확인합니다. [자산 고지](THIRD_PARTY_NOTICES.txt)를 유지합니다.
 
 ```sh
 python3 -B "$SKILL/scripts/comic.py" check

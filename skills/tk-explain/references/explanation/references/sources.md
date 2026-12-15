@@ -25,7 +25,7 @@ upstream 증류를 위한 유지보수 기록이며, 스킬의 읽기 경로에 
 프로젝트 친숙도는 기존 독자·맥락 계약을 독립적으로 확장한 것이며,
 검증된 upstream 프로젝트 친숙도 규칙이 있다는 주장이 아닙니다.
 
-원본 MIT 고지는 호출 패키지의 `LICENSE.txt`에 있습니다.
+원본 MIT 고지는 호출 패키지의 `THIRD_PARTY_NOTICES.txt`에 있습니다.
 
 평가적 강도와 확실성의 구분은 `dotoricode/korean-humanizer`, `4fc566b7d7ded76887f7a85c0886e44796e5e38c`(`references/ko-ai-signals.md`와 기본 스킬 QA)를 참고합니다. 양보 표현 보존은 `conorbronsdon/avoid-ai-writing`, `bdeb726580634868b254972d8eab1a9340d9db16`(`FALSE_CONCESSION`, PR #359와 해당 fixture)을 참고합니다. 의미 보존과 과잉 교정을 금지해야 하는 사례를 조정하고, 탐지기 정규식, 분류 체계, 출력 템플릿과 런타임 도구는 제외합니다.
 
@@ -46,7 +46,7 @@ upstream 증류를 위한 유지보수 기록이며, 스킬의 읽기 경로에 
 계산, 작은 컨트롤, 검증된 기본값과 단순화된 모델의 공개를 조정합니다.
 upstream 템플릿, 외부 의존성, 강제적인 그림 우선 표현과
 자동 열기는 제외합니다. 별도의 upstream 동작 평가와 런타임 효과는
-미검증 상태입니다. 호출 패키지의 `LICENSE.txt`에 MIT 고지를 보존합니다.
+미검증 상태입니다. 호출 패키지의 `THIRD_PARTY_NOTICES.txt`에 MIT 고지를 보존합니다.
 
 ## interactive-examples.md
 
@@ -76,7 +76,7 @@ upstream 템플릿, 외부 의존성, 강제적인 그림 우선 표현과
 복사의 근거)를 검토했습니다. 의미 단위의 절, 고정·간결한 기본 탐색, 해시와 details를 조정합니다.
 원본 템플릿·스타일, CDN 글꼴, 기본 추적 commit과 오케스트레이션은 제외합니다. 런타임
 효과는 재현하지 않았습니다. 현재 정본 계약은 `tk-explain/references/html/references/html-output.md`입니다.
-소비자는 해당 설치된 담당 스킬을 읽으며, MIT 고지는 이 패키지의 `LICENSE.txt`에 유지합니다.
+소비자는 해당 설치된 담당 스킬을 읽으며, MIT 고지는 이 패키지의 `THIRD_PARTY_NOTICES.txt`에 유지합니다.
 
 <a id="html-quality-extension-2026-10-07"></a>
 ## HTML 품질 확장(2026-10-07)
@@ -297,12 +297,12 @@ QA·갤러리·prototype·질문 인터페이스와 기존 사용자 산출물�
 증류 전에 아래의 고정 파일을 확인했습니다. 이 출처는 원칙에 참고하며
 런타임 의존성이 아닙니다. 선택 참조와 평가 프롬프트는 독립적으로
 작성했습니다. 원본 지침 블록, 렌더러 코드, 템플릿, 이미지나 글꼴은 포함하지 않습니다.
-출처 기록을 위해 원본 라이선스 고지를 이 패키지의 `LICENSE.txt`에 보존합니다.
+검토한 원본과 라이선스는 아래 표에서 확인할 수 있습니다.
 
 | Upstream과 고정 revision | 확인한 구현과 설계 근거 | 출력을 정의하는 동작: 유지 또는 명시적 대체 | 유지·조정·제외 |
 | --- | --- | --- | --- |
 | [JimLiu/baoyu-skills](https://github.com/JimLiu/baoyu-skills/tree/1567581c26ec29f4216c6e6835415bf30343b0e3), `1567581c26ec29f4216c6e6835415bf30343b0e3`, MIT | `skills/baoyu-infographic/SKILL.md`(배치·스타일, 학습 목표와 백엔드 경계), 해당 스킬의 `references/analysis-framework.md`, `docs/testing.md`, 루트 `LICENSE`를 확인했습니다. | AI 생성 래스터, 구조 이후 배치×스타일·종횡비 확인, 생성 전 전체 프롬프트 보존, 코드로 그린 대체물과 텍스트 오버레이 금지를 유지합니다. 런타임 네이티브 래스터 경로를 통해 이를 유지합니다. | 정보 구조와 시각 스타일의 분리를 유지합니다. 출처에 충실한 순서를 현재 설명 근거와 렌더러에 맞게 조정합니다. 제공자 탐색은 이용 가능한 네이티브 이미지 도구에 맞게 조정합니다. 프롬프트·확인·텍스트 수정 계약은 유지합니다. 공급업체 전용 백엔드 경로 선택, EXTEND 설정, 할당량, 고정 기본 조합과 원문 그대로의 산문만 허용하는 제약은 제외합니다(정확한 데이터는 계속 보존합니다). |
-| [anthropics/skills canvas-design](https://github.com/anthropics/skills/tree/ca45fc496a3436251f191354091d557da31c15b5/skills/canvas-design), `ca45fc496a3436251f191354091d557da31c15b5`, Apache-2.0 | `skills/canvas-design/SKILL.md`(철학, 위계와 영역 안에 들어가는 읽기 쉬운 텍스트), 패키지 `LICENSE.txt`, eval·NOTICE 탐색을 위한 저장소 트리를 확인했습니다. | 필수 텍스트가 있는 시각적 PNG/PDF 산출물로 디자인 철학을 표현합니다. 명시적으로 선택한 삽화 래스터 또는 정밀한 정적 시각 자료로 대체합니다. HTML에서 원칙만 조정한 것은 다른 출력이며, upstream의 정식 실행이 아닙니다. | 의도적인 공간 위계를 유지합니다. 필요한 설명 텍스트를 삭제하지 않고 짧은 디자인 의도로 조정합니다. 설명의 선행 요건을 삭제하지 않고 시각 산출물 경로를 조정합니다. 철학 문서 할당량, 장인정신 수사, 필수 글꼴 다운로드와 번들 글꼴은 제외합니다. |
+| [anthropics/skills canvas-design](https://github.com/anthropics/skills/tree/ca45fc496a3436251f191354091d557da31c15b5/skills/canvas-design), `ca45fc496a3436251f191354091d557da31c15b5`, Apache-2.0 | `skills/canvas-design/SKILL.md`(철학, 위계와 영역 안에 들어가는 읽기 쉬운 텍스트), 패키지 `THIRD_PARTY_NOTICES.txt`, eval·NOTICE 탐색을 위한 저장소 트리를 확인했습니다. | 필수 텍스트가 있는 시각적 PNG/PDF 산출물로 디자인 철학을 표현합니다. 명시적으로 선택한 삽화 래스터 또는 정밀한 정적 시각 자료로 대체합니다. HTML에서 원칙만 조정한 것은 다른 출력이며, upstream의 정식 실행이 아닙니다. | 의도적인 공간 위계를 유지합니다. 필요한 설명 텍스트를 삭제하지 않고 짧은 디자인 의도로 조정합니다. 설명의 선행 요건을 삭제하지 않고 시각 산출물 경로를 조정합니다. 철학 문서 할당량, 장인정신 수사, 필수 글꼴 다운로드와 번들 글꼴은 제외합니다. |
 | [OrRon/EpicInfographics](https://github.com/OrRon/EpicInfographics/tree/bf97e589df21302aacb24d9c7631393e81b9a015), `bf97e589df21302aacb24d9c7631393e81b9a015`, MIT | `skills/epic-infographics/SKILL.md`, 해당 스킬의 `references/composition.md`, `docs/PLAN.md`(구성과 수동 평가의 근거), 루트 `LICENSE`와 트리를 확인했습니다. | 독립형 HTML/CSS/SVG를 PNG로 렌더링하고 확인하며, 검사·렌더링·검토를 반복합니다. 정밀한 요약 PNG·캡처 경로로 유지합니다. AI 일러스트레이션은 명시적으로 다른 선택적 표현이며, 원래 렌더러가 아닙니다. | 의미 있는 초점 대상과 읽기 경로를 유지합니다. 적합한 경우에만 출처가 결합된 중심 장면을 조정합니다. 미니멀리즘의 전면 금지, 독자 대상 우월성 주장, 면적·유형 비율, Google Fonts, 원본 렌더러 구현(기존의 확인된 PNG 캡처로 대체합니다), 설치와 선택적 움직임 장치는 제외합니다. |
 | [excalidraw/excalidraw](https://github.com/excalidraw/excalidraw/tree/e7b534668a60add7f725531f3c9abf32508c7b4e), `e7b534668a60add7f725531f3c9abf32508c7b4e`, MIT | `README.md`(손그림 편집기와 SVG 내보내기), `packages/element/src/renderElement.ts`(RoughJS canvas 그리기), `packages/excalidraw/tests/export.test.tsx`(배율, 메타데이터와 변환된 이미지 내보내기), 루트 `LICENSE`를 확인했습니다. | PNG/SVG 내보내기가 있는 편집 가능한 손그림 canvas입니다. 명시적인 독립 SVG 스케치 또는 래스터 일러스트레이션을 통해 대체 출력 선택지를 유지합니다. 실제 도구가 없으면 어느 쪽도 편집 가능한 Excalidraw canvas·내보내기가 아닙니다. | 친근한 스케치 표현을 유지합니다. 장면 기하 구조·라벨 검사 아래 독립적인 비활성 SVG로 조정합니다. RoughJS·편집기 코드, 내보내기 메타데이터, 협업, 런타임, 자산과 충실도 주장은 제외합니다. 이 표현은 Excalidraw와 대비되는 것이며, Excalidraw로 제작한 것이 아닙니다. |
 
@@ -357,7 +357,7 @@ baoyu의 생성 래스터, 도구 호출 전 프롬프트, 정확한 데이터, 
 배치를 추론하고 스타일 선택지와 함께 보여주며, 이미 명시되거나 위임된 축은 건너뜁니다.
 공급업체 백엔드 경로 선택·설정만 제외합니다. 네이티브 이미지 도구 사용을 보존하며, 도구가 없으면 정직하게 실패로 처리합니다.
 새 프롬프트 틀은 독립적으로 작성한 근거 제약을 사용하면서 사양·지침·콘텐츠·라벨 구조를
-따릅니다. 기존 MIT 출처 표시는 LICENSE.txt에 유지합니다.
+따릅니다. 기존 MIT 출처 표시는 `THIRD_PARTY_NOTICES.txt`에 유지합니다.
 Canvas와 Epic이 모두 AI 이미지 생성기인 것은 아닙니다. 모든 원본에 래스터 백엔드가 있었다고
 주장하지 말고 문서화된 시각·정적 산출물 정체성을 보존합니다. 독립
 SVG는 공개된 별도 표현으로 유지하며, Excalidraw 통합 주장으로 취급하지 않습니다.

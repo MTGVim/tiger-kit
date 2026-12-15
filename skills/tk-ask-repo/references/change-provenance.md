@@ -96,7 +96,7 @@ upstream 증류를 위한 유지보수 기록이며, 스킬의 읽기 경로에 
 프로젝트 친숙도는 기존 독자·맥락 계약을 독립적으로 확장한 것이며,
 검증된 upstream 프로젝트 친숙도 규칙이 있다는 주장이 아닙니다.
 
-원본 MIT 고지는 호출 패키지의 `LICENSE.txt`에 있습니다.
+원본 MIT 고지는 호출 패키지의 `THIRD_PARTY_NOTICES.txt`에 있습니다.
 
 평가적 강도와 확실성의 구분은 `dotoricode/korean-humanizer`, `4fc566b7d7ded76887f7a85c0886e44796e5e38c`(`references/ko-ai-signals.md`와 기본 스킬 QA)를 참고합니다. 양보 표현 보존은 `conorbronsdon/avoid-ai-writing`, `bdeb726580634868b254972d8eab1a9340d9db16`(`FALSE_CONCESSION`, PR #359와 해당 fixture)을 참고합니다. 의미 보존과 과잉 교정을 금지해야 하는 사례를 조정하고, 탐지기 정규식, 분류 체계, 출력 템플릿과 런타임 도구는 제외합니다.
 
@@ -117,7 +117,7 @@ upstream 증류를 위한 유지보수 기록이며, 스킬의 읽기 경로에 
 계산, 작은 컨트롤, 검증된 기본값과 단순화된 모델의 공개를 조정합니다.
 upstream 템플릿, 외부 의존성, 강제적인 그림 우선 표현과
 자동 열기는 제외합니다. 별도의 upstream 동작 평가와 런타임 효과는
-미검증 상태입니다. 호출 패키지의 `LICENSE.txt`에 MIT 고지를 보존합니다.
+미검증 상태입니다. 호출 패키지의 `THIRD_PARTY_NOTICES.txt`에 MIT 고지를 보존합니다.
 
 ## interactive-examples.md
 
