@@ -160,6 +160,21 @@ def entry_view(item, blobs):
     return {**item, "evidence_state": "stale" if stale(item["snapshot"], blobs) else "current"}
 
 
+def fold_observations(item):
+    fields = ("title", "severity", "evidence", "repro", "fix", "location", "evidence_files", "commit")
+    current = json.dumps({key: item[key] for key in fields}, sort_keys=True)
+    folded = []
+    for observation in item["observations"]:
+        finding = object_value(observation, "observation").copy()
+        require("same_as_item" not in finding, "Unexpected same_as_item in stored observation.")
+        lens = finding.pop("lens")
+        if json.dumps(finding, sort_keys=True) == current:
+            folded.append({"lens": lens, "same_as_item": True})
+        else:
+            folded.append(observation)
+    item["observations"] = folded
+
+
 def plan(state, payload, blobs, commit):
     files = scope_files(payload, blobs)
     file_set = set(files)
@@ -489,9 +504,12 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--ref", help="Local origin remote-tracking ref. Defaults to the target of origin/HEAD.")
     parser.add_argument("--items-only", action="store_true", help="Return only plan identity and requested ID details.")
+    parser.add_argument("--fold-observations", action="store_true", help="Mark plan observations identical to their item except for the lens.")
     args = parser.parse_args()
     if args.items_only and args.operation != "plan":
         parser.error("--items-only requires plan.")
+    if args.fold_observations and args.operation != "plan":
+        parser.error("--fold-observations requires plan.")
     try:
         helper = load_state_helper()
         raw = sys.stdin.read()
@@ -500,6 +518,10 @@ def main():
         if args.items_only:
             require(result["items"], "--items-only requires at least one ID in ids.")
             result = {key: result[key] for key in ("previous_commit", "commit", "ref", "items")}
+        if args.fold_observations:
+            for group in ("queue", "tracker_queue", "stale_items", "items"):
+                for item in result.get(group, []):
+                    fold_observations(item)
         result["axis"] = args.axis
         # Keep a single JSON line even for non-UTF-8 terminals and unusual Git paths.
         utf8 = (sys.stdout.encoding or "").lower() in ("utf-8", "utf8")
