@@ -488,12 +488,18 @@ def main():
     parser.add_argument("--repo", required=True, type=Path)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--ref", help="Local origin remote-tracking ref. Defaults to the target of origin/HEAD.")
+    parser.add_argument("--items-only", action="store_true", help="Return only plan identity and requested ID details.")
     args = parser.parse_args()
+    if args.items_only and args.operation != "plan":
+        parser.error("--items-only requires plan.")
     try:
         helper = load_state_helper()
         raw = sys.stdin.read()
         payload = object_value(json.loads(raw) if raw.strip() else {}, "input")
         result = run(helper, args, payload)
+        if args.items_only:
+            require(result["items"], "--items-only requires at least one ID in ids.")
+            result = {key: result[key] for key in ("previous_commit", "commit", "ref", "items")}
         result["axis"] = args.axis
         # Keep a single JSON line even for non-UTF-8 terminals and unusual Git paths.
         utf8 = (sys.stdout.encoding or "").lower() in ("utf-8", "utf8")
