@@ -656,21 +656,27 @@ async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarker
 function parseArgs(argv) {
   const repos = [];
   let noBootstrap = false;
+  let focus;
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === '--repo') {
       if (!argv[index + 1]) throw new Error('--repo requires owner/name');
       repos.push(argv[index + 1]);
       index += 1;
+    } else if (argv[index] === '--focus') {
+      if (focus || !/^[\w.-]+\/[\w.-]+#[1-9]\d*$/.test(argv[index + 1] ?? '')) {
+        throw new Error('--focus requires a single owner/name#number');
+      }
+      focus = argv[++index].toLowerCase();
     } else if (argv[index] === '--no-bootstrap') noBootstrap = true;
     else if (argv[index] === '--help' || argv[index] === '-h') return { help: true, repos: [], noBootstrap: false };
     else throw new Error(`Unknown argument: ${argv[index]}`);
   }
-  return { help: false, repos, noBootstrap };
+  return { help: false, repos, noBootstrap, focus };
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (args.help) { console.log('Usage: node triage.mjs [--no-bootstrap] [--repo owner/name]...'); return; }
+  if (args.help) { console.log('Usage: node triage.mjs [--no-bootstrap] [--repo owner/name]... [--focus owner/name#number]'); return; }
   const user = ghObject('user');
   if (!user.ok) throw new Error(`Unable to resolve GitHub identity: ${user.error}`);
   const userTeams = ghList('user/teams?per_page=100');
@@ -702,6 +708,9 @@ async function main() {
   if (!userTeams.ok) failures.unshift({ repository: null, error: `Unable to resolve team review membership: ${userTeams.error}` });
   const counts = items.reduce((accumulator, item) => { accumulator[item.category] = (accumulator[item.category] || 0) + 1; return accumulator; }, {});
   const generatedAt = new Date();
+  // Keep the full queue and failures even when only one row needs detailed evidence.
+  const focused = args.focus && items.filter(item =>
+    `${item.repository}#${item.number}`.toLowerCase() === args.focus);
   console.log(JSON.stringify({
     generatedAt: generatedAt.toISOString(),
     generatedAtLocal: formatLocalTimestamp(generatedAt),
@@ -715,9 +724,13 @@ async function main() {
     },
     repositories: repos,
     counts,
-    items,
+    items: focused?.length === 1 ? items.map(item => {
+      if (item === focused[0]) return item;
+      const { evidence, ...summary } = item;
+      return { ...summary, evidenceOmitted: true };
+    }) : items,
     failures,
-  }, null, 2));
+  }));
 }
 
 function isDirectRun() {

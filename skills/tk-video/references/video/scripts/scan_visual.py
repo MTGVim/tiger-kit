@@ -6,6 +6,8 @@ from collections import Counter
 import json
 import math
 import os
+import secrets
+import sys
 from pathlib import Path
 import re
 import statistics
@@ -182,6 +184,42 @@ def contact_sheet(video, times_path, output, ffmpeg):
     return {"sheet": str(output), "columns": columns, "times_s": times}
 
 
+def save_details(path, payload):
+    """Create a private report without following symlinks or replacing a path."""
+    path = path.absolute()
+    if '..' in path.parts:
+        raise ValueError('--details requires a path without parent traversal')
+    if os.open not in os.supports_dir_fd or not hasattr(os, 'O_NOFOLLOW'):
+        raise ValueError('--details requires safe directory-relative file creation')
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    directory = os.open(path.anchor, flags)
+    try:
+        for name in path.parent.parts[1:]:
+            child = os.open(name, flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        temporary = '.details-' + secrets.token_hex(16)
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                     0o600, dir_fd=directory)
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8') as output:
+                output.write(payload)
+            os.link(temporary, path.name, src_dir_fd=directory, dst_dir_fd=directory,
+                    follow_symlinks=False)
+        finally:
+            try:
+                os.unlink(temporary, dir_fd=directory)
+            except OSError as error:
+                if sys.stderr is not None:
+                    try:
+                        print(f'warning: cannot remove {temporary}: errno {error.errno}', file=sys.stderr)
+                    except (OSError, ValueError):
+                        pass
+    finally:
+        os.close(directory)
+    return str(path)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--video', type=Path, required=True)
@@ -190,6 +228,8 @@ def main():
     mode.add_argument('--flash', action='store_true', help="Find brief brightness spikes")
     mode.add_argument('--at-times', type=Path, help="JSON array of frame times in seconds")
     p.add_argument('--sheet', type=Path, help="New PNG output for --at-times")
+    p.add_argument('--details', type=Path, metavar='NEW_JSON',
+                   help="with --captions, save full JSON to a new file and print a summary")
     p.add_argument('--flash-delta', type=float, default=24)
     p.add_argument('--return-frames', type=int, default=3)
     for name, default in [('fps', 2.), ('top', 0.), ('bottom', .80), ('threshold', .004), ('min-seconds', 1.)]:
@@ -200,7 +240,11 @@ def main():
     a = p.parse_args()
     if bool(a.at_times) != bool(a.sheet):
         p.error("--at-times and --sheet must be used together")
+    if a.details is not None and a.captions is None:
+        p.error("--details requires --captions")
     try:
+        if a.details is not None and os.path.lexists(a.details):
+            raise ValueError(f'--details destination already exists: {a.details}')
         if a.flash:
             result = flash_candidates(a.video, a.ffmpeg, a.flash_delta, a.return_frames)
         elif a.at_times:
@@ -208,7 +252,17 @@ def main():
         else:
             result = scan(a.video, a.captions, a.fps, a.top, a.bottom, a.threshold,
                           a.min_seconds, a.edge_px, a.ffmpeg, a.ffprobe)
-        print(json.dumps(result, allow_nan=False))
+        payload = json.dumps(result, allow_nan=False)
+        if a.details is not None:
+            try:
+                details = save_details(a.details, payload + '\n')
+            except OSError as error:
+                raise ValueError(f'cannot save details: {error}') from error
+            summary = {key: value for key, value in result.items() if key != 'content_bounds'}
+            summary['content_bound_samples'] = len(result['content_bounds'])
+            summary['details'] = details
+            payload = json.dumps(summary, allow_nan=False)
+        print(payload)
         return int(bool(result.get('blank_narrated_runs') or result.get('edge_ink_runs')))
     except (ValueError, KeyError, TypeError, StopIteration, OSError, subprocess.SubprocessError) as exc:
         detail = str(exc) if isinstance(exc, ValueError) else 'visual scan failed'

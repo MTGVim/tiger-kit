@@ -27,7 +27,7 @@ metadata:
 
 # 글쓰기 품질
 
-사람이 읽는 글을 작성·수정·검수할 때 [저작 관문](references/authoring-gate.md)과 [명확한 글쓰기](references/clear-writing.md)를 적용합니다. 최종 결과를 채팅으로 전달할 때는 [채팅 전달](references/delivery.md)을 읽습니다.
+사람이 읽는 글을 작성·수정·검수할 때 [저작 관문](references/authoring-gate.md)과 [명확한 글쓰기](references/clear-writing.md)를 적용합니다. 두 문서는 긴 diff와 분리해 끝까지 읽고, 출력이 잘리면 빠진 구간만 이어 읽습니다. 최종 결과를 채팅으로 전달할 때는 [채팅 전달](references/delivery.md)을 읽습니다.
 
 문서의 목적과 독자에 맞는 구성을 정할 때는 [Diátaxis](references/diataxis.md)를, 설명 문서의 서식을 정할 때는 [독자용 서식](references/reader-formatting.md)을 읽습니다. 작성한 산문은 인계 전에 [저작 검사와 결과 보존](references/writing-checks.md)으로 검사합니다.
 

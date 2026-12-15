@@ -48,6 +48,7 @@ Seed는 사용자에게 보이는 설명을 한국어로 작성하며 정확한 
 변경 전에 `RESPONSE_BASE`를 정확히 승인된 PR head로 기록합니다. `RESPONSE_BASE..HEAD`(index-only는 `RESPONSE_BASE..COMMIT`)의 모든 제품 코드 또는 테스트 hunk는 승인된 `fixed` 지적 하나 또는 그 수정에 필요한 최소 인수 조건 및 회귀 보호에 대응해야 합니다. 지원 변경은 매핑된 대응을 빌드, 테스트 또는 검증하는 데 필요한 경우에만 허용됩니다. 기회에 편승한 리팩터링, 정리, 포맷, 의존성 업데이트나 인접 수정을 포함하지 않습니다.
 
 commit 전과 push 전에 다시 name-status, diffstat와 전체 대응 diff를 지적 매핑과 대조합니다.
+첫 대조가 완전하고 같은 세션에 남아 있으면 두 번째 전체 diff는 로컬에서 먼저 비교합니다. 같은 base·옵션으로 두 번 모두 성공한 전체 diff의 바이트(`cmp` 또는 SHA-256), 후보 tree와 지적 매핑이 모두 같을 때만 최신 name-status·diffstat와 일치 근거로 원문 재전송을 대신합니다. 변경·누락·비교 실패 시 전체를 다시 대조합니다. 미추적 파일과 작업 상태, 원격 head·승인 확인은 매번 유지합니다.
 workspace는 `RESPONSE_BASE..HEAD`, index-only commit 전에는 후보 tree, 이후에는 `RESPONSE_BASE..COMMIT`을 사용합니다. 실행이 소유한 매핑되지 않은 변경을 안전하게 제거합니다. 승인 범위나 무관한 작업을 바꾸지 않고 매핑되지 않은 변경을 분리할 수 없으면 발행하지 말고 계획 변경을 위해 중단합니다.
 
 <a id="execution"></a>

@@ -249,7 +249,10 @@ def main():
     parser.add_argument('--rules', type=Path, default=Path(__file__).resolve().parent.parent/'assets/prose-rules.json')
     parser.add_argument('--allow-heading', action='append', default=[], help='exact protected user heading; repeatable')
     parser.add_argument('--allow-boundary', action='append', default=[], help='exact pure boundary sentence; repeatable')
-    parser.add_argument('--json', action='store_true')
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument('--json', action='store_true')
+    output.add_argument('--group-warnings', action='store_true',
+                        help='list all line numbers for each repeated warning per file')
     args = parser.parse_args()
     try:
         rules = json.loads(args.rules.read_text(encoding='utf-8'))['rules']
@@ -266,8 +269,15 @@ def main():
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         for result in results:
+            warnings = {}
             for item in result['findings']:
-                print(f"{result['path']}:{item['line']}: {item['severity']} {item['rule']}: {item['message']}")
+                if args.group_warnings and item['severity'] == 'warning':
+                    key = (item['rule'], item['message'])
+                    warnings.setdefault(key, []).append(str(item['line']))
+                else:
+                    print(f"{result['path']}:{item['line']}: {item['severity']} {item['rule']}: {item['message']}")
+            for (rule, message), lines in warnings.items():
+                print(f"{result['path']}:{','.join(lines)}: warning {rule}: {message}")
         print('Blockers:', sum(x['severity']=='error' for r in results for x in r['findings']))
         if args.profile == 'skill':
             print('Negative-only warnings:', sum(x['rule']=='negative-only-instruction' for r in results for x in r['findings']))

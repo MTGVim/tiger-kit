@@ -495,7 +495,11 @@ def main():
         payload = object_value(json.loads(raw) if raw.strip() else {}, "input")
         result = run(helper, args, payload)
         result["axis"] = args.axis
-        print(json.dumps(result, ensure_ascii=True))
+        # Keep a single JSON line even for non-UTF-8 terminals and unusual Git paths.
+        utf8 = (sys.stdout.encoding or "").lower() in ("utf-8", "utf8")
+        line = json.dumps(result, ensure_ascii=not utf8, separators=(",", ":"))
+        line = re.sub(r"[\x85\u2028\u2029\ud800-\udfff]", lambda m: f"\\u{ord(m[0]):04x}", line)
+        print(line)
     except (LedgerError, OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")
     except helper.StateError as error:

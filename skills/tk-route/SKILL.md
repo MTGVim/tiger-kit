@@ -63,7 +63,7 @@ Visual 설정을 해제하려면 해당 공급자와 범위를 확인하고 승�
 
 인자 없는 호출은 1단계만, `recommend`는 아래 추천 절차를 따릅니다. `set`, `unset`, `map reset`은 위에 연결된 도우미를 실행하고 결과를 확인한 뒤 종료합니다.
 
-1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 저장된 모델·effort, 미설정 티어, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. `recommend`에서는 전체 상태 출력을 내부 조회에 사용하고, 개인 설정과 변경안은 2단계에서 연결을 확인한 호스트만 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
+1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 일반 위임 직전에 공급사가 확정됐으면 `status --provider <provider>`로 해당 표와 현재 정책만 새로 확인합니다. 공급사가 불분명하거나 전체 조회·추천이 필요하면 필터를 생략합니다. 저장된 모델·effort, 미설정 티어, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. `recommend`에서는 전체 상태 출력을 내부 조회에 사용하고, 개인 설정과 변경안은 2단계에서 연결을 확인한 호스트만 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
 2. **추천 대상과 비교 문서**: [호스트 안내](references/hosts.md#configured-hosts)에 따라 사용자가 설정한 공급자와 호스트를 읽기 전용으로 확인합니다. [비교 문서](references/compare.md#recommendation-evidence)를 만들고 HTML과 데이터를 검증합니다. 개인 Page 등록은 사용자가 명시적으로 요청한 경우에만 진행합니다. 세 공급사의 공개 자료로 검증한 `research.json`을 [계산 스크립트](references/selection.md#recommendation-calculator)에 전달합니다. T3 Code에서는 [현재 프로젝트의 새 스레드 기본값](references/hosts.md#t3-code)도 읽기 전용으로 조회합니다.
 3. **추천표**: 검증한 비교 문서 링크와 [단일 추천표](references/selection.md#option-preview)를 제시합니다. Standard와 Top은 한 설정씩, Visual은 추천과 다른 모델이 있을 때만 바로 아래에 `↳ 대안 모델`을 표시합니다. Visual만 요청하면 해당 행들만 보여 줍니다. 연결된 호스트가 없으면 공개 비교로 마칩니다.
 4. **후보 평가**: [추천 표](references/selection.md#recommendation-output)에 현재값, 제안값과 이유를 표시합니다. 미리보기와 달라진 값은 이유를 밝힙니다. 비교에 사용한 수치와 조건은 표에서 연결한 비교 문서에 둡니다.

@@ -10,6 +10,9 @@ import hashlib
 from html.parser import HTMLParser
 import json
 import mimetypes
+import os
+import secrets
+import sys
 import posixpath
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import threading
@@ -472,6 +475,57 @@ def browser_check(path, evidence, executable, widths, dom_only=False, runtime=RU
             'delivery_transport':('DOM-only set_content; navigation and origin storage unverified' if dom_only else 'fixed-byte loopback snapshot; file:// policy was not tested')}
 
 
+def save_details(path, payload):
+    """Create a private report without following symlinks or replacing a path."""
+    path = path.absolute()
+    if '..' in path.parts:
+        raise ValueError('--details requires a path without parent traversal')
+    if os.open not in os.supports_dir_fd or not hasattr(os, 'O_NOFOLLOW'):
+        raise ValueError('--details requires safe directory-relative file creation')
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    directory = os.open(path.anchor, flags)
+    try:
+        for name in path.parent.parts[1:]:
+            child = os.open(name, flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        temporary = '.details-' + secrets.token_hex(16)
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                     0o600, dir_fd=directory)
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8') as output:
+                output.write(payload)
+            os.link(temporary, path.name, src_dir_fd=directory, dst_dir_fd=directory,
+                    follow_symlinks=False)
+        finally:
+            try:
+                os.unlink(temporary, dir_fd=directory)
+            except OSError as error:
+                if sys.stderr is not None:
+                    try:
+                        print(f'warning: cannot remove {temporary}: errno {error.errno}', file=sys.stderr)
+                    except (OSError, ValueError):
+                        pass
+    finally:
+        os.close(directory)
+    return str(path)
+
+
+def browser_summary(browser):
+    views = browser['views']
+    locations = ('width', 'theme', 'ratio')
+    checks = ('errors', 'page_errors', 'warnings')
+    diagnostics = [
+        {key: row[key] for key in (*locations, *checks) if key in locations or row[key]}
+        for row in views if any(row[key] for key in checks)
+    ]
+    return {
+        **{key: value for key, value in browser.items() if key != 'views'},
+        'view_count': len(views),
+        'diagnostics': diagnostics,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('html', type=Path)
@@ -485,9 +539,15 @@ def main():
     parser.add_argument('--dom-only', action='store_true', help='render known self-contained bytes without URL navigation; does not test origin storage or file delivery')
     parser.add_argument('--chromium', default='/usr/bin/chromium', help='existing Chromium executable')
     parser.add_argument('--evidence', type=Path)
+    parser.add_argument('--details', type=Path, metavar='NEW_JSON',
+                        help='with --browser, save full JSON to a new file and print a summary')
     parser.add_argument('--widths', nargs='+', type=int, default=[375,400,1056,1100,1206,1216,1440])
     args = parser.parse_args()
+    if args.details is not None and not args.browser:
+        parser.error('--details requires --browser')
     try:
+        if args.details is not None and os.path.lexists(args.details):
+            raise ValueError(f'--details destination already exists: {args.details}')
         raw = args.html.read_bytes()
         paths = (args.html.absolute(), args.html.resolve())
         explanation_root = (Path.home() / '.tigerkit' / 'artifacts' / 'explanations').resolve()
@@ -516,10 +576,16 @@ def main():
                 checked = {(v['width'], v['theme']) for v in views if v.get('comparison_theme') == v['theme']}
                 if any((w, t) not in checked for w in args.widths for t in ('light', 'dark')):
                     raise RuntimeError('comparison colors could not be verified in both themes at every width')
-        print(json.dumps(result,ensure_ascii=False,indent=2))
         failure = bool(result['static_errors'])
         if isinstance(result['browser'], dict):
             failure |= bool(result['browser']['blocked_network']) or any(v['errors'] or v['page_errors'] for v in result['browser']['views'])
+        payload = json.dumps(result, ensure_ascii=False, indent=2)
+        if args.details is None:
+            print(payload)
+        else:
+            details = save_details(args.details, payload + '\n')
+            summary = {**result, 'browser': browser_summary(result['browser']), 'details': details}
+            print(json.dumps(summary, ensure_ascii=False))
         return 1 if failure else 0
     except (OSError, ValueError, RuntimeError) as error:
         parser.exit(2,str(error)+'\n')
