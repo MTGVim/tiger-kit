@@ -16,6 +16,10 @@ tk-pr-comics → tk-comics → tk-char
 - [tk-comics](../../skills/tk-comics/SKILL.md)는 대본과 배역을 정하고 컷과 배경, 글자와 말풍선을 합성한다. 일반 만화와 PR 만화 모두 편집용 SVG를 보존하고 완성본은 무손실 WebP로 전달한다. 한글과 선의 경계를 그대로 유지하면서 파일 크기를 줄일 수 있다. 변환 도구가 없거나 WebP의 크기 제한을 넘으면 PNG를 쓴다.
 - [tk-pr-comics](../../skills/tk-pr-comics/SKILL.md)는 명시적으로 호출할 때 변경 근거와 전후 비교, 리뷰어용 플롯을 맡는다. 기존 JSON의 자세와 표정은 [대본 규격](../../skills/tk-pr-comics/references/story.md)에 따라 새 배역에 맞춘다. Dee 전용 그림은 제외했다.
 
+## 만화 엔진과 제작 지침의 역할
+
+[저장소 공통 원칙](../../AGENTS.md#조사와-지침-경제성)에 따라 컷마다 반복하는 좌표 계산과 배치 검사는 엔진이 맡는다. 예를 들어 [카드 배열을 그리는 `lineup`](../../skills/tk-comics/scripts/direction.py)에서 강조 카드 옆의 효과음이 말풍선 꼬리와 겹치면 엔진이 효과음 위치를 바꾼다. 반전을 어느 컷에서 드러낼지처럼 이야기의 흐름과 독자가 아는 정보에 따라 달라지는 판단은 제작 지침에서 다룬다.
+
 ## 설명 만화의 배치와 검수
 
 [Comical-JS의 말풍선과 꼬리](https://github.com/BloomBooks/comical-js/blob/cfc6e537a76b1eb096a9f1029db7179e55b0ad47/src/bubble.ts)는 같은 층의 말풍선이 겹치면 경계를 합칠 수 있다. 기존 윤곽은 유지하고, 대화 순서와 화자 구분이 필요한 정적 만화에서는 겹침을 경고한다. 대화형 편집기와 Paper.js 런타임은 도입하지 않는다. [퀵정렬 대본](../../skills/tk-comics/examples/quicksort.py)은 동일한 컷을 이미지와 선택형 심화 문서에 사용한다. HTML 제작은 작업실에서 사용하던 공용 문서 조립 함수를 재사용한다.
