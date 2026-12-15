@@ -32,6 +32,7 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 | 오류 원인 조사와 수정 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 프로젝트 아이디어·목표·방향과 일반 계획 검토 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
 | UI 배치 비교 및 제품 설계 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) · [UI 배치 비교](skills/tk-brainstorm/references/ui-layout-comparison.md) |
+| 대상과 주제를 정해 개선 후보 한 건을 발굴하고 검증 후 커밋 | [tk-improve](skills/tk-improve/SKILL.md) |
 | 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
 | 제작 결과 비교, 갤러리 갱신 또는 “이 제작 비교에서 A 채택만 기록해 주세요” | [tk-research](skills/tk-research/SKILL.md) |
@@ -54,6 +55,7 @@ Seed·인수인계·검증 근거는 현재 worktree의 `.tigerkit/`에 저장�
 ### 대표 사용 예시
 
 ```text
+using tk-improve, 주문 내역에서 같은 정보를 반복 조회하는 비용을 줄여 주세요.
 using tk-develop, 검색 화면에 필터 기능을 추가해 주세요.
 using tk-develop, 결제 버튼을 누르면 오류가 발생하는 원인만 조사해 주세요.
 using tk-brainstorm, 사이드 프로젝트 후보를 비교하고 방향을 함께 정해 주세요.
@@ -111,6 +113,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 기획과 API를 확인해 준비된 범위부터 구현하고 검증합니다. |
+| [tk-improve](skills/tk-improve/SKILL.md) | `hybrid` | 한 번에 후보 하나를 시험하고 개선이 입증되면 로컬에 한 건을 커밋합니다. 같은 작업 공간에서 다시 호출하면 이전 결과를 이어 봅니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그·보안·성능·구조·테스트·제품 중 여러 축을 골라 한 라운드씩 이어 가거나 전체를 탐색합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |

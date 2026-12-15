@@ -148,6 +148,15 @@
         "tk-writing"
       ]
     },
+    "tk-improve": {
+      "requires": [
+        "tk-ask-repo",
+        "tk-develop",
+        "tk-questioning",
+        "tk-research",
+        "tk-writing"
+      ]
+    },
     "tk-inquiry": {
       "requires": [
         "tk-ask-repo",

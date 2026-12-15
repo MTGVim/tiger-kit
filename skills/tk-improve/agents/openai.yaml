@@ -1,0 +1,5 @@
+interface:
+  short_description: "대상과 주제에 맞는 개선 후보 하나를 시험하고 효과가 확인되면 커밋합니다."
+  default_prompt: "$tk-improve로 지정한 대상과 주제에서 개선할 한 건을 골라 효과와 회귀를 검증하세요. 채택한 변경만 로컬에 한 번 커밋하고 다음 호출에 필요한 근거를 남기세요."
+policy:
+  allow_implicit_invocation: true

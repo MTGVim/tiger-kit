@@ -1,5 +1,5 @@
 interface:
-  short_description: "외부 사례 비교, 스킬 행동 평가, 성능 실험과 지속 연구를 수행합니다."
+  short_description: "외부 사례와 실험 근거를 비교하고 이전 조사를 이어갑니다."
   default_prompt: "$tk-research로 현재 목표와 제약을 확인하고 근거를 비교하여 결론을 제시하세요. 필요할 때만 지속 상태와 실험으로 승격하고 검증된 결과의 배경·선택 이유·한계를 현재 대화에서 설명하고 HTML 등 별도 산출물은 요청한 경우에 만드세요."
 policy:
   allow_implicit_invocation: true
