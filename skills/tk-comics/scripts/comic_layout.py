@@ -68,6 +68,7 @@ def marked(layer, *regions):
         return layer(i) if callable(layer) else layer
 
     draw.regions = (*getattr(layer, "regions", ()), *regions)
+    draw.windows = getattr(layer, "windows", ())
     return draw
 
 
@@ -90,7 +91,23 @@ def lettering(label, x, y, w, size, turn=0):
     )
 
 
+def outside_frame(region, points):
+    """볼록 사각형의 각 변에서 가장 바깥쪽인 글자 모서리를 검사한다."""
+    for i, (x, y) in enumerate(points):
+        u, v = points[(i + 1) % 4]
+        dx, dy = u - x, v - y
+        margin = dx * (region.y - y) - dy * (region.x - x)
+        if 2 * margin < abs(dx) * region.h + abs(dy) * region.w:
+            return True
+    return False
+
+
 def inspect_panel(layers, height, scale, minimum):
+    for layer in layers:
+        for corners, labels in getattr(layer, "windows", ()):
+            for label in labels:
+                if label.size and outside_frame(label, corners):
+                    yield f"안쪽 컷 경계에 글자가 걸립니다. {label.label}"
     regions = [r for layer in layers for r in getattr(layer, "regions", ())]
     faces = [r for r in regions if r.kind == "face"]
     for r in regions:

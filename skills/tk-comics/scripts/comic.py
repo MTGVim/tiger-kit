@@ -530,7 +530,7 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="만화 렌더링 환경과 예시 갤러리")
-    parser.add_argument("action", choices=("check", "gallery"))
+    parser.add_argument("action", choices=("check", "gallery", "samples"))
     parser.add_argument("output", nargs="?", type=Path)
     args = parser.parse_args()
     if args.action == "check":
@@ -561,6 +561,11 @@ if __name__ == "__main__":
     else:
         if not args.output:
             parser.error("새 출력 파일 경로가 필요합니다.")
-        from gallery import gallery
+        if args.action == "samples":
+            from collection import samples
 
-        gallery(args.output)
+            samples(args.output)
+        else:
+            from gallery import gallery
+
+            gallery(args.output)

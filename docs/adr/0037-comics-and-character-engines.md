@@ -28,6 +28,14 @@ tk-pr-comics → tk-comics → tk-char
 
 분리 전에는 저장한 인물 속성, 얼굴 중심 좌표, 앞뒤 가림과 양손 위치를 같은 입력에서 대조한다. 이름으로 속성을 뽑는 규칙이 달라질 수 있으므로 장기 보관할 인물은 `person()`의 반환값을 함께 저장한다. 영상에는 인물과 자세를 먼저 공유하고, 중간 동작과 입 모양은 따로 검증한다. 만화 엔진은 일곱 대본의 출력과 이전 PR 대본의 읽기 호환성을 확인한 뒤 독립 배포 여부를 판단한다.
 
+## 컷의 크기와 간격은 장면마다 정한다
+
+[WEBTOON 제작 안내서 12쪽](https://webtoons-static.pstatic.net/creator101/en/pdf/Creators-Resource-Handbook-Updated.pdf#page=12)의 컷 크기와 여백, [CLIP STUDIO의 장면 구성 가이드](https://www.clipstudio.net/en/comics-manga/comic-creation/)의 시점과 거리 변화를 한 대본에서 조합한다. 같은 이야기 안에서도 표정은 크게 당기고, 순서나 크기를 비교할 때는 같은 축에 나란히 놓는다. 여백은 반응을 기다리거나 시간이 흐르는 자리에 쓴다. 정형 컷과 웹툰을 별도 형식으로 나누면 장면을 섞기 어렵다.
+
+[Comic Layout CAD](https://github.com/francescoperchiazzi/comic-layout-cad/tree/1bf9affed1c60eeac4d0c63587d5395a8a3fe621)의 사선 경계와 볼록성 검사, [sticky-fig](https://github.com/namuan/sticky-fig/tree/d01d2d7288d41ac37c03dd006cecdc729314a631)의 그림 부품 조합을 참고했다. 인쇄 규격과 편집기를 도입하지 않고 기존 SVG 레이어 위에 구현했다. 잘라 낼 영역과 경계 위에 남길 대사를 분리해 의도한 연출과 실수를 구별한다. 글자 영역 검사는 근삿값을 쓰므로 최종 그림에서도 확인한다.
+
+[연출 함수](../../skills/tk-comics/references/direction.md)는 인물, 대사와 카드 상태를 받아 좌표·크기·꼬리·간격을 정한다. 특수한 장면만 직접 배치한다. 제작량을 비교할 때는 같은 네 컷의 [기존 대본](../../skills/tk-comics/examples/quicksort.py)과 [단축 대본](../../skills/tk-comics/examples/compact.py)에서 제목과 설정부터 본편 끝까지 같은 범위를 센다. 대본 길이만으로 전체 세션 비용을 판단할 수 없다.
+
 ## 소개 자료
 
 ![TigerKit Comics](../../skills/tk-comics/assets/logo.svg)

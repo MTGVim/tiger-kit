@@ -84,7 +84,9 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 `/tk-char 엘프 소라의 세 방향 시트를 만들어 줘`로 시작하세요. 캐릭터 작업실에서 표정과 옷, 소품을 바꾸고 SVG나 대본 코드를 저장할 수 있습니다.
 
-`/tk-comics 토비와 라미가 지각한 이유를 네 컷으로 그려 줘`로 대본부터 렌더링까지 맡기거나 `/tk-comics 갤러리를 만들어 줘`로 예시 일곱 편과 에셋을 살펴보세요. 학습 만화는 [퀵정렬 예시](skills/tk-comics/examples/quicksort.py)처럼 본편과 심화편을 한 HTML에서 읽을 수 있습니다. 만화에는 캐릭터 스킬이, PR 만화에는 두 스킬이 함께 필요합니다. [설계 결정과 원본 그림](docs/adr/0037-comics-and-character-engines.md)
+`/tk-comics 토비와 라미가 지각한 이유를 네 컷으로 그려 줘`로 대본부터 렌더링까지 맡기거나 `/tk-comics 갤러리를 만들어 줘`로 예시 일곱 편과 에셋을 살펴보세요. [컷 연출](skills/tk-comics/references/direction.md)에서 배역과 대사만으로 근접 컷, 엇갈린 대화와 이동 장면을 만드는 방법을 확인할 수 있습니다. `python3 -B skills/tk-comics/scripts/comic.py samples samples.html`을 실행하면 단편 세 편을 한 파일에서 읽고 원본을 저장할 수 있습니다.
+
+학습 만화는 [퀵정렬 예시](skills/tk-comics/examples/quicksort.py)처럼 본편과 심화편을 한 HTML에서 읽을 수 있습니다. 만화에는 캐릭터 스킬이, PR 만화에는 두 스킬이 함께 필요합니다. [설계 결정과 원본 그림](docs/adr/0037-comics-and-character-engines.md)
 
 ### PR 변경을 만화로 설명하기
 

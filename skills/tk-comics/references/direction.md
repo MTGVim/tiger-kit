@@ -1,0 +1,30 @@
+# 대사와 행동으로 컷 배치하기
+
+컷마다 독자가 먼저 볼 대상을 하나 고릅니다. 첫 장면에서 장소가 중요하면 전신을, 무언가 발견했다면 눈과 표정을 크게 잡습니다. 반응을 한 박자 늦출 때는 두 컷을 엇갈리게 놓습니다. 같은 순간의 행동을 비교할 때는 높이를 맞춥니다.
+
+```python
+from comic import save
+from direction import Ticket, close, lineup, drift, exchange
+
+rami = ("rami", "surprised", "thinking")
+four = Ticket(4)
+panels = [
+    close(rami, "어디 갔지?", effect="sweat"),
+    lineup([Ticket(3), None, Ticket(5)], sound="4번이 없어!"),
+    drift(four, "여기."),
+    exchange((rami, "거기서 뭐 해?"), (four, "숨바꼭질!")),
+]
+save("hide", "숨은 번호표", panels, heading=False)
+```
+
+배역은 `(이름, 표정, 자세)`, 소품은 `"@star"`처럼 씁니다. 대사는 공백에서 자동으로 나뉩니다. 직접 줄을 나눌 때는 `|`를 씁니다. 두 줄을 넘으면 대사를 줄이거나 다음 컷으로 옮깁니다.
+
+- `wide("night", [tobi, rami], text="저기 봐!", speaker=0)`에 한 명에서 세 명까지 배치합니다. 화자는 0부터 셉니다. `close(rami, "정말?", right=True)`로 얼굴을 오른쪽에 당깁니다.
+- `exchange((tobi, "응!"), (rami, "어?"), stagger=False)`는 한 사선 양쪽에 두 반응을 놓습니다. 기본값은 두 번째를 아래로 늦춥니다.
+- `drift("@star", "휘익", night=True, up=True, h=450)`로 여백에 소품이 움직인 길을 남깁니다. 다음 장면까지의 간격은 `gap`으로 정합니다. 긴 여백은 독자가 기다릴 이유가 있을 때만 씁니다.
+- [사라진 4번](../examples/missing.py)의 `lineup`은 빈자리에 `None`, 강조할 **위치**에 `focus=3`처럼 0부터 센 번호를 넣습니다. 한 줄에 1~7장을 놓습니다.
+- [퀵정렬 네 컷](../examples/compact.py)의 `Cards.numbered`는 서로 다른 수를 받습니다. `counter`는 인물과 배열, `branch`는 분할, `changes`는 이동 전후를 그립니다. 여기서 `focus=[4]`는 **값**이 4인 카드를 뜻합니다. 1~3열에 담기 힘들면 컷을 나눕니다. 분할할 때 카드 보존은 자동으로 검사하고, 비교 규칙은 직접 확인합니다.
+
+[별똥별의 소원](../examples/wish.py)처럼 특별한 장면에만 좌표를 씁니다. `tableau(bg, *layers, shape="rise", over=[...])`는 안쪽 그림을 자르고 `over`의 효과음이나 말풍선을 경계 위에 남깁니다. 위쪽 사선은 `rise`와 `fall`, 좁은 컷은 `inset`, 전폭은 `wide`입니다. 직접 배치할 때는 `beat(frame(bg, corners, *layers), ..., h=500)`에 폭 600 기준으로 왼쪽 위부터 시계 방향의 볼록 사각형을 넣습니다. 여러 컷을 겹칠 때 가려지는 영역과 꼬리는 최종 그림에서 확인합니다.
+
+여러 작품은 `from collection import collection`으로 불러와 `collection("book.html", "단편집", [(제목, panels, 그림설명), ...])`에 넣습니다. 그림 설명에는 장면의 변화와 결말을 담습니다. 좁은 화면에서 한 작품씩 끝까지 읽고 다음 작품으로 이동해 봅니다.

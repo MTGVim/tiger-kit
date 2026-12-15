@@ -23,6 +23,7 @@ def group(*layers):
         )
 
     draw.regions = tuple(r for layer in layers for r in getattr(layer, "regions", ()))
+    draw.windows = tuple(w for layer in layers for w in getattr(layer, "windows", ()))
     return draw
 
 
@@ -40,6 +41,19 @@ class Cards:
     """(고유 키, 표시 값, 색)으로 외형을 고정하고 키의 위치로 이동을 추적한다."""
 
     items: tuple
+
+    @classmethod
+    def numbered(cls, values, *, pivot=None):
+        """서로 다른 숫자를 키로 쓰고 기준값 양쪽에 색을 배정한다."""
+
+        def color(n):
+            if pivot is None:
+                return PAPER
+            if n == pivot:
+                return GOLD
+            return MINT if n < pivot else CORAL
+
+        return cls(tuple((n, n, color(n)) for n in values))
 
     def __post_init__(self):
         object.__setattr__(self, "items", tuple(tuple(item) for item in self.items))
