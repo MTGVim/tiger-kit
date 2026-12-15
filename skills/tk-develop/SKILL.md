@@ -158,6 +158,7 @@ merge, 발행·릴리즈, 파괴적 정리, 비밀이나 무관한 Git 변경은
 [OpenAPI 호환성](../tk-review/references/openapi-compatibility.md)을 읽고 조건부 검증을 계획합니다.
 직접 실행이나 SDD의 모든 코드 리뷰에는 [독립 리뷰 프로토콜](../tk-review/references/review-protocol.md)과
 [발견 사항 품질](../tk-review/references/finding-quality.md)을 읽습니다.
+`direct/no-Seed`의 첫 독립 탐색에서만 프로토콜의 [짧은 리뷰어 지침](../tk-review/references/review-protocol.md#brief-for-first-direct-review) 적용 조건을 확인합니다.
 [TypeScript](../tk-review/references/typescript.md), [React](../tk-review/references/react.md), [보안](../tk-review/references/security.md)은
 리뷰 범위가 각 참조에 명시된 조건을 충족할 때만 읽습니다. 조건부 관점은 프로토콜의 리뷰어 구성을 바꾸지 않습니다.
 원인이 명확하고 실패 지점이 확실하면 바로 진행합니다. 어렵거나 간헐적인 버그, 성능 버그, 첫 시도에서 증상이 나오지 않은 경우에는 [진단](references/diagnosis.md)을 읽고 수정 가설을 세우기 전에 반복 재현 절차를 확보합니다. 불가능하면 이유를 기록하고 추측에 따른 수정을 보류합니다.
