@@ -252,6 +252,17 @@
     if (!scheduled) requestAnimationFrame(followScroll);
     scheduled = true;
   });
+  const testSnippets = snippets.filter(item => item.f.test);
+  const firstTest = testSnippets[0];
+  const testButton = $('showTestSources');
+  if (firstTest) {
+    const count = new Set(testSnippets.map(item => item.f.path)).size;
+    testButton.setAttribute('aria-label', `숨긴 테스트 파일 ${count}개 보기`);
+    testButton.onclick = () => {
+      showTests();
+      readAt(firstTest.i,firstTest.j);
+    };
+  }
   function filterTests() {
     for (const item of snippets) {
       item.frame.hidden = item.block.hidden = item.link.hidden = $('ignoreTests').checked && item.f.test;
@@ -264,6 +275,7 @@
     }
     drawFlow();
     $('emptyFilter').hidden = articles.some(a => !a.hidden);
+    testButton.hidden = !firstTest || !$('ignoreTests').checked;
     $('styleSwitch').hidden = !snippets.some(s => !s.block.hidden && !s.ref.plain);
     $('foldAll').hidden = !$('emptyFilter').hidden;
     foldLabel();
