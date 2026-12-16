@@ -145,6 +145,18 @@ def context(path):
     return dict(path=path, oldPath=path, status="=")
 
 
+def read_batches(paths, merge_ranges):
+    grouped = {}
+    for arg in paths:
+        ref = location(arg) if re.search(r":\d+(-\d+)?$", arg) else None
+        path = ref["path"] if ref else arg
+        if merge_ranges:
+            grouped.setdefault(path, []).append((arg, ref))
+        else:
+            yield path, [(arg, ref)]
+    yield from grouped.items()
+
+
 def collect(info, spec):
     title, steps, overview = parse(spec, bool(info["base"]))
     files = changes(info)
@@ -189,6 +201,8 @@ def main():
             p.add_argument("paths", nargs="+")
             p.add_argument("--all", action="store_true")
             p.add_argument("--context", type=int, default=0, choices=range(51), metavar="0..50")
+            p.add_argument("--merge-ranges", action="store_true",
+                           help="같은 파일의 요청 범위를 모아 겹치는 행을 한 번만 표시")
         else:
             p.add_argument("story", type=Path)
             if name in ("build", "register"):
@@ -219,28 +233,27 @@ def main():
             raise ValueError("색인의 커밋이 일치하지 않습니다.")
     if args.command == "read":
         files = changes(info)
-        for arg in args.paths:
-            ref = location(arg) if re.search(r":\d+(-\d+)?$", arg) else None
-            path = ref["path"] if ref else arg
+        for path, requests in read_batches(args.paths, args.merge_ranges):
             file = files.get(path, context(path))
             left, right, pairs = source(info, file)
             print(path)
-            if ref and not ref["start"] <= ref["end"] <= len(right if ref["side"] == "new" else left):
-                if file["status"] == "=":
-                    bounds = f"원본은 {len(right)}줄입니다."
-                    if right and ref["side"] == "old":
-                        bounds += " :old:를 빼고 범위를 지정하세요."
-                else:
-                    bounds = f"변경 전 {len(left)}줄, 변경 후 {len(right)}줄입니다."
-                raise ValueError(f"{arg} · {bounds}")
-            def selected(a, b):
+            for arg, ref in requests:
+                if ref and not ref["start"] <= ref["end"] <= len(right if ref["side"] == "new" else left):
+                    if file["status"] == "=":
+                        bounds = f"원본은 {len(right)}줄입니다."
+                        if right and ref["side"] == "old":
+                            bounds += " :old:를 빼고 범위를 지정하세요."
+                    else:
+                        bounds = f"변경 전 {len(left)}줄, 변경 후 {len(right)}줄입니다."
+                    raise ValueError(f"{arg} · {bounds}")
+            def selected(ref, a, b):
                 if ref:
                     line = a if ref["side"] == "old" else b
                     return line and ref["start"] <= line <= ref["end"]
                 return args.all or not a or not b
             indices = set()
             for i, pair in enumerate(pairs):
-                if selected(*pair):
+                if any(selected(ref, *pair) for _, ref in requests):
                     indices.update(range(i-args.context, i+args.context+1))
             for i, (a, b) in enumerate(pairs):
                 if i in indices:
