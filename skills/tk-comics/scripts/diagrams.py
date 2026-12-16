@@ -131,6 +131,31 @@ def compare(before, after, x=300, y=180, *, size=55):
     )
 
 
+def orders(first, second, labels, y, *, focus=()):
+    """같은 카드의 두 순서를 왼쪽부터 읽고 같은 키를 양쪽에서 짚는다."""
+    n = len(first.items)
+    if not 2 <= n <= 4:
+        raise ValueError("순서를 비교할 카드 2~4장을 넣으세요.")
+    second.moved(first)
+    if not isinstance(labels, (list, tuple)) or len(labels) != 2 or not all(
+        isinstance(label, str) and label.strip() for label in labels
+    ):
+        raise ValueError("각 줄에 붙일 이름을 두 개 넣으세요.")
+    focus = tuple(focus)
+    gap = 44
+    size = min(80, (360 - gap * (n - 1)) / n)
+    pitch = size + gap
+    layers = []
+    for i, cards in enumerate((first, second)):
+        cy = y + (i - 0.5) * (size + 26)
+        layers.append(word(labels[i], 112, cy + 10, 29, width=174))
+        layers.append(cards.row(395, cy, size=size, gap=gap, focus=focus))
+        for j in range(n - 1):
+            mid = 395 + (j + 1 - n / 2) * pitch
+            layers.append(arrow(mid - 13, cy, mid + 13, cy))
+    return group(*layers)
+
+
 def graph(nodes, edges, *, radius=29, size=27):
     """노드 중심과 표시 값을 지정하면 화살표가 원 가장자리까지 이어진다."""
     layers = []
