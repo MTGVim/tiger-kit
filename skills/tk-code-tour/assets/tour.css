@@ -287,10 +287,9 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 #readProgress {display:inline-flex;align-items:center;gap:6px}
 #readProgress svg {fill:none;stroke:var(--line);stroke-width:2.5}
 #readProgress #completed {stroke:var(--plus)}
-.fileChange {width:16px;height:16px;flex:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;fill:none;color:light-dark(#ab5708,#ffb476)}
-.change-A {color:var(--plus)}
-.change-D {color:var(--minus)}
-.change-R {color:var(--blue)}
+.fileChange {width:16px;height:16px;flex:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;fill:none;color:light-dark(#59636e,#9198a1)}
+.change-A {color:light-dark(#1a7f37,#3fb950)}
+.change-D {color:light-dark(#d1242f,#f85149)}
 #tour .shortcuts .fileChange {width:14px;height:14px}
 #tour .sourceFrame summary .fileChange {margin-right:-6px}
 #tour.hideNotes .blockNote {display:none}
