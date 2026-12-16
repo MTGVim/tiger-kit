@@ -319,6 +319,24 @@ def tableau(bg, *layers, h=440, shape="rise", caption="", sound="", gap=42, over
     return beat(*result, h=h, gap=gap)
 
 
+def huddle(cards, *, focus, text, gap=32):
+    """번호표 한 장을 앞으로 당기고 나머지는 순위가 보이지 않게 흩어 놓는다."""
+    cards = tuple(cards)
+    if not 2 <= len(cards) <= 7 or not all(isinstance(c, Ticket) for c in cards):
+        raise ValueError("번호표를 2~7장 넣으세요.")
+    if type(focus) is not int or not 0 <= focus < len(cards):
+        raise ValueError("말하는 번호표의 위치를 0부터 세어 주세요.")
+    art = [rays(300, 265, "#4e456b", radius=125)]
+    others = cards[:focus] + cards[focus + 1:]
+    for i, card in enumerate(others):
+        side = -1 if i % 2 == 0 else 1
+        dx, y, tilt = ((204, 203, 13), (132, 314, -8), (228, 361, 10))[i // 2]
+        art.append(card.draw(300 + side * dx, y, 0.88, side * tilt))
+    art.extend([cards[focus].draw(300, 260, 1.55, -5), fx("sweat", 371, 185, 0.65)])
+    speech = _bubble(text, 300, 78, (300, 169), 560, 32)
+    return tableau(NIGHT, *art, h=430, shape="fall", over=[speech], gap=gap)
+
+
 def lineup(cards, *, sound="", focus=None, text="", labels=(), footer="", gap=0):
     """빈칸을 찾는 짧은 삽입 컷 또는 한 장이 강조되는 전면 컷."""
     cards = tuple(cards)
