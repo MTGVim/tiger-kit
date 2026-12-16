@@ -2,6 +2,7 @@
 
 import argparse
 from datetime import date, datetime, timedelta
+from hashlib import sha256
 from html import escape
 import json
 import math
@@ -39,6 +40,10 @@ def link(title, href):
 
 def money(value):
     return "미측정" if value is None else "$" + format(value, ",.4f").rstrip("0").rstrip(".")
+
+
+def display_measurement(value, unit=""):
+    return None if value is None else format(value, ".2f").rstrip("0").rstrip(".") + unit
 
 
 # Only the newest public subscription version of each family enters the snapshot.
@@ -105,6 +110,12 @@ def validate(data, *, require_plottable=True):
                 or date.fromisoformat(version_date) > timestamp.date() or not benchmark.get("versionDateSource")):
             raise ValueError("expected a dated index release with a source by the acquisition date")
         url(benchmark["versionDateSource"])
+    if "versionPeriod" in benchmark or "versionPeriodSource" in benchmark:
+        period = benchmark.get("versionPeriod")
+        if (not isinstance(period, str) or not re.fullmatch(r"\d{4}-(?:0[1-9]|1[0-2])", period)
+                or period > timestamp.strftime("%Y-%m") or not benchmark.get("versionPeriodSource")):
+            raise ValueError("expected an index release month with a source by the acquisition month")
+        url(benchmark["versionPeriodSource"])
     scope = data.get("scope")
     if "scope" in data and scope not in ("subscriptions", "recommendation"):
         raise ValueError("unknown model comparison scope")
@@ -273,8 +284,8 @@ def prepare(data, template, table_assets, minimum_ratio=DEFAULT_STANDARD_MIN_TOP
             company += " · " + link("지식 " + row.get("knowledgeDate", "날짜 미확인"), row["accuracySource"])
         accuracy = row.get("accuracy")
         values = (accuracy, row["score"], row["cost"], row["minutes"], input_rate, output_rate)
-        displayed = (None if accuracy is None else f"{accuracy}%", row["score"], money(row["cost"]), None if row["minutes"] is None else f'{row["minutes"]}분',
-                     money(input_rate), money(output_rate))
+        displayed = (display_measurement(accuracy, "%"), display_measurement(row["score"]), money(row["cost"]),
+                     display_measurement(row["minutes"], "분"), money(input_rate), money(output_rate))
         cells = "".join(colored("td", escape("미측정" if label is None else str(label)), levels.get(value))
                         for value, label, levels in zip(values, displayed, bands))
         plans = ""
@@ -289,6 +300,8 @@ def prepare(data, template, table_assets, minimum_ratio=DEFAULT_STANDARD_MIN_TOP
     benchmark = data["benchmark"]
     if benchmark.get("versionDate"):
         sources.append(f'<li>{link("지수 버전 공개일 " + benchmark["versionDate"], benchmark["versionDateSource"])}</li>')
+    elif benchmark.get("versionPeriod"):
+        sources.append(f'<li>{link("지수 버전 공개월 " + benchmark["versionPeriod"], benchmark["versionPeriodSource"])}</li>')
     for provider in providers.values():
         links = [link("벤치마크", provider["bench"]), link("API 요금", provider["pricing"]),
                  link("API effort", provider["effort"]), link(provider["host"] + " 모델 목록", provider["hostSource"])]
@@ -359,6 +372,40 @@ def prepare(data, template, table_assets, minimum_ratio=DEFAULT_STANDARD_MIN_TOP
     return manuscript, files
 
 
+def build_inputs(data, template, html_tools, minimum_ratio):
+    digest = sha256()
+    roots = (Path(__file__).resolve().parent, html_tools, html_tools.parent / "assets")
+    for root in roots:
+        for path in sorted(root.iterdir()):
+            if path.is_file() and path.suffix in (".py", ".js", ".mjs", ".css", ".html"):
+                digest.update(path.name.encode() + b"\0" + sha256(path.read_bytes()).digest())
+    return {"research": sha256(data).hexdigest(), "template": sha256(template).hexdigest(),
+            "builder": digest.hexdigest(), "standard_ratio": float(minimum_ratio)}
+
+
+def verified_build(path, inputs, template_path):
+    try:
+        build = json.loads((path / "build-inputs.json").read_bytes())
+        if build["inputs"] != inputs or build["template_path"] != str(template_path):
+            return False
+        receipt = json.loads((path / "check.json").read_bytes())
+        browser = receipt["browser"]
+        if not isinstance(browser, dict) or browser["blocked_network"] or receipt["static_errors"]:
+            return False
+        views = browser["views"]
+        if any(view["errors"] or view["page_errors"] for view in views):
+            return False
+        checked = {(view["width"], view["theme"], view["ratio"]) for view in views}
+        required = {(width, theme, ratio) for width in (375, 400, 1056, 1100, 1206, 1216, 1440)
+                    for theme in ("light", "dark") for ratio in (0, .25, .5, .75, 1)}
+        if not required <= checked:
+            return False
+        return (sha256((path / "source.html").read_bytes()).hexdigest() == build["source"]
+                and sha256((path / "studio.html").read_bytes()).hexdigest() == build["studio"] == receipt["sha256"])
+    except (OSError, KeyError, TypeError, ValueError):
+        return False
+
+
 def main():
     from route_mode import load_config, standard_min_top_ratio
 
@@ -368,11 +415,19 @@ def main():
     parser.add_argument("html_tools", type=Path)
     parser.add_argument("stage", type=Path)
     parser.add_argument("--config", type=Path, help="추천 정책을 읽을 단일 대응표")
+    parser.add_argument("--reuse-from", type=Path, help="check.json이 있는 이전 빌드 경로")
     args = parser.parse_args()
-    table_assets = runpy.run_path(str(args.html_tools / "comparison_table.py"))
     mapping, _ = load_config(args.config)
-    manuscript, files = prepare(json.loads(args.data.read_bytes()), args.template.read_text(encoding="utf-8"),
-                                table_assets, standard_min_top_ratio(mapping))
+    minimum_ratio = standard_min_top_ratio(mapping)
+    data = args.data.read_bytes()
+    template_path = args.template.resolve(strict=True)
+    template = template_path.read_bytes()
+    inputs = build_inputs(data, template, args.html_tools, minimum_ratio)
+    if args.reuse_from and verified_build(args.reuse_from, inputs, template_path):
+        print(json.dumps({"reused": True, "studio": str((args.reuse_from / "studio.html").resolve())}))
+        return
+    table_assets = runpy.run_path(str(args.html_tools / "comparison_table.py"))
+    manuscript, files = prepare(json.loads(data), template.decode("utf-8"), table_assets, minimum_ratio)
     args.stage.mkdir(mode=0o700)
     figures = args.stage / "figures"
     figures.mkdir()
@@ -388,7 +443,11 @@ def main():
                     "--extra-css", str(figures / "comparison.css"), "--page-width", "wide"], check=True, env=env)
     subprocess.run([sys.executable, str(args.html_tools / "deliver_page.py"),
                     str(source), str(studio), "--owner-skill", "tk-route",
-                    "--source-path", str(args.template.resolve(strict=True))], check=True, env=env)
+                    "--source-path", str(template_path)], check=True, env=env)
+    build = {"inputs": inputs, "template_path": str(template_path),
+             "source": sha256(source.read_bytes()).hexdigest(),
+             "studio": sha256(studio.read_bytes()).hexdigest()}
+    (args.stage / "build-inputs.json").write_text(json.dumps(build) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

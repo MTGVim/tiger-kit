@@ -48,13 +48,14 @@ def index_freshness(data, as_of):
         status = "snapshot_not_collected_today"
     elif benchmark.get("current") is False:
         status = "superseded_index"
-    elif benchmark.get("current") is not True or not benchmark.get("versionDate"):
+    elif benchmark.get("current") is not True or not str(benchmark.get("version") or "").strip():
         status = "unverified_index"
     else:
         status = "current_index"
     return {
         "status": status, "as_of": as_of.isoformat(), "collected_on": collected.isoformat(),
         "version_date": benchmark.get("versionDate"),
+        "version_period": benchmark.get("versionPeriod"),
     }
 
 
@@ -235,6 +236,45 @@ def recommend(data, providers, *, minimum_ratio=DEFAULT_STANDARD_MIN_TOP_RATIO, 
                           for provider in sorted(set(providers))}}
 
 
+def check_snapshot(data, providers, as_of):
+    from render_comparison import validate
+
+    issues = []
+    benchmark = data.get("benchmark") or {}
+    timestamp = data.get("collected_at")
+    try:
+        collected = datetime.fromisoformat(timestamp)
+        if collected.utcoffset() != timedelta(hours=9) or collected.date() != as_of:
+            issues.append(f"collected_at: {timestamp!r} → {as_of.isoformat()} KST 조회 시각")
+    except (ValueError, TypeError):
+        issues.append(f"collected_at: {timestamp!r} → KST ISO 8601 시각")
+    if benchmark.get("current") is not True:
+        issues.append(f"benchmark.current: {benchmark.get('current')!r} → 원본에서 현행이면 true")
+    version = benchmark.get("version")
+    if not isinstance(version, str) or not version.strip() or version.splitlines() != [version]:
+        issues.append(f"benchmark.version: {version!r} → 원본의 지수 버전")
+    models = {}
+    for model in data.get("models", []):
+        if model.get("provider") in providers:
+            models[model.get("id", "(ID 누락)")] = model.get("lifecycle", "unverified")
+    for provider in providers:
+        if not any(model.get("provider") == provider and model.get("lifecycle") == "latest"
+                   for model in data.get("models", [])):
+            issues.append(f"{provider}: lifecycle이 latest인 모델이 없습니다.")
+    for model, status in models.items():
+        if status == "unverified":
+            issues.append(f"{model}.lifecycle: {status!r} → 공식 목록과 지수에서 확인")
+    try:
+        _, available = validate(data, require_plottable=False)
+        if missing := set(providers) - available.keys():
+            issues.append("providers: 누락 " + ", ".join(sorted(missing)))
+        if data.get("scope") not in ("subscriptions", "recommendation"):
+            issues.append("scope: subscriptions 또는 recommendation 필요")
+    except (ValueError, KeyError, TypeError) as exc:
+        issues.append(f"스냅샷 형식: {exc}")
+    return {"ok": not issues, "issues": issues, "models": models}
+
+
 def preview(result, connected=()):
     """Render benchmark candidates only. The host checks eligibility before proposing edits."""
     lines = ["| 공급사 | 티어 | ⭐ 추천 |", "|---|---|---|"]
@@ -278,14 +318,21 @@ def main():
                         help="비교할 공급자 ID. 생략하면 OpenAI, Anthropic, Google을 모두 비교합니다.")
     parser.add_argument("--connected", action="append", default=[],
                         help="사용을 확인한 공급자에만 미리보기 표시를 추가합니다. 여러 곳이면 반복합니다.")
-    parser.add_argument("--preview", action="store_true", help="설정 적용 전 벤치마크 후보를 Markdown 표로 출력합니다.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preview", action="store_true", help="설정 적용 전 벤치마크 후보를 Markdown 표로 출력합니다.")
+    mode.add_argument("--check", action="store_true", help="계산 전제를 확인하고 미확인 필드와 모델 상태를 출력합니다.")
     args = parser.parse_args()
     try:
         providers = args.provider or ["openai", "anthropic", "google"]
         if args.connected and (not args.preview or not set(args.connected) <= set(providers)):
             parser.error("--connected는 미리보기에 포함된 공급자에만 사용할 수 있습니다.")
+        data = json.loads(args.research_json.read_bytes())
+        if args.check:
+            result = check_snapshot(data, providers, datetime.now(timezone(timedelta(hours=9))).date())
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0 if result["ok"] else 1
         mapping, _ = load_config(args.config)
-        result = recommend(json.loads(args.research_json.read_bytes()), providers,
+        result = recommend(data, providers,
                            minimum_ratio=standard_min_top_ratio(mapping))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.error(str(exc))
@@ -293,4 +340,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -64,9 +64,9 @@ Visual 설정을 해제하려면 해당 공급자와 범위를 확인하고 승�
 인자 없는 호출은 1단계만, `recommend`는 아래 추천 절차를 따릅니다. `set`, `unset`, `map reset`은 위에 연결된 도우미를 실행하고 결과를 확인한 뒤 종료합니다.
 
 1. **조회**: `python3 scripts/route_mode.py status`를 읽기 전용으로 실행합니다. 일반 위임 직전에 공급사가 확정됐으면 `status --provider <provider>`로 해당 표와 현재 정책만 새로 확인합니다. 공급사가 불분명하거나 전체 조회·추천이 필요하면 필터를 생략합니다. 저장된 모델·effort, 미설정 티어, 로컬 정책의 요청값·실효값을 구분합니다. 호스트 지원과 실제 위임 결과는 별도 상태로 두고 확인하지 못하면 `unverified`로 표시합니다. `recommend`에서는 전체 상태 출력을 내부 조회에 사용하고, 개인 설정과 변경안은 2단계에서 연결을 확인한 호스트만 표시합니다. 조회로 파일을 만들거나 위임·인증 변경을 하지 않습니다. v1 설정은 읽기 전용 이전 미리보기와 함께 `migration required`로 표시합니다.
-2. **추천 대상과 비교 문서**: [호스트 안내](references/hosts.md#configured-hosts)에 따라 사용자가 설정한 공급자와 호스트를 읽기 전용으로 확인합니다. [비교 문서](references/compare.md#recommendation-evidence)를 만들고 HTML과 데이터를 검증합니다. 개인 Page 등록은 사용자가 명시적으로 요청한 경우에만 진행합니다. 세 공급사의 공개 자료로 검증한 `research.json`을 [계산 스크립트](references/selection.md#recommendation-calculator)에 전달합니다. T3 Code에서는 [현재 프로젝트의 새 스레드 기본값](references/hosts.md#t3-code)도 읽기 전용으로 조회합니다.
-3. **추천표**: 검증한 비교 문서 링크와 [단일 추천표](references/selection.md#option-preview)를 제시합니다. Standard와 Top은 한 설정씩, Visual은 추천과 다른 모델이 있을 때만 바로 아래에 `↳ 대안 모델`을 표시합니다. Visual만 요청하면 해당 행들만 보여 줍니다. 연결된 호스트가 없으면 공개 비교로 마칩니다.
-4. **후보 평가**: [추천 표](references/selection.md#recommendation-output)에 현재값, 제안값과 이유를 표시합니다. 미리보기와 달라진 값은 이유를 밝힙니다. 비교에 사용한 수치와 조건은 표에서 연결한 비교 문서에 둡니다.
+2. **추천 자료**: [호스트 안내](references/hosts.md#configured-hosts)에 따라 사용자가 설정한 공급자와 호스트를 읽기 전용으로 확인합니다. [자료 수집과 계산 전 검사](references/compare.md#recommendation-evidence)에 따라 세 공급사의 공개 자료를 확인합니다. T3 Code에서는 [현재 프로젝트의 새 스레드 기본값](references/hosts.md#t3-code)도 읽기 전용으로 조회합니다.
+3. **추천표**: [단일 추천표](references/selection.md#option-preview)에 검증한 근거 링크를 붙입니다. 비교 HTML이 필요한 요청에는 [검증본 재사용 또는 생성](references/compare.md#comparison-build-reuse) 절차를 적용합니다. Standard와 Top은 한 설정씩, Visual은 추천과 다른 모델이 있을 때만 바로 아래에 `↳ 대안 모델`을 표시합니다. Visual만 요청하면 해당 행들만 보여 줍니다. 연결된 호스트가 없으면 공개 비교로 마칩니다.
+4. **후보 평가**: [추천 표](references/selection.md#recommendation-output)에 현재값, 제안값과 이유를 표시합니다. 미리보기와 달라진 값은 이유를 밝힙니다. 비교에 사용한 수치와 조건은 표에서 연결한 자료에 둡니다.
 5. **승인 경계**: 추천만 요청받으면 비교와 권고로 마칩니다. 적용할 때는 사용자가 바꾸려는 항목별로 비밀 없는 diff, 대상, 백업·복원, 검증 방법을 한 번에 보여 주고 누락된 승인만 한 번 받습니다. 일반 티어를 추천하면서 현재 호스트의 Top 변경을 제안하거나 T3 Code의 일반 티어를 추천할 때는 [새 세션 기본값](references/hosts.md#session-defaults)도 Top 추천값과 비교합니다. 계산 결과의 `session_default_candidate`를 사용합니다. 두 값이 다르고 지원이 확인되면 새 스레드 행의 제안 칸에 모델과 effort만 표시합니다. 일치하면 일치 사실을 알립니다. 후보나 지원을 확인할 수 없으면 변경을 보류하고 이유를 적습니다.
 6. **적용 및 검증**: 승인된 칸만 저장합니다. 같은 호출에서 [호스트 설정 절차](#route-host-setup)에 따라 승인된 프로필과 위임 규칙을 적용하고 원본을 백업합니다. 새 세션 기본값은 명시적으로 승인한 모델·effort와 범위에만 적용합니다. 호스트별 절차에서 대상·값·영향을 다시 대조하고 같은 변경에 대한 승인을 재사용합니다. 설정 파일, 새 세션에서 읽힌 값, 실제 위임의 실효값을 각각 확인하고 실패 또는 미검증 상태를 보고합니다.
 
@@ -125,7 +125,7 @@ python3 scripts/route_mode.py rule migrate --file /absolute/path/to/AGENTS.md --
 
 ## 회귀 확인
 
-- `tk-route`의 recommend 흐름은 조회 → 검증한 로컬 비교 문서 → 추천표 → 설정 변경 승인 순서로 진행됩니다. 조회와 미리보기에서 설정을 쓰거나 위임을 시작하지 않습니다.
+- `tk-route`의 recommend 흐름은 조회 → 자료 검증 → 추천표 → 설정 변경 승인 순서로 진행됩니다. 조회와 미리보기에서 설정을 쓰거나 위임을 시작하지 않습니다.
 - 적용 요청이 있으면 추천표에서 확정한 범위로 설정 변경 승인을 확인합니다. 별도 모드를 묻지 않고, 사용자가 선택한 Visual 대안은 해당 공급사에만 반영합니다.
 - 기본 표에 세 공급사와 버전이 표시되고 연결이 확인된 공급사만 ✅로 표시되는지 확인합니다. 동일한 Light는 생략하고, 근거가 부족하거나 상한을 넘은 설정의 이유를 밝힙니다.
 - [계산 결과](references/selection.md#recommendation-calculator)가 비교 JSON과 일치하는지 확인합니다. 현재값보다 낮아지는 지표와 적용에 필요한 근거가 비어 있는 항목을 표시합니다.

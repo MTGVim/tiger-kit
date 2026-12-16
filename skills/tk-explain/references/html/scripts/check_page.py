@@ -203,6 +203,13 @@ RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
     }
   }
   const elements = [...document.querySelectorAll('button,input:not([type=hidden]),select,textarea,summary,a[href]')];
+  const selector = element => {
+    if (!element) return '(none)';
+    if (element.id) return '#' + CSS.escape(element.id);
+    const tag = element.localName + [...element.classList].map(name => '.' + CSS.escape(name)).join('');
+    const attribute = ['data-sort', 'aria-label', 'name'].find(name => element.hasAttribute(name));
+    return attribute ? tag + '[' + attribute + '="' + CSS.escape(element.getAttribute(attribute)) + '"]' : tag;
+  };
   let checked = 0;
   for (const el of elements) {
     if (el.disabled || el.closest('[hidden],[inert]')) continue;
@@ -220,11 +227,17 @@ RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
     const y = r.top + r.height / 2;
     const hit = document.elementFromPoint(r.left+r.width/2,y);
     if (!hit || !(target === hit || target.contains(hit))) {
+      const label = (el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0,80);
+      const covering = hit?.closest('.rp-tools,.rp-bar,.toc,.fs-reading-controls,button,a') || hit;
+      const column = el.closest('[data-sort]');
+      const control = column && column !== el ? selector(column) + ' ' + selector(el) : selector(el);
+      const detail = label + ' [' + control + '] hit ' + selector(hit) + ' via ' + selector(covering)
+        + ' (scrollY=' + Math.round(scroller.scrollTop) + ')';
       // Floating or sticky controls can cover scrolling content beneath them.
       // Scroll that control into an unobscured viewport before deciding.
       if (hit && hit.closest('.rp-tools,.rp-bar,.toc') && !target.closest('.rp-bar')) {
-        warnings.push('control underneath sticky chrome: '+(el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0,80));
-      } else errors.push('covered control: '+(el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0,80));
+        warnings.push('control underneath sticky chrome: ' + detail);
+      } else errors.push('covered control: ' + detail);
     }
     checked++;
   }

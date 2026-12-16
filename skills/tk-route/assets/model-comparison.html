@@ -65,7 +65,8 @@ h3{font-size:1rem}
 .quadrant-metrics{color:var(--tk-muted);font-weight:500}
 #top-comparison { --tk-comparison-min-width:40rem; }
 #top-comparison [data-tk-comparison-table]{padding-inline:14px}
-#top-comparison table :is(th,td){white-space:nowrap}
+#top-comparison table td{white-space:nowrap}
+#top-comparison tbody th,#top-comparison [data-tk-comparison-sort]{white-space:normal}
 .comparison-scale{padding:8px 14px;color:var(--cmp-muted);font-size:.88rem}
 .model-company{font-size:.79rem;color:var(--cmp-muted);margin-left:.5em}
 #top-comparison .model-plans{display:block;font-weight:400;white-space:normal;margin-top:.25em}
@@ -83,7 +84,8 @@ noscript p{padding:10px 20px}.sr-only{position:absolute;clip-path:inset(50%);hei
 .card :is(label,summary) {line-height:1.35}
 .card-header{min-height:35px;justify-content:flex-end;padding-block:7px}
 #scatter{scroll-margin-top:64px}
-#top-comparison{padding-top:9px;scroll-margin-top:76px}
+#top-comparison{padding-top:16px;scroll-margin-top:var(--rp-clearance,76px)}
+html.fs-reading-page .page #top-comparison{scroll-margin-top:var(--rp-clearance,76px)}
 #top-controls[hidden]{display:none}
 #top-controls select{max-width:100%;font-size:.92rem}
 #top-results{padding:0 20px 12px;font-variant-numeric:tabular-nums}
@@ -219,7 +221,8 @@ const visibleModels = new Set(modelById.keys());
 let plotPoints = [];
 let pinned = null;
 const money = value => value === null ? "미측정" : new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:4}).format(value);
-const time = value => value === null ? "미측정" : value.toLocaleString("ko-KR") + "분";
+const measurement = value => value.toLocaleString("ko-KR",{maximumFractionDigits:2});
+const time = value => value === null ? "미측정" : measurement(value) + "분";
 
 function node(tag, text, attributes = {}) {
   const element = document.createElement(tag);
@@ -324,7 +327,7 @@ function frontier(points) {
 function showPointSummary(point) {
   const prompt = plotPoints.length ? "점을 선택해 측정값 보기" : "표시할 측정값이 없습니다.";
   lookup("#point-summary-name").textContent = point ? pointName(point) : prompt;
-  lookup("#point-summary-metrics").textContent = point ? "지능 " + point.score + "점 · " + money(point.cost) + " / 작업" : "";
+  lookup("#point-summary-metrics").textContent = point ? "지능 " + measurement(point.score) + "점 · " + money(point.cost) + " / 작업" : "";
 }
 function detail(point) {
   lookup("#point-title").textContent = pointName(point);
@@ -332,7 +335,7 @@ function detail(point) {
   highlightModel(point.model.id);
   const provider = providerById.get(point.model.provider);
   const lines = [
-    ["공급자",provider.name],["모델 ID",point.model.id],["Intelligence Index",String(point.score)],
+    ["공급자",provider.name],["모델 ID",point.model.id],["Intelligence Index",measurement(point.score)],
     ["벤치마크 비용 / 작업",money(point.cost)],["벤치마크 시간 / 작업",time(point.minutes)],
     ["API 입력 / 100만 토큰",money(point.model.pricing[0])],["API 출력 / 100만 토큰",money(point.model.pricing[1])]
   ];
@@ -400,7 +403,7 @@ lookup("#point-details").addEventListener("focusout",event=>{
   else clearHighlight();
 });
 function pointMarker(point,x,y) {
-  const label = pointName(point) + ", 지능 " + point.score + ", 작업당 " + money(point.cost);
+  const label = pointName(point) + ", 지능 " + measurement(point.score) + ", 작업당 " + money(point.cost);
   const group = svgNode("g",{class:"point",tabindex:"-1",role:"button","aria-label":label,
     "data-company":point.model.provider,"data-model":point.model.id,"data-effort":point.effort,"data-key":point.key,
     "aria-current":String(point.key === pinned),transform:"translate("+x+" "+y+")"});
@@ -457,7 +460,7 @@ function renderQuadrant(members, costLimit, scoreLimit) {
   quadrantList.replaceChildren();
   const byScore = (a,b) => b.score-a.score || a.cost-b.cost || a.key.localeCompare(b.key);
   const entries = [...members].sort(byScore).map(point=>[
-    point, point.score + "점 · " + money(point.cost),
+    point, measurement(point.score) + "점 · " + money(point.cost),
   ]);
   if (!members.length) {
     empty.textContent = plotPoints.length
@@ -620,7 +623,7 @@ function showCandidates() {
     topResults.append(node("p","기준의 지식 정답률 또는 비용이 미측정이라 차이를 계산할 수 없습니다."));
     return;
   }
-  topResults.append(node("p","기준 정답률 "+base.accuracy+"% · 작업당 "+money(base.cost)+" · 아래 막대는 각 열의 최대 변화 폭에 맞춥니다."));
+  topResults.append(node("p","기준 정답률 "+measurement(base.accuracy)+"% · 작업당 "+money(base.cost)+" · 아래 막대는 각 열의 최대 변화 폭에 맞춥니다."));
   const measured=group.filter(p=>p.accuracy!=null && p.cost!=null)
     .map(p=>({...p,score:p.accuracy,delta:p.cost-base.cost,gain:p.accuracy-base.accuracy}))
     .sort((a,b)=>a.cost-b.cost || b.score-a.score);

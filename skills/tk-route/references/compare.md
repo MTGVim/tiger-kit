@@ -15,11 +15,11 @@
 | 위치 | 필드 |
 | --- | --- |
 | 루트 | `collected_at`은 `+09:00`이 포함된 ISO 8601 시각, 고정 `scope: "subscriptions"`, `benchmark`, `providers`, `models`, `coverage` |
-| `benchmark` | `name`, `version`, `source`, 고정 `metric: "cost_per_task"`, 지수 버전의 공식 공개일 `versionDate`(YYYY-MM-DD)와 출처 `versionDateSource`, 원본에서 조회일의 현행 버전임을 확인한 경우 `current: true` (구버전은 `false`, 미확인은 생략) |
+| `benchmark` | `name`, `version`, `source`, 고정 `metric: "cost_per_task"`, 원본에서 조회일의 현행 버전임을 확인한 경우 `current: true` (구버전은 `false`, 미확인은 생략). 공식 공개일을 확인하면 `versionDate`(YYYY-MM-DD)와 `versionDateSource`, 월만 확인하면 `versionPeriod`(YYYY-MM)와 `versionPeriodSource`를 기록합니다. 공개 시점을 확인할 수 없으면 날짜 필드를 생략하고 `coverage`에 적습니다. |
 | `providers[]` | `id`는 `openai`, `anthropic`, `google`을 각각 한 번 사용. `name`, `bench`, `pricing`, `effort`, `host`, `hostSource`. 요금제 문서가 모델 목록과 다르면 `plansSource` |
 | `models[]` | `provider`, 정확한 `id`, 표시명 `name`, 입력·출력 순서의 `pricing` 배열, `hostStatus`는 `listed`, `not-listed`, `unverified` 중 하나, 공식 목록과 지수에서 확인한 `lifecycle` (`latest`, `previous`, `deprecated`, `unverified`), 모델 ID에서 식별하기 어려운 계열은 `family`, `rows` |
 | `rows[]` | 실제 비교 순서의 `effort`, `score`, `cost`, `minutes`. 공급사 공통 벤치마크 URL과 다르면 `source`. 확인 가능한 날에 한해 `measuredOn`을 `YYYY-MM-DD`로 기록. 표시할 행에는 `subscription`의 `plans` 배열과 공식 `source`를 기록. 공식 호스트 추론 설정의 출처가 다르면 `effortSource`에 함께 기록. 제외할 행에는 `subscriptionExclusion`의 `reason`과 공식 `source`를 기록 |
-| `coverage[]` | 누락 또는 제외 이유 `text`와 근거 `url` |
+| `coverage[]` | 재확인, 재사용, 누락 또는 제외 이유 `text`와 근거 `url`. 수치 수집 도우미는 해당 수치 키를 `fields`에 넣고 재확인은 `reused: false`, 재사용은 `reused: true`로 기록합니다. |
 
 [공통 후보와 선정 규칙](selection.md#recommendation-perspectives)에 따라 최신 버전 한 개씩 조사합니다. 해당 계열이 모델 ID에서 하이픈으로 분리되는 이름인지 확인합니다. 각 후보의 `rows[]`에 AA-Omniscience v1.1 정답률(0~100) `accuracy`, 출처 `accuracySource`, 확인한 기준일 `knowledgeDate`(YYYY-MM-DD), 같은 호스트의 AA Coding Agent Index 점수 `coding`, 작업당 USD `codingCost`, 출처 `codingSource`를 기록합니다. 미측정 수치는 null로 두고 지식 기준일의 종류, 코딩 지수 버전과 측정 조건, 누락 사유는 `coverage`에 밝힙니다. 다른 effort 점수를 가져오지 않습니다.
 
@@ -28,13 +28,42 @@ Top 후보 영역의 기본 기준점은 조사 당시 [추천식으로 계산�
 차트의 점 상세와 Top 후보 원자료 표에서 해당 설정을 제공하는 요금제를 원본 링크와 함께 표시합니다. 요금제 문서의 무료 사용, 구독 가격, 한도와 작업당 API 비용은 각각의 조건으로 읽습니다.
 
 <a id="recommendation-evidence"></a>
-## 추천용 비교 문서
+## 추천 자료와 계산 전 검사
 
-`recommend`는 기본적으로 세 회사의 공개 구독 자료를 조사해 작업공간에 비교 문서를 만듭니다. 명시적으로 범위를 좁힌 경우에만 해당 회사로 제한합니다. `research.json`은 `scope: "recommendation"`으로 작성합니다. [연결 확인](hosts.md#configured-hosts) 결과는 채팅에서만 표시하고, 개인 Page는 등록을 요청받았을 때만 만듭니다. 나머지 필드, 출처 및 렌더 명령은 위 계약을 따릅니다. 사용자 계정 상태와 설정값은 등록할 HTML이나 공개 부속 자료에 넣지 않습니다.
+`recommend`는 기본적으로 세 회사의 공개 구독 자료를 조사합니다. 명시적으로 범위를 좁힌 경우에만 해당 회사로 제한합니다. `research.json`은 `scope: "recommendation"`으로 작성합니다. 추천표에는 자료와 출처를 연결합니다. 사용자가 비교 HTML이나 개인 Page도 요청하면 [검증본을 재사용하거나 생성합니다](#comparison-build-reuse). [연결 확인](hosts.md#configured-hosts) 결과는 채팅에서만 표시합니다. 사용자 계정 상태와 설정값은 등록할 HTML이나 공개 부속 자료에 넣지 않습니다.
+
+계산 전에 다음 네 항목을 확인합니다.
+
+1. `collected_at`에 오늘의 KST 조회 시각을 넣습니다.
+2. 원본에서 현행 지수임을 확인해 `benchmark.current: true`로 기록합니다.
+3. 원본에 표시된 지수 버전을 `benchmark.version`에 넣습니다. 공식 공개일과 공개월은 확인한 경우에 기록합니다.
+4. 공식 호스트 목록과 지수에서 계열별 최신 모델을 확인해 `lifecycle: latest`로 기록합니다.
+
+반복 조회는 공개 요약으로 지수 버전과 모델 목록을 확인한 뒤 모델·effort별 수치는 공개 페이지의 내장 데이터에서 읽습니다. 현재 공식 구독 목록과 모델 상태를 확인한 스냅샷을 준비합니다. 도우미가 채울 `score`, `cost`, `minutes`는 `null`로 두고, 지수의 모델 주소가 모델 ID와 다르면 `benchmarkSlug`에 공개 모델 페이지의 slug를 넣습니다.
+
+~~~bash
+python3 <tk-route>/scripts/refresh_research.py <bundle>/today.json > <bundle>/research.json
+python3 <tk-route>/scripts/recommend_models.py <bundle>/research.json --check
+~~~
+
+기존 자료가 있으면 첫 명령에 `--reuse <기존-research.json>`을 추가합니다. 지수 버전, 공급사·모델·effort 목록과 각 설정의 구독 제공 여부가 이번에 확인한 자료와 같을 때, 원본에서 읽지 못한 수치만 승계합니다. 조건이 달라지면 오늘 확인한 스냅샷으로 수집합니다. 이미 승인한 공식 Data API나 공개 모델 페이지에서 수치를 직접 확인한 경우 스냅샷에 출처와 함께 기록할 수 있습니다. API 토큰은 자료에 넣지 않습니다.
+
+기존 자료의 모델·effort 목록, 공식 구독 범위와 요금이 오늘 확인한 내용과 같으면 `refresh_research.py <기존-research.json> --recheck --confirmed-on <오늘-KST-YYYY-MM-DD>`로 새 스냅샷을 출력합니다. `coverage`에는 호출자가 확인한 공식 자료와 날짜를 기록합니다. 도우미는 현행 지수를 별도로 확인하고 공개 페이지의 수치를 갱신합니다. 코딩 실험과 커뮤니티 근거는 이번 추천의 조건으로 따로 확인합니다.
+
+`--check`는 전제와 모델별 상태를 한 번에 표시합니다. 범위를 좁혔으면 계산과 검사에 같은 `--provider`를 사용합니다. 보류된 후보는 사유를 표시하고, 확인한 후보만 [추천 계산](selection.md#recommendation-calculator)에 사용합니다.
 
 Visual을 비교할 때 공급사의 공식 모델 목록과 구독 범위에서 확인한 최상위와 차상위 모델에 각각 `visualRank` 1과 2를 기록합니다. 같은 계열은 최신 버전 하나만 넣습니다. 모델 상태의 공식 출처는 `coverage`에 기록합니다. 순위 근거는 `coverage`에 출처와 함께 남깁니다. 확인한 모델이 하나뿐이면 그 모델만 표시합니다. 각 모델의 공식 출시일 `releaseDate`(YYYY-MM-DD)와 공식 발표 URL `releaseSource`를 함께 기록합니다. 출시일이 불명확하면 두 필드를 모두 생략합니다. 벤치마크 게시일이나 `knowledgeDate`로 채우지 않습니다. 순위가 없는 이전 자료는 Sol·Astra, Opus·Fable, Carbon·Neon 계열을 사용하므로 현재의 상위 모델과 일치하는지 확인한 후에만 제안합니다.
 
-비교 문서를 먼저 생성·검증한 뒤 같은 `research.json`을 [추천 계산 스크립트](selection.md#recommendation-calculator)에 전달합니다. 비교 화면의 Top 분석에 쓰는 코딩 기준과 추천의 종합 지수 기준은 각각 화면과 추천 결과에 표시합니다. 적용 후보는 최신성과 같은 호스트·버전·effort 조건을 따로 검사합니다. 코딩 벤치의 호스트, 버전과 현재 상태, 확인된 측정일, 작업당 시간과 성공당 비용이 확인되면 근거와 함께 기록합니다. 비교에 필요한 측정이 없으면 해당 값을 비워 두고 이유를 남깁니다. 확인 가능한 코딩 실험과 커뮤니티 결과도 조건과 한계를 기록합니다. 문서 생성이나 검증이 막히면 실패 범위와 확인한 자료를 전달하고, 근거가 준비될 때까지 추천을 보류합니다.
+비교 화면의 Top 분석에 쓰는 코딩 기준과 추천의 종합 지수 기준은 각각 화면과 추천 결과에 표시합니다. 적용 후보는 최신성과 같은 호스트·버전·effort 조건을 따로 검사합니다. 코딩 벤치의 호스트, 버전과 현재 상태, 확인된 측정일, 작업당 시간과 성공당 비용이 확인되면 근거와 함께 기록합니다. 비교에 필요한 측정이 없으면 해당 값을 비워 두고 이유를 남깁니다. 확인 가능한 코딩 실험과 커뮤니티 결과도 조건과 한계를 기록합니다.
+
+<a id="comparison-build-reuse"></a>
+## 검증본 재사용
+
+비교 HTML을 만드는 경우 기존 빌드가 있으면 아래 렌더 명령에 `--reuse-from <이전-build>`를 추가하고 그 문서가 가리키는 편집용 템플릿을 사용합니다. `research.json`, 템플릿, 생성 도구와 추천 하한이 같고 이전 산출물이 브라우저 검사를 통과했다면 그 HTML의 경로를 반환합니다. 새로 빌드한 결과는 브라우저와 화면을 확인하고 검사기의 기본 화면 너비를 모두 사용한 `check.json`을 빌드와 함께 보존합니다.
+
+~~~bash
+python3 <tk-explain>/references/html/scripts/check_page.py <build>/studio.html --browser --require-feedback-studio --evidence <build>/captures --details <build>/check.json
+~~~
 
 ## 생성과 전달
 
