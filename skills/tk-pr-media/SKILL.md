@@ -1,6 +1,6 @@
 ---
 name: tk-pr-media
-description: "기존 GitHub PR 본문 또는 지정된 댓글에 로컬 이미지·GIF·MP4를 첨부합니다. 명시적 미디어 요청이나 정확한 근거 인계에만 사용합니다."
+description: "기존 GitHub PR에 로컬 이미지·GIF·MP4를 첨부합니다. 명시적 미디어 요청이나 정확한 근거 인계에 사용하고, 승인된 PR 만화는 전용 댓글로 발행합니다."
 disable-model-invocation: false
 argument-hint: "<PR과 로컬 미디어 경로>"
 metadata:
@@ -23,7 +23,7 @@ metadata:
 /tk-pr-media PR #42의 지정된 댓글에 ./demo.mp4를 첨부해 줘
 ```
 
-사용자가 지정하고 승인한 PR 본문이나 댓글에만 첨부합니다. 새 PR 발행은 tk-pr-open이 담당합니다.
+사용자가 지정하고 승인한 PR 본문이나 댓글에 첨부합니다. 새 PR 발행과 만화 댓글 승인 자료는 `tk-pr-open`이 담당합니다.
 
 <!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
@@ -62,6 +62,8 @@ metadata:
 저장소 범위의 GitHub 첨부 파일을 업로드하고, PR 본문이나 선택한
 댓글을 최소한으로 업데이트한 뒤 소스 Markdown과 업로드된 이미지 객체를 검증합니다. 기본 대상은 PR 본문입니다.
 
+`tk-pr-open`이 정확한 산출물과 댓글 작성 범위를 발행 승인에 포함한 PR 만화는 [전용 댓글 절차](references/comic-comment.md)를 따릅니다. 해당 PR에서 표식과 작성자가 확인된 전용 댓글만 만들거나 갱신합니다.
+
 `tk-pr-open`에서는 생성자와 무관한 근거 필드를 검증하며, 생성한
 스킬 이름에 따라 분기하거나 허용 목록을 만들거나 그 이름을 요구하지 않습니다. 필수 근거가 없거나 유효하지 않다면
 근거 인계를 `Blocked`로 표시합니다. 이미 생성된 `tk-pr-open` PR은 보존합니다.
@@ -83,16 +85,11 @@ metadata:
 <a id="workflow"></a>
 ## 워크플로
 
-1. 일반 로컬 이미지 파일이나 유효한 생성자 근거 인계에서 `origin`, 현재 PR과
-   실행 저장소를 확인합니다. 기존 PR
-   본문을 읽습니다.
+1. 일반 로컬 이미지 파일이나 유효한 생성자 근거 인계에서 `origin`, 현재 PR과 실행 저장소를 확인합니다. 대상 본문이나 댓글 원문을 읽습니다. PR 만화는 [전용 댓글의 대상 확인](references/comic-comment.md)을 업로드 전에 수행합니다.
 2. PR 본문의 스크린샷은 기존 `## 스크린샷` 제목을 재사용합니다. 제목이 없으면 AI footer 앞이나 끝에 삽입합니다. 무관한 내용을 보존합니다. manifest 산출물의 캡션은 제공된 기준, 역할, 정확한 `display_route`, 상태·영역, viewport와 비교를 사용합니다. 경로·화면 근거가 빠졌으면 누락을 공개합니다.
    - 승인에서 선택한 `visual-change`의 `role: comparison` 합성본은 표 없이 본문 폭으로 한 장을 넣습니다. 비교 상황과 판정에 쓰인 커밋 두 개, 모의 데이터 사용 여부를 제공된 캡션에 적습니다. 대응하는 원본 쌍은 로컬에 보존하고, 원본 첨부도 필수이면 승인한 원본 쌍을 함께 발행합니다.
    - 발행 대상인 원본 쌍과 `visual-preservation` 쌍은 2열 표를 사용합니다. 검증된 경로·화면 제목과 기대 동작 한 문장을 쓰고, `수정 전` / `수정 후` 머리글 아래에 이미지 행과 각 관찰을 설명하는 캡션 행을 둡니다. 캡션과 라벨은 검증한 근거에서 작성합니다.
-   PR 본문에 첨부하는 PR 만화는 스크린샷 섹션 아래에
-   접힌 블록으로 넣습니다. `<details>`의 `<summary>`는 `📖 PR 만화 · 변경 배경과 리뷰 순서 (펼치기)`로 씁니다.
-   요약 다음과 닫는 태그 앞에 빈 줄을 둡니다. PR 만화에는 `<img src="<생성 URL>" alt="PR 만화" width="480">`처럼 표시 너비를 지정합니다. 너비는 확인한 원본 픽셀 폭의 절반을 정수로 내린 값입니다. 예를 들어 960px 이미지는 480px로 표시합니다. 생성 URL의 경로·쿼리·인코딩을 보존하고 HTML 속성에 필요한 이스케이프만 적용합니다.
-   [GFM 검사](../tk-pr-open/references/gfm-rendering.md)에서 접힌 블록 안의 이미지까지 확인합니다.
+   - PR 만화는 [전용 댓글 형식](references/comic-comment.md)에서 제목과 한 줄 시놉시스를 표시하고 그림을 접습니다.
 3. [gh-attach](references/gh-attach.md)를 사용하여 적격 경로를 선택하고
    실행하거나, 브라우저 경로를 선택한 뒤에만
    [브라우저 대체 경로](references/cdp-fallback.md)를 읽습니다.
@@ -102,7 +99,7 @@ metadata:
    `tk-wizard`에 전달하고, 완료 신호를 받은 뒤에 업로드합니다. 에이전트가 승인받아 수행하는 검토된
    확장 기능 설치는 여기서 계속 담당합니다. 마법사가 끝난 뒤 정확한 저장소, 대상, 이미지 집합과
    경로를 재개합니다.
-5. 본문·댓글을 쓰기 직전에 [GFM 렌더링](../tk-pr-open/references/gfm-rendering.md)을 읽고, 생성된 미디어 토큰까지 반영한 정확한 후보를 검사합니다. 미디어 섹션 삽입도 포함하며, 실패·확인 불가 상태에서는 해당 쓰기를 보류합니다. 업로드와 본문 변경이 결합된 경로는 같은 참조의 사전 작성 본문 확인·사후 토큰 치환 확인을 구분합니다. GitHub API나 동등한 수단으로 요청된 본문이나 댓글만 업데이트합니다.
+5. 본문·댓글을 쓰기 직전에 [GFM 렌더링](../tk-pr-open/references/gfm-rendering.md)을 읽고, 생성된 미디어 토큰까지 반영한 정확한 후보를 검사합니다. 미디어 섹션 삽입도 포함하며, 실패·확인 불가 상태에서는 해당 쓰기를 보류합니다. 업로드와 본문 변경이 결합된 경로는 같은 참조의 사전 작성 본문 확인·사후 토큰 치환 확인을 구분합니다. GitHub API나 동등한 수단으로 요청된 본문이나 기존 댓글을 갱신합니다. [전용 댓글 절차](references/comic-comment.md)에서만 승인된 새 댓글을 작성합니다.
    `Pass` 전에 대상을 다시 읽고, 생성된 각 이미지 토큰이 아래의 보존 규칙에 맞게 정확히 한 번 나타나는지,
    쌍의 역할·캡션이 올바르게 연결된 상태인지, 인증된 fetch에서 모든 자산이
    디코딩 가능한 `image/*` 바이트인지 검증합니다. 업로드 ref 도달 가능성은 해당 ref를 만드는
@@ -120,7 +117,8 @@ metadata:
 
 ```text
 Repository: <owner>/<repo>
-PR / Target: <pr-number> / body | existing comment <comment-id>
+PR / Target: <pr-number> / body | existing comment <comment-id> | PR comic comment <comment-id | unavailable>
+comic_comment_url: <verified comment html_url on Pass | none>
 Source images: <absolute path list>
 Route: gh-attach | playwright-cli | CDP
 Entry: <exact reviewed command | browser route>
@@ -151,8 +149,7 @@ Status: Pass | Fail | Pending | Blocked | Unverifiable
 <a id="prohibitions"></a>
 ## 금지 사항
 
-- PR을 생성하거나 merge하거나, 리뷰어를 바꾸거나, release를 발행하거나,
-  사용자가 명시적으로 해당 댓글 대상을 선택하지 않았는데 댓글을 삽입하지 않습니다.
+- PR 생성, merge, 리뷰어 변경과 release 발행은 각 작업의 담당 절차에서 수행합니다. 새 댓글 작성은 승인된 [PR 만화 전용 댓글](references/comic-comment.md)에 한정합니다.
 - `tk-verify`를 우회하거나 Orca 또는 화면 제어를 자동
   브라우저 대체 경로로 사용하지 않습니다.
 - 기존 초안을 덮어쓰거나 comment, close-with-comment 또는
@@ -162,7 +159,7 @@ Status: Pass | Fail | Pending | Blocked | Unverifiable
 - 서명된 URL, JWT나 비밀이 포함된 원시 쿼리 문자열을 로그에 남기거나 반환하지 않습니다. 안전성이 검증되고
   origin이 없는 `display_route`는 이 금지 대상이 아닙니다. manifest에서 제공한 pathname, query와 fragment를 정확히 보존합니다.
 - 표시되는 출력에서는 비밀이 포함된 값(서명 매개변수, JWT, 토큰)만 마스킹하고, `raw=true` 같은
-  렌더링 매개변수는 보존합니다. 일반 이미지의 Markdown 토큰은 alt와 URL을 포함해 바이트 그대로 유지합니다. PR 본문의 접힌 만화에는 위의 `img` 형식을 사용하고, HTML 속성을 해석한 `src`가 생성 URL과 바이트까지 일치하는지와 `width`가 맞는지 확인합니다. 주변 표 배치는 이미지 아래 캡션을 두도록 다시 구성할 수 있습니다.
+  렌더링 매개변수는 보존합니다. 일반 이미지의 Markdown 토큰은 alt와 URL을 포함해 바이트 그대로 유지합니다. 전용 댓글의 만화는 HTML 속성을 해석한 `src`가 생성 URL과 바이트까지 일치하는지와 `width`가 맞는지 확인합니다. 주변 표 배치는 이미지 아래 캡션을 두도록 다시 구성할 수 있습니다.
   마스킹하거나 요약한 출력에서 링크를 다시 만들지 않습니다.
   비밀이 포함된 원본을 로그, receipt나 근거 산출물에 복사하지 않습니다.
 
@@ -178,7 +175,7 @@ Status: Pass | Fail | Pending | Blocked | Unverifiable
 업로드 ref가 남아 있을 수 있는지를 명시합니다.
 
 `tk-pr-open`에서는 별도의 PR 작업 결과를 보존하고
-근거 상태를 `uploaded`나 `blocked`로 반환합니다. 필수 근거가
+근거 상태를 `uploaded`나 `blocked`로 반환합니다. 전용 댓글 쓰기가 모호하면 [댓글 확인 절차](references/comic-comment.md)에 따라 실제 원격 결과를 확인합니다. 필수 근거가
 차단된 상태인 동안 상위 작업은 전체 완료를 주장할 수 없습니다.
 
 <a id="result"></a>
