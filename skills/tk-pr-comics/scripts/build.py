@@ -6,6 +6,7 @@ import html
 import json
 import math
 import re
+import runpy
 import sys
 from importlib import import_module
 from pathlib import Path
@@ -589,28 +590,33 @@ def build(d):
 
 
 def write_preview(primary, title):
-    css = (
-        comic.sibling("tk-explain", "references/html/assets/artifact-components.css")
-    ).read_text()
+    tools = runpy.run_path(str(comic.sibling("tk-explain", "references/html/scripts/html_controls.py")))
+    package = runpy.run_path(str(comic.sibling("tk-explain", "references/html/scripts/package_html.py")))["package"]
     data = base64.b64encode(primary.read_bytes()).decode()
     title = html.escape(title, quote=True)
-    (primary.parent / "index.html").write_text(
-        f"""<!doctype html>
+    page = f"""<!doctype html>
 <html lang="ko">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>{title}</title>
 <style>
-{css}
-body{{margin:0;background:var(--tk-stage)}}
+body{{margin:0}}
+main{{background:var(--tk-stage)}}
 img{{display:block;margin:auto;width:100%;max-width:480px}}
 [data-mobile-preview]{{max-width:480px;margin:auto;padding-block:8px;color:var(--tk-stage-ink)}}
 [data-mobile-preview] summary{{padding-inline:8px}}
 [data-mobile-preview] img{{max-width:375px}}
 </style>
+</head>
+<body>
+{tools["download_button"]()}
+<main><h1 class="ht-visually-hidden">{title}</h1>
 <details data-mobile-preview><summary>375px 미리보기</summary></details>
 <img id="comic-preview" alt="{title}" src="data:image/{primary.suffix[1:]};base64,{data}">
+</main>
 <script>
+{tools["export_script"]()}
 const mobile = document.querySelector('[data-mobile-preview]');
 mobile.addEventListener('toggle', () => {{
   if (mobile.open && !mobile.querySelector('img')) {{
@@ -620,10 +626,13 @@ mobile.addEventListener('toggle', () => {{
   }}
 }});
 </script>
+</body>
 </html>
-""",
-        encoding="utf-8",
-    )
+"""
+    output = primary.parent / "index.html"
+    tools["write_html"](output, tools["assemble_delivery_shell"](page, owner="tk-pr-comics"), replace=True)
+    for check in (False, True):
+        package(primary.parent, [output.name], "comic.html", check=check)
 
 
 if __name__ == "__main__":

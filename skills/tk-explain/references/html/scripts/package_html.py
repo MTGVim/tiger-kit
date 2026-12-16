@@ -13,6 +13,40 @@ from urllib.parse import unquote, urlsplit
 PAYLOAD = re.compile(r'<template\b(?=[^>]*\bdata-ht-export(?:=|\s|>))[^>]*>.*?</template>', re.S)
 
 
+class StudioGuard(HTMLParser):
+    """Only executable scripts can install the studio. Documentation may name its API."""
+
+    in_script = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'script':
+            kind = (dict(attrs).get('type') or '').lower().split(';')[0].strip()
+            self.in_script = kind in ('', 'module') or kind.endswith(('javascript', 'ecmascript'))
+
+    def handle_endtag(self, tag):
+        if tag == 'script':
+            self.in_script = False
+
+    def handle_data(self, data):
+        if self.in_script and 'window.__feedbackStudio' in data:
+            raise ValueError("feedback code outside the studio cannot be exported")
+
+
+def reader_copy(data):
+    """Strip only the optional studio. Refuse legacy shells with inseparable controls."""
+    start, end = b'<!-- feedback-studio -->', b'<!-- /feedback-studio -->'
+    if start not in data and end not in data:
+        return data
+    if data.count(start) != 1 or data.count(end) != 1 or data.index(start) >= data.index(end):
+        raise ValueError("rebuild the original document with the current feedback studio before exporting")
+    page = data[:data.index(start)] + data[data.index(end) + len(end):]
+    if b"window.__feedbackStudio" in page:
+        guard = StudioGuard()
+        guard.feed(page.decode("utf-8"))
+        guard.close()
+    return page.replace(b'data-tk-delivery-shell>', b'data-tk-delivery-shell="share">', 1)
+
+
 class ExportPayload(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -70,6 +104,8 @@ def package(root, names, filename, *, check=False, download_html=None):
         if len(sources) != 1 or PAYLOAD.search(download_html) or len(re.findall(r'</body\s*>', download_html, re.I)) != 1:
             raise ValueError('a separate download must be one complete, unpackaged HTML document')
         downloads = {next(iter(sources)): (download_html.encode('utf-8'), True)}
+    downloads = {name: (reader_copy(data) if is_html else data, is_html)
+                 for name, (data, is_html) in downloads.items()}
 
     class Links(HTMLParser):
         def handle_starttag(self, tag, attrs):

@@ -86,9 +86,8 @@ def deliver(source: Path, output: Path, owner_skill=None, source_path=None, *,
         doc = Document()
         doc.feed(delivery)
         if doc.download:
-            download = None if no_feedback else inject(markup, feedback=False)
-            package(output.parent, [output.name], output.name, download_html=download)
-            package(output.parent, [output.name], output.name, check=True, download_html=download)
+            package(output.parent, [output.name], output.name)
+            package(output.parent, [output.name], output.name, check=True)
         studio_check = "--allow-no-feedback-studio" if no_feedback else "--require-feedback-studio"
         subprocess.run([sys.executable, str(scripts / "check_page.py"), str(output),
                         "--profile", "report", studio_check], check=True)

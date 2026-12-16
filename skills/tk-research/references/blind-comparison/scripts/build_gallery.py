@@ -281,7 +281,8 @@ def render(public, key, theme, mode="gallery", external_key=False, posters=None)
         if mode == 'versus':
             resources.append(PACKAGE / 'assets/versus.css')
         resources.append(WRITING / 'scripts/html_controls.py')
-        resources.append(WRITING / 'assets/html-delivery-shell.html')
+        resources.extend(WRITING / 'assets' / name for name in
+                         ('html-delivery-shell.html', 'reader-controls.css', 'reader-controls.js'))
         resources.extend(WRITING / 'scripts' / name for name in
                          ('add_feedback_studio.py', 'feedback-studio.js', 'feedback-editor.js'))
         for resource in resources:

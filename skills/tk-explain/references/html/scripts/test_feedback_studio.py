@@ -3,9 +3,16 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import shutil
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+from zipfile import ZipFile
 
-from html_controls import assemble_delivery_shell
+import build_page
+from add_feedback_studio import inject
+from deliver_page import deliver
+from html_controls import assemble_delivery_shell, download_button, export_script
+from package_html import package, reader_copy
 
 ARCHIFY = """<!doctype html>
 <html lang="ko" data-archify-artifact="explainer">
@@ -62,6 +69,124 @@ class FeedbackStudioTests(unittest.TestCase):
                 yield browser, expect
             finally:
                 browser.close()
+
+    def test_saved_html_keeps_reader_controls_and_can_be_saved_again(self):
+        args = SimpleNamespace(lang="ko", toc_label="목차", css=build_page.asset("page.css"),
+                               js=build_page.asset("page.js"), no_download=False)
+        report = build_page.build("# 문서\n\n## 첫 절\n" + "본문입니다.\n\n" * 90 + "## 끝\n마지막 절입니다.", args)
+        canvas = READING_PAGE.replace("<main>", download_button() +
+                                      '<main style="min-height:300vh">'
+                                      '<button data-tk-feedback-target="intro">이 구간 피드백</button>').replace(
+                                          "</body>", "<script>" + export_script() + "</script></body>")
+        with TemporaryDirectory() as folder, self.chrome() as (browser, expect):
+            root = Path(folder).resolve()
+            for name, markup in (("report", report), ("canvas", canvas)):
+                entry = root / (name + ".html")
+                if name == "report":
+                    source = root / "source.html"
+                    source.write_text(markup, encoding="utf-8")
+                    deliver(source, entry, owner_skill="tk-explain", source_path=source)
+                else:
+                    entry.write_text(inject(markup, owner="tk-explain"), encoding="utf-8")
+                    package(root, [entry.name], entry.name, download_html=inject(markup, feedback=False))
+                for width in (375, 1440):
+                    with self.subTest(name=name, width=width):
+                        page = browser.new_page(viewport={"width": width, "height": 780}, offline=True,
+                                                reduced_motion="reduce", color_scheme="light")
+                        page.set_default_timeout(3000)
+                        errors = []
+                        page.on("pageerror", lambda error: errors.append(str(error)))
+                        tools = ".fs-reading-controls"
+                        saved = root / f"{name}-{width}.html"
+                        for path in (entry, saved):
+                            page.goto(path.as_uri())
+                            self.assertEqual(page.locator(".fs-tray-btn").count(), int(path == entry))
+                            self.assertEqual(page.locator("[data-ht-theme-control]:visible").count(), 0)
+                            if name == "canvas":
+                                self.assertEqual(page.locator("[data-tk-feedback-target]:visible").count(), int(path == entry))
+                            self.assertEqual(page.locator("body > header, [data-tk-topbar]").count(), 0)
+                            self.assertEqual(page.locator(".fs-theme").count(), 1)
+                            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), width)
+                            if name == "report":
+                                self.assertEqual(page.locator("body").bounding_box()["height"], 780)
+                                self.assertEqual(page.evaluate("getComputedStyle(document.body).paddingRight"), "0px")
+                            for selector in ("[aria-label=새로고침]", ".fs-theme", "[data-ht-download]"):
+                                button = page.locator(tools + " " + selector)
+                                box = button.bounding_box()
+                                self.assertTrue(box and min(box["width"], box["height"]) >= 44)
+                                self.assertTrue(0 <= box["x"] <= width - box["width"])
+                                self.assertTrue(box["y"] > 650)
+                            page.locator(".fs-theme").click()
+                            target = "dark" if path == entry else "light"
+                            expect(page.locator("html")).to_have_attribute("data-theme", target)
+                            with page.expect_event("load"):
+                                page.locator("[aria-label=새로고침]").first.click()
+                            expect(page.locator("html")).to_have_attribute("data-theme", target)
+                            if name == "report":
+                                page.locator(".toc summary").click()
+                                page.locator(".toc a").last.click()
+                                expect(page.locator(".toc details")).not_to_have_attribute("open", "")
+                            page.evaluate("(document.documentElement.classList.contains('fs-reading-scroll') ? document.body : document.scrollingElement).scrollTop = 5000")
+                            page.locator(".fs-top").click()
+                            page.wait_for_function("!document.body.scrollTop && !document.scrollingElement.scrollTop")
+                            with page.expect_download() as download:
+                                page.locator("[data-ht-download]").click()
+                            export = download.value
+                            self.assertEqual(export.suggested_filename, entry.name)
+                            if path == entry:
+                                export.save_as(saved)
+                                data = saved.read_text(encoding="utf-8")
+                                for token in ("__feedbackStudio", "feedback-studio", str(root), "fs-tray-btn"):
+                                    self.assertNotIn(token, data)
+                            else:
+                                self.assertTrue(export.path().read_bytes() == saved.read_bytes())
+                        self.assertEqual(errors, [])
+                        page.close()
+
+    def test_zip_download_keeps_relative_pages_without_editor_or_source(self):
+        with TemporaryDirectory() as folder, self.chrome() as (browser, expect):
+            root = Path(folder).resolve()
+            (root / 'lessons').mkdir()
+            names = ['index.html', 'lessons/one.html']
+            for name, target in zip(names, ('lessons/one.html', '../index.html')):
+                page = READING_PAGE.replace('</body>', f'<a href="{target}">다음</a>' + download_button()
+                                            + '<script>' + export_script() + '</script></body>')
+                (root / name).write_text(inject(page, source='/private/manuscript.md'), encoding='utf-8')
+            package(root, names, 'course.zip')
+            package(root, names, 'course.zip', check=True)
+            tab = browser.new_page(offline=True)
+            tab.goto((root / names[0]).as_uri())
+            with tab.expect_download() as download:
+                tab.locator('[data-ht-download]').click()
+            with ZipFile(download.value.path()) as archive:
+                self.assertEqual(archive.namelist(), names)
+                for name in names:
+                    data = archive.read(name)
+                    self.assertNotIn(b'__feedbackStudio', data)
+                    self.assertNotIn(b'/private/manuscript.md', data)
+                archive.extractall(root / 'saved')
+            tab.goto((root / 'saved/index.html').as_uri())
+            with tab.expect_popup() as popup:
+                tab.get_by_text('다음', exact=True).click()
+            lesson = popup.value
+            expect(lesson).to_have_url((root / 'saved/lessons/one.html').as_uri())
+            expect(lesson.locator('.fs-theme')).to_be_visible()
+            with lesson.expect_download() as again:
+                lesson.locator('[data-ht-download]').click()
+            self.assertEqual(again.value.suggested_filename, 'course.zip')
+            self.assertTrue(again.value.path().read_bytes() == download.value.path().read_bytes())
+
+    def test_archify_download_hides_native_feedback_only(self):
+        source = ARCHIFY.replace('<h1>', '<button class="ask-floating">질문</button>'
+                                 '<button class="export">Export</button><h1>')
+        html = reader_copy(assemble_delivery_shell(source, owner="tk-explain").encode())
+        with self.chrome() as (browser, expect):
+            page = browser.new_page(offline=True)
+            page.set_content(html.decode())
+            expect(page.locator('.ask-button')).to_be_hidden()
+            expect(page.locator('.ask-floating')).to_be_hidden()
+            expect(page.locator('.export')).to_be_visible()
+            expect(page.locator('.fs-theme')).to_be_visible()
 
     def test_archify_modal_shows_validation_toast_and_restores_it_on_close(self):
         html = assemble_delivery_shell(ARCHIFY, owner="tk-artifacts")

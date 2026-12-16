@@ -246,6 +246,24 @@ RUNTIME = '() => { const scroller = (' + READING_SCROLLER + r''')();
   const dockTheme = document.querySelector('.fs-reading-controls .fs-theme, [data-tk-report-controls] .fs-theme');
   const themeLabels = [...(reportTools || document).querySelectorAll('[data-ht-theme-control] .ht-theme-option > span')]
     .filter(label => label.offsetWidth && label.offsetHeight && getComputedStyle(label).visibility === 'visible');
+  if (document.querySelector('[data-tk-delivery-shell]')) {
+    const tools = '.fs-reading-controls';
+    if (document.querySelector('[data-tk-topbar], .fs-topbar')) errors.push('duplicate title bar');
+    const dock = document.querySelector(tools);
+    const scrollArea = document.querySelector('[data-tk-scroll-root]') ||
+      (document.documentElement.classList.contains('fs-reading-scroll') ? document.body : null);
+    if (scrollArea && Math.abs(scrollArea.getBoundingClientRect().height - innerHeight) > 1)
+      errors.push('reader viewport must use the full window height');
+    if (!dock || getComputedStyle(dock).position !== 'fixed') errors.push('reader tools must float');
+    if (!dockTheme || themeLabels.length) errors.push('delivery must use a single reader theme button');
+    for (const selector of ['.fs-theme', '[aria-label="새로고침"]', '[data-ht-download]:not([hidden])']) {
+      const buttons = [...document.querySelectorAll(selector)];
+      if (selector.startsWith('[data-ht-download]') && !buttons.length) continue;
+      const owned = buttons.filter(button => button.closest(tools));
+      if (owned.length !== 1 || !owned[0].hasAttribute('data-tk-floating'))
+        errors.push('missing or misplaced reader control: ' + selector);
+    }
+  }
   if (dockTheme) {
     const box = dockTheme.getBoundingClientRect();
     if (box.width < 44 || box.height < 44 || !dockTheme.getAttribute('aria-label'))

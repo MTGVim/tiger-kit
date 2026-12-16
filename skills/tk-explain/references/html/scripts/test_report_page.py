@@ -19,7 +19,7 @@ import check_page
 import check_concept_order
 import deliver_page
 from html_controls import assemble_delivery_shell, component_assets
-from package_html import ExportPayload, PAYLOAD
+from package_html import ExportPayload, PAYLOAD, reader_copy
 
 
 class ReportPageTests(unittest.TestCase):
@@ -403,6 +403,15 @@ class ReportPageTests(unittest.TestCase):
                 deliver_page.deliver(source, result)
             package.assert_not_called()
             self.assertNotIn('<template data-ht-export', result.read_text(encoding="utf-8"))
+
+    def test_export_distinguishes_studio_api_example_from_live_script(self):
+        source = '<html><head></head><body><code>window.__feedbackStudio</code></body></html>'
+        page = assemble_delivery_shell(source, owner='tk-explain').encode()
+        self.assertIn(b'<code>window.__feedbackStudio</code>', reader_copy(page))
+        with self.assertRaises(ValueError):
+            reader_copy(page.replace(b'<!-- /feedback-studio -->', b''))
+        with self.assertRaises(ValueError):
+            reader_copy(page.replace(b'</body>', b'<script>window.__feedbackStudio = {}</script></body>'))
 
     def test_delivery_download_omits_feedback_and_source_metadata(self):
         self.args.no_download = False

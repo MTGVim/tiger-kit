@@ -34,13 +34,18 @@
     function lineId([a,b],side) {
       return target.id + (!b || (split && side === 'old') ? '-old-' + a : '-new-' + b);
     }
+    function focused(pair) {
+      if (!pair) return false;
+      const old = ref.side === 'old';
+      const row = split ? pair[old || pair.length === 1 ? 0 : 1] : pair;
+      const n = row?.[old ? 0 : 1];
+      return n >= ref.start && n <= ref.end;
+    }
     function cell(row, side) {
       if (!row) return el('div','','emptyCell');
       const [a,b,html] = row;
       const kind = (split || mode === 'diff') && (!a || !b) ? a ? 'drop' : 'add' : '';
       const line = el('div','','snippetLine ' + kind);
-      const n = ref.side === 'old' ? a : b;
-      if (n >= ref.start && n <= ref.end && (!split || side === ref.side)) line.classList.add('focus');
       const gutter = el('span','','num');
       if (mode === 'diff' || side === 'old') gutter.append(el('span',a || ''));
       if (mode === 'diff' || side === 'new') gutter.append(el('span',b || ''));
@@ -52,12 +57,6 @@
       code.innerHTML = row[3] != null && (split ? side : ref.side) === 'old' ? row[3] : html;
       line.append(gutter,code);
       return line;
-    }
-    function line(pair) {
-      if (!split) return cell(pair,mode === 'old' ? 'old' : 'new');
-      const node = el('div','','splitLine');
-      node.append(cell(pair[0],'old'),cell(pair.length === 1 ? pair[0] : pair[1],'new'));
-      return node;
     }
     const result = document.createDocumentFragment();
     function gap() {
@@ -87,14 +86,28 @@
         }
         i++;
       }
+      // Boundaries follow displayed neighbors, including absent cells on the selected side.
+      // A lazy batch boundary is not a gap.
+      function line(pair, index) {
+        const node = split ? el('div','','splitLine') : cell(pair,mode === 'old' ? 'old' : 'new');
+        if (split) node.append(cell(pair[0],'old'),cell(pair.length === 1 ? pair[0] : pair[1],'new'));
+        if (focused(pair)) {
+          const selected = split ? node.children[ref.side === 'old' ? 0 : 1] : node;
+          selected.classList.add('focus');
+          if (!focused(output[index-1])) selected.classList.add('focusStart');
+          if (!focused(output[index+1])) selected.classList.add('focusEnd');
+        }
+        return node;
+      }
       for (let k=0; k<output.length; k+=64) {
         const batch = output.slice(k,k+64);
-        if (output.length <= 300 || k === 0) result.append(...batch.map(line));
+        const draw = () => batch.map((pair,j) => line(pair,k+j));
+        if (output.length <= 300 || k === 0) result.append(...draw());
         else {
           const block = el('div','','batch');
           block.style.setProperty('--lines',batch.length);
           deferred.set(block,{
-            draw: () => batch.map(line),
+            draw,
             includes: id => batch.some(pair => {
               if (!split) return lineId(pair) === id;
               const right = pair.length === 1 ? pair[0] : pair[1];

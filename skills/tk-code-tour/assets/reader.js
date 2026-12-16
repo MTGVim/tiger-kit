@@ -58,7 +58,7 @@
   function setLayout(next) {
     const first = snippets.find(s => {
       const bounds = s.block.getBoundingClientRect();
-      return bounds.bottom > $('readerTools').getBoundingClientRect().bottom && bounds.height;
+      return bounds.bottom > $('overview').getBoundingClientRect().top && bounds.height;
     });
     const before = first?.block.getBoundingClientRect().top;
     layout = next;
@@ -71,7 +71,6 @@
   $('ignoreSpace').parentElement.hidden = !meta.base;
   $('unified').onclick = () => setLayout('diff');
   $('split').onclick = () => setLayout('split');
-  $('up').onclick = home;
   function foldLabel() {
     $('foldAll').textContent = articles.some(a => !a.hidden && a.open) ? '모두 접기' : '모두 펼치기';
   }
@@ -123,8 +122,12 @@
     block.dataset.feedbackLocation = ref.id || 'read-' + (i+1) + '-' + (j+1);
     block.dataset.feedbackAnchor = (i+1) + '장 · ' + ref.path + ' · ' + range(ref);
     const note = ref.note || (steps[i].refs.length === 1 ? steps[i].text : '');
-    block.append(el('span',range(ref),'loc'));
-    if (note) block.append(prose(note,'blockNote'));
+    const [first,...detail] = note.split(/\n\s*\n/);
+    const heading = el('div','','blockHeading');
+    heading.append(el('span',range(ref),'loc'));
+    if (detail.length) heading.append(prose(first,'blockSummary'));
+    block.append(heading);
+    if (note) block.append(prose(detail.length ? detail.join('\n\n') : note,'blockNote'));
     const body = el('div','','snippetCode');
     body.id = 'snippet-' + block.dataset.feedbackLocation;
     const item = {block,body,f,ref,i,j,frame,link};
@@ -215,7 +218,7 @@
   let active, scheduled = false;
   function followScroll() {
     scheduled = false;
-    const edge = $('readerTools').getBoundingClientRect().bottom + 90;
+    const edge = $('overview').getBoundingClientRect().top + 90;
     const s = snippets.find(item => {
       const b = item.block.getBoundingClientRect();
       return b.height && b.bottom > edge && b.top < $('overview').getBoundingClientRect().bottom;
@@ -224,7 +227,6 @@
     active?.link.removeAttribute('aria-current');
     active = s;
     if (s) s.link.setAttribute('aria-current','location');
-    $('readingTitle').textContent = s ? pad(s.i+1) + '  /  ' + steps[s.i].title : '';
   }
   $('overview').addEventListener('scroll',() => {
     if (!scheduled) requestAnimationFrame(followScroll);

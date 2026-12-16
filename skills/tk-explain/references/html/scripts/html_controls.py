@@ -59,7 +59,7 @@ class DeliveryShell(HTMLParser):
         super().__init__()
         self.count = self.studio = self.template_depth = 0
         self.body_end = self.head_start = self.body_start = None
-        self.report = False
+        self.report = self.download = False
         self.component_start = None
         self.component_spans = []
         self.link_edits = []
@@ -76,6 +76,8 @@ class DeliveryShell(HTMLParser):
             start = self.absolute_offset()
             original = self.get_starttag_text()
             self.link_edits.append((start, start + len(original), new_tab_tag(tag, attrs, original)))
+        if "data-ht-download" in attrs:
+            self.download = True
         if tag == "html" and "data-tk-report" in attrs:
             self.report = True
         if tag == "head" and self.head_start is None:
@@ -228,33 +230,39 @@ def assemble_delivery_shell(page, *, owner=None, source=None, theme=None, extra=
         shared_theme = theme_assets(links_only=True)
     base = '<style>:where(body){color:CanvasText}</style>\n'
     playback = (WRITING / "assets/media-playback.js").read_text(encoding="utf-8")
+    controls = (WRITING / "assets/html-delivery-shell.html").read_text(encoding="utf-8")
+    reader_css = (WRITING / "assets/reader-controls.css").read_text(encoding="utf-8")
+    reader = (WRITING / "assets/reader-controls.js").read_text(encoding="utf-8")
+    if not parser.download:
+        reader = re.sub(r"// tk-dock-download:start.*?// tk-dock-download:end", "", reader, flags=re.S)
+    def scripts(*sources):
+        if any("</script" in script.lower() for script in sources):
+            raise ValueError("invalid shared delivery script")
+        return "\n<script>\n" + "\n</script>\n<script>\n".join(sources) + "\n</script>\n"
+
+    annotations = ""
     if feedback:
         version = hashlib.sha256((version_source if version_source is not None else page).encode("utf-8")).hexdigest()[:12]
         context = json.dumps({"owner": owner, "source": source}, ensure_ascii=False).replace("<", "\\u003c")
         studio = (WRITING / "scripts/feedback-studio.js").read_text(encoding="utf-8")
         studio = studio.replace("__FS_PAGE_VERSION__", version).replace("__FS_CONTEXT__", context)
         editor = (WRITING / "scripts/feedback-editor.js").read_text(encoding="utf-8")
-        controls = (WRITING / "assets/html-delivery-shell.html").read_text(encoding="utf-8")
-        shared_scripts = (editor, playback, studio)
+        annotations = STUDIO_MARK + scripts(editor, studio) + "<!-- /feedback-studio -->"
     else:
-        controls = '<div data-tk-delivery-shell="share"></div>'
-        share = (WRITING / "assets/share-tools.js").read_text(encoding="utf-8")
-        shared_scripts = (playback, share)
-    if any("</script" in script.lower() for script in shared_scripts):
-        raise ValueError("invalid shared delivery script")
-    shell = (STUDIO_MARK if feedback else "") + base + shared_theme + controls + extra
-    shell += "\n<script>\n" + "\n</script>\n<script>\n".join(shared_scripts) + "\n</script>\n"
+        controls = controls.replace("data-tk-delivery-shell>", 'data-tk-delivery-shell="share">')
+    shell = base + shared_theme + f"<style>{reader_css}</style>" + controls + extra
+    shell += scripts(playback, reader) + annotations
     if "data-tk-result-actions=" in page and "<script data-tk-result-script>" not in page:
         shell += result_actions_script()
     start = parser.head_start or parser.body_start
     if start is None:
         raise ValueError("delivery content requires a head or body tag")
     report_boot = ""
-    if parser.report and feedback:
+    if parser.report:
         report_boot = """<script>
 document.documentElement.setAttribute('data-tk-report-pending', '');
 document.addEventListener('DOMContentLoaded', () => {
-  // A broken or delayed studio must not leave the original report controls hidden.
+  // A broken or delayed reader must not leave the original report controls hidden.
   setTimeout(() => document.documentElement.removeAttribute('data-tk-report-pending'), 2500);
 }, {once: true});
 </script>

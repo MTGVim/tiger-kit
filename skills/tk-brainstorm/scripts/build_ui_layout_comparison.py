@@ -83,8 +83,7 @@ def build(manifest, output, owner):
             "<!-- layout-result-actions -->", actions), encoding="utf-8")
         source = root / "source.html"
         subprocess.run([sys.executable, str(WRITING / "scripts/build_page.py"), str(root / "page.md"), str(source),
-                        "--figures", str(root), "--css", str(root / "page.css"), "--js", str(root / "page.js"),
-                        "--no-download"], check=True)
+                        "--figures", str(root), "--css", str(root / "page.css"), "--js", str(root / "page.js")], check=True)
         subprocess.run([sys.executable, str(WRITING / "scripts/deliver_page.py"), str(source), str(output.resolve()),
                         "--source-path", str(manifest.resolve()), "--owner-skill", owner], check=True)
 

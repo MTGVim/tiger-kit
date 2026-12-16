@@ -190,8 +190,7 @@
       const old = legacy[0]?.closest('.theme-controls');
       if (old) { old.before(control); old.hidden = true; old.style.display = 'none'; }
       else {
-        let host = document.querySelector('.ht-topbar,.masthead,body > header');
-        if (!host) { host = document.createElement('header'); document.body.prepend(host); }
+        const host = document.querySelector('[data-tk-delivery-shell], .ht-topbar, .masthead') || document.body;
         host.append(control);
       }
     }

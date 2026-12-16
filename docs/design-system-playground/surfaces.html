@@ -16,20 +16,6 @@
   html.fs-reading-page:has(.playground-surface) .rp-fold > summary {
     min-block-size: var(--tk-control-height);
   }
-  /* Keep the real dock in view and reserve its row outside the scrolling content. */
-  @media screen and (max-width: 78rem) {
-    html.fs-reading-page:has(.playground-surface) { overflow: hidden; }
-    html.fs-reading-page:has(.playground-surface) body {
-      height: calc(100dvh - var(--tk-dock-clearance));
-      overflow: auto;
-      scroll-padding-block-start: var(--tk-topbar-height);
-      padding-block-end: 0;
-    }
-    html.fs-reading-page:has(.playground-surface) .fs-reading-controls > .fs-top {
-      position: relative;
-      inset: auto;
-    }
-  }
 </style>
 <div class="playground-surface" data-tk-ui="card">
   <h3>카드</h3>

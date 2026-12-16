@@ -1,22 +1,11 @@
-/*
-  Feedback studio: collect N feedback items on a static explainer page, then copy them in one message,
-  and drive videos that add_feedback_studio.py --video put in place of images (speed, poster, missing-file fallback).
-  Injected inline by add_feedback_studio.py (no network, no external files; the video is referenced, never embedded). Two modes:
-    - archify:  an archify 3.x explainer (has section.panel + .ask-dialog). Adds "목록에 담기" to archify's own
-                Ask dialog, so its panel buttons and drag-to-quote keep working; items go to the tray instead of
-                being copied one by one. The list action replaces the single-question copy button.
-    - generic:  any other single-file HTML. Adds a drag-to-quote floating button, a global feedback button
-                and its own dialog.
-  Sections (search "// ==="): CONFIG, STORE, STYLE, ANCHORS, FORMAT, TRAY, DIALOG, ARCHIFY, GENERIC, VIDEO, INIT.
-  Coupling note — shortcut: archify mode reads archify 3.2 DOM classes (.panel, .panel-id, .panel-head,
-  .ask-dialog, .ask-where, .ask-button, .ask-floating); if archify renames them, the page falls back to generic mode.
-*/
+// Optional annotation UI. The reader owns navigation, theme, downloads and media.
 (() => {
   'use strict';
   if (window.__feedbackStudio) return; // injected twice
 
   // === CONFIG ===
-  const PAGE_TITLE = (document.querySelector('h1')?.textContent || document.title || '').trim(); // h1 first: archify titles carry a " · Archify" suffix
+  const {PAGE_TITLE, root, controls, el, isArchify, readingPage, readingScroller,
+         dockButton, dockIcon, updateTop} = window.__tkReader;
   const LIST_LABEL = document.getElementById('qa-data') ? '시트 자체에 대한 피드백' : '모은 피드백';
   const CONTEXT = __FS_CONTEXT__;
   const FILE = location.protocol === 'file:' ? decodeURIComponent(location.pathname) : location.href.split('#')[0];
@@ -34,16 +23,6 @@
     }
   } catch {}
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  const isArchify = () => !!(document.querySelector('section.panel .panel-head') && document.querySelector('dialog.ask-dialog footer') && document.querySelector('dialog.ask-dialog textarea') && document.querySelector('dialog.ask-dialog .ask-where'));
-  const report = document.querySelector('body > .page > .rp-bar > .rp-tools');
-  const deliveryShell = document.querySelector('[data-tk-delivery-shell]');
-  const reportLayout = report && !document.querySelector('#ui-layout[data-ht-image-ignore]');
-  const readerLayout = !document.querySelector('[data-tk-gallery]') &&
-    (reportLayout || document.documentElement.dataset.archifyArtifact === 'explainer' ||
-     !!document.getElementById('explainer-manifest'));
-  const readingPage = !!deliveryShell || readerLayout;
-  const readingScroller = () => document.documentElement.classList.contains('fs-reading-scroll')
-    ? document.body : document.scrollingElement;
 
   // === STORE: localStorage may be blocked; the page keeps working for the current visit ===
   let items = [];
@@ -63,22 +42,13 @@
 
   // === STYLE: own tokens; follows html[data-theme] (archify, TigerKit pages) and falls back to the OS preference ===
   const css = `
-  :is(.fs-root,.fs-toast){--fs-bg:#ffffff;--fs-ink:#111318;--fs-ink2:#6a707c;--fs-line:#e5e7eb;--fs-line-strong:#d3d7dd;--fs-accent:#2457d6;--fs-accent-bg:#eaf0fd;--fs-danger:#c4321f;--fs-on-accent:#fff;
-    font:14px/1.5 var(--tk-font, sans-serif);color:var(--fs-ink)}
-  @media (prefers-color-scheme: dark){html:not([data-theme="light"]) :is(.fs-root,.fs-toast){--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}}
-  html[data-theme="dark"] :is(.fs-root,.fs-toast){--fs-bg:#15171c;--fs-ink:#f1f3f6;--fs-ink2:#8d94a1;--fs-line:#262a31;--fs-line-strong:#343943;--fs-accent:#7aa2ff;--fs-accent-bg:#18223a;--fs-danger:#f2806f;--fs-on-accent:#111318}
-  :is(.fs-root,.fs-toast){--fs-shadow:0 2px 6px rgb(0 0 0/.16),0 8px 24px rgb(0 0 0/.19);
-    --fs-left:max(12px,env(safe-area-inset-left,0px));--fs-right:max(12px,env(safe-area-inset-right,0px))}
   .fs-root button:where(:not([data-tk-ui])){font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--fs-line-strong);background:var(--fs-bg);color:var(--fs-ink);padding:5px 10px}
   .fs-root button:where(:not([data-tk-ui])):hover{background:var(--fs-accent-bg);border-color:var(--fs-accent)}
   .fs-root button:focus-visible,.fs-root textarea:focus-visible{outline:2px solid var(--fs-accent);outline-offset:2px}
   .fs-root button.fs-primary:where(:not([data-tk-ui])){background:var(--fs-accent);border-color:var(--fs-accent);color:var(--fs-on-accent)}
   .fs-root button.fs-danger{color:var(--fs-danger)}
-  .fs-controls{position:fixed;right:var(--fs-right);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:calc(100vw - var(--fs-left) - var(--fs-right))}
-  .fs-controls button:where(:not([data-tk-ui])){min-height:44px;box-shadow:var(--fs-shadow)}
   .fs-drawer{position:fixed;right:var(--fs-right);bottom:64px;z-index:2147483000;box-sizing:border-box;width:min(440px,calc(100vw - var(--fs-left) - var(--fs-right)));max-height:min(70vh,640px);display:flex;flex-direction:column;overflow:auto;
     background:var(--fs-bg);border:1px solid var(--fs-line-strong);border-radius:12px;box-shadow:var(--fs-shadow)}
-  .fs-root [hidden]{display:none!important}
   .fs-drawer header,.fs-drawer footer{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap}
   .fs-drawer header{border-bottom:1px solid var(--fs-line)} .fs-drawer footer{border-top:1px solid var(--fs-line)}
   .fs-root :is(.fs-drawer,.fs-dialog) h2{font-size:14px;line-height:1.4;color:var(--fs-ink);margin:0;padding:0;border:0}
@@ -115,31 +85,7 @@
   .fs-toast[data-kind="error"] .fs-toast-icon{color:var(--fs-danger)}
   .fs-actions{display:flex;flex-direction:column;gap:4px;align-self:start}
   .fs-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.fs-chip[aria-pressed="true"]{outline:2px solid var(--fs-accent)}
-  /* video in place of an image: the image right after it stays for poster, print/export and no-JS */
-  @media screen{.js .fs-vwrap.interactive,.fs-vwrap{display:block!important;margin:0 0 8px}} /* screen only: archify's print rule must still hide it */
-  .fs-vwrap video{width:100%;display:block;border-radius:12px;background:#000}
-  .fs-vwrap:not([data-missing]) + img{display:none}
-  .fs-vwrap[data-missing] video,.fs-vwrap[data-missing] .fs-speed{display:none}
-  .fs-vwrap[data-missing] .tk-media-frame .tk-media-load:not([hidden]){position:static}
-  .fs-video-download{display:inline-grid;place-items:center;width:44px;height:44px}
-  .fs-speed{display:flex;gap:4px;align-items:center;margin-top:8px;flex-wrap:wrap}
-  .fs-speed .fs-hint{margin-right:2px}
-  .fs-root [data-rate]{padding:2px 8px;font-size:13px;font-variant-numeric:tabular-nums}
-  .fs-root [data-rate][aria-pressed="true"]{background:var(--fs-accent-bg);border-color:var(--fs-accent);color:var(--fs-accent);font-weight:600}
-  .fs-video-missing{color:var(--fs-ink2);margin:8px 0 0}
-  html.fs-reading-page{
-    --tk-dock-bottom:calc(12px + env(safe-area-inset-bottom,0px));
-    --tk-dock-clearance:calc(var(--tk-dock-bottom) + 52px);
-  }
-  /* Embedded mobile viewers can overlay system navigation without reporting a safe-area inset. */
-  @media screen and (pointer:coarse){
-    html.fs-reading-page{--tk-dock-bottom:calc(12px + max(48px, env(safe-area-inset-bottom,0px)))}
-  }
-  .fs-reading-controls{bottom:var(--tk-dock-bottom);gap:8px}
-  .fs-root .fs-reading-controls > button{position:relative}
-  .fs-root .fs-reading-controls > .fs-top{position:absolute;right:0;bottom:calc(100% + 8px)}
   .fs-count{position:absolute;right:-3px;top:-5px;display:inline-grid;place-items:center;box-sizing:border-box;min-width:18px;height:18px;padding:0 4px;background:#d92d20;color:#fff;border:1px solid var(--fs-bg);border-radius:12px;font-size:10px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
-  .fs-reading-controls [data-ht-export-status]{position:absolute;right:52px;bottom:calc(100% + 8px);width:max-content;max-width:calc(100vw - 80px);padding:4px 8px;background:var(--fs-bg);border-radius:8px}
   .fs-root .fs-reading-drawer{inset:auto var(--fs-right) 64px auto;margin:0;max-width:none;padding:0;color:var(--fs-ink)}
   /* Make room for centered toasts where they can share the drawer’s horizontal space. */
   @media screen and (max-width:1324px){.fs-reading-drawer{--fs-toast-lane:64px}}
@@ -148,34 +94,9 @@
   .fs-reading-drawer .fs-add-btn{justify-self:start}
   .fs-reading-drawer > header .fs-hint{white-space:nowrap}
   .fs-reading-drawer .fs-list{overscroll-behavior:contain}
-  .fs-reader-theme-source{display:none!important}
-  html.fs-report-controls .page{padding-bottom:20px}
-  html.fs-reading-page .page [id]{scroll-margin-top:1rem}
-  @media screen{
-    html.fs-delivery-flow body{box-sizing:border-box;padding-bottom:var(--tk-dock-clearance)}
-    html.fs-reading-page{scroll-padding-top:calc(52px + env(safe-area-inset-top,0px))}
-    html.fs-reading-scroll{overflow:hidden}
-    html.fs-reading-scroll body{box-sizing:border-box;height:100dvh;min-height:0;overflow:auto;scroll-padding-block:calc(52px + env(safe-area-inset-top,0px)) var(--tk-dock-clearance);padding-bottom:var(--tk-dock-clearance);overscroll-behavior-y:contain}
-    html.fs-reading-scroll.fs-report-controls body{scrollbar-gutter:stable}
-    html.fs-reading-scroll .page{padding-inline:max(var(--gutter),env(safe-area-inset-left,0px)) max(var(--gutter),env(safe-area-inset-right,0px))}
-    html.fs-reading-scroll[data-archify-artifact="explainer"] body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
-    html.fs-reading-page body > .fs-root{--fs-left:calc(12px + env(safe-area-inset-left,0px));--fs-right:calc(12px + env(safe-area-inset-right,0px))}
-  }
-  @media screen and (768px <= width <= 1728px){
-    html.fs-reading-scroll.fs-report-controls body{padding-inline-end:var(--fs-report-tools-space,0px)}
-  }
-  @media screen and (width < 768px){
-    html.fs-report-controls .rp-bar{display:flex;justify-content:flex-end;padding-block-start:var(--rp-tools-top)}
-    html.fs-report-controls .rp-tools{position:relative;inset:auto;flex-wrap:wrap;justify-content:flex-end}
-    html.fs-report-controls .page > header{padding-block-start:16px}
-  }
-  @media print{.fs-vwrap + img{display:block!important}
-  .fs-root,.fs-dialog::backdrop,.fs-sec-btn,.fs-toast{display:none!important}}
+  @media print{.fs-dialog::backdrop,.fs-sec-btn,.fs-toast{display:none!important}}
   @media (prefers-reduced-motion: reduce){.fs-toast,.fs-toast.fs-show{transition:none;translate:-50% 0}}`;
   const style = document.createElement('style'); style.textContent = css; document.head.append(style);
-  const root = deliveryShell || document.createElement('div');
-  if (!deliveryShell) { root.className = 'fs-root interactive'; document.body.append(root); }
-  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const status = el('div', 'fs-toast');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-atomic', 'true');
@@ -313,7 +234,6 @@
   }
 
   // === TRAY: floating counter + drawer with select / jump / delete / copy / clear ===
-  const controls = root.querySelector('.fs-controls') || el('div', 'fs-controls');
   const trayBtn = controls.querySelector('.fs-tray-btn') || el('button', 'fs-tray-btn fs-primary'); trayBtn.type = 'button'; trayBtn.setAttribute('aria-expanded', 'false');
   trayBtn.hidden = true;
   const drawer = el(readingPage ? 'dialog' : 'section', 'fs-drawer'); drawer.hidden = true; drawer.setAttribute('aria-label', LIST_LABEL);
@@ -328,20 +248,6 @@
     setDrawer(false);
     (drawerOpener.isConnected ? drawerOpener : trayBtn).focus({ preventScroll: true });
   }
-  function dockButton(label, path) {
-    const button = el('button');
-    button.type = 'button';
-    button.dataset.tkUi = 'button';
-    button.dataset.tkVariant = 'icon';
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.innerHTML = dockIcon(path);
-    return button;
-  }
-  function dockIcon(path) {
-    return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
-  }
-  let updateTop = () => {};
   const badge = el('span', 'fs-count');
   function pageFeedbackButton(open) {
     const button = el('button', 'fs-add-btn', '전역 피드백 추가');
@@ -353,27 +259,7 @@
     });
     return button;
   }
-  function wireReadingControls(open) {
-    const html = document.documentElement;
-    html.classList.add('fs-reading-page');
-    html.classList.toggle('fs-delivery-flow', !readerLayout);
-    if (reportLayout) {
-      html.classList.add('fs-report-controls');
-    }
-    if (deliveryShell && !reportLayout && !document.querySelector('[data-tk-title-layout="inline"]') && !isArchify()) {
-      let topbar = document.querySelector('[data-tk-topbar]');
-      if (!topbar) {
-        topbar = el('header', 'fs-topbar');
-        topbar.dataset.tkTopbar = '';
-        const title = el('span', '', PAGE_TITLE);
-        title.dataset.tkSlot = 'title';
-        topbar.append(title);
-        document.body.prepend(topbar);
-      } else {
-        topbar.classList.add('fs-topbar');
-      }
-    }
-    controls.classList.add('fs-reading-controls');
+  function wireFeedbackControls(open) {
     drawer.classList.add('fs-reading-drawer');
     drawer.id = 'fs-feedback-drawer';
     trayBtn.setAttribute('aria-controls', drawer.id);
@@ -398,149 +284,8 @@
       else open({ id: '', label: '페이지 전체' });
     });
     drawer.querySelector('h2').after(closeButton, pageFeedbackButton(open));
-
-    const theme = controls.querySelector('.fs-theme') || dockButton('테마 전환', '');
-    theme.className = 'fs-theme';
-    theme.dataset.tkUi = 'button';
-    theme.dataset.tkVariant = 'icon';
-    theme.innerHTML = dockIcon('');
-    theme.hidden = false;
-    const systemDark = matchMedia('(prefers-color-scheme: dark)');
-    const isDark = () => html.dataset.theme === 'dark' ||
-      (html.dataset.theme !== 'light' && systemDark.matches);
-    const updateTheme = () => {
-      const dark = isDark();
-      theme.title = dark ? '밝게 전환' : '어둡게 전환';
-      theme.setAttribute('aria-label', theme.title);
-      theme.querySelector('path').setAttribute('d', dark
-        ? 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'
-        : 'M20.8 15.2A9 9 0 0 1 8.8 3.2a9 9 0 1 0 12 12Z');
-    };
-    const previousTheme = document.querySelector('[data-ht-theme-control], .theme-controls:has([data-theme-choice])');
-    previousTheme?.classList.add('fs-reader-theme-source');
-    theme.addEventListener('click', () => {
-      const value = isDark() ? 'light' : 'dark';
-      const radio = previousTheme?.querySelector(`input[value="${value}"]`);
-      if (radio) radio.click();
-      else window.__tigerkitTheme?.apply(value);
-    });
-    new MutationObserver(updateTheme).observe(html, {attributes: true, attributeFilter: ['data-theme']});
-    systemDark.addEventListener('change', updateTheme);
-    updateTheme();
-    const refresh = dockButton('새로고침', 'M20 4v5h-5M20 9a8 8 0 1 0 .1 6');
-    refresh.addEventListener('click', () => location.reload());
-    const floatingReport = reportLayout && report.matches('[data-tk-report-controls]');
-    if (floatingReport) {
-      report.prepend(refresh, theme);
-      for (const button of report.querySelectorAll('[data-tk-ui~="button"]')) button.dataset.tkFloating = '';
-    } else {
-      controls.prepend(refresh, theme);
-    }
-
-    const download = document.querySelector('[data-ht-download]');
-    if (download) {
-      const exportStatus = document.querySelector('[data-ht-export-status]');
-      // Open Artifacts renders local documents inside a per-page *.localhost frame.
-      const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ||
-        location.hostname.endsWith('.localhost');
-      if (reportLayout || location.protocol === 'file:' || loopback) {
-        theme.after(download);
-        download.dataset.tkUi = 'button';
-        download.dataset.tkVariant = 'icon';
-        if (floatingReport) download.dataset.tkFloating = '';
-        if (exportStatus) (floatingReport ? report : controls).append(exportStatus);
-      } else {
-        download.remove();
-        exportStatus?.remove();
-      }
-    }
-    const top = dockButton('맨 위로', 'M6 14l6-6 6 6M6 4h12');
-    top.className = 'fs-top';
-    top.inert = true;
-    controls.append(top);
-    for (const button of controls.querySelectorAll(':scope > button')) button.dataset.tkFloating = '';
-    updateTop = () => {
-      const scroller = readingScroller();
-      top.inert = scroller.scrollTop < scroller.clientHeight || !drawer.hidden;
-    };
-    top.addEventListener('click', () => {
-      const heading = document.querySelector('h1');
-      if (heading && !heading.hasAttribute('tabindex')) {
-        heading.tabIndex = -1;
-        heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), {once: true});
-      }
-      heading?.focus({preventScroll: true});
-      readingScroller().scrollTo({top: 0, behavior: 'instant'});
-      updateTop();
-    });
-    addEventListener('scroll', updateTop, {capture: true, passive: true});
-    addEventListener('resize', updateTop);
-    if (!readerLayout) { updateTop(); schedulePosition(); return; }
-    // Wide figures can extend into the right margin of the report's text column.
-    const reserveDock = matchMedia(report ? 'screen' : 'screen and (max-width: 1728px)');
-    const hasBodyTabStop = document.body.hasAttribute('tabindex');
-    const syncReportTools = () => {
-      const inset = readingScroller() === document.body ? Math.max(0, html.clientWidth - document.body.clientWidth) : 0;
-      report.style.setProperty('--tk-report-scrollbar', `${inset}px`);
-      const edge = parseFloat(getComputedStyle(report).insetInlineEnd) || 0;
-      html.style.setProperty('--fs-report-tools-space', `${report.offsetWidth + Math.max(0, edge - inset) + 8}px`);
-    };
-    const syncScroller = () => {
-      const previous = readingScroller();
-      const offset = previous.scrollTop;
-      html.classList.toggle('fs-reading-scroll', reserveDock.matches);
-      if (!hasBodyTabStop) {
-        if (reserveDock.matches) document.body.tabIndex = 0;
-        else document.body.removeAttribute('tabindex');
-      }
-      const scroller = readingScroller();
-      if (scroller !== previous) scroller.scrollTo({top: offset, behavior: 'instant'});
-      if (floatingReport) syncReportTools();
-      updateTop();
-      schedulePosition();
-    };
-    reserveDock.addEventListener('change', syncScroller);
-    syncScroller();
-    if (floatingReport) {
-      addEventListener('resize', syncReportTools);
-      if (typeof ResizeObserver !== 'undefined') {
-        const observer = new ResizeObserver(syncReportTools);
-        observer.observe(document.body, {box: 'border-box'});
-        observer.observe(report);
-      }
-    }
-    // Archify reflows after its fonts load and can reposition the scroll area.
-    const firstLayout = report ? Promise.resolve() : Promise.resolve(document.fonts?.ready).then(() =>
-      new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    document.addEventListener('keydown', async event => {
-      const scroller = readingScroller();
-      const dockButton = event.target instanceof HTMLButtonElement && event.target.parentElement === controls;
-      if (scroller !== document.body || event.defaultPrevented || event.isComposing ||
-          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-          (event.target !== document.body && event.target !== html && !dockButton)) return;
-      if (!['PageDown', 'PageUp', 'End', 'Home'].includes(event.key) || document.querySelector('dialog:modal')) return;
-      event.preventDefault();
-      await firstLayout;
-      if (readingScroller() !== scroller || document.querySelector('dialog:modal')) return;
-      const page = Math.max(1, scroller.clientHeight - 40);
-      let offset;
-      switch (event.key) {
-        case 'PageDown': offset = scroller.scrollTop + page; break;
-        case 'PageUp': offset = scroller.scrollTop - page; break;
-        case 'End': offset = scroller.scrollHeight; break;
-        case 'Home': offset = 0; break;
-      }
-      scroller.scrollTo({top: offset, behavior: 'instant'});
-    });
   }
   function positionControls() {
-    controls.style.bottom = '';
-    const shell = document.querySelector('.ht-doc-controls');
-    const bounds = shell?.getBoundingClientRect();
-    if (bounds && bounds.width > 0 && bounds.height > 0 && bounds.top < innerHeight && bounds.bottom > 0 && getComputedStyle(shell).visibility !== 'hidden') {
-      const bottom = Math.max(innerHeight - controls.getBoundingClientRect().bottom, innerHeight - bounds.top + 8);
-      controls.style.bottom = `${bottom}px`;
-    }
     const dockClearance = innerHeight - controls.getBoundingClientRect().top + 8;
     const toastLane = parseInt(getComputedStyle(drawer).getPropertyValue('--fs-toast-lane'), 10) || 0;
     const drawerBottom = dockClearance + toastLane;
@@ -622,11 +367,10 @@
   function positionQuotes() {
     if (!floatingQuote && !pinnedQuotes.length) { updateProximity(); return; }
     const bounds = [];
-    const viewportTop = quoteViewportTop();
     if (floatingQuote && !floatingQuote.button.hidden) {
-      placeQuote(floatingQuote.button, floatingQuote.range, bounds, viewportTop);
+      placeQuote(floatingQuote.button, floatingQuote.range, bounds);
     }
-    for (const { button, range } of pinnedQuotes) placeQuote(button, range, bounds, viewportTop);
+    for (const { button, range } of pinnedQuotes) placeQuote(button, range, bounds);
     updateProximity();
   }
   function* quoteFragments(range) {
@@ -660,21 +404,11 @@
     const top = box.top + parent.clientTop * scaleY;
     return { left, top, right: left + parent.clientWidth * scaleX, bottom: top + parent.clientHeight * scaleY, scaleX, scaleY };
   }
-  function quoteViewportTop() {
-    let top = 0;
-    for (const bar of document.querySelectorAll('[data-tk-topbar], .fs-topbar')) {
-      const bounds = bar.getBoundingClientRect();
-      if (bounds.width && bounds.height && bounds.top < innerHeight && getComputedStyle(bar).visibility === 'visible') {
-        top = Math.max(top, bounds.bottom);
-      }
-    }
-    return top;
-  }
-  function visibleQuoteRect(range, viewportTop) {
+  function visibleQuoteRect(range) {
     let visible;
     for (const fragment of quoteFragments(range)) {
       // Text within one quote can belong to different scroll containers.
-      let left = 0, top = viewportTop, right = innerWidth, bottom = innerHeight;
+      let left = 0, top = 0, right = innerWidth, bottom = innerHeight;
       for (const { parent, overflowX, overflowY } of overflowAncestors(fragment.startContainer)) {
         const port = scrollport(parent);
         if (overflowX !== 'visible') {
@@ -697,15 +431,15 @@
     }
     return visible;
   }
-  function placeQuote(button, range, bounds, viewportTop) {
-    const rect = visibleQuoteRect(range, viewportTop);
+  function placeQuote(button, range, bounds) {
+    const rect = visibleQuoteRect(range);
     const width = button.offsetWidth, height = button.offsetHeight;
     const right = innerWidth - width - 4;
     if (!rect || right < 4) { button.style.visibility = 'hidden'; return; }
     let left = Math.max(4, Math.min(right, rect.left + (rect.width - width) / 2));
     const below = rect.bottom + 4;
     let top = rect.top - height - 4;
-    if (top < viewportTop + 4) top = below;
+    if (top < 4) top = below;
     const overlaps = () => bounds.some(box => left < box.right + 4 && left + width + 4 > box.left && top < box.bottom + 4 && top + height + 4 > box.top);
     const bottom = readingPage && readingScroller() === document.body
       ? document.body.getBoundingClientRect().bottom : readingPage ? controls.getBoundingClientRect().bottom : innerHeight;
@@ -743,7 +477,7 @@
         }
       }
       const left = nearestScroll(rect.left, rect.right, 0, innerWidth);
-      const top = nearestScroll(rect.top, rect.bottom, quoteViewportTop(), innerHeight);
+      const top = nearestScroll(rect.top, rect.bottom, 0, innerHeight);
       if (left || top) window.scrollBy({ left, top, behavior: 'instant' });
       return true;
     }
@@ -994,34 +728,6 @@
     });
   }
 
-  // === VIDEO: each video sits right before the image it replaces; that image is its poster and its fallback ===
-  function wireVideo() {
-    if (window.__feedbackPlayer) return; // the video feedback player owns playbackRate; one owner keeps the speed stable
-    const RATES = [0.75, 1, 1.25, 1.5, 2], RATE_KEY = 'page-feedback:rate';
-    let saved = 1;
-    try { const r = Number(localStorage.getItem(RATE_KEY)); if (RATES.includes(r)) saved = r; } catch (e) { /* default 1x */ }
-    document.querySelectorAll('[data-fs-video]').forEach((box) => {
-      box.hidden = false;
-      const v = box.querySelector('video'), btns = [...box.querySelectorAll('[data-rate]')], img = box.nextElementSibling;
-      if (img && img.tagName === 'IMG') { v.poster = img.currentSrc || img.src; if (img.alt) v.setAttribute('aria-label', img.alt); }
-      const show = () => btns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === v.playbackRate)));
-      const set = (r) => {
-        document.querySelectorAll('[data-fs-video] video').forEach((x) => { x.playbackRate = r; x.defaultPlaybackRate = r; });
-        try { localStorage.setItem(RATE_KEY, String(r)); } catch (e) { /* page-only */ }
-      };
-      const missing = () => { box.dataset.missing = 'true'; box.querySelector('.fs-video-missing').hidden = false; };
-      btns.forEach((b) => b.addEventListener('click', () => set(Number(b.dataset.rate))));
-      v.addEventListener('ratechange', show);
-      v.addEventListener('inline-media-error', missing);
-      v.addEventListener('inline-media-ready', () => {
-        delete box.dataset.missing;
-        box.querySelector('.fs-video-missing').hidden = true;
-      });
-      v.playbackRate = saved; v.defaultPlaybackRate = saved;
-      show();
-    });
-  }
-
   // === INIT: archify builds its Ask dialog in its own script; wait briefly for it before choosing a mode ===
   function start() {
     let tries = 0;
@@ -1029,8 +735,7 @@
       const archify = isArchify();
       if (!archify && document.querySelector('section.panel .panel-head') && tries++ < 20) { setTimeout(pick, 100); return; }
       const open = !archify || readingPage ? makeDialog() : null;
-      if (readingPage) wireReadingControls(open);
-      document.documentElement.removeAttribute('data-tk-report-pending');
+      if (readingPage) wireFeedbackControls(open);
       window.__feedbackStudio.mode = archify ? 'archify' : 'generic';
       if (archify) wireArchify();
       else wireGeneric(open);
@@ -1039,6 +744,5 @@
     pick();
   }
   window.__feedbackStudio = { mode: 'pending', asMessage, describe, get items() { return items; } }; // for automated checks
-  const boot = () => { wireVideo(); start(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

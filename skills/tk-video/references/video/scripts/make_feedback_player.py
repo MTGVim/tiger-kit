@@ -81,7 +81,8 @@ def load_controls(root):
     editor_path = root / 'scripts/feedback-editor.js'
     playback = root / 'assets/media-playback.js'
     assets = root / 'assets'
-    resources = (controls, editor_path, playback, assets / 'html-theme.css', assets / 'html-theme.js')
+    resources = (controls, editor_path, playback, assets / 'html-theme.css', assets / 'html-theme.js',
+                 assets / 'reader-controls.css', assets / 'reader-controls.js', assets / 'html-delivery-shell.html')
     expected = artifacts / 'references/html'
     if root != expected.resolve():
         raise ValueError(f'root mismatch: {root}; expected {expected}')
@@ -270,7 +271,7 @@ def main(argv=None):
         # Omit the playback payload when it is already present in the download.
         playback_url = "" if download_video == video else shared.media_data_url(video)
         download = shared.video_download(download_url, download_name, "공유용 MP4 내려받기",
-                                         'id="downloadVideo" class="download" data-media-download')
+                                         'id="downloadVideo" class="download" data-tk-floating-download data-media-download')
         html = render(a.title or stem, video_name, cues, digest.hexdigest()[:12], controls, None, download,
                       a.native_captions, overlay_style,
                       playback_url=playback_url, poster_url=shared.media_data_url(poster) if poster else None)
@@ -300,7 +301,7 @@ def selftest():
     shared, controls = load_controls(Path(__file__).resolve().parents[4] / "tk-explain/references/html")
     def render_example(name):
         download = shared.video_download(quote(name, safe="/"), name.rsplit("/", 1)[-1],
-                                         "MP4 내려받기", 'id="downloadVideo" class="download" data-media-download')
+                                         "MP4 내려받기", 'id="downloadVideo" class="download" data-tk-floating-download data-media-download')
         return shared.assemble_delivery_shell(render("시험", name, cues, controls=controls, download=download))
     html = render_example("a.mp4")
     assert shared.has_delivery_shell(html)

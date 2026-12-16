@@ -67,11 +67,12 @@
     const count = steps.filter((_,i) => visibleStep(i) && isDone(i)).length;
     const total = steps.filter((_,i) => visibleStep(i)).length;
     $('progressLabel').textContent = action + ' ' + count + ' / ' + total;
+    $('readProgress').title = $('progressLabel').textContent;
     $('completed').setAttribute('stroke-dasharray',(total ? 100 * count / total : 0) + ' 100');
     for (const box of $('reader').querySelectorAll('input[data-check]')) box.checked = checked.has(box.dataset.check);
     $('localStatus').textContent = persistent ? '장별 확인 기록은 이 브라우저에 저장됩니다.' : '이 창을 닫으면 확인 기록이 사라집니다.';
   }
-  $('project').textContent = (meta.base ? 'DIFF' : 'EXPLORE') + '  /  ' + version;
+  $('project').textContent = (meta.base ? 'DIFF' : 'EXPLORE') + '  /  ' + meta.project + '  /  ' + version;
   if (meta.link) {
     const link = el('a',meta.pr ? 'PR #' + meta.number : '저장소');
     link.href = meta.link;
@@ -131,7 +132,7 @@
     flow.classList.toggle('overviewFlow',!$('storyboard').childElementCount);
   }
   $('storyboard').before(flow);
-  document.querySelector('[data-tk-slot="title"]').textContent = '코드 투어  /  ' + project;
+  document.addEventListener('tk-reader-home', event => { event.preventDefault(); home(); });
   function home() {
     dialog.close();
     $('overview').scrollTop = 0;
@@ -180,10 +181,6 @@
   if (document.readyState === 'loading') {
     await new Promise(resolve => document.addEventListener('DOMContentLoaded',resolve,{once:true}));
   }
-  const header = document.querySelector('[data-tk-topbar]');
-  const fit = () => $('tour').style.setProperty('--bar',header.offsetHeight + 'px');
-  new ResizeObserver(fit).observe(header);
-  fit();
   $('tour').hidden = false;
   if (location.hash) navigate(location.hash.slice(1));
   followScroll();

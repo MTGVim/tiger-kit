@@ -162,7 +162,7 @@ def build(m, result_actions, llm_label):
     t = e(m['title'])
     return (f'<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n'
-            f'<title>{t}</title>\n<style>{CSS}</style>\n</head>\n<body data-tk-ui="canvas" data-tk-title-layout="inline">\n<div class="page">\n'
+            f'<title>{t}</title>\n<style>{CSS}</style>\n</head>\n<body data-tk-ui="canvas">\n<div class="page">\n'
             f'<header><h1>{t}</h1><p class="lede">{e(m["lede"])}</p></header>\n'
             f'<main>{result_actions("variant-results.json")}<ul class="rows">\n' + '\n'.join(row(i, llm_label(i)) for i in items) +
             f'\n</ul></main>\n</div>\n<script>{JS}</script>\n</body>\n</html>\n')

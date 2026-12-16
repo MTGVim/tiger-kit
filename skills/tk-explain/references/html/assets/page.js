@@ -18,7 +18,7 @@
     set(secs[0].id);
   }
   function menu() {
-    var d = document.querySelector('.rp-bar .toc details'); if (!d) return;
+    var d = document.querySelector('.toc details'); if (!d) return;
     var s = d.querySelector('summary');
     function close(focus) { if (d.open) { d.open = false; if (focus) s.focus(); } }
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(true); });

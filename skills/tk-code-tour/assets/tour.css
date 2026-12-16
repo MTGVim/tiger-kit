@@ -15,7 +15,7 @@ body:has(#loading) > :not(#loading) {visibility:hidden}
 :where(#tour,#panel) button:where(:not([data-tk-ui])) {
   background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer
 }
-#tour {height:calc(100dvh - var(--bar,52px))}
+#tour {height:100dvh}
 #panel[open] {display:flex;flex-direction:column;min-height:0}
 .endBar {justify-content:space-between}
 #tour button:not([data-tk-ui]):hover,#panel button:not([data-tk-ui]):hover {color:var(--blue);text-decoration:underline}
@@ -26,8 +26,14 @@ body:has(#loading) > :not(#loading) {visibility:hidden}
 .snippetCode .snippetLine {display:flex;align-items:flex-start;border-left:3px solid transparent;padding-right:14px}
 .snippetCode .snippetLine.add {background:light-dark(#e5f7ef,#183a35)}
 .snippetCode .snippetLine.drop {background:light-dark(#fff0eb,#43292e)}
-.snippetCode .snippetLine.focus {border-color:light-dark(#336bd1,#91bbff);box-shadow:inset 0 0 0 2000px light-dark(#2869dc12,#83b6ff12)}
-.snippetCode .snippetLine.focus:not(.add,.drop) {background:var(--tk-selected);box-shadow:none}
+.snippetCode .snippetLine.focus {position:relative;--focus-edge:light-dark(#efc000,#ffe44a)}
+.snippetCode .snippetLine.focus:not(.add,.drop) {background:light-dark(#fffbe5,#302e1b)}
+.snippetCode .snippetLine.focus::after {
+  content:"";position:absolute;inset:0 0 0 -3px;z-index:2;pointer-events:none;
+  border:solid var(--focus-edge);border-width:0 2px;
+}
+.snippetCode .snippetLine.focusStart::after {border-top-width:2px;border-top-left-radius:5px;border-top-right-radius:5px}
+.snippetCode .snippetLine.focusEnd::after {border-bottom-width:2px;border-bottom-left-radius:5px;border-bottom-right-radius:5px}
 .snippetCode .num {flex:none;display:flex;user-select:none;color:var(--dim);position:sticky;left:0;background:inherit}
 .snippetCode .snippetLine:not(.add,.drop,.focus) {background:var(--tk-canvas)}
 .snippetCode .num span {width:5ch;text-align:right;font-size:.89em}
@@ -73,7 +79,7 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
   .overviewBody {padding-inline:24px}
 }
 @media(max-width:800px) {
-  .overviewBody {padding:20px 16px 34px}
+  .overviewBody {padding:20px 16px calc(20px + var(--tk-dock-clearance))}
 }
 /* The same figure is interactive on the overview and inside its chapter. */
 #storyboard {display:flex;gap:1px;flex-wrap:wrap;background:var(--line);margin:0 0 14px;border-block:1px solid var(--line)}
@@ -114,14 +120,17 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 }
 
 /* A continuous chapter list with a pinned narrative and inline evidence. */
-#tour #readerTools {display:flex;position:sticky;top:0;z-index:4;align-items:center;gap:14px;padding:8px 0;background:var(--tk-canvas);border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+#tour #readerTools {position:fixed;inset-inline-start:max(12px,env(safe-area-inset-left,0px));bottom:var(--tk-dock-bottom);z-index:5;display:flex;align-items:center;gap:2px;border-radius:24px;background:var(--tk-canvas);box-shadow:0 2px 6px #0002,0 6px 20px #0002;border:1px solid var(--line);font-size:12px}
+#tour #readProgress {padding-left:13px;white-space:nowrap;color:var(--dim);font-weight:600}
+@media (max-width:390px) {#readProgress #progressLabel {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media (max-width:310px) {#tour #readerTools {bottom:var(--tk-dock-clearance)}}
+@media print {#tour #readerTools {display:none}}
 #readerTools button {padding:6px 3px;color:var(--blue)}
-#tour #readProgress {margin-right:auto;color:var(--dim);font-size:12px}
 #styleSwitch {display:flex;background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:2px}
 #styleSwitch button {padding:4px 10px;border-radius:5px;color:var(--dim)}
 #styleSwitch [aria-pressed=true] {color:var(--blue);background:var(--tk-canvas);box-shadow:0 1px 3px #131d381f}
 .storyChapter {font-size:16px;letter-spacing:-.03em;margin:22px 0 12px}
-.walk {margin:14px 0 24px;border:1px solid var(--line);border-radius:10px;scroll-margin-top:66px;overflow:clip}
+.walk {margin:14px 0 24px;border:1px solid var(--line);border-radius:10px;scroll-margin-top:10px;overflow:clip}
 .walk>summary {display:flex;align-items:center;gap:12px;padding:11px 19px;cursor:pointer;font-size:15px;letter-spacing:-.02em}
 .walk>summary span {font:600 13px var(--mono);color:var(--blue)}
 .walk[open]>summary {display:none}
@@ -138,10 +147,10 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 #tour .walkControls input {height:15px;width:15px}
 #tour .walkControls:has(input:checked) {color:var(--plus)}
 .walkGrid {display:grid;grid-template-columns:clamp(278px,36%,440px) minmax(0,1fr);align-items:start}
-.walkText {position:sticky;top:56px;max-height:calc(100dvh - 180px);overflow:auto;scrollbar-width:thin;padding:18px 22px 20px;font-size:13px;line-height:1.625;letter-spacing:-.01em}
-.walkText,.blockNote {word-break:keep-all;overflow-wrap:anywhere}
+.walkText {position:sticky;top:0;max-height:calc(100dvh - var(--tk-dock-clearance));overflow:auto;scrollbar-width:thin;padding:18px 22px 20px;font-size:13px;line-height:1.625;letter-spacing:-.01em}
+.walkText,.blockNote,.blockSummary {word-break:keep-all;overflow-wrap:anywhere}
 .walkText p {margin:8px 0 12px;white-space:pre-line}
-.walkText code,.blockNote code {color:var(--blue);font:.92em var(--mono)}
+.walkText code,.blockNote code,.blockSummary code {color:var(--blue);font:.92em var(--mono)}
 .walkControls {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--dim);font-size:12px}
 #tour .prompt {border-left:2px solid var(--blue);padding-left:10px;color:var(--dim);font-size:12px}
 .walkChart {font-size:12px}
@@ -152,11 +161,14 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 #tour .shortcuts .stats {font-size:11px}
 #tour .shortcuts button:hover {background:var(--soft)}
 .stack {border-left:1px solid var(--line);padding:15px 16px 6px;min-width:0}
-.sourceFrame,.sourceBlock {scroll-margin-top:70px;min-width:0}
+.sourceFrame,.sourceBlock {scroll-margin-top:10px;min-width:0}
 .sourceFrame+.sourceFrame {margin-top:16px}
 .sourceBlock {padding-top:10px}
 .sourceBlock+.sourceBlock {border-top:1px solid var(--line)}
-.sourceBlock .loc {display:block;margin:0 12px 5px;font:600 11px/1.5 var(--mono);color:var(--blue)}
+.blockHeading {margin:0 12px 5px;line-height:1.55}
+.sourceBlock .loc {font:600 11px/1.5 var(--mono);color:var(--blue)}
+.blockSummary {display:inline;margin:0;font:600 12.5px/1.55 var(--tk-font)}
+.blockHeading:has(.blockSummary) .loc::after {content:": ";white-space:pre}
 .blockNote {font:400 12.5px/1.625 var(--tk-font);letter-spacing:-.015em;margin:0 12px 10px;white-space:pre-line}
 .sourceFrame {border:1px solid var(--line);border-radius:7px;overflow:clip}
 .sourceFrame summary {display:flex;align-items:center;gap:12px;background:var(--soft);padding:7px 12px;font:11px/1.5 var(--mono);cursor:pointer}
@@ -199,35 +211,27 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
   .sourceFrame summary {gap:6px;font-size:11px;padding:7px;flex-wrap:wrap}
   .sourceFrame summary .snippetPath {flex:1 1 60%}
   .blockNote {font-size:12px;margin:0 9px 9px}
-  .sourceBlock .loc {margin-inline:9px}
+  .blockHeading {margin-inline:9px}
   #tour .snippetCode {font-size:11.5px}
-  #tour #readerTools {gap:4px 10px;flex-wrap:wrap;font-size:12px}
   #tour #styleSwitch button {padding:4px 6px}
   #tour #foldAll {display:none}
-  #tour .walk,#tour .sourceFrame,#tour .sourceBlock {scroll-margin-top:84px}
+  #tour .walk,#tour .sourceFrame,#tour .sourceBlock {scroll-margin-top:10px}
   .snippetCode.splitView .splitLine {min-width:640px}
   #tour .overviewBody {padding-inline:10px}
   #tour .lead {padding-inline:5px}
 }
 @media(max-width:420px){
-  #tour #readerTools {justify-content:space-between;gap:3px}
-  #tour #readProgress {font-size:11px;margin-right:0}
   #tour #readerTools button {padding-inline:2px}
 }
 
 #tour .shortcuts button[aria-current] {background:var(--tk-selected);border-color:var(--blue);color:var(--blue)}
-#tour .snippetCode .focus {box-shadow:none}
 #tour .snippetCode .num {padding-right:3px}
 #tour .snippetCode .num i {width:2.5ch}
-#tour #readingTitle {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font:500 12px var(--tk-font);margin-right:auto}
-#tour #readProgress {margin-right:0;white-space:nowrap}
 #tour .walk>summary {overflow-wrap:anywhere}
 #tour .walk>summary b {font-weight:650}
 #tour .snippetCode .splitLine .snippetLine {padding-right:5px}
 #tour .walkChart .point b {font-size:11.5px}
 @media(max-width:800px){
-  #tour #readingTitle {display:none}
-  #tour #readProgress {margin-right:auto}
   #tour .walkText p {font-size:13px}
   #tour #intro {font-size:20px}
   #tour #summary {font-size:13px}
@@ -262,12 +266,13 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 #tour .walkChart .sequence .point:after {top:3px}
 
 #project a {color:var(--blue);text-underline-offset:3px}
-#readerTools>*:not(#readingTitle) {flex-shrink:0}
-#options {position:relative;font-size:12px;color:var(--blue)}
-#options summary {display:grid;place-items:center;cursor:pointer;width:32px;height:32px;border-radius:6px;color:var(--dim);list-style:none}
+#options {font-size:12px;color:var(--blue)}
+#options summary {display:grid;place-items:center;cursor:pointer;width:44px;height:44px;border-radius:50%;color:var(--dim);list-style:none}
 #options[open] summary,#options summary:hover {background:var(--soft);color:var(--blue)}
 #options summary::-webkit-details-marker {display:none}
-#options>div {position:absolute;right:0;top:calc(100% + 5px);padding:6px;background:var(--tk-canvas);color:var(--tk-ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #131d381a}
+#options>div {position:absolute;left:0;bottom:calc(100% + 10px);min-width:178px;max-height:calc(100dvh - var(--tk-dock-clearance) - 20px);overflow:auto;padding:8px;background:var(--tk-canvas);color:var(--tk-ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #131d381a}
+#options #styleSwitch button {flex:1}
+#tour #foldAll {width:100%;margin:4px 0;border-bottom:1px solid var(--line)}
 #tour #options label {padding:0 9px 0 4px;font-weight:500;gap:5px;border-radius:4px}
 #tour #options label:hover {background:var(--soft)}
 #tour.noWrap .snippetCode .snippetLine code {white-space:pre;overflow-wrap:normal;min-width:max-content}
@@ -280,8 +285,6 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 #tour.noWrap .snippetCode .add .num {background:light-dark(#e5f7ef,#183a35)}
 #tour #emptyFilter {color:var(--dim);font-size:13px}
 @media(max-width:430px) {
-  #tour #readerTools {gap:4px}
-  #tour #readProgress {margin-right:auto}
 }
 
 #readProgress {display:inline-flex;align-items:center;gap:6px}
@@ -292,8 +295,10 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 .change-D {color:light-dark(#d1242f,#f85149)}
 #tour .shortcuts .fileChange {width:14px;height:14px}
 #tour .sourceFrame summary .fileChange {margin-right:-6px}
-#tour.hideNotes .blockNote {display:none}
+#tour.hideNotes :is(.blockNote,.blockSummary),#tour.hideNotes .loc::after {display:none}
 #tour.compactLines .snippetCode {line-height:1.35}
 #tour.compactLines .snippetLine code {min-height:1.4em}
+#tour.compactLines .snippetLine.focusStart {padding-top:2px}
+#tour.compactLines .snippetLine.focusEnd {padding-bottom:2px}
 #tour.compactLines .batch:empty {height:calc(var(--lines) * 1.4em)}
 #tour .batch:empty {height:calc(var(--lines) * 1.75em)}
