@@ -603,8 +603,8 @@ def write_preview(primary, title):
 <style>
 {css}
 body{{margin:0;background:var(--tk-stage)}}
-img{{display:block;margin:auto;width:100%;max-width:960px}}
-[data-mobile-preview]{{max-width:960px;margin:auto;padding-block:8px;color:var(--tk-stage-ink)}}
+img{{display:block;margin:auto;width:100%;max-width:480px}}
+[data-mobile-preview]{{max-width:480px;margin:auto;padding-block:8px;color:var(--tk-stage-ink)}}
 [data-mobile-preview] summary{{padding-inline:8px}}
 [data-mobile-preview] img{{max-width:375px}}
 </style>

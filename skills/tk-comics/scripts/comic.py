@@ -243,6 +243,15 @@ def word(value, x, y, size=37, turn=0, color=INK, rim="white", width=530):
     return marked(draw, lettering(value, x, y, length(value, actual), actual, turn))
 
 
+def label(value, x, y, size=27, *, color=INK, width=540):
+    """중심 좌표와 기준선을 지정해 화면·소품의 글자를 붙인다."""
+    def draw(_):
+        return pr.text(x, y, value, size, width, color, True, use_outlines=True)
+
+    actual = min(size + 1, int(width / max(1, length(value, 1))))
+    return marked(draw, lettering(value, x, y, length(value, actual), actual))
+
+
 def length(t, size):
     import unicodedata
 

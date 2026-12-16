@@ -14,6 +14,7 @@ from comic import (
     fx,
     g,
     item,
+    label,
     p,
     panel,
     say,
@@ -26,6 +27,20 @@ from diagrams import arrow, group, GOLD, PAPER
 NIGHT = "#292641"
 SUN = "#ffe3a0"
 RED = "#c33841"
+
+
+def comparison_badge(side, x=37, y=20):
+    """한 사건의 변경 전후를 컷 위에 같은 크기의 표지로 붙인다."""
+    if side == "before":
+        title, fill = "BEFORE · 변경 전", "#8c3b2c"
+    elif side == "after":
+        title, fill = "AFTER · 변경 후", "#166251"
+    else:
+        raise ValueError("비교 배지는 before 또는 after를 지정하세요.")
+    return group(
+        box(x, y, 218, 47, fill, 12),
+        label(title, x + 109, y + 32, color="#ffffff", width=194),
+    )
 
 
 def frame(bg, corners, *layers, border=4):

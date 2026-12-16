@@ -71,14 +71,14 @@ class Lettering:
 style = Lettering({"rough": False})
 
 
-def text(x, y, value, size, width, color=INK, center=False, *, minimum_size=19):
+def text(
+    x, y, value, size, width, color=INK, center=False, *,
+    minimum_size=19, use_outlines=False,
+):
     parts = re.split(r"\*\*(.+?)\*\*", value)
     plain = "".join(parts)
-    rounded = (
-        style.rounded
-        and color == INK
-        and not any(v in plain for v in (".md", "--", "/tk-"))
-    )
+    prefers_outlines = color == INK and not any(v in plain for v in (".md", "--", "/tk-"))
+    rounded = style.rounded and (use_outlines or prefers_outlines)
     em, letters = font() if rounded else (1, {})
 
     def advance(c):
