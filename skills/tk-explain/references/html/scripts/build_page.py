@@ -30,7 +30,7 @@
 import argparse, html, math, os, re, sys, tempfile
 from pathlib import Path
 import unicodedata
-from html_controls import component_assets, normalize_links, theme_assets
+from html_controls import component_assets, download_button, normalize_links, theme_assets
 
 HERE = Path(__file__).resolve().parent
 
@@ -528,7 +528,7 @@ def build(md, a):
         css += '\n' + Path(extra_css).read_text(encoding='utf-8')
     js = Path(a.js).read_text(encoding='utf-8')
     wide = ' class="page is-wide"' if getattr(a, 'page_width', 'text') == 'wide' else ' class="page"'
-    download_controls = '' if a.no_download else '<button type="button" data-ht-download data-tk-ui="button" data-tk-variant="icon" aria-label="다운로드" hidden>다운로드</button><span data-ht-export-status role="status" hidden></span>'
+    download_controls = '' if a.no_download else download_button()
     return normalize_links(f'''<!doctype html>
 <html lang="{esc(a.lang)}" data-tk-report>
 <head>

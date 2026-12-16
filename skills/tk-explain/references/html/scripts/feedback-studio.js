@@ -251,6 +251,7 @@
   }
   function quoteAnchor(range) {
     return {
+      view: range.startContainer.parentElement?.closest('[data-feedback-view]')?.dataset.feedbackView,
       start: boundary(range.startContainer, range.startOffset),
       end: boundary(range.endContainer, range.endOffset),
       sample: quoteText(range.toString()),
@@ -438,7 +439,10 @@
     const download = document.querySelector('[data-ht-download]');
     if (download) {
       const exportStatus = document.querySelector('[data-ht-export-status]');
-      if (reportLayout || location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+      // Open Artifacts renders local documents inside a per-page *.localhost frame.
+      const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ||
+        location.hostname.endsWith('.localhost');
+      if (reportLayout || location.protocol === 'file:' || loopback) {
         theme.after(download);
         download.dataset.tkUi = 'button';
         download.dataset.tkVariant = 'icon';
@@ -747,7 +751,8 @@
   function jumpTo(it, range) {
     // Interactive pages may need to restore a different view before scrolling.
     if (it.id && !document.dispatchEvent(new CustomEvent('tk-feedback-jump', {
-      detail: { id: it.id }, cancelable: true
+      detail: { id: it.id, view: it.anchor?.view,
+        startId: it.anchor?.start?.id, endId: it.anchor?.end?.id }, cancelable: true
     }))) {
       // The owner may have replaced the original text nodes while restoring the view.
       const restored = resolveQuote(it);

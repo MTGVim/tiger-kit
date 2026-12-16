@@ -123,7 +123,7 @@ def collect(info, spec):
     used = dict.fromkeys(ref["path"] for step in steps for ref in step["refs"])
     remaining = 1_500_000
     loaded = {}
-    for path in dict.fromkeys([*used, *files]):
+    for path in used:
         file = files.setdefault(path, context(path))
         try:
             if remaining <= 0:
@@ -135,9 +135,7 @@ def collect(info, spec):
             remaining -= size
             loaded[path] = left, right, pairs
         except ValueError as exc:
-            if path in used:
-                raise ValueError(f"{path} · {exc}") from exc
-            file["reason"] = str(exc)
+            raise ValueError(f"{path} · {exc}") from exc
     for i, step in enumerate(steps, 1):
         for ref in step["refs"]:
             path = ref["path"]
@@ -213,10 +211,7 @@ def main():
         return
     data = collect(info, read(args.story))
     log = sys.stderr if args.command == "register" else sys.stdout
-    print(f"{len(data[1])}장 · 코드 {len(data[3])}/{len(data[2])}개 파일", file=log)
-    for f in data[2].values():
-        if "reason" in f:
-            print(f["path"], f["reason"], file=log)
+    print(f"{len(data[1])}장 · 참조 파일 {len(data[3])}개", file=log)
     if args.command == "check":
         return
     from render import render, write_html

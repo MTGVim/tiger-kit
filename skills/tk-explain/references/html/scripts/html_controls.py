@@ -277,6 +277,18 @@ def theme_default(page, value):
     return re.sub(r'<html\b([^>]*)>', replace, page, count=1, flags=re.I)
 
 
+def download_button():
+    return '<button type="button" data-ht-download data-tk-ui="button" data-tk-variant="icon" aria-label="다운로드" hidden>다운로드</button><span data-ht-export-status role="status" hidden></span>'
+
+
+def export_script():
+    script = (WRITING / "assets/html-theme.js").read_text(encoding="utf-8")
+    start, end = "// tk-export:start", "// tk-export:end"
+    if script.count(start) != 1 or script.count(end) != 1:
+        raise ValueError("invalid export script boundaries")
+    return script.split(start, 1)[1].split(end, 1)[0]
+
+
 def component_assets():
     css = (WRITING / "assets/artifact-components.css").read_text(encoding="utf-8")
     return f"<style data-tk-components>{css}</style>\n"

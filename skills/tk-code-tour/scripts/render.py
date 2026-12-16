@@ -1,5 +1,7 @@
 """Prepare safe, line-addressable data and delegate delivery to tk-explain."""
 from base64 import b64encode
+from copy import deepcopy
+from itertools import groupby, zip_longest
 import gzip
 from hashlib import sha256
 from html import escape
@@ -7,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from tempfile import TemporaryDirectory
 
 from sources import blob, git
 
@@ -18,7 +21,9 @@ if not re.search(r"^name: tk-explain$", (SHARED / "SKILL.md").read_text(encoding
 sys.path.insert(0, str(SHARED / "references/html/scripts"))
 from add_feedback_studio import inject, safe_input
 from check_page import static_check
-from html_controls import write_html
+from deliver_page import share_markup
+from html_controls import download_button, export_script, write_html
+from package_html import package
 from highlight_code import ALIASES, KEYWORDS, tokens
 
 
@@ -55,17 +60,67 @@ def notices(info):
     return "\n\n".join(notices)
 
 
+def excerpts(file, source, refs):
+    """Align replacements before cropping so both layouts show the same evidence."""
+    left, right, pairs = source
+    bands = []
+    context = set()
+    for changed, group in groupby(pairs, lambda pair: None in pair):
+        if changed:
+            run = list(group)
+            bands.extend(zip_longest([a for a, _ in run if a], [b for _, b in run if b]))
+        else:
+            for pair in group:
+                context.add(len(bands))
+                bands.append(pair)
+
+    # A long insertion inside an old range can leave separate visible windows.
+    positions = [{pair[side]: i for i, pair in enumerate(bands) if pair[side]} for side in (0, 1)]
+    visible = set()
+    for ref in refs:
+        index = positions[ref["side"] == "new"]
+        windows = []
+        for line in range(ref["start"], ref["end"] + 1):
+            center = index[line]
+            start, stop = max(0, center - 3), min(len(bands), center + 4)
+            if windows and start <= windows[-1][1]:
+                windows[-1][1] = stop
+            else:
+                windows.append([start, stop])
+        ref["windows"] = windows
+        ref["plain"] = file["status"] == "=" or all(
+            i in context for start, stop in windows for i in range(start, stop)
+        )
+        for start, stop in windows:
+            visible.update(range(start, stop))
+
+    old = colored(left, file["oldPath"])
+    new = colored(right, file["path"])
+    rows = {}
+    for i in sorted(visible):
+        a, b = bands[i]
+        if i in context:
+            rows[i] = [[a, b, new[b-1]]]
+        else:
+            rows[i] = [[a, None, old[a-1]] if a else None, [None, b, new[b-1]] if b else None]
+    return dict(file, rows=rows, bandCount=len(bands), lineCount=len(right))
+
+
 def render(info, title, steps, files, loaded, overview, story, variant):
-    for path, (left, right, pairs) in loaded.items():
-        file = files[path]
-        old = colored(left, file["oldPath"])
-        new = colored(right, path)
-        file["rows"] = [[a, b, new[b-1] if b else old[a-1]] for a, b in pairs]
     public = {k: v for k, v in info.items() if k != "repo"}
     identity = [public["project"], info["base"], info["head"], title, overview, steps, list(files)]
     review_id = sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
-    data = dict(meta=public, overview=overview, reviewId=review_id, steps=steps,
-                files=list(files.values()), notices=notices(info))
+    annotated = deepcopy(steps)
+    refs = {path: [] for path in loaded}
+    for step in annotated:
+        for ref in step["refs"]:
+            refs[ref["path"]].append(ref)
+    changed = [f for f in files.values() if f["status"] != "="]
+    totals = {key: sum(f.get(key) or 0 for f in changed) for key in ("plus", "minus")}
+    totals["count"] = len(changed)
+    data = dict(meta=public, overview=overview, reviewId=review_id, steps=annotated, totals=totals,
+                files=[excerpts(files[path], source, refs[path]) for path, source in loaded.items()],
+                notices=notices(info))
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
     fallback = "".join(f'<h2>{escape(step["title"])}</h2><p>{escape(step["text"])}</p>'
                        for step in steps)
@@ -75,14 +130,21 @@ def render(info, title, steps, files, loaded, overview, story, variant):
     values = dict(title=escape(title), narrative='<p>' + escape(overview) + '</p>' + fallback,
                   payload=b64encode(gzip.compress(raw, mtime=0)).decode(),
                   css=(ASSETS / "tour.css").read_text(encoding="utf-8"),
-                  js=js)
+                  download=download_button(), export_js=export_script(), js=js)
     template = (ASSETS / "tour.html").read_text(encoding="utf-8")
     page = re.sub(r"@@(\w+)@@", lambda m: values[m[1]], template)
-    if variant == "share":
-        page = page.replace('id="note"', 'id="note" hidden')
-        result = inject(page, feedback=False)
-    else:
-        result = inject(page, owner="tk-code-tour", source=safe_input(story) if variant == "local" else None)
+    # As in deliver_page, a private local download strips the studio. Only
+    # gallery and share builds must pass the publication path policy.
+    share = inject(page, feedback=False) if variant == "local" else share_markup(page, hosted=False)
+    result = share if variant == "share" else inject(
+        page, owner="tk-code-tour", source=safe_input(story) if variant == "local" else None)
+    # Use the same payload for local, gallery and re-downloaded copies.
+    with TemporaryDirectory() as tmp:
+        output = Path(tmp) / "code-tour.html"
+        output.write_text(result, encoding="utf-8")
+        for check in (False, True):
+            package(tmp, [output.name], output.name, check=check, download_html=share)
+        result = output.read_text(encoding="utf-8")
     errors = static_check(result, profile="gallery", require_studio=variant != "share")
     if errors:
         raise ValueError(", ".join(errors))
