@@ -1,8 +1,15 @@
-# 대본 규격
+# 구조화된 JSON 대본 규격
 
-basis는 대본 작성용 근거이며 만화에는 노출하지 않습니다. kind는 user, issue, pr, code, test 중 확인한 출처 유형입니다. source에는 근거의 위치, purpose에는 그 근거가 뒷받침하는 변경 목적을 씁니다. 변경 이유를 모르면 임의로 채우지 말고 먼저 확인합니다.
+기존 `story.json`을 수정하거나 구조화된 코드·비교 보드를 그릴 때 이 형식을 사용합니다. 새 장면을 직접 연출할 때는 [기본 제작 경로](../SKILL.md#제작과-전달)에서 `page.py`를 씁니다.
 
-UTF-8 JSON 예시입니다. `plot`은 SKILL.md 표에 적힌 네 값 중 하나입니다. `stage`는 1부터 5까지 순서대로 쓰며 같은 단계를 반복할 수 있습니다. `badges`의 기본값은 true입니다. 기본 배지는 컷 번호와 단계를 표시합니다. `false`로 끄고 `"section"`으로 구획 첫 컷에 번호 없는 배지를 붙일 수 있습니다.
+```sh
+python3 -B "$SKILL/scripts/build.py" --check "$OUT/story.json"
+python3 -B "$SKILL/scripts/build.py" "$OUT/story.json" "$OUT"
+```
+
+`basis`는 대본 작성용 근거이며 만화에는 노출하지 않습니다. kind는 user, issue, pr, code, test 중 확인한 출처 유형입니다. source에는 근거의 위치, purpose에는 그 근거가 뒷받침하는 변경 목적을 씁니다. 변경 이유를 모르면 임의로 채우지 말고 먼저 확인합니다.
+
+UTF-8 JSON 예시입니다. `plot`은 `추가`, `버그 수정`, `기능 개선`, `리팩터링` 중 하나입니다. `stage`는 1부터 5까지 순서대로 쓰며 같은 단계를 반복할 수 있습니다. `badges`의 기본값은 true입니다. 기본 배지는 컷 번호와 단계를 표시합니다. `false`로 끄고 `"section"`으로 구획 첫 컷에 번호 없는 배지를 붙일 수 있습니다.
 
 ```json
 {

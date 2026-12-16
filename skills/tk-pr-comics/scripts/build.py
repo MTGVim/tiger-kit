@@ -588,33 +588,13 @@ def build(d):
     return svg
 
 
-if __name__ == "__main__":
-    p = argparse.ArgumentParser()
-    p.add_argument("story", type=Path)
-    p.add_argument("output", type=Path, nargs="?")
-    p.add_argument("--check", action="store_true", help="대본의 컷 참조와 글 배치를 검사합니다.")
-    args = p.parse_args()
-    if args.check == (args.output is not None):
-        p.error("--check 또는 출력 경로 중 하나를 지정하세요.")
-    try:
-        doc = json.loads(args.story.read_text(encoding="utf-8"))
-        if args.check:
-            errors = check(doc)
-            if errors:
-                p.exit(2, "\n".join(errors) + "\n")
-            print("대본 검사 통과")
-            raise SystemExit(0)
-        svg = build(doc)
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        p.exit(2, str(error) + "\n")
+def write_preview(primary, title):
     css = (
         comic.sibling("tk-explain", "references/html/assets/artifact-components.css")
     ).read_text()
-    args.output.mkdir(parents=True, exist_ok=True)
-    primary = comic.export(args.output / "comic.svg", svg)
     data = base64.b64encode(primary.read_bytes()).decode()
-    title = html.escape(doc["title"], quote=True)
-    (args.output / "index.html").write_text(
+    title = html.escape(title, quote=True)
+    (primary.parent / "index.html").write_text(
         f"""<!doctype html>
 <html lang="ko">
 <meta charset="utf-8">
@@ -644,3 +624,38 @@ mobile.addEventListener('toggle', () => {{
 """,
         encoding="utf-8",
     )
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("source", type=Path)
+    p.add_argument("output", type=Path, nargs="?")
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--check", action="store_true", help="JSON 대본의 컷 참조와 글 배치를 검사합니다.")
+    modes.add_argument("--preview", action="store_true", help="완성한 만화 이미지 옆에 검수용 HTML을 만듭니다.")
+    args = p.parse_args()
+    if (args.check or args.preview) == (args.output is not None):
+        p.error("--check, --preview 또는 출력 경로 중 하나를 지정하세요.")
+    try:
+        if args.preview:
+            if args.source.suffix not in (".webp", ".png"):
+                p.error("--preview에는 WebP 또는 PNG를 지정하세요.")
+            root = ET.parse(args.source.with_suffix(".svg")).getroot()
+            title = root.findtext("{*}title")
+            if not title or not title.strip():
+                raise ValueError("편집용 SVG에 만화 제목이 필요합니다.")
+            write_preview(args.source, title)
+        else:
+            doc = json.loads(args.source.read_text(encoding="utf-8"))
+            if args.check:
+                errors = check(doc)
+                if errors:
+                    p.exit(2, "\n".join(errors) + "\n")
+                print("대본 검사 통과")
+            else:
+                svg = build(doc)
+                args.output.mkdir(parents=True, exist_ok=True)
+                primary = comic.export(args.output / "comic.svg", svg)
+                write_preview(primary, doc["title"])
+    except (OSError, ValueError, KeyError, TypeError, ET.ParseError) as error:
+        p.exit(2, str(error) + "\n")
