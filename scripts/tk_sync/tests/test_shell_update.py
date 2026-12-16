@@ -68,6 +68,68 @@ class ShellUpdate(unittest.TestCase):
         self.assertEqual(self.update('--full').returncode, 0)
         self.assertIn('node "$TIGERKIT_UPDATE_SKILLS_SCRIPT" --all', self.events.read_text())
 
+    @unittest.skipUnless(shutil.which('node'), 'Node required')
+    def test_tigerkit_skill_summary_uses_install_lock_before_step_completion(self):
+        (self.bin / 'node').symlink_to(shutil.which('node'))
+        lock = self.home / 'state/skills/.skill-lock.json'
+        lock.parent.mkdir(parents=True)
+        self.env.update(XDG_STATE_HOME=str(lock.parents[1]), SKILL_LOCK=str(lock))
+        tigerkit = {'source': 'MTGVim/tiger-kit', 'skillFolderHash': 'a' * 40}
+        external = {'source': 'elsewhere/skills', 'skillFolderHash': 'a' * 40}
+        before = {'tk-changed': {**tigerkit, 'source': 'mtgvim/tiger-kit'},
+                  'tk-same': {**tigerkit, 'source': 'git@github.com:mtgvim/tiger-kit.git'},
+                  'tk-same-ssh-port': {**tigerkit, 'sourceType': 'git',
+                                       'source': 'ssh://git@github.com:22/mtgvim/tiger-kit.git'},
+                  'tk-removed': tigerkit, 'tk-external': external}
+        after = {'tk-changed': {**tigerkit, 'skillFolderHash': 'b' * 40}, 'tk-same': tigerkit,
+                 'tk-same-ssh-port': tigerkit, 'tk-added': tigerkit,
+                 'tk-external': {**external, 'skillFolderHash': 'b' * 40}}
+        lock.write_text(json.dumps({'skills': before}))
+        self.env['SKILL_LOCK_AFTER'] = json.dumps({'skills': after})
+        self.command('npx', """if [[ "$2" == skills ]]; then
+    if [[ -n "$SKILL_LOCK_AFTER" ]]; then
+        printf '%s' "$SKILL_LOCK_AFTER" > "$SKILL_LOCK"
+    fi
+    exit "${SKILLS_ADD_EXIT:-0}"
+fi""")
+        preview = self.update('--dry-run')
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertNotIn('tk-added', preview.stdout)
+        self.assertEqual(json.loads(lock.read_text())['skills'], before)
+
+        result = self.update()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('▸ TigerKit 스킬  진행 중…\n  추가 1개  tk-added\n'
+                      '  변경 1개  tk-changed\n  ✓ 완료\n', result.stdout)
+        for name in {'tk-same', 'tk-removed', 'tk-external'}:
+            self.assertNotIn(name, result.stdout)
+        self.assertNotIn('추가·변경된 스킬', self.update().stdout)
+        self.assertIn('추가·변경된 스킬이 없습니다.', self.update('--force').stdout)
+
+        self.env['SKILL_LOCK_AFTER'] = json.dumps({'skills': {
+            **after, 'tk-changed': {**tigerkit, 'skillFolderHash': 'c' * 64},
+        }})
+        mixed_hashes = self.update('--force')
+        self.assertEqual(mixed_hashes.returncode, 0, mixed_hashes.stderr)
+        self.assertIn('비교할 수 없는 스킬은 변경 여부를 확인하지 못했습니다.', mixed_hashes.stdout)
+        self.assertNotIn('변경 1개', mixed_hashes.stdout)
+
+        self.env['SKILL_LOCK_AFTER'] = ''
+        no_write = self.update('--force')
+        self.assertEqual(no_write.returncode, 0, no_write.stderr)
+        self.assertIn('설치 장부에서 추가·변경된 스킬을 확인하지 못했습니다.\n  ✓ 완료', no_write.stdout)
+
+        lock.write_text('invalid')
+        self.env['SKILL_LOCK_AFTER'] = json.dumps({'skills': after})
+        repaired = self.update('--force')
+        self.assertEqual(repaired.returncode, 0, repaired.stderr)
+        self.assertIn('설치 장부에서 추가·변경된 스킬을 확인하지 못했습니다.\n  ✓ 완료', repaired.stdout)
+        self.env['SKILLS_ADD_EXIT'] = '8'
+        failed = self.update('--force')
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn('TigerKit 스킬 (8)', failed.stderr)
+        self.assertNotIn('추가·변경된 스킬', failed.stdout)
+
     def test_tiger_audio_updates_in_default_and_full_with_read_only_preview(self):
         self.command('uv', 'case "$*" in '
                      '"tool list") printf "tiger-audio v0.0.2\\n";; '

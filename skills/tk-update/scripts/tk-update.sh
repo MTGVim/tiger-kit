@@ -71,6 +71,8 @@ update_brew() {
 
 update_tigerkit() {
     local -a install_status
+    local before
+    before=$(node "$skills_script" --snapshot-tigerkit 2>/dev/null) || before=''
     {
         "${tigerkit_install[@]}" 2>&1 1>&3 |
             python3 -Bu "$script_dir/compact_skills_audit.py" >&2
@@ -82,10 +84,14 @@ update_tigerkit() {
         mkdir -p "${stamp%/*}" && printf '%s\n' "$revision" > "$stamp" || \
             printf '  다음 실행을 위한 리비전 기록을 저장하지 못했습니다.\n' >&2
     fi
+    if [[ -z "$before" ]] || ! node "$skills_script" --summarize-tigerkit 2>/dev/null <<< "$before"; then
+        printf '  설치 장부에서 추가·변경된 스킬을 확인하지 못했습니다.\n'
+    fi
 }
 
 script_dir="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 guidance_script="$script_dir/install_user_guidance.py"
+skills_script="$script_dir/update-global-skills.mjs"
 tigerkit_install=(npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y --quiet)
 
 stamp="${XDG_CACHE_HOME:-$HOME/.cache}/tk-sync-sha-hermes-agent"
@@ -160,11 +166,11 @@ fi
 if command -v npx >/dev/null 2>&1; then
     if "$full"; then
         TIGERKIT_DEFER_AUDIO_RETIREMENT="$audio_retirement_deferred" \
-            TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
+            TIGERKIT_UPDATE_SKILLS_SCRIPT="$skills_script" \
             run_step '전역 스킬' npx -y --package=skills -c 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT" --all'
     else
         TIGERKIT_DEFER_AUDIO_RETIREMENT="$audio_retirement_deferred" \
-            TIGERKIT_UPDATE_SKILLS_SCRIPT="$script_dir/update-global-skills.mjs" \
+            TIGERKIT_UPDATE_SKILLS_SCRIPT="$skills_script" \
             run_step 'TigerKit 설치 스킬 확인' npx -y --package=skills -c 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT"'
     fi
 fi

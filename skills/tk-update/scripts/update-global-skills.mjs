@@ -112,6 +112,48 @@ function matches(entry, sources) {
     return entry && (sources.has(entry.source) || sources.has(entry.sourceBaseUrl));
 }
 
+function isTigerKitEntry(entry) {
+    if (!entry) return false;
+    const githubHttps = /^(?:https?:\/\/)?(?:www\.)?github\.com\/mtgvim\/tiger-kit(?:\.git)?\/?$/i;
+    const githubSsh = /^(?:git@github\.com:|ssh:\/\/git@(?:github\.com(?::22)?|ssh\.github\.com:443)\/)mtgvim\/tiger-kit(?:\.git)?\/?$/i;
+    return [entry.source, entry.sourceUrl, entry.sourceBaseUrl]
+        .some((source) => typeof source === 'string' && (githubHttps.test(source) || githubSsh.test(source)))
+        || ((!entry.sourceType || entry.sourceType === 'github')
+            && typeof entry.source === 'string' && entry.source.toLowerCase() === 'mtgvim/tiger-kit');
+}
+
+function tigerKitSnapshot() {
+    const lock = statSync(lockPath, { bigint: true, throwIfNoEntry: false });
+    const stamp = lock && [lock.dev, lock.ino, lock.mtimeNs, lock.ctimeNs].join(':');
+    const skills = Object.fromEntries(Object.entries(readLock())
+        .filter(([name, entry]) => /^tk-[a-z0-9-]+$/.test(name) && isTigerKitEntry(entry))
+        .map(([name, { skillFolderHash }]) => [
+            name, typeof skillFolderHash === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(skillFolderHash)
+                ? skillFolderHash.toLowerCase() : null,
+        ]));
+    return { stamp, skills };
+}
+
+function summarizeTigerKit(before) {
+    const after = tigerKitSnapshot();
+    const names = Object.keys(after.skills).sort();
+    if (!names.length || before.stamp === after.stamp) {
+        throw new Error('갱신된 설치 장부의 TigerKit 스킬을 확인할 수 없습니다.');
+    }
+    const added = names.filter((name) => !Object.hasOwn(before.skills, name));
+    // Skills CLI stores either a Git tree SHA-1 or a local folder SHA-256.
+    const comparable = names.filter((name) => before.skills[name]
+        && before.skills[name].length === after.skills[name]?.length);
+    const changed = comparable.filter((name) => before.skills[name] !== after.skills[name]);
+    if (added.length) console.log(`  추가 ${added.length}개  ${added.join(', ')}`);
+    if (changed.length) console.log(`  변경 ${changed.length}개  ${changed.join(', ')}`);
+    if (added.length + comparable.length < names.length) {
+        console.log('  설치 장부에서 비교할 수 없는 스킬은 변경 여부를 확인하지 못했습니다.');
+    } else if (!added.length && !changed.length) {
+        console.log('  추가·변경된 스킬이 없습니다.');
+    }
+}
+
 function uniqueName(name, lock) {
     return name !== '*' && Object.keys(lock).every((key) => key === name || folderName(key) !== folderName(name));
 }
@@ -270,7 +312,13 @@ async function main() {
 }
 
 try {
-    process.exitCode = await main();
+    if (process.argv[2] === '--snapshot-tigerkit') {
+        console.log(JSON.stringify(tigerKitSnapshot()));
+    } else if (process.argv[2] === '--summarize-tigerkit') {
+        summarizeTigerKit(JSON.parse(readFileSync(0, 'utf8')));
+    } else {
+        process.exitCode = await main();
+    }
 } catch (error) {
     console.error(`전역 스킬 갱신 실패  ${error.message}`);
     process.exitCode = 1;
