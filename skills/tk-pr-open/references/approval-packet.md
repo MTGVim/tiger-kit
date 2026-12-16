@@ -12,13 +12,13 @@ Repository
 Publication shape: single | stacked
 PR operation: create | update
 PR state: draft | ready
-Base
+Base repository + ref + SHA
 Original head ref + SHA + tree
 Local commit (when needed): exact paths/diff + parent HEAD + message + verification + approval + resulting head/tree
 Template source/compliance
 Template checklist: exact item + checked/unchecked + required/observed environment + evidence/limitation
 PR evidence requirement/state
-Evidence manifest entries/paths
+Evidence manifest entries/paths + selected images or omission reason
 PR 만화: 포함 | 생략 | N/A + 이유
 Reviewed head/tree + diff basis + coverage/evidence (publication input)
 Review requirement/basis + per scope: reviewed | intentional omission | no review performed | missing review evidence
@@ -59,6 +59,7 @@ See the required plan fields in [retrospective stack split](split-to-stack.md).
 - base/head를 제시합니다. 스택이라면 정확한 하위→상위 브랜치와 보존되는 원본 트리 불변 조건도 제시합니다.
 - 유효한 `PR state`를 제시합니다.
 - 검사·근거 상태를 제시합니다.
+- 본문과 함께 검사한 비교 이미지를 직접 보여 줍니다. 화면 이미지가 없으면 `이미지 없음: <이유>`를 적습니다. 담당자 합의가 `미확인`인 동작과 캡처 없이 확인한 위험도 표시합니다.
 - PR 만화 판단과 이번 변경에 해당하는 이유를 제시합니다.
 - 로컬 커밋 분기를 사용했다면 승인한 경로·메시지와 실행 결과 head/tree를 제시합니다. 로컬 커밋 승인과 원격 행동 승인을 구분합니다.
 - 검토 대상과 발행 후보의 비교 결과, 바뀐 범위의 재검토 결과 또는 허용된 생략 사유를 제시합니다.
