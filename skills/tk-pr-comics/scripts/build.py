@@ -270,22 +270,32 @@ def scene(i, s, plot, badges, light, report=None):
             raise ValueError("비교할 입력을 같은 순서로 1~3줄 배치하세요.")
         title_x = 36 if light and not badge else 204
         content += text(title_x, 43, lines[0], 26, 902 - title_x)
+        labels = s.get("labels", ["변경 전", "변경 후"])
+        changed = [j for j, (a, b) in enumerate(zip(before, after)) if str(a).strip() != str(b).strip()]
+        focus = (
+            light and ink.style.highlights and len(before) > 1 and len(changed) == 1
+            and not any(re.search(r"\*\*.+?\*\*", line)
+                        for line in (*lines, *labels, *before, *after, s["why"]))
+        )
+        arrow_y = 166
         for col, values in enumerate((before, after)):
             x = 23 + col * 465
             content += rect(x, 65, 409, 171, card_fill, 13, card_stroke)
             content += lettering(
                 x + 19,
                 100,
-                s.get("labels", ["변경 전", "변경 후"])[col],
+                labels[col],
                 22,
                 360,
                 [RED, GREEN][col] if light else ["#ffada1", "#a4efd3"][col],
             )
             for j, v in enumerate(values):
-                content += lettering(
-                    x + 19, 113 + 112 * (j + 0.5) / len(values) + 7, v, 22, 372, body_color
-                )
-        content += text(460, 166, "→", 32, 48, center=True)
+                baseline = 113 + 112 * (j + 0.5) / len(values) + 7
+                if focus and j == changed[0]:
+                    content += rect(x + 9, baseline - 25, 391, 34, "#fff0cf", 7)
+                    arrow_y = baseline
+                content += lettering(x + 19, baseline, v, 22, 372, body_color)
+        content += text(460, arrow_y, "→", 32, 48, center=True)
         content += text(460, 282, s["why"], 24, 864, center=True)
     elif kind == "screen":
         if len(s["lines"]) != 1 or not 1 <= len(notes) <= 4:
