@@ -280,21 +280,26 @@ def plan(state, payload, blobs, commit, *, workload=None, stale_paths=False):
     }
 
 
-def plan_workload(state, payload, blobs, commit):
+def plan_workload(state, payload, blobs, commit, *, with_cells=False):
     require(payload.keys() == {"plans"}, "--workload expects only plans.")
     plans = array(payload["plans"], "plans")
     require(plans, "Pass at least one plan.")
     groups = {key: set() for key in ("queue", "tracker_queue", "stale_items")}
     stats = []
+    cells = []
     for request in plans:
         request = object_value(request, "plan")
         require(request.keys() <= {"files", "lenses", "refresh", "limit", "exclude", "exclude_tracker",
                                    "exclude_stale"}, "Pass only planning fields for the selected axis.")
-        stats.append(plan(state, request, blobs, commit, workload=groups)["statistics"])
+        result = plan(state, request, blobs, commit, workload=groups)
+        stats.append(result["statistics"])
+        if with_cells:
+            cells.append(result["cells"])
     return {
         "previous_commit": state.get("last_commit"), "commit": commit, "ref": state["ref"],
         "statistics": stats, "ids": {key: sorted(ids) for key, ids in groups.items()},
         "counts": {key: len(ids) for key, ids in groups.items()},
+        **({"cells": cells} if with_cells else {}),
     }
 
 
@@ -516,7 +521,7 @@ def run(helper, args, payload):
     if args.operation == "plan":
         state = read_ledger(helper, path, ref, args.axis)
         if args.workload:
-            return plan_workload(state, payload, blobs, args.commit)
+            return plan_workload(state, payload, blobs, args.commit, with_cells=args.with_cells)
         return plan(state, payload, blobs, args.commit, stale_paths=args.stale_paths)
     if not root.is_dir() or helper.info(root / "workspace.json") is None:
         root = state_root(helper, main, create=True)
@@ -546,8 +551,11 @@ def main():
     parser.add_argument("--items-only", action="store_true", help="Return only plan identity and requested ID details.")
     parser.add_argument("--stale-paths", action="store_true", help="List changed evidence paths for all remaining stale items.")
     parser.add_argument("--workload", action="store_true", help="Return statistics and unique queue IDs across plans.")
+    parser.add_argument("--with-cells", action="store_true", help="Include each plan's next cells in --workload.")
     parser.add_argument("--fold-observations", action="store_true", help="Mark plan observations identical to their item except for the lens.")
     args = parser.parse_args()
+    if args.with_cells and not args.workload:
+        parser.error("--with-cells requires --workload.")
     if args.stale_paths and (args.operation != "plan" or args.items_only or args.workload or args.fold_observations):
         parser.error("--stale-paths requires plan without other output options.")
     if args.workload and (args.operation != "plan" or args.items_only or args.fold_observations):
