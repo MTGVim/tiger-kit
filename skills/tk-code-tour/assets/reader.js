@@ -16,14 +16,15 @@
         $('hideNotes').checked = false;
         $('tour').classList.remove('hideNotes');
       }
-      block.querySelector('details').open = true;
+      block.closest('.sourceFrame').open = true;
       const body = block.querySelector('.snippetCode');
       const item = waiting.get(body);
       if (item) drawSnippet(item);
       if (quote) restoreLines(body,quote.startId,quote.endId);
     }
     const target = block || a;
-    target.scrollIntoView({block:'start'});
+    const start = block?.previousElementSibling?.tagName === 'SUMMARY' ? block.parentElement : target;
+    start.scrollIntoView({block:'start'});
     target.focus({preventScroll:true});
     const hash = '#' + target.dataset.feedbackLocation;
     if (location.hash !== hash) {
@@ -109,35 +110,34 @@
     svg.append(title,shape);
     return [svg];
   }
-  function snippet(ref,i,j) {
+  function filePath(f) {
+    const path = el('span','','snippetPath');
+    if (f.status === 'R') path.append(el('span','이동 · ' + f.oldPath + ' → '));
+    path.append(el('span',f.path.slice(0,-name(f.path).length)),el('b',name(f.path)));
+    return path;
+  }
+  function snippet(ref,i,j,frame,link) {
     const f = byPath.get(ref.path);
     const block = el('section','','sourceBlock');
     block.tabIndex = -1;
     block.dataset.feedbackLocation = ref.id || 'read-' + (i+1) + '-' + (j+1);
     block.dataset.feedbackAnchor = (i+1) + '장 · ' + ref.path + ' · ' + range(ref);
     const note = ref.note || (steps[i].refs.length === 1 ? steps[i].text : '');
+    block.append(el('span',range(ref),'loc'));
     if (note) block.append(prose(note,'blockNote'));
-    const frame = el('details','','sourceFrame');
-    frame.open = true;
-    const cap = el('summary');
-    const path = el('span','','snippetPath');
-    if (f.status === 'R') path.append(el('span','이동 · ' + f.oldPath + ' → '));
-    path.append(el('span',ref.path.slice(0,-name(ref.path).length)),el('b',name(ref.path)));
-    cap.append(el('small',pad(j+1)),...fileIcon(f),path,el('span',range(ref),'loc'),stats(f));
     const body = el('div','','snippetCode');
     body.id = 'snippet-' + block.dataset.feedbackLocation;
-    const item = {block,body,f,ref,i,j};
+    const item = {block,body,f,ref,i,j,frame,link};
     block.hidden = f.test;
     snippets.push(item);
-    frame.append(cap,body);
-    block.append(frame);
+    block.append(body);
+    frame.append(block);
     if (refs < 40 && ref.end-ref.start < 120) drawSnippet(item);
     else {
       body.style.setProperty('--estimate',Math.min(126,ref.end-ref.start+7)*21 + 'px');
       waiting.set(body,item);
       mounts.observe(body);
     }
-    return block;
   }
   for (const [i,step] of steps.entries()) {
     const a = el('details','','walk');
@@ -175,14 +175,30 @@
     chart.append(el('b',step.figure?.title || '코드를 읽는 순서'),diagram(i));
     lead.append(chart);
     const list = el('div','','shortcuts');
+    // The index lists each path once. The body follows the author's order,
+    // including a return to a file after a dependency in another file.
+    const links = new Map();
+    let frame;
     step.refs.forEach((ref,j) => {
       const f = byPath.get(ref.path);
-      const link = button('',() => readAt(i,j));
-      link.title = ref.path + ' · ' + range(ref);
-      link.append(el('small',pad(j+1)),...fileIcon(f),el('b',name(ref.path)),el('span',range(ref)),stats(f));
-      list.append(link);
-      stack.append(snippet(ref,i,j));
-      snippets[snippets.length-1].link = link;
+      const first = !links.has(ref.path);
+      if (first) {
+        const link = button('',() => readAt(i,j));
+        link.title = ref.path;
+        link.append(...fileIcon(f),filePath(f),stats(f));
+        list.append(link);
+        links.set(ref.path,link);
+      }
+      if (step.refs[j-1]?.path !== ref.path) {
+        frame = el('details','','sourceFrame');
+        frame.open = true;
+        const cap = el('summary');
+        cap.append(...fileIcon(f),filePath(f));
+        if (first) cap.append(stats(f));
+        frame.append(cap);
+        stack.append(frame);
+      }
+      snippet(ref,i,j,frame,links.get(ref.path));
     });
     lead.append(list);
     grid.append(lead,stack);
@@ -216,7 +232,7 @@
   });
   function filterTests() {
     for (const item of snippets) {
-      item.block.hidden = item.link.hidden = $('ignoreTests').checked && item.f.test;
+      item.frame.hidden = item.block.hidden = item.link.hidden = $('ignoreTests').checked && item.f.test;
       if (!item.block.hidden && (item.mode || !waiting.has(item.body))) drawSnippet(item);
     }
     for (const [i,a] of articles.entries()) {

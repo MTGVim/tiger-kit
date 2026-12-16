@@ -6,7 +6,10 @@
   const {meta, steps, files, totals, notices, overview, reviewId} = await new Response(stream).json();
   const name = path => path.split('/').pop();
   const pad = n => String(n).padStart(2,'0');
-  const range = r => (r.side === 'old' ? '이전 ' : '') + 'L' + r.start + (r.end === r.start ? '' : '–' + r.end);
+  function range(r) {
+    const side = !meta.base || byPath.get(r.path).status === '=' ? '' : r.side === 'old' ? '변경 전 ' : '변경 후 ';
+    return side + r.start + (r.end === r.start ? '' : '–' + r.end) + '행';
+  }
   const el = (tag, text = '', cls = '') => {
     const node = document.createElement(tag);
     node.className = cls;
