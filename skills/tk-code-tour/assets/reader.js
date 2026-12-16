@@ -25,7 +25,7 @@
     const target = block || a;
     const start = block?.previousElementSibling?.tagName === 'SUMMARY' ? block.parentElement : target;
     start.scrollIntoView({block:'start'});
-    target.focus({preventScroll:true});
+    (block || a.querySelector('.walkTitle')).focus({preventScroll:true});
     const hash = '#' + target.dataset.feedbackLocation;
     if (location.hash !== hash) {
       try { history.pushState(null,'',hash); } catch { location.hash = hash; }
@@ -126,6 +126,15 @@
     const heading = el('div','','blockHeading');
     heading.append(el('span',range(ref),'loc'));
     if (detail.length) heading.append(prose(first,'blockSummary'));
+    if (ref.sourceUrl) {
+      const source = el('a','','sourceLink');
+      source.href = ref.sourceUrl;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      const path = ref.side === 'old' ? f.oldPath : f.path;
+      source.setAttribute('aria-label', `GitHub 원문에서 ${path} ${range(ref)} 보기`);
+      heading.append(source);
+    }
     block.append(heading);
     if (note) block.append(prose(detail.length ? detail.join('\n\n') : note,'blockNote'));
     const body = el('div','','snippetCode');
@@ -146,7 +155,6 @@
     const a = el('details','','walk');
     articles.push(a);
     a.open = !isDone(i);
-    a.tabIndex = -1;
     a.dataset.feedbackLocation = 'read-' + (i+1);
     a.dataset.feedbackAnchor = (i+1) + '장 · ' + step.title;
     const heading = el('summary');

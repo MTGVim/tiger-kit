@@ -169,6 +169,8 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 .blockHeading {margin:0 12px 5px;line-height:1.55}
 .sourceBlock .loc {font:600 11px/1.5 var(--mono);color:var(--blue)}
 .blockSummary {display:inline;margin:0;font:600 12.5px/1.55 var(--tk-font)}
+.blockHeading .sourceLink {margin-inline-start:.4em;font-size:11px;white-space:nowrap;color:var(--blue);text-decoration:underline}
+.sourceLink::before {content:"GitHub 원문"}
 .blockHeading:has(.blockSummary) .loc::after {content:": ";white-space:pre}
 .blockNote {font:400 12.5px/1.625 var(--tk-font);letter-spacing:-.015em;margin:0 12px 10px;white-space:pre-line}
 .sourceFrame {border:1px solid var(--line);border-radius:7px;overflow:clip}

@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import sys
 from tempfile import TemporaryDirectory
+from urllib.parse import quote
 
 from sources import blob, git, github_link, source, test_path
 
@@ -124,9 +125,20 @@ def excerpt_views(info, file, lines, refs):
     return result
 
 
+def source_url(repo_url, info, file, ref):
+    old = ref["side"] == "old"
+    revision = info["base" if old else "head"]
+    path = quote(file["oldPath" if old else "path"])
+    lines = f"L{ref['start']}"
+    if ref["end"] != ref["start"]:
+        lines += f"-L{ref['end']}"
+    return f"{repo_url}/blob/{revision}/{path}#{lines}"
+
+
 def render(info, title, steps, files, loaded, overview, story, variant):
     public = {k: v for k, v in info.items() if k != "repo"}
     public["link"] = github_link(info)
+    pr_repo = public["link"].rsplit("/pull/", 1)[0] if info.get("pr") else None
     identity = [public["project"], info["base"], info["head"], title, overview, steps, list(files)]
     review_id = sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     annotated = deepcopy(steps)
@@ -134,6 +146,8 @@ def render(info, title, steps, files, loaded, overview, story, variant):
     for step in annotated:
         for ref in step["refs"]:
             refs[ref["path"]].append(ref)
+            if pr_repo:
+                ref["sourceUrl"] = source_url(pr_repo, info, files[ref["path"]], ref)
     changed = [f for f in files.values() if f["status"] != "="]
     totals = {key: sum(f.get(key) or 0 for f in changed) for key in ("plus", "minus")}
     totals["count"] = len(changed)
