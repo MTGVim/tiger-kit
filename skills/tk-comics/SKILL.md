@@ -40,16 +40,17 @@ python3 -B "$SKILL/scripts/comic.py" check
 
 기존 작품만 묶을 때는 아래 `samples` 또는 `gallery` 명령과 검수 절차를 따릅니다.
 
-1. 독자와 주제를 정하고 끝에서 보여 줄 변화나 반전을 먼저 잡습니다. 설명 만화에서는 한 사례로 원인과 결과를 보여 줍니다. 수식·상태 추적·접는 심화편이 필요하면 [학습 대본과 도형](references/lessons.md)을 읽습니다. PR 변경 근거와 플롯은 사용자가 직접 호출한 PR 만화 절차에서 정합니다.
+1. 독자와 주제를 정하고 끝에서 보여 줄 변화나 반전을 먼저 잡습니다. 설명 만화에서는 [학습 대본과 도형](references/lessons.md)에 따라 한 사례로 원인과 결과를 보여 줍니다. PR 변경 근거와 플롯은 사용자가 직접 호출한 PR 만화 절차에서 정합니다.
 2. [컷 연출](references/direction.md)에서 행동에 맞는 함수를 골라 대사와 배역을 넣습니다. 구도를 직접 짤 때만 [개별 부품](references/authoring.md)을 더 읽습니다. 토비, 라미, 몽구, 치로, 비트와 일상·판타지 인물을 이름으로 배역에 넣습니다. 새 외모나 복장을 조합할 때만 [캐릭터 사전](../tk-char/references/characters.md)을 읽습니다. 배역의 성격은 이야기마다 정합니다.
 3. 한 컷에 한 행동을 보여 주고, 대사 없이 그림으로 읽히는 반응과 여백을 활용합니다. 본 제작 전에 [대본 확인](references/authoring.md#script-review)을 진행합니다.
 
 ## 제작과 전달
 
-새 만화는 확인한 대본을 `$OUT/page.py`로 작성해 아래 첫 두 줄로 실행합니다. 단편 세 편을 읽으려면 `samples`를, 예시 일곱 편과 에셋을 살펴보려면 `gallery`를 실행합니다.
+새 만화는 확인한 대본의 연출 열을 따라 `$OUT/page.py`로 작성합니다. `usage` 결과를 컷 표와 대조한 뒤 대본을 실행합니다. 단편 세 편을 읽으려면 `samples`를, 예시 일곱 편과 에셋을 살펴보려면 `gallery`를 실행합니다.
 
 ```sh
 cd "$OUT"
+python3 -B "$SKILL/scripts/comic.py" usage page.py
 PYTHONPATH="$SKILL/scripts" python3 -B page.py
 python3 -B "$SKILL/scripts/comic.py" samples "$OUT/samples.html"
 python3 -B "$SKILL/scripts/comic.py" gallery "$OUT/gallery.html"

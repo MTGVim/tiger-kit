@@ -30,7 +30,6 @@ def font():
 class Lettering:
     def __init__(self, doc):
         self.rounded = doc.get("font", "jua") == "jua"
-        self.outlines = {}
         self.highlights = doc.get("highlights", True)
         self.rough = doc.get("rough", True) and bool(shutil.which("node"))
         self.shapes = []
@@ -55,7 +54,18 @@ class Lettering:
             body = re.sub(
                 r'd="@rough-(\d+)@"', lambda m: 'd="' + paths[int(m[1]) - 1] + '"', body
             )
-        return "<defs>" + "".join(self.outlines.values()) + "</defs>" + body
+        # Layers can contain lettering built before the render session began.
+        keys = dict.fromkeys(re.findall(r'<use xlink:href="#j([0-9]{1,7})" fill=', body))
+        outlines = []
+        if keys:
+            _, letters = font()
+            for key in keys:
+                codepoint = int(key)
+                if codepoint <= 0x10FFFF:
+                    _, path = letters.get(chr(codepoint), (0, ""))
+                    if path:
+                        outlines.append(f'<path id="j{key}" d="{path}"/>')
+        return "<defs>" + "".join(outlines) + "</defs>" + body
 
 
 style = Lettering({"rough": False})
@@ -119,7 +129,6 @@ def text(x, y, value, size, width, color=INK, center=False, *, minimum_size=19):
             if c in letters:
                 key = f"j{ord(c)}"
                 if letters[c][1]:
-                    style.outlines[key] = f'<path id="{key}" d="{letters[c][1]}"/>'
                     out.append(
                         f'<use xlink:href="#{key}" fill="{paint}" transform="translate({x:.2f} {y}) scale({size / em} {-size / em})"/>'
                     )

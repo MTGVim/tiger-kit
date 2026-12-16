@@ -28,3 +28,30 @@ save("hide", "숨은 번호표", panels, heading=False)
 [별똥별의 소원](../examples/wish.py)처럼 특별한 장면에만 좌표를 씁니다. `tableau(bg, *layers, shape="rise", over=[...])`는 안쪽 그림을 자르고 `over`의 효과음이나 말풍선을 경계 위에 남깁니다. 위쪽 사선은 `rise`와 `fall`, 좁은 컷은 `inset`, 전폭은 `wide`입니다. 직접 배치할 때는 `beat(frame(bg, corners, *layers), ..., h=500)`에 폭 600 기준으로 왼쪽 위부터 시계 방향의 볼록 사각형을 넣습니다. 여러 컷을 겹칠 때 가려지는 영역과 꼬리는 최종 그림에서 확인합니다.
 
 여러 작품은 `from collection import collection`으로 불러와 `collection("book.html", "단편집", [(제목, panels, 그림설명), ...])`에 넣습니다. 그림 설명에는 장면의 변화와 결말을 담습니다. 좁은 화면에서 한 작품씩 끝까지 읽고 다음 작품으로 이동해 봅니다.
+
+## 도식과 대화를 한 컷에 배치
+
+`wide`의 `text` 말풍선은 중심 높이 83에 고정되고 `foreground` 뒤에 그려져 그림 위에 놓입니다. 대사가 장면을 여는 구도에서 사용합니다. 독자가 도식부터 읽어야 하면 도식과 말풍선 좌표를 직접 정합니다. `close`, `exchange`, `drift`에서 도식과 대화를 섞을 때도 `beat`, `frame`, `say`를 조합합니다.
+
+```python
+from comic import actor, review, say
+from diagrams import number_line
+from direction import beat, frame
+
+panels = [
+    beat(
+        frame(
+            "cream", ((4, 4), (596, 4), (596, 446), (4, 446)),
+            number_line([1, 2, 3], 115, 75, 370, focus=[2]),
+            actor("tobi", 425, 304, 0.75),
+            say("2가 가운데네.", 215, 218, (375, 291)),
+        ),
+        h=450,
+    ),
+]
+print(review(panels))
+```
+
+## 대본에서 사용한 연출 확인
+
+`comic.py usage page.py`는 대본을 실행하지 않고 `direction` import와 직접 호출, `panel`의 `cut`, 연출 함수의 `shape`, `lesson` 호출을 한 줄로 보여 줍니다. 파일 최상위에서 import한 이름을 기준으로 소스의 호출 위치를 셉니다. 다른 값이나 매개변수에도 쓰인 이름은 직접 대조합니다. 변수나 `**kwargs`로 전달한 컷 모양은 `?`로 표시합니다. 동적 호출이나 다른 파일에 맡긴 컷은 실제 코드에서 대조합니다. `direction` 호출 경고가 나오면 컷 표의 연출이 대본에 들어갔는지 확인합니다. 직접 배치한 컷은 확인한 이유를 대본 검수에 남깁니다.

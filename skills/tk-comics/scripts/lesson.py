@@ -9,10 +9,10 @@ from tkchar.studio import deliver_sections
 import warnings
 
 
-def illustration(frames, description, paper):
+def illustration(frames, description, paper, *, viewport=330):
     if not description.strip():
         raise ValueError("그림에서 달라지는 내용을 적어 주세요.")
-    for issue in review(frames, viewport=330):
+    for issue in review(frames, viewport=viewport):
         warnings.warn(issue, stacklevel=3)
     svg = render("", frames, heading=False, paper=paper)
     png, webp = raster(svg, paper)
@@ -25,17 +25,17 @@ def illustration(frames, description, paper):
     )
 
 
-def lesson(output, title, chapters, *, paper="#fff9ee"):
+def lesson(output, title, chapters, *, paper="#fff9ee", viewport=375):
     """각 장은 (제목, 컷 목록, 그림 설명, [(질문, 추가 컷, 그림 설명), ...])."""
     sections = []
     for i, (heading, frames, description, extras) in enumerate(chapters, 1):
-        content = illustration(frames, description, paper)
+        content = illustration(frames, description, paper, viewport=viewport)
         for question, extra, note in extras:
             content += (
                 '<details class="lesson-more"><summary>'
                 + escape(question)
                 + "</summary>"
-                + illustration(extra, note, paper)
+                + illustration(extra, note, paper, viewport=viewport)
                 + "</details>"
             )
         sections.append((f"part-{i}", heading, content))

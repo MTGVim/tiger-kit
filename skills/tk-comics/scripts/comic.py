@@ -529,9 +529,9 @@ def save(file, title, panels, *, viewport=375, minimum=14, **kw):
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="만화 렌더링 환경과 예시 갤러리")
-    parser.add_argument("action", choices=("check", "gallery", "samples"))
-    parser.add_argument("output", nargs="?", type=Path)
+    parser = argparse.ArgumentParser(description="만화 렌더링 환경, 대본 사용 현황과 예시 갤러리")
+    parser.add_argument("action", choices=("check", "gallery", "samples", "usage"))
+    parser.add_argument("path", nargs="?", type=Path)
     args = parser.parse_args()
     if args.action == "check":
         print(
@@ -558,14 +558,23 @@ if __name__ == "__main__":
         print("SVG OK")
         _, webp = raster(svg)
         print("WebP OK" if webp else "PNG OK")
+    elif args.action == "usage":
+        from comic_usage import report
+
+        if args.path is None:
+            parser.error("검사할 Python 대본 경로를 지정하세요.")
+        try:
+            report(args.path)
+        except (OSError, SyntaxError, UnicodeError, ValueError) as error:
+            parser.error(str(error))
     else:
-        if not args.output:
+        if not args.path:
             parser.error("새 출력 파일 경로가 필요합니다.")
         if args.action == "samples":
             from collection import samples
 
-            samples(args.output)
+            samples(args.path)
         else:
             from gallery import gallery
 
-            gallery(args.output)
+            gallery(args.path)
