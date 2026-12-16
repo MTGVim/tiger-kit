@@ -146,8 +146,14 @@ def evidence_location(value, blobs):
     return {"path": path, "line": line}
 
 
+def changed_paths(snapshot, blobs):
+    for path, oid in snapshot.items():
+        if blobs.get(path) != oid:
+            yield path, "missing" if path not in blobs else "added" if oid is None else "changed"
+
+
 def stale(snapshot, blobs):
-    return any(blobs.get(path) != oid for path, oid in snapshot.items())
+    return any(changed_paths(snapshot, blobs))
 
 
 def scope_files(payload, blobs):
@@ -175,7 +181,7 @@ def fold_observations(item):
     item["observations"] = folded
 
 
-def plan(state, payload, blobs, commit, *, workload=None):
+def plan(state, payload, blobs, commit, *, workload=None, stale_paths=False):
     files = scope_files(payload, blobs)
     file_set = set(files)
     lenses = names(payload.get("lenses", []), "lenses")
@@ -203,6 +209,15 @@ def plan(state, payload, blobs, commit, *, workload=None):
             current.append(item)
     limit = payload.get("limit", 3)
     require(type(limit) is int and 0 <= limit <= 3, "limit must be an integer between 0 and 3.")
+    if stale_paths:
+        require("ids" not in payload, "--stale-paths does not select individual ids.")
+        return {
+            "previous_commit": state.get("last_commit"), "commit": commit, "ref": state["ref"],
+            "stale_paths": [
+                {"id": item["id"], "paths": dict(changed_paths(item["snapshot"], blobs))}
+                for item in stale_items
+            ],
+        }
     cells = defaultdict(list)
     covered = set()
     pairs = 0
@@ -499,9 +514,10 @@ def run(helper, args, payload):
     path = ledger_path(helper, root, args.axis)
     operation = OPERATIONS[args.operation]
     if args.operation == "plan":
+        state = read_ledger(helper, path, ref, args.axis)
         if args.workload:
-            operation = plan_workload
-        return operation(read_ledger(helper, path, ref, args.axis), payload, blobs, args.commit)
+            return plan_workload(state, payload, blobs, args.commit)
+        return plan(state, payload, blobs, args.commit, stale_paths=args.stale_paths)
     if not root.is_dir() or helper.info(root / "workspace.json") is None:
         root = state_root(helper, main, create=True)
     with helper.exclusive(root / helper.WRITER_LOCK):
@@ -528,9 +544,12 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--ref", help="Local origin remote-tracking ref. Defaults to the target of origin/HEAD.")
     parser.add_argument("--items-only", action="store_true", help="Return only plan identity and requested ID details.")
+    parser.add_argument("--stale-paths", action="store_true", help="List changed evidence paths for all remaining stale items.")
     parser.add_argument("--workload", action="store_true", help="Return statistics and unique queue IDs across plans.")
     parser.add_argument("--fold-observations", action="store_true", help="Mark plan observations identical to their item except for the lens.")
     args = parser.parse_args()
+    if args.stale_paths and (args.operation != "plan" or args.items_only or args.workload or args.fold_observations):
+        parser.error("--stale-paths requires plan without other output options.")
     if args.workload and (args.operation != "plan" or args.items_only or args.fold_observations):
         parser.error("--workload requires plan without detail options.")
     if args.items_only and args.operation != "plan":
