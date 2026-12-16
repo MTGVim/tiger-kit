@@ -498,6 +498,48 @@ def counter(first, second, cards, footer, *, focus=(), bg="cafe"):
     return tableau(bg, *layers, h=489, shape="wide")
 
 
+def take(cards, who, text, *, stack=False, gap=32):
+    """큐의 앞이나 스택의 위에서 한 장이 빠져나오는 순간을 그린다."""
+    if not 2 <= len(cards.items) <= 5 or type(stack) is not bool:
+        raise ValueError("카드 2~5장과 stack의 참·거짓 값을 확인하세요.")
+    index = -1 if stack else 0
+    picked, rest = cards.split([cards.keys[index]], cards.keys[:-1] if stack else cards.keys[1:])
+    _, value, color = picked.items[0]
+    ticket = Ticket(value, color)
+    line = _wrap(text, 345 if stack else 450, 28)
+    if line.count("|") > 2:
+        raise ValueError("표를 꺼내는 컷에는 대사를 세 줄까지 넣으세요.")
+    n = len(rest.items)
+    if stack:
+        top = max(275, 419 - 86 * (n - 1))
+        bottom = top + 86 * (n - 1)
+        return tableau(
+            "#def5f1",
+            _subject(who, 418, 317, 1.15, 6, True),
+            p(f"M55 {top - 45}V{bottom + 53}H163V{top - 45}", "none", 5),
+            rest.row(109, (bottom + top) / 2, size=76, gap=10, vertical=True),
+            arrow(109, top - 50, 109, 183, stroke=6),
+            ticket.draw(109, 99, 1.36, 10),
+            fx("spark", 198, 172, 0.65),
+            h=bottom + 78, shape="wide", gap=gap,
+            over=[say(line, 382, 82, (418, 177), size=28)],
+        )
+    pitch = min(90, 238 / n)
+    front = 582 - n * pitch
+    x = min(281, front - 104)
+    return tableau(
+        "#fff0df",
+        _subject(who, 108, 289, 1, -5),
+        rest.row((front + 582) / 2, 257, size=pitch - 9, gap=9),
+        p(f"M{front - 5} 311H584", "none", 5),
+        arrow(front - 6, 257, x + 64, 257, stroke=6),
+        ticket.draw(x, 257, 1.28, -8),
+        fx("spark", x + 69, 185, 0.72),
+        h=444, shape="rise", gap=gap,
+        over=[say(line, 290, 82, (108, 173), size=28)],
+    )
+
+
 def _cells(n):
     if not 1 <= n <= 3:
         raise ValueError("한 화면에 한 열부터 세 열까지 놓으세요.")
