@@ -12,6 +12,10 @@
     a.open = true;
     const block = a.querySelectorAll('.sourceBlock')[j];
     if (block) {
+      if (quote && !quote.view && $('hideNotes').checked) {
+        $('hideNotes').checked = false;
+        $('tour').classList.remove('hideNotes');
+      }
       block.querySelector('details').open = true;
       const body = block.querySelector('.snippetCode');
       const item = waiting.get(body);
@@ -27,22 +31,28 @@
     }
     document.dispatchEvent(new Event('tk-feedback-view'));
   }
-  function readBox(id,label) {
+  function readBox(id,label,onComplete) {
     const wrap = el('label');
     const box = el('input');
     box.type = 'checkbox';
     box.dataset.check = id;
     box.checked = checked.has(id);
-    box.onchange = () => toggle(id,box.checked);
+    box.onchange = () => {
+      toggle(id,box.checked);
+      if (box.checked) onComplete();
+    };
     wrap.append(box,label);
     return wrap;
   }
   function drawSnippet(s) {
-    const mode = s.ref.plain ? s.ref.side : layout;
-    if (s.mode === mode) return;
-    s.body.dataset.feedbackView = mode;
-    renderCode(s.body,s.f,s.ref,mode);
-    s.mode = mode;
+    const compact = $('ignoreSpace').checked && s.ref.compact;
+    const ref = compact ? {...s.ref,...compact} : s.ref;
+    const mode = ref.plain ? ref.side : layout;
+    const view = ($('ignoreSpace').checked ? 'compact-' : '') + mode;
+    if (s.mode === view || s.block.hidden) return;
+    s.body.dataset.feedbackView = view;
+    renderCode(s.body,compact ? s.f.compact : s.f,ref,mode);
+    s.mode = view;
   }
   function setLayout(next) {
     const first = snippets.find(s => {
@@ -57,16 +67,16 @@
     if (first && before < $('overview').clientHeight) $('overview').scrollTop += first.block.getBoundingClientRect().top-before;
     document.dispatchEvent(new Event('tk-feedback-view'));
   }
-  $('styleSwitch').hidden = steps.every(step => step.refs.every(ref => ref.plain));
+  $('ignoreSpace').parentElement.hidden = !meta.base;
   $('unified').onclick = () => setLayout('diff');
   $('split').onclick = () => setLayout('split');
   $('up').onclick = home;
   function foldLabel() {
-    $('foldAll').textContent = articles.some(a => a.open) ? '모두 접기' : '모두 펼치기';
+    $('foldAll').textContent = articles.some(a => !a.hidden && a.open) ? '모두 접기' : '모두 펼치기';
   }
   $('foldAll').onclick = () => {
-    const expand = !articles.some(a => a.open);
-    articles.forEach(a => a.open = expand);
+    const expand = !articles.some(a => !a.hidden && a.open);
+    for (const a of articles) if (!a.hidden) a.open = expand;
     foldLabel();
   };
   const waiting = new WeakMap();
@@ -76,11 +86,34 @@
       mounts.unobserve(e.target);
     }
   },{root:$('overview'),rootMargin:'850px 0px'});
+  const changes = {
+    A: ['추가','M6.5 11h7M10 7.5v7'],
+    M: ['수정','M6 13.5v-2l5-5 2 2-5 5zM10 7.5l2 2'],
+    D: ['삭제','M6.5 11h7'],
+    R: ['이동','M5.5 11h9m-3.5-3.5 3.5 3.5-3.5 3.5'],
+    T: ['유형 변경','M6 8.5h8M6 12.5h8']
+  };
+  function fileIcon(f) {
+    const icon = changes[f.status];
+    if (!icon) return [];
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 20 20');
+    svg.setAttribute('class','fileChange change-' + f.status);
+    svg.setAttribute('role','img');
+    const title = document.createElementNS(ns,'title');
+    title.textContent = f.status === 'R' ? '이동 · ' + f.oldPath + ' → ' + f.path : '파일 ' + icon[0];
+    svg.setAttribute('aria-label',title.textContent);
+    const shape = document.createElementNS(ns,'path');
+    shape.setAttribute('d','M4 1.8h8l4 4v12.4H4z M12 2v4h4 ' + icon[1]);
+    svg.append(title,shape);
+    return [svg];
+  }
   function snippet(ref,i,j) {
     const f = byPath.get(ref.path);
     const block = el('section','','sourceBlock');
     block.tabIndex = -1;
-    block.dataset.feedbackLocation = 'read-' + (i+1) + '-' + (j+1);
+    block.dataset.feedbackLocation = ref.id || 'read-' + (i+1) + '-' + (j+1);
     block.dataset.feedbackAnchor = (i+1) + '장 · ' + ref.path + ' · ' + range(ref);
     const note = ref.note || (steps[i].refs.length === 1 ? steps[i].text : '');
     if (note) block.append(prose(note,'blockNote'));
@@ -88,11 +121,13 @@
     frame.open = true;
     const cap = el('summary');
     const path = el('span','','snippetPath');
+    if (f.status === 'R') path.append(el('span','이동 · ' + f.oldPath + ' → '));
     path.append(el('span',ref.path.slice(0,-name(ref.path).length)),el('b',name(ref.path)));
-    cap.append(el('small',pad(j+1)),path,el('span',range(ref),'loc'),stats(f));
+    cap.append(el('small',pad(j+1)),...fileIcon(f),path,el('span',range(ref),'loc'),stats(f));
     const body = el('div','','snippetCode');
     body.id = 'snippet-' + block.dataset.feedbackLocation;
-    const item = {block,body,f,ref,i};
+    const item = {block,body,f,ref,i,j};
+    block.hidden = f.test;
     snippets.push(item);
     frame.append(cap,body);
     block.append(frame);
@@ -107,7 +142,7 @@
   for (const [i,step] of steps.entries()) {
     const a = el('details','','walk');
     articles.push(a);
-    a.open = true;
+    a.open = !isDone(i);
     a.tabIndex = -1;
     a.dataset.feedbackLocation = 'read-' + (i+1);
     a.dataset.feedbackAnchor = (i+1) + '장 · ' + step.title;
@@ -116,15 +151,23 @@
     const grid = el('div','','walkGrid');
     const lead = el('div','','walkText');
     const stack = el('div','','stack');
-    const title = button(step.title,() => {
+    function collapse() {
+      const top = lead.getBoundingClientRect().top;
       a.open = false;
-      a.scrollIntoView({block:'start'});
+      const id = location.hash.slice(1).replace(/^step-/, 'read-');
+      if (id && (id === a.dataset.feedbackLocation ||
+        snippets.some(s => s.i === i && s.block.dataset.feedbackLocation === id))) {
+        try { history.replaceState(null,'',location.href.split('#')[0]); } catch { /* sandboxed viewer */ }
+      }
+      // Keep the folded header where the sticky title was, even in a long chapter.
+      $('overview').scrollTop += a.getBoundingClientRect().top - top;
       heading.focus({preventScroll:true});
-    },'walkTitle');
+    }
+    const title = button(step.title,collapse,'walkTitle');
     title.title = '장 접기';
     const controls = el('div','','walkControls');
     controls.append(el('span',pad(i+1) + ' / ' + pad(steps.length)));
-    controls.append(readBox(stageKey(i),meta.base ? '리뷰 완료' : '확인 완료'));
+    controls.append(readBox(stageKey(i),meta.base ? '리뷰 완료' : '확인 완료',collapse));
     lead.append(title,controls);
     if (step.refs[0].note || step.refs.length>1) lead.append(prose(step.text,'summaryText'));
     if (step.check && !/[?？]/.test(step.check)) lead.append(prose(step.check,'prompt'));
@@ -136,7 +179,7 @@
       const f = byPath.get(ref.path);
       const link = button('',() => readAt(i,j));
       link.title = ref.path + ' · ' + range(ref);
-      link.append(el('small',pad(j+1)),el('b',name(ref.path)),el('span',range(ref)),stats(f));
+      link.append(el('small',pad(j+1)),...fileIcon(f),el('b',name(ref.path)),el('span',range(ref)),stats(f));
       list.append(link);
       stack.append(snippet(ref,i,j));
       snippets[snippets.length-1].link = link;
@@ -171,5 +214,46 @@
     if (!scheduled) requestAnimationFrame(followScroll);
     scheduled = true;
   });
+  function filterTests() {
+    for (const item of snippets) {
+      item.block.hidden = item.link.hidden = $('ignoreTests').checked && item.f.test;
+      if (!item.block.hidden && (item.mode || !waiting.has(item.body))) drawSnippet(item);
+    }
+    for (const [i,a] of articles.entries()) {
+      a.hidden = !visibleStep(i);
+      if (a.previousElementSibling?.classList.contains('storyChapter')) a.previousElementSibling.hidden = a.hidden;
+      if (!steps[i].figure) a.querySelector('.diagram').replaceWith(diagram(i));
+    }
+    drawFlow();
+    $('emptyFilter').hidden = articles.some(a => !a.hidden);
+    $('styleSwitch').hidden = !snippets.some(s => !s.block.hidden && !s.ref.plain);
+    $('foldAll').hidden = !$('emptyFilter').hidden;
+    foldLabel();
+    updateProgress();
+    followScroll();
+    document.dispatchEvent(new Event('tk-feedback-view'));
+  }
+  function showTests() {
+    $('ignoreTests').checked = false;
+    filterTests();
+  }
+  $('ignoreTests').onchange = filterTests;
+  $('ignoreSpace').onchange = () => setLayout(layout);
+  for (const [id,cls] of [['wrapCode','noWrap'],['compactLines','compactLines'],['hideNotes','hideNotes']]) {
+    $(id).onchange = () => {
+      $('tour').classList.toggle(cls,id === 'wrapCode' ? !$(id).checked : $(id).checked);
+      document.dispatchEvent(new Event('tk-feedback-view'));
+    };
+  }
+  const settings = $('options');
+  document.addEventListener('click',e => {
+    if (!settings.contains(e.target)) settings.open = false;
+  });
+  settings.onkeydown = e => {
+    if (e.key === 'Escape') {
+      settings.open = false;
+      settings.querySelector('summary').focus();
+    }
+  };
+  filterTests();
   setLayout(layout);
-  foldLabel();

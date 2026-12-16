@@ -11,7 +11,7 @@ import re
 import sys
 from tempfile import TemporaryDirectory
 
-from sources import blob, git
+from sources import blob, git, github_link, source, test_path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
@@ -100,14 +100,33 @@ def excerpts(file, source, refs):
     for i in sorted(visible):
         a, b = bands[i]
         if i in context:
-            rows[i] = [[a, b, new[b-1]]]
+            row = [a, b, new[b-1]]
+            if left[a-1] != right[b-1]:
+                row.append(old[a-1])
+            rows[i] = [row]
         else:
             rows[i] = [[a, None, old[a-1]] if a else None, [None, b, new[b-1]] if b else None]
     return dict(file, rows=rows, bandCount=len(bands), lineCount=len(right))
 
 
+def excerpt_views(info, file, lines, refs):
+    result = excerpts(file, lines, refs)
+    result["test"] = test_path(file["path"])
+    if not file.get("minus") or not file.get("plus"):
+        return result
+    compact = source(info, file, ignore_space=True)
+    if compact[2] != lines[2]:
+        filtered = [dict(ref) for ref in refs]
+        alternate = excerpts(file, compact, filtered)
+        result["compact"] = {k: alternate[k] for k in ("rows", "bandCount")}
+        for ref, view in zip(refs, filtered):
+            ref["compact"] = {k: view[k] for k in ("windows", "plain")}
+    return result
+
+
 def render(info, title, steps, files, loaded, overview, story, variant):
     public = {k: v for k, v in info.items() if k != "repo"}
+    public["link"] = github_link(info)
     identity = [public["project"], info["base"], info["head"], title, overview, steps, list(files)]
     review_id = sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     annotated = deepcopy(steps)
@@ -119,7 +138,7 @@ def render(info, title, steps, files, loaded, overview, story, variant):
     totals = {key: sum(f.get(key) or 0 for f in changed) for key in ("plus", "minus")}
     totals["count"] = len(changed)
     data = dict(meta=public, overview=overview, reviewId=review_id, steps=annotated, totals=totals,
-                files=[excerpts(files[path], source, refs[path]) for path, source in loaded.items()],
+                files=[excerpt_views(info, files[path], lines, refs[path]) for path, lines in loaded.items()],
                 notices=notices(info))
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
     fallback = "".join(f'<h2>{escape(step["title"])}</h2><p>{escape(step["text"])}</p>'

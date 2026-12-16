@@ -81,6 +81,7 @@ def parse(spec, diff):
         raise ValueError(f"{sequence}에 장을 하나 이상 넣으세요.")
     steps = []
     group = ""
+    locations = set()
     for i, step in enumerate(spec[sequence], 1):
         refs = []
         if legacy:
@@ -92,13 +93,23 @@ def parse(spec, diff):
                 raise ValueError(f"{i}장 also는 위치 배열입니다.")
             refs = [location(v) for v in [step["at"], *extra]]
         else:
-            fields(step, ["title", "text", "blocks"], ["check", "cue", "figure"])
+            fields(step, ["title", "text", "blocks"], ["check", "cue", "figure", "ids"])
             if not isinstance(step["blocks"], list) or not step["blocks"]:
                 raise ValueError(f"{i}장 blocks에 설명할 코드를 넣으세요.")
+            ids = step.get("ids", [f"read-{i}-{j+1}" for j in range(len(step["blocks"]))])
+            if not isinstance(ids, list) or len(ids) != len(step["blocks"]):
+                raise ValueError(f"{i}장 ids는 blocks와 같은 길이의 배열이어야 합니다.")
             for j, entry in enumerate(step["blocks"], 1):
                 if not isinstance(entry, list) or len(entry) not in (2, 3):
                     raise ValueError(f"{i}장 {j}번에 위치와 설명을 순서대로 넣으세요.")
+                anchor = ids[j-1]
+                if (not isinstance(anchor, str) or not re.fullmatch(r"read-[1-9][0-9]*-[1-9][0-9]*", anchor)
+                        or anchor in locations):
+                    raise ValueError(f"{i}장 {j}번의 피드백 ID가 잘못됐거나 중복됩니다.")
+                locations.add(anchor)
                 ref = location(entry[0])
+                if "ids" in step:
+                    ref["id"] = anchor
                 ref["note"] = text(entry[1], f"{i}장 {j}번 설명")
                 if len(entry) == 3:
                     ref["cue"] = text(entry[2], f"{i}장 {j}번 그림 문구")

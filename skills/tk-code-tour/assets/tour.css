@@ -260,3 +260,44 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 #tour .sequence .point {flex-basis:64px}
 #tour .walkChart .sequence .symbol {height:28px;width:28px;font-size:11px}
 #tour .walkChart .sequence .point:after {top:3px}
+
+#project a {color:var(--blue);text-underline-offset:3px}
+#readerTools>*:not(#readingTitle) {flex-shrink:0}
+#options {position:relative;font-size:12px;color:var(--blue)}
+#options summary {display:grid;place-items:center;cursor:pointer;width:32px;height:32px;border-radius:6px;color:var(--dim);list-style:none}
+#options[open] summary,#options summary:hover {background:var(--soft);color:var(--blue)}
+#options summary::-webkit-details-marker {display:none}
+#options>div {position:absolute;right:0;top:calc(100% + 5px);padding:6px;background:var(--tk-canvas);color:var(--tk-ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #131d381a}
+#tour #options label {padding:0 9px 0 4px;font-weight:500;gap:5px;border-radius:4px}
+#tour #options label:hover {background:var(--soft)}
+#tour.noWrap .snippetCode .snippetLine code {white-space:pre;overflow-wrap:normal;min-width:max-content}
+#tour.noWrap .snippetCode.splitView {display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr))}
+#tour.noWrap .splitView :is(.splitLine,.batch) {display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+#tour.noWrap .splitView .gap {grid-column:1/-1}
+#tour.noWrap .snippetCode .snippetLine {min-width:max-content}
+#tour.noWrap .snippetCode .num {z-index:1;background:var(--tk-canvas)}
+#tour.noWrap .snippetCode .drop .num {background:light-dark(#fff0eb,#43292e)}
+#tour.noWrap .snippetCode .add .num {background:light-dark(#e5f7ef,#183a35)}
+#tour #emptyFilter {color:var(--dim);font-size:13px}
+@media(max-width:430px) {
+  #tour #readerTools {gap:4px}
+  #tour #readProgress {margin-right:auto}
+}
+
+#readProgress {display:inline-flex;align-items:center;gap:6px}
+#readProgress svg {fill:none;stroke:var(--line);stroke-width:2.5}
+#readProgress #completed {stroke:var(--plus)}
+.fileChange {width:16px;height:16px;flex:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;fill:none;color:light-dark(#ab5708,#ffb476)}
+.change-A {color:var(--plus)}
+.change-D {color:var(--minus)}
+.change-R {color:var(--blue)}
+#tour .shortcuts .fileChange {width:14px;height:14px}
+#tour .sourceFrame summary .fileChange {margin-right:-6px}
+#tour.hideNotes .blockNote {display:none}
+#tour.compactLines .snippetCode {line-height:1.35}
+#tour.compactLines .snippetLine code {min-height:1.4em}
+#tour.compactLines .batch:empty {height:calc(var(--lines) * 1.4em)}
+#tour .batch:empty {height:calc(var(--lines) * 1.75em)}
+@media(max-width:800px) {
+  #tour .sourceFrame summary:has(.fileChange) .snippetPath {flex:1 1 calc(100% - 82px)}
+}

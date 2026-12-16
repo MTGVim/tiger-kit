@@ -122,7 +122,7 @@ def blob(repo, sha, path):
     return oid, [line.removesuffix("\r") for line in lines]
 
 
-def align(repo, before, after):
+def align(repo, before, after, *, ignore_space=False):
     """Turn Git zero-context hunk boundaries into pairs of 1-based line numbers."""
     a, left = before
     b, right = after
@@ -130,7 +130,10 @@ def align(repo, before, after):
         return [(None, n) for n in range(1, len(right)+1)]
     if not b:
         return [(n, None) for n in range(1, len(left)+1)]
-    patch = git(repo, *DIFF, "--text", "--unified=0", "--inter-hunk-context=0", a, b, "--")
+    flags = ("--ignore-all-space",) if ignore_space else ()
+    patch = git(repo, *DIFF, *flags, "--text", "--unified=0", "--inter-hunk-context=0", a, b, "--")
+    if ignore_space:
+        left, right = ([re.sub(r"\s", "", line, flags=re.ASCII) for line in lines] for lines in (left, right))
     rows = []
     i = j = 0
     for hunk in re.finditer(rb"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", patch, re.M):
@@ -149,7 +152,7 @@ def align(repo, before, after):
     return rows
 
 
-def source(info, file):
+def source(info, file, *, ignore_space=False):
     repo, base, head = (info[k] for k in ("repo", "base", "head"))
     path, status = file["path"], file["status"]
     if file.get("plus", 0) is None:
@@ -157,9 +160,38 @@ def source(info, file):
     absent = (None, [])
     before = blob(repo, base, file["oldPath"]) if base and status not in ("A", "=") else absent
     after = blob(repo, head, path) if status != "D" else absent
-    pairs = align(repo, before, after)
-    if status != "=":
+    pairs = align(repo, before, after, ignore_space=ignore_space)
+    if status != "=" and not ignore_space:
         counts = sum(a is None for a, _ in pairs), sum(b is None for _, b in pairs)
         if counts != (file["plus"], file["minus"]):
             raise ValueError("변경 줄 수와 Git 통계가 다릅니다.")
     return before[1], after[1], pairs
+
+
+def github_link(info):
+    """Only emit a public-form GitHub URL. Never embed a raw remote or credentials."""
+    if info.get("pr"):
+        url = info["pr"]
+        if re.fullmatch(r"https://github\.com/[\w-]+/[\w.-]+/pull/[1-9]\d*/?", url, re.ASCII):
+            return url
+        raise ValueError("GitHub PR 주소를 확인하세요.")
+    try:
+        url = git(info["repo"], "config", "--get", "remote.origin.url").decode().strip()
+    except (ValueError, UnicodeError):
+        return None
+    match = re.fullmatch(r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
+                         r"([\w-]+)/([\w.-]+?)(?:\.git)?/?", url, re.ASCII | re.I)
+    if match and match[2] not in (".", ".."):
+        return f"https://github.com/{match[1]}/{match[2]}"
+    return None
+
+
+def test_path(path):
+    """Conventional test roots and filename boundaries, not a substring search."""
+    parts = path.split("/")
+    if any(part.lower() in {"test", "tests", "__tests__", "spec", "specs", "__specs__",
+                            "unittests", "androidtest", "integrationtest", "e2e"} for part in parts[:-1]):
+        return True
+    stem = parts[-1].rsplit(".", 1)[0]
+    return bool(re.search(r"(?:^|[._-])(?:tests?|specs?|e2e|cy)(?:$|[._-])", stem, re.I)
+                or re.search(r"(?:Test|Tests|Spec|Specs|TestCase)$", stem))

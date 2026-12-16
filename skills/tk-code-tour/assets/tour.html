@@ -22,10 +22,26 @@
       <div id="storyboard" aria-label="전체 흐름"></div>
       <nav id="readerTools" aria-label="안내 보기">
         <button id="up">↑ 개요</button>
-        <span id="readProgress"></span><span id="readingTitle"></span>
+        <span id="readProgress"><svg viewBox="0 0 18 18" width="15" height="15" aria-hidden="true">
+          <circle cx="9" cy="9" r="7"/><circle id="completed" cx="9" cy="9" r="7" pathLength="100" transform="rotate(-90 9 9)"/>
+        </svg><span id="progressLabel"></span></span><span id="readingTitle"></span>
         <div id="styleSwitch"><button id="unified" lang="en">Unified</button><button id="split" lang="en">Split</button></div>
+        <details id="options">
+          <summary aria-label="보기 설정" title="보기 설정"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M10 2h4l.6 2.4 2 .9 2.2-1.2 2.8 3-1.2 2 .8 2 2 .6v3l-2.4.6-.9 1.9 1 2.1-2.8 2.5-2-1.1-2 .7-.6 2.1h-3.2l-.6-2.4-2-.8-2 1.1-2.8-2.8 1.2-2-.8-2-2.2-.6v-3.3l2.3-.6.8-2-1-2 2.8-2.6 2 1.1 1.8-.7Z" transform="translate(1.2 .5) scale(.9)"/>
+            <circle cx="12" cy="12" r="3.6"/>
+          </svg></summary>
+          <div>
+            <label><input type="checkbox" id="ignoreSpace" checked>공백 변경 무시</label>
+            <label><input type="checkbox" id="wrapCode" checked>긴 줄 자동 줄바꿈</label>
+            <label><input type="checkbox" id="ignoreTests" checked>테스트 파일 숨기기</label>
+            <label><input type="checkbox" id="compactLines">코드 줄 간격 좁히기</label>
+            <label><input type="checkbox" id="hideNotes">코드 설명 숨기기</label>
+          </div>
+        </details>
         <button id="foldAll">모두 접기</button>
       </nav>
+      <p id="emptyFilter" hidden>모든 구간이 테스트 파일입니다. 보기 설정에서 ‘테스트 파일 숨기기’를 해제하면 코드가 보입니다.</p>
       <div id="reader"></div>
       <div class="endBar"><span id="localStatus"></span><button id="credits">출처 · 라이선스</button></div>
     </div>

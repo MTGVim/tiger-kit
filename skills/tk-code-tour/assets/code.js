@@ -7,7 +7,7 @@
     deferred.delete(block);
     if (!block.isConnected) return;
     block.replaceChildren(...batch.draw());
-    block.style.removeProperty('height');
+    block.style.removeProperty('--lines');
   }
   function restoreLines(body, startId, endId) {
     if (!body || !startId) return;
@@ -49,7 +49,7 @@
       // A Git line keeps the same quote anchor across both layouts and repeated excerpts.
       code.id = lineId(row,side);
       // Only the engine's escaped, tokenized Git text enters this sink.
-      code.innerHTML = html;
+      code.innerHTML = row[3] != null && (split ? side : ref.side) === 'old' ? row[3] : html;
       line.append(gutter,code);
       return line;
     }
@@ -92,7 +92,7 @@
         if (output.length <= 300 || k === 0) result.append(...batch.map(line));
         else {
           const block = el('div','','batch');
-          block.style.height = batch.length * 1.75 + 'em';
+          block.style.setProperty('--lines',batch.length);
           deferred.set(block,{
             draw: () => batch.map(line),
             includes: id => batch.some(pair => {

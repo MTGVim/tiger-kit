@@ -20,6 +20,7 @@
   }
   function stats(file) {
     const box = el('span', '', 'stats');
+    if (file.status === 'R' && !file.plus && !file.minus) return box;
     if (file.plus != null) box.append(el('span','+' + file.plus,'ins'), '  ', el('span','−' + file.minus,'del'));
     else if (meta.base && file.status === '=') box.textContent = '변경 없음';
     else box.textContent = file.lineCount.toLocaleString('ko-KR') + '줄';
@@ -40,7 +41,7 @@
     }
   } catch { persistent = false; }
   const isDone = i => checked.has(stageKey(i));
-  const checkedCount = () => steps.filter((_,i) => isDone(i)).length;
+  const visibleStep = i => !$('ignoreTests').checked || steps[i].refs.some(r => !byPath.get(r.path).test);
   function toggle(id, value) {
     if (value) checked.add(id);
     else checked.delete(id);
@@ -60,12 +61,21 @@
     updateProgress();
   });
   function updateProgress() {
-    const count = checkedCount();
-    $('readProgress').textContent = action + ' ' + count + ' / ' + steps.length;
+    const count = steps.filter((_,i) => visibleStep(i) && isDone(i)).length;
+    const total = steps.filter((_,i) => visibleStep(i)).length;
+    $('progressLabel').textContent = action + ' ' + count + ' / ' + total;
+    $('completed').setAttribute('stroke-dasharray',(total ? 100 * count / total : 0) + ' 100');
     for (const box of $('reader').querySelectorAll('input[data-check]')) box.checked = checked.has(box.dataset.check);
     $('localStatus').textContent = persistent ? '장별 확인 기록은 이 브라우저에 저장됩니다.' : '이 창을 닫으면 확인 기록이 사라집니다.';
   }
   $('project').textContent = (meta.base ? 'DIFF' : 'EXPLORE') + '  /  ' + version;
+  if (meta.link) {
+    const link = el('a',meta.pr ? 'PR #' + meta.number : '저장소');
+    link.href = meta.link;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    $('project').append('  /  ',link);
+  }
   $('intro').textContent = document.title;
   $('summary').textContent = overview || meta.subject || steps.map(step => step.title).join(' → ');
   const refs = steps.reduce((n,step) => n + step.refs.length,0);
@@ -93,6 +103,7 @@
     } else {
       box.classList.add('sequence');
       refs.forEach((ref,j) => {
+        if ($('ignoreTests').checked && byPath.get(ref.path).test) return;
         const b = el('div','','point');
         b.append(el('span',pad(j+1),'symbol'),el('b',ref.cue || name(ref.path)),el('small',range(ref)));
         box.append(b);
@@ -101,16 +112,21 @@
     return box;
   }
   const flow = el('div','','pathway');
-  steps.forEach((step,i) => {
-    if (i) flow.append(el('span','→'));
-    flow.append(el('span',step.cue || step.title,'flowStep'));
-    if (step.figure) {
-      const part = el('figure');
-      part.append(el('figcaption',step.figure.title),diagram(i));
-      $('storyboard').append(part);
-    }
-  });
-  if (!$('storyboard').childElementCount) flow.classList.add('overviewFlow');
+  function drawFlow() {
+    flow.replaceChildren();
+    $('storyboard').replaceChildren();
+    steps.forEach((step,i) => {
+      if (!visibleStep(i)) return;
+      if (flow.childElementCount) flow.append(el('span','→'));
+      flow.append(el('span',step.cue || step.title,'flowStep'));
+      if (step.figure) {
+        const part = el('figure');
+        part.append(el('figcaption',step.figure.title),diagram(i));
+        $('storyboard').append(part);
+      }
+    });
+    flow.classList.toggle('overviewFlow',!$('storyboard').childElementCount);
+  }
   $('storyboard').before(flow);
   document.querySelector('[data-tk-slot="title"]').textContent = '코드 투어  /  ' + project;
   function home() {
@@ -134,13 +150,26 @@
       return true;
     }
     const match = /^(?:read|step)-(\d+)(?:-(\d+))?$/.exec(id);
-    if (!match || !steps[match[1]-1]) return false;
-    readAt(match[1]-1,match[2]-1,quote);
+    if (!match) return false;
+    if (match[2]) {
+      const target = snippets.find(s => s.block.dataset.feedbackLocation === id.replace(/^step-/, 'read-'));
+      if (!target) return false;
+      if (target.block.hidden) showTests();
+      readAt(target.i,target.j,quote);
+    } else {
+      if (!steps[match[1]-1]) return false;
+      if (!visibleStep(match[1]-1)) showTests();
+      readAt(match[1]-1,undefined,quote);
+    }
     return true;
   }
   document.addEventListener('tk-feedback-jump', event => {
     const {id, view} = event.detail;
-    if ((view === 'split' || view === 'diff') && view !== layout) setLayout(view);
+    const saved = /^(compact-)?(split|diff|old|new)$/.exec(view || '');
+    if (saved) {
+      $('ignoreSpace').checked = !!saved[1];
+      setLayout(['split','diff'].includes(saved[2]) ? saved[2] : layout);
+    }
     if (id && navigate(id,event.detail)) event.preventDefault();
   });
   window.addEventListener('hashchange', () => navigate(location.hash.slice(1)));
