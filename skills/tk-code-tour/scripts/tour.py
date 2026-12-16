@@ -226,7 +226,13 @@ def main():
             left, right, pairs = source(info, file)
             print(path)
             if ref and not ref["start"] <= ref["end"] <= len(right if ref["side"] == "new" else left):
-                raise ValueError(f"{arg} 범위를 확인하세요.")
+                if file["status"] == "=":
+                    bounds = f"원본은 {len(right)}줄입니다."
+                    if right and ref["side"] == "old":
+                        bounds += " :old:를 빼고 범위를 지정하세요."
+                else:
+                    bounds = f"변경 전 {len(left)}줄, 변경 후 {len(right)}줄입니다."
+                raise ValueError(f"{arg} · {bounds}")
             def selected(a, b):
                 if ref:
                     line = a if ref["side"] == "old" else b
