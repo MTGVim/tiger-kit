@@ -25,7 +25,7 @@ evidence_kind: behavior | visual-change | visual-preservation
 verification_status: Pass
 criterion: <exact criterion>
 artifacts:
-  - role: baseline | after | acceptance
+  - role: baseline | after | acceptance | comparison
     path: <absolute inspected image path>
     display_route: <exact origin-free route | omitted with limitation>
     state_region: <captured state and region>
@@ -34,6 +34,10 @@ artifacts:
 comparison: <not-applicable | byte-identical bounded region | inspected axes and result>
 limitations: <none | exact limitation>
 ```
+
+`visual-change`의 PR용 합성본은 한 상황의 `baseline`과 `after`를 보존하고 같은 항목에 `role: comparison`으로 추가합니다. 이 행의 `source_paths: {baseline: <원본 절대 경로>, after: <원본 절대 경로>}`는 검사한 두 행을 가리킵니다. 공통 필드에는 각 원본의 경로와 화면 조건을 대응시킵니다. 두 경로가 다르면 역할별로 적고, 합성에 쓴 빈 페이지 주소는 제외합니다. 캡션에 두 커밋과 모의 데이터 사용 여부를 기록합니다.
+
+세 파일의 출처와 해시, 관찰값, 주석과 최종 픽셀을 확인합니다. 원본을 연결할 수 없거나 필수 합성본 검사를 통과하지 못하면 해당 근거의 발행을 보류합니다. 본문에는 승인된 합성본만 한 장으로 표시할 수 있습니다. 원본 자체를 요구한 경우나 `visual-preservation`에는 원본 쌍을 전달합니다.
 
 `behavior`는 검사한 이미지 자체가 동작이나 눈에 보이는 최종 상태를 직접 입증한다는 뜻입니다. Trace나 그 밖의 비이미지 근거를 감싸는 용도가 아닙니다. Schema에는 구현 controller나 발행 스킬 필드가 없습니다. 소비자는 일반 필수 항목을 검증하며 생성 스킬을 알아볼 필요가 없습니다. 실행 출처는 소비자 분기 계약 밖의 검증 결과에 유지합니다.
 
