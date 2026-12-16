@@ -175,7 +175,7 @@ def fold_observations(item):
     item["observations"] = folded
 
 
-def plan(state, payload, blobs, commit):
+def plan(state, payload, blobs, commit, *, workload=None):
     files = scope_files(payload, blobs)
     file_set = set(files)
     lenses = names(payload.get("lenses", []), "lenses")
@@ -241,6 +241,10 @@ def plan(state, payload, blobs, commit):
     ]
     statuses = Counter(item["status"] for item in current)
     statuses["stale"] = len(scoped) - len(current)
+    if workload is not None:
+        # Collect before the seven-item detail limit, after each plan's exclusions.
+        for group, entries in (("queue", queue), ("tracker_queue", tracker_queue), ("stale_items", stale_items)):
+            workload[group].update(item["id"] for item in entries)
     return {
         "previous_commit": state.get("last_commit"),
         "commit": commit, "ref": state["ref"], "cells": batches[:limit],
@@ -258,6 +262,24 @@ def plan(state, payload, blobs, commit):
             "tracker_queue": len(tracker_queue), "remaining_stale": len(stale_items),
             "statuses": dict(statuses),
         },
+    }
+
+
+def plan_workload(state, payload, blobs, commit):
+    require(payload.keys() == {"plans"}, "--workload expects only plans.")
+    plans = array(payload["plans"], "plans")
+    require(plans, "Pass at least one plan.")
+    groups = {key: set() for key in ("queue", "tracker_queue", "stale_items")}
+    stats = []
+    for request in plans:
+        request = object_value(request, "plan")
+        require(request.keys() <= {"files", "lenses", "refresh", "limit", "exclude", "exclude_tracker",
+                                   "exclude_stale"}, "Pass only planning fields for the selected axis.")
+        stats.append(plan(state, request, blobs, commit, workload=groups)["statistics"])
+    return {
+        "previous_commit": state.get("last_commit"), "commit": commit, "ref": state["ref"],
+        "statistics": stats, "ids": {key: sorted(ids) for key, ids in groups.items()},
+        "counts": {key: len(ids) for key, ids in groups.items()},
     }
 
 
@@ -477,6 +499,8 @@ def run(helper, args, payload):
     path = ledger_path(helper, root, args.axis)
     operation = OPERATIONS[args.operation]
     if args.operation == "plan":
+        if args.workload:
+            operation = plan_workload
         return operation(read_ledger(helper, path, ref, args.axis), payload, blobs, args.commit)
     if not root.is_dir() or helper.info(root / "workspace.json") is None:
         root = state_root(helper, main, create=True)
@@ -504,8 +528,11 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--ref", help="Local origin remote-tracking ref. Defaults to the target of origin/HEAD.")
     parser.add_argument("--items-only", action="store_true", help="Return only plan identity and requested ID details.")
+    parser.add_argument("--workload", action="store_true", help="Return statistics and unique queue IDs across plans.")
     parser.add_argument("--fold-observations", action="store_true", help="Mark plan observations identical to their item except for the lens.")
     args = parser.parse_args()
+    if args.workload and (args.operation != "plan" or args.items_only or args.fold_observations):
+        parser.error("--workload requires plan without detail options.")
     if args.items_only and args.operation != "plan":
         parser.error("--items-only requires plan.")
     if args.fold_observations and args.operation != "plan":
