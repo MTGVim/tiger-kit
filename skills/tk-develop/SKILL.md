@@ -185,6 +185,8 @@ merge, 발행·릴리즈, 파괴적 정리, 비밀이나 무관한 Git 변경은
 
 저장소 조사로 구체적인 구현 구성이 확인되면 [실행 형태](references/execution-shape.md)를 읽습니다. 티켓 길이나 파일 수가 아니라 실제 판단 경계와 인계 필요에 따라 `direct | sdd | handoff`와 지속 맥락 `none | seed`를 선택합니다. SDD와 인계에는 Ready Seed가 필요합니다. Direct/no-Seed는 기존 Seed를 보존하며 SDD 지침을 읽지 않습니다. 복잡성이 커지면 안전장치를 높이고, 조용히 낮추지 않습니다. 사용자에게 실질적인 영향을 설명합니다.
 
+직접 실행과 SDD는 편집 전에 [요건별 커밋](references/local-execution.md#requirement-commits) 기준으로 커밋 경계를 정합니다.
+
 <a id="-checkpoint---stop--approval-and-local-mutation"></a>
 ## 🔴 확인 지점 · 🛑 중단 · 승인과 로컬 변경
 
