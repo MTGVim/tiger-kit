@@ -7,6 +7,7 @@ from unicodedata import east_asian_width
 
 GREEN, RED, AMBER, MUTED = "#0b7a5c", "#c2361f", "#a35a00", "#545267"
 LEFT, WIDTH = 36, 848
+CODE_COLUMNS = 51  # 22px Menlo로 줄 번호 뒤 690px 안에 들어가는 열 수
 
 
 def text_width(value):
@@ -62,6 +63,8 @@ def render(board, rect, text, ink, report=None):
         body.append(text(56, y + 25, board.get("hunk", "@@"), 22, 808, MUTED))
         y += 35
     if kind in ("diff", "code"):
+        code_indices = []
+        longest = 0
         for line_number, row in enumerate(board["rows"], 1):
             if kind == "diff":
                 sign, number, source, note = row
@@ -91,10 +94,17 @@ def render(board, rect, text, ink, report=None):
             body.append(rect(40, y, 840, height, fill, 0))
             body.append(code_text(56, y + 25, gutter))
             for offset, line in enumerate(lines):
+                longest = max(longest, text_width(line.rstrip()))
+                code_indices.append(len(body))
                 body.append(code_text(170, y + 25 + 34 * offset, line))
             if note:
                 body.append(text(170, y + height - 9, note, 22, 690, MUTED))
             y += height
+        if longest > CODE_COLUMNS:
+            # 같은 보드의 들여쓰기와 열을 맞추고 줄 번호와 메모는 그대로 둔다.
+            transform = f"translate(170 0) scale({CODE_COLUMNS / longest} 1) translate(-170 0)"
+            for index in code_indices:
+                body[index] = f'<g transform="{transform}">{body[index]}</g>'
     elif kind == "review_order":
         for number, path, stat, reason in board["rows"]:
             if number is None:
