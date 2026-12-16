@@ -22,7 +22,7 @@ from comic import (
     word,
 )
 from comic_layout import Region, marked
-from diagrams import arrow, group, GOLD, PAPER
+from diagrams import arrow, group, GOLD, PAPER, TEAL
 
 NIGHT = "#292641"
 SUN = "#ffe3a0"
@@ -512,19 +512,40 @@ def _row(cards, x, y, focus, pitch=600):
     return cards.row(x, y, focus=focus, size=size)
 
 
-def counter(first, second, cards, footer, *, focus=(), bg="cafe"):
+def counter(first, second, cards, footer, *, focus=(), bg="cafe", keep=None):
     """두 화자와 같은 탁자에 배열을 놓고 변화를 보여 준다."""
+    if keep is not None:
+        focus = tuple(focus)
+        if keep not in ("left", "right") or len(focus) != 1:
+            raise ValueError("기준 카드 한 장과 남길 방향 left 또는 right를 정하세요.")
+    row = _row(cards, 300, 380, focus)
+    guides = []
+    if keep is not None:
+        pivot = cards.keys.index(focus[0])
+        left = keep == "left"
+        span = row.regions[:pivot] if left else row.regions[pivot + 1:]
+        if not span:
+            raise ValueError("선택한 방향에 남는 카드가 없습니다.")
+        a, b = span[0], span[-1]
+        start, end = a.x - a.w / 2 - 4, b.x + b.w / 2 + 4
+        guides.append(box(start, 342, end - start, 76, TEAL, 12))
+        x = row.regions[pivot].x
+        guides.append(arrow(x, 427, (start + end) / 2, 427, TEAL, 4))
     layers = []
     for i, (who, text) in enumerate((first, second)):
         x = 150 + i * 300
-        layers.append(_subject(who, x, 245, 0.78, reverse=bool(i)))
+        reverse = bool(i)
+        if keep is not None and isinstance(who, tuple) and who[2:] == ("pointingright",):
+            reverse = keep == "left"
+        layers.append(_subject(who, x, 245, 0.78, reverse=reverse))
         if text:
             layers.append(_bubble(text, x, 77, (x, 170), 285, 28))
     layers.extend(
         [
             box(0, 309, 600, 171, "#efbd92", 0),
             box(0, 309, 600, 15, "#ffe5ba", 0, 3),
-            _row(cards, 300, 380, focus),
+            *guides,
+            row,
             word(footer, 300, 462, 29),
         ]
     )

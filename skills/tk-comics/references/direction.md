@@ -24,6 +24,7 @@ save("hide", "숨은 번호표", panels, heading=False)
 - `drift("@star", "휘익", night=True, up=True, h=450)`로 여백에 소품이 움직인 길을 남깁니다. 다음 장면까지의 간격은 `gap`으로 정합니다. 긴 여백은 독자가 기다릴 이유가 있을 때만 씁니다.
 - 순위를 맞히는 장면에서는 `from direction import huddle`로 불러와 `huddle(cards, focus=3, text="난 몇 번째야?")`로 번호표 2~7장을 흩어 놓습니다. 답을 보여 줄 때는 [사라진 4번](../examples/missing.py)처럼 `lineup`으로 1~7장을 한 줄에 놓습니다. 두 함수의 `focus`는 0부터 센 **위치**입니다. `lineup`의 빈자리는 `None`으로 표시합니다.
 - [퀵정렬 네 컷](../examples/compact.py)의 `Cards.numbered`는 서로 다른 수를 받습니다. `counter`는 인물과 배열, `branch`는 분할, `changes`는 이동 전후를 그립니다. 여기서 `focus=[4]`는 **값**이 4인 카드를 뜻합니다. 1~3열에 담기 힘들면 컷을 나눕니다. 분할할 때 카드 보존은 자동으로 검사하고, 비교 규칙은 직접 확인합니다.
+- 이진 탐색처럼 다음 컷에 남을 범위를 보여 줄 때는 `counter(..., focus=[11], keep="right")`로 11번 오른쪽을 가리킵니다. 기준 카드 왼쪽을 남기려면 `keep="left"`를 씁니다.
 - 큐에서 첫 장을 꺼낼 때는 `from direction import take`로 불러와 `take(cards, tobi, "맨 앞부터!")`를 씁니다. 스택에서 맨 위의 표를 꺼낼 때는 `stack=True`를 붙입니다. `cards`에는 넣은 순서대로 2~5장을 담은 `Cards`를 쓰고, 이 컷의 대사는 세 줄까지 넣습니다.
 
 [별똥별의 소원](../examples/wish.py)처럼 특별한 장면에만 좌표를 씁니다. `tableau(bg, *layers, shape="rise", over=[...])`는 안쪽 그림을 자르고 `over`의 효과음이나 말풍선을 경계 위에 남깁니다. 위쪽 사선은 `rise`와 `fall`, 좁은 컷은 `inset`, 전폭은 `wide`입니다. 직접 배치할 때는 `beat(frame(bg, corners, *layers), ..., h=500)`에 폭 600 기준으로 왼쪽 위부터 시계 방향의 볼록 사각형을 넣습니다. 여러 컷을 겹칠 때 가려지는 영역과 꼬리는 최종 그림에서 확인합니다.
