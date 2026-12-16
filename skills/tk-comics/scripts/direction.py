@@ -27,14 +27,16 @@ from diagrams import arrow, group, GOLD, PAPER
 NIGHT = "#292641"
 SUN = "#ffe3a0"
 RED = "#c33841"
+BEFORE_INK = "#8c3b2c"
+AFTER_INK = "#166251"
 
 
 def comparison_badge(side, x=37, y=20):
     """한 사건의 변경 전후를 컷 위에 같은 크기의 표지로 붙인다."""
     if side == "before":
-        title, fill = "BEFORE · 변경 전", "#8c3b2c"
+        title, fill = "BEFORE · 변경 전", BEFORE_INK
     elif side == "after":
-        title, fill = "AFTER · 변경 후", "#166251"
+        title, fill = "AFTER · 변경 후", AFTER_INK
     else:
         raise ValueError("비교 배지는 before 또는 after를 지정하세요.")
     return group(
@@ -81,6 +83,22 @@ def frame(bg, corners, *layers, border=4):
 def beat(*layers, h, gap=30, bg="none"):
     """한 화면에서 테두리와 그 위에 걸치는 레이어를 순서대로 쌓는다."""
     return panel(bg, *layers, h=h, gap=gap, cut="bleed")
+
+
+def change_recap(before, after, result, *, speaker="bit", gap=17):
+    """기본 배역인 비트가 변경 전, 변경 후, 달라지는 결과를 한 줄씩 정리하는 컷."""
+    if any(not line.strip() or line.splitlines() != [line] for line in (before, after, result)):
+        raise ValueError("변경 전, 변경 후, 결과를 각각 한 줄로 쓰세요.")
+    return beat(
+        actor(speaker, 108, 87, 0.55, "smile", "wave", "side", look=2),
+        say("세 줄로 정리합니다.", 335, 68, (175, 106), size=30),
+        box(24, 176, 552, 161, "white", 18, 2),
+        label(before, 300, 216, 25, color=BEFORE_INK, width=515),
+        label(after, 300, 261, 25, color=AFTER_INK, width=515),
+        label(result, 300, 306, 25, width=515),
+        h=352,
+        gap=gap,
+    )
 
 
 def rays(x, y, color, *, radius=115, count=42):

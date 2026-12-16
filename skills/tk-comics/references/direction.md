@@ -55,6 +55,20 @@ print(review(panels))
 
 전후를 별도 컷으로 나누면 `comparison_badge("before")`와 `comparison_badge("after")`를 앞뒤 컷의 같은 위치에 둡니다. 사선 밖으로 내보낼 때는 `tableau(..., over=[comparison_badge("before")])`처럼 씁니다. 화면 제목과 수치는 `comic.label(..., color=...)`로 붙이면 색을 바꿔도 번들 주아체가 적용됩니다.
 
+## 세 줄 요약 컷
+
+`change_recap`은 비트가 변경 전과 변경 후, 독자가 확인할 결과를 한 줄씩 읽어 주는 컷입니다. 요약 화자가 지정됐으면 `speaker`에 배역을 넣습니다. PR 만화에서는 코드 소개와 리뷰 순서보다 앞에 둡니다. 문장이 길어서 글자가 작아지면 짧게 다듬고 375px 미리보기에서 확인합니다.
+
+```python
+from direction import change_recap
+
+recap = change_recap(
+    "기존에는 150% 화면에서도 기본값이 1×였습니다.",
+    "이제는 전에 고른 배율이 없으면 화면 배율을 씁니다.",
+    "배율을 바꾸면 PNG의 픽셀 크기가 바로 보입니다.",
+)
+```
+
 ## 대본에서 사용한 연출 확인
 
 `comic.py usage page.py`는 대본을 실행하지 않고 `direction` import와 직접 호출, `panel`의 `cut`, 연출 함수의 `shape`, `lesson` 호출을 한 줄로 보여 줍니다. 파일 최상위에서 import한 이름을 기준으로 소스의 호출 위치를 셉니다. 다른 값이나 매개변수에도 쓰인 이름은 직접 대조합니다. 변수나 `**kwargs`로 전달한 컷 모양은 `?`로 표시합니다. 동적 호출이나 다른 파일에 맡긴 컷은 실제 코드에서 대조합니다. `direction` 호출 경고가 나오면 컷 표의 연출이 대본에 들어갔는지 확인합니다. 직접 배치한 컷은 확인한 이유를 대본 검수에 남깁니다.

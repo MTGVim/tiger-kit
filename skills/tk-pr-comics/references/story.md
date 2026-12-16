@@ -204,6 +204,7 @@ UTF-8 JSON 예시입니다. `plot`은 `추가`, `버그 수정`, `기능 개선`
 
 - `screen`은 제목 한 줄과 notes 1~4줄입니다. 나머지는 대사 1~3줄, notes 0~2줄입니다. 외침은 두 줄 이내로 짧게 씁니다. 한글은 보통 줄당 15~18자, 외침은 9~10자로 끊습니다.
 - `left`, `right`, `close`, `idea`는 인물의 위치와 연출입니다. 문서의 `character`는 기본 배역이며 컷에서 바꿀 수 있습니다. 생략하면 tom입니다. 기본 인물은 tobi, rami, monggu, chiro, bit, tom, bomi, jun, nari, seol, sora, lua입니다.
+- 새 PR 만화를 JSON으로 쓸 때는 기본 주인공을 `"character":"tobi"`로 적습니다. 코드 보드와 PR 투어 앞의 요약은 `"shot":"left","character":"bit"` 컷의 `lines`에 기존 동작, 바뀐 동작, 확인할 결과를 한 줄씩 씁니다. 지정된 배역이나 기존 등장인물이 있으면 해당 배역을 씁니다.
 - `angle`은 straight, side, back입니다. `emotion`, `pose`, `wear`, `held`는 [만화 대본 가이드](../../tk-comics/references/authoring.md)의 캐릭터 인수를 사용합니다. 예를 들어 `"pose":"wave","wear":"hood"`는 후드를 입은 인사 장면입니다. `held`를 지정하면 물건을 잡는 동작이 우선합니다.
 - 이전 대본의 시점 sitting과 자세·표정 이름은 가까운 동작으로 변환합니다. holdinglaptop은 노트북, readingpaper는 수첩을 들며, 자전거 등 전용 그림이 없는 동작은 앉기로 바뀝니다. 사라진 물건이 설명에 중요하면 대사나 화면 컷에 반영합니다.
 - 최종 동작을 직접 확인하지 않았고 기대값을 그릴 때는 마지막 단계 각 컷에 `"expected":true`를 지정합니다. 확인한 문서상의 계약과 실제 실행 결과를 구분합니다.
