@@ -178,6 +178,15 @@
     chart.append(el('b',step.figure?.title || '코드를 읽는 순서'),diagram(i));
     lead.append(chart);
     const list = el('div','','shortcuts');
+    list.id = 'chapter-files-' + (i+1);
+    const openFiles = button('파일로 이동', () => {
+      openFiles.setAttribute('aria-expanded', openFiles.getAttribute('aria-expanded') !== 'true');
+      followScroll();
+      document.dispatchEvent(new Event('tk-feedback-view'));
+    }, 'fileDisclosure');
+    openFiles.dataset.tkUi = 'button';
+    openFiles.setAttribute('aria-expanded', 'false');
+    openFiles.setAttribute('aria-controls', list.id);
     // The index lists each path once. The body follows the author's order,
     // including a return to a file after a dependency in another file.
     const links = new Map();
@@ -186,7 +195,10 @@
       const f = byPath.get(ref.path);
       const first = !links.has(ref.path);
       if (first) {
-        const link = button('',() => readAt(i,j));
+        const link = button('',() => {
+          if (narrow.matches) openFiles.setAttribute('aria-expanded', 'false');
+          readAt(i,j);
+        });
         link.title = ref.path;
         link.append(...fileIcon(f),filePath(f),stats(f));
         list.append(link);
@@ -203,7 +215,7 @@
       }
       snippet(ref,i,j,frame,links.get(ref.path));
     });
-    lead.append(list);
+    lead.append(openFiles,list);
     grid.append(lead,stack);
     a.append(heading,grid);
     a.ontoggle = () => {

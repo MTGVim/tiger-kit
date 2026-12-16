@@ -156,6 +156,7 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 .walkChart {font-size:12px}
 .walkChart>b {display:block;margin-bottom:5px;font-weight:600}
 .walkChart .diagram {background:var(--soft);padding:12px 8px;border-radius:6px;margin:0}
+#tour .fileDisclosure {display:none}
 #tour .shortcuts button {display:flex;gap:6px;align-items:center;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;margin-top:5px;font:11px/1.5 var(--mono)}
 #tour .shortcuts .snippetPath {line-height:1.6;word-break:normal}
 #tour .shortcuts .stats {font-size:11px}
@@ -202,7 +203,11 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
   .walkGrid {display:block}
   .walkText {position:static;max-height:none;padding:15px 14px 8px}
   .walkChart {margin:4px 0}
-  .shortcuts {display:none}
+  #tour .fileDisclosure {display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--soft)}
+  #tour .fileDisclosure::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:-3px}
+  #tour .fileDisclosure[aria-expanded="true"]::after {transform:rotate(225deg);margin-top:3px}
+  #tour .fileDisclosure[aria-expanded="false"]+.shortcuts {display:none}
+  #tour .shortcuts button {min-height:44px}
   .stack {padding:14px 8px 6px;border:0;border-top:1px solid var(--line)}
   .walk>summary {padding:12px 14px;gap:8px;font-size:15px}
   .snippetCode {font-size:11.5px}
