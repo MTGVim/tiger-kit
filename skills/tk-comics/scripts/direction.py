@@ -518,7 +518,11 @@ def counter(first, second, cards, footer, *, focus=(), bg="cafe", keep=None):
         focus = tuple(focus)
         if keep not in ("left", "right") or len(focus) != 1:
             raise ValueError("기준 카드 한 장과 남길 방향 left 또는 right를 정하세요.")
-    row = _row(cards, 300, 380, focus)
+    close_up = keep is not None and 2 <= len(cards.items) <= 4
+    row = (
+        cards.row(300, 443, focus=focus, size=103, gap=18)
+        if close_up else _row(cards, 300, 380, focus)
+    )
     guides = []
     if keep is not None:
         pivot = cards.keys.index(focus[0])
@@ -528,28 +532,31 @@ def counter(first, second, cards, footer, *, focus=(), bg="cafe", keep=None):
             raise ValueError("선택한 방향에 남는 카드가 없습니다.")
         a, b = span[0], span[-1]
         start, end = a.x - a.w / 2 - 4, b.x + b.w / 2 + 4
-        guides.append(box(start, 342, end - start, 76, TEAL, 12))
+        top, height, y = (384, 118, 511) if close_up else (342, 76, 427)
+        guides.append(box(start, top, end - start, height, TEAL, 12))
         x = row.regions[pivot].x
-        guides.append(arrow(x, 427, (start + end) / 2, 427, TEAL, 4))
+        guides.append(arrow(x, y, (start + end) / 2, y, TEAL, 4))
     layers = []
+    face, zoom, desk = (285, 1.02, 360) if close_up else (245, 0.78, 309)
+    extra = 84 if close_up else 0
     for i, (who, text) in enumerate((first, second)):
         x = 150 + i * 300
         reverse = bool(i)
         if keep is not None and isinstance(who, tuple) and who[2:] == ("pointingright",):
             reverse = keep == "left"
-        layers.append(_subject(who, x, 245, 0.78, reverse=reverse))
+        layers.append(_subject(who, x, face, zoom, reverse=reverse))
         if text:
-            layers.append(_bubble(text, x, 77, (x, 170), 285, 28))
+            layers.append(_bubble(text, x, 77, (x, 185 if close_up else 170), 285, 28))
     layers.extend(
         [
-            box(0, 309, 600, 171, "#efbd92", 0),
-            box(0, 309, 600, 15, "#ffe5ba", 0, 3),
+            box(0, desk, 600, 480 + extra - desk, "#efbd92", 0),
+            box(0, desk, 600, 15, "#ffe5ba", 0, 3),
             *guides,
             row,
-            word(footer, 300, 462, 29),
+            word(footer, 300, 462 + extra, 29),
         ]
     )
-    return tableau(bg, *layers, h=489, shape="wide")
+    return tableau(bg, *layers, h=489 + extra, shape="wide")
 
 
 def take(cards, who, text, *, stack=False, gap=32):
