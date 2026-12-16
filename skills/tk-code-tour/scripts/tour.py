@@ -1,7 +1,10 @@
 """Build an offline, revision-pinned code tour."""
 import argparse
+import base64
+import gzip
 import json
 import re
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +23,20 @@ def unique(pairs):
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
+def check_update(library, ident, info):
+    if not ident.startswith("explanations/"):
+        raise ValueError("코드 투어의 explanations 묶음 ID를 확인하세요.")
+    api = runpy.run_path(str(library / "scripts/artifact_library.py"))
+    folder, saved, _ = api["read_manifest"](api["ROOT"], ident)
+    html = (folder / saved["entry"]).read_text(encoding="utf-8")
+    payload = re.search(r'<script id="bundle" type="application/octet-stream">([^<]+)</script>', html)
+    if "tk-code-tour" not in saved.get("tags", []) or not payload:
+        raise ValueError("등록된 코드 투어가 아닙니다.")
+    meta = json.loads(gzip.decompress(base64.b64decode(payload[1], validate=True)))["meta"]
+    if any(meta.get(k) != info.get(k) for k in ("project", "pr", "base", "head")):
+        raise ValueError("등록한 투어와 저장소, PR 또는 커밋 범위가 다릅니다. 원래 색인을 확인하세요.")
 
 
 def index(args):
@@ -184,7 +201,10 @@ def main():
                 variants.add_argument("--gallery", dest="variant", action="store_const", const="gallery",
                                       help="원고 경로를 뺀 피드백용 Page")
             if name == "register":
-                p.add_argument("--source", required=True, help="tk-artifacts capture-source 결과")
+                target = p.add_mutually_exclusive_group(required=True)
+                target.add_argument("--source", help="최초 등록 시 tk-artifacts capture-source 결과")
+                target.add_argument("--update", nargs=2, metavar=("ID", "REVISION"),
+                                    help="피드백을 받은 기존 투어의 묶음 ID와 리비전")
                 p.add_argument("--review-status", required=True, choices=("pass", "unverifiable"))
                 p.add_argument("--review-reason")
     args = parser.parse_args()
@@ -240,9 +260,15 @@ def main():
     library = Path(__file__).resolve().parents[2] / "tk-artifacts"
     if not re.search(r"^name: tk-artifacts$", (library / "SKILL.md").read_text(encoding="utf-8"), re.M):
         raise ValueError("같은 설치 위치의 tk-artifacts를 확인하세요.")
+    if args.update:
+        ident, revision = args.update
+        check_update(library, ident, info)
+        target = ["--id", ident, "--update-revision", revision]
+    else:
+        target = ["--id", "explanations/" + output.parent.name, "--source", args.source]
     cmd = [sys.executable, "-B", library / "scripts/artifact_library.py", "register",
-           "--id", "explanations/" + output.parent.name, "--title", data[0],
-           "--project", info["project"], "--source", args.source, "--from-dir", output.parent,
+           *target, "--title", data[0],
+           "--project", info["project"], "--from-dir", output.parent,
            "--entry", output.name, "--primary", "gallery.html", "--export", "share.html",
            "--review-status", args.review_status,
            "--tag", "tk-code-tour", "--tag", "diff" if info["base"] else "explore"]

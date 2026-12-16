@@ -99,6 +99,12 @@ python3 -B "$tour" register "$index" "$story" "$output" --source "$artifact_sour
 
 ## feedback-studio
 
-[공용 피드백 처리](../tk-explain/references/html/references/feedback-studio.md)에 따라 원고와 색인을 먼저 찾습니다. 기본 ID는 장과 블록 번호로 정합니다. 예를 들어 첫 장의 두 번째 블록은 `read-1-2`입니다. ID, 인용문, 파일과 이전·이후 줄 번호를 대조한 뒤 원고에서 해당 설명과 같은 유형의 오류를 고칩니다. 코드 위치와 순서를 유지합니다. 독자가 재구성을 요청했다면 이전 원고에서 각 블록의 ID를 찾아 바뀐 장의 `ids` 배열에 새 블록 순서대로 넣습니다. 이전 원고에 `ids`가 있으면 그 값을 우선합니다. 각 ID가 가리키는 파일과 줄은 보존합니다. 새 묶음을 빌드하고 새 studio에서 각 ID의 인용 위치와 문구를 확인합니다.
+[공용 피드백 처리](../tk-explain/references/html/references/feedback-studio.md)에 따라 원고와 색인을 먼저 찾습니다. 기본 ID는 장과 블록 번호로 정합니다. 예를 들어 첫 장의 두 번째 블록은 `read-1-2`입니다. ID, 인용문, 파일과 이전·이후 줄 번호를 대조한 뒤 원고에서 해당 설명과 같은 유형의 오류를 고칩니다. 코드 위치와 순서를 유지합니다. 독자가 재구성을 요청했다면 이전 원고에서 각 블록의 ID를 찾아 바뀐 장의 `ids` 배열에 새 블록 순서대로 넣습니다. 이전 원고에 `ids`가 있으면 그 값을 우선합니다. 각 ID가 가리키는 파일과 줄은 보존합니다. 수정본을 별도 작업 폴더에 빌드한 뒤 각 ID의 인용 위치와 문구를 확인합니다.
+
+등록한 투어라면 [기존 항목 갱신](../tk-artifacts/references/library.md#feedback-update)에 따라 원래 묶음 ID와 리비전을 확인합니다. 최초 등록용 `--source` 대신 아래 명령으로 검수한 수정본을 같은 Page에 반영합니다. 검수 상태는 위 전달 기준을 따릅니다. 기존 열람 링크에서 각 위치로 돌아갈 수 있는지 확인합니다.
+
+```bash
+python3 -B "$tour" register "$index" "$story" "$output" --update "$id" "$revision" --review-status pass
+```
 
 설계 근거와 유지보수 범위는 [참고한 구현과 선택](references/sources.md)에 정리했습니다.

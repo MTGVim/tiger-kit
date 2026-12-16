@@ -19,6 +19,7 @@ import runpy
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import uuid
 import zipfile
@@ -445,7 +446,19 @@ def prepare_page_video(path):
             return
 
 
-def register_page(root, folder, manifest, missing_primary, requested_assets):
+@contextlib.contextmanager
+def registration_stage(parent, prefix):
+    temp = tempfile.TemporaryDirectory(prefix=prefix, dir=parent)
+    try:
+        yield Path(temp.name)
+    finally:
+        try:
+            temp.cleanup()
+        except OSError as error:
+            print(f"Temporary registration files remain at {temp.name}: {error}", file=sys.stderr)
+
+
+def register_page(root, folder, manifest, missing_primary, requested_assets, *, before_switch=None, undo=None):
     page_type = "open-artifacts://type/page"
     try:
         source_snapshot, _ = tree_snapshot(folder, exclude={MANIFEST})
@@ -458,6 +471,8 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
     if len(matches) > 1 or (matches and matches[0].get("type") != "page"):
         raise ValueError("conflicting Open Artifacts registration")
     link = page_link(matches[0], page) if matches else None
+    if before_switch and (not link or link["url"] != manifest["open_artifacts"]["url"]):
+        raise ValueError("Original Open Artifacts Page not found; feedback cannot create a Page")
     owned = link is None
     if link is not None:
         try:
@@ -499,7 +514,7 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
 
     private_dir(page.parent)
     version = "files-" + manifest["revision"]
-    with tempfile.TemporaryDirectory(prefix=".page-", dir=page.parent) as staging:
+    with registration_stage(page.parent, ".page-") as staging:
         prepared = Path(staging) / version
         for name in names:
             target = within(prepared, name)
@@ -543,7 +558,9 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
         page_html = f'<!doctype html><html lang="ko"><head>{head}{style}</head><body>{body}</body></html>'
         if controls:
             page_html = controls["assemble_delivery_shell"](page_html, owner="tk-artifacts")
-        if not page.exists():
+        if before_switch:
+            before_switch(link, assets)
+        if not page.exists() and not undo:
             atomic(Path(staging) / "index.html", page_html.encode())
             Path(staging).rename(page)
             # TemporaryDirectory only owns the old staging name after this move.
@@ -555,16 +572,22 @@ def register_page(root, folder, manifest, missing_primary, requested_assets):
             except (OSError, ValueError):
                 installed.rename(prepared)
                 raise
+            if undo:
+                undo.pop_all()
         if link is None:
             link = page_link(oa_call(
                 "publish", title=manifest["title"], type_url=page_type,
                 capabilities={}, open="never", folder=str(page),
             ), page)
-    # After switching index.html the previous generation is no longer needed.
+    return link, assets, page, owned, source_snapshot
+
+
+def remove_old_generations(page, revision):
+    # The Page already switched. Cleanup must not turn a committed update into a failed retry.
+    version = "files-" + revision
     for old in page.iterdir():
         if old.name != version and re.fullmatch(r"files-[0-9a-f]{32}", old.name):
             shutil.rmtree(safe(old))
-    return link, assets, page, owned, source_snapshot
 
 
 def registration_files(manifest):
@@ -602,7 +625,7 @@ def copy_for_registration(root, folder, source, manifest):
         for name, original in files.items():
             registered = within(folder, name)
             if not registered.exists() or file_digest(registered) != file_digest(original):
-                raise ValueError(f"Registered file differs: {name}; choose a new artifact ID")
+                raise ValueError(f"Registered file differs: {name}; verify the original ID and use --update-revision for feedback")
         return False
 
     with tempfile.TemporaryDirectory(prefix=".register-", dir=root) as temporary:
@@ -621,6 +644,40 @@ def copy_for_registration(root, folder, source, manifest):
             raise ValueError(f"Registration destination already exists: {folder}")
         prepared.rename(folder)
     return True
+
+
+@contextlib.contextmanager
+def install_update(root, folder, source, previous, manifest, revision):
+    """Replace only declared files, rolling back until the existing Page switches."""
+    if not source or source.is_relative_to(root) or root.is_relative_to(source):
+        raise ValueError("Feedback requires a rebuilt --from-dir outside the library")
+    if not re.fullmatch(r"[0-9a-f]{32}", revision) or revision != previous.get("revision"):
+        raise ValueError("Feedback revision does not match the current artifact; check the latest manuscript")
+    if manifest["project"] != previous.get("project", ""):
+        raise ValueError("Feedback cannot change the original project")
+    ident = manifest["id"]
+    read_manifest(root, ident)
+    page = page_directory(root, ident)
+    active = regular(safe(page / "index.html"))
+    if not previous.get("open_artifacts") or f"files-{revision}/" not in active.read_text(encoding="utf-8"):
+        raise ValueError("Feedback does not match the active Page")
+    known = registration_files(previous)
+    with registration_stage(root, ".update-") as stage, contextlib.ExitStack() as undo:
+        prepared = bundle(stage, ident)
+        copy_for_registration(stage, prepared, source, manifest)
+        for name in [*registration_files(manifest), MANIFEST]:
+            dest = within(folder, name)
+            if dest.exists():
+                if name != MANIFEST and name not in known:
+                    raise ValueError("Unregistered file already exists: " + name)
+                backup = stage / ("backup-" + uuid.uuid4().hex)
+                shutil.copy2(regular(dest), backup)
+                undo.callback(os.replace, backup, dest)
+            else:
+                private_dir(dest.parent)
+                undo.callback(dest.unlink, missing_ok=True)
+            os.replace(within(prepared, name), dest)
+        yield undo
 
 
 def register(root, args):
@@ -673,6 +730,13 @@ def register(root, args):
     if "open_artifacts" not in m and requested_assets is not None:
         m["page_assets"] = requested_assets
     selected_files = m if requested_assets is None else dict(m, page_assets=requested_assets)
+    revision = getattr(args, "update_revision", None)
+    if revision is not None:
+        for key in ("thumbnail", "studio", "tags"):
+            if not selected_files[key] and previous.get(key):
+                selected_files[key] = previous[key]
+        with install_update(root, folder, source_folder, previous, selected_files, revision) as undo:
+            return publish_registration(root, args, folder, selected_files, "", requested_assets, undo=undo)
     copied = source_folder is not None and copy_for_registration(root, folder, source_folder, selected_files)
     if copied:
         missing_primary = ""
@@ -690,6 +754,11 @@ def register(root, args):
             else:
                 atomic(path,old)
             raise
+    return publish_registration(root, args, folder, m, missing_primary, requested_assets)
+
+
+def publish_registration(root, args, folder, m, missing_primary, requested_assets, *, undo=None):
+    path = folder / MANIFEST
     result = {"id": args.id, "entry": str(within(folder, m["entry"])), "manifest": str(path)}
     try:
         entry = (None if missing_primary else m.get("primary")) or m["entry"]
@@ -697,15 +766,26 @@ def register(root, args):
         video_kind = m["type"] in {"motions", "videos"}
         embedded_video = (video_kind and suffix in HTML_TYPES
                           and bool(page_media(within(folder, entry)).embedded_downloads()))
-        link, assets, page, owned, source_snapshot = register_page(root, folder, m, missing_primary, requested_assets)
-        m.update(open_artifacts=link, page_assets=assets)
-        if video_kind and (suffix in VIDEO_TYPES or embedded_video or (suffix in HTML_TYPES and
-                any(Path(name).suffix.lower() in VIDEO_TYPES for name in [*m["exports"], *assets]))):
-            m["page_verification"] = {
-                "status": "pending", "revision": m["revision"], "view_url": link["view_url"],
-            }
-        atomic(path, json_bytes(m))
+
+        def record_link(link, assets):
+            m.update(open_artifacts=link, page_assets=assets)
+            if video_kind and (suffix in VIDEO_TYPES or embedded_video or (suffix in HTML_TYPES and
+                    any(Path(name).suffix.lower() in VIDEO_TYPES for name in [*m["exports"], *assets]))):
+                m["page_verification"] = {
+                    "status": "pending", "revision": m["revision"], "view_url": link["view_url"],
+                }
+            atomic(path, json_bytes(m))
+
+        # For updates the link is known. Finish all fallible local writes before switching index.html.
+        link, assets, page, owned, source_snapshot = register_page(
+            root, folder, m, missing_primary, requested_assets, before_switch=record_link if undo else None, undo=undo)
+        if not undo:
+            record_link(link, assets)
         result["open_artifacts"] = link
+        try:
+            remove_old_generations(page, m["revision"])
+        except (OSError, ValueError) as error:
+            result["cleanup_warning"] = str(error)
         if owned:
             try:
                 # Registration replaces the manifest once it has the OA result.
@@ -720,6 +800,8 @@ def register(root, args):
         if "page_verification" in m:
             result["page_verification"] = m["page_verification"]
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
+        if undo:
+            raise
         result["open_artifacts_error"] = str(error)
         try:
             result.update(rebuild(root))
@@ -1444,6 +1526,7 @@ def main():
     r.add_argument("--primary")
     r.add_argument("--source")
     r.add_argument("--from-dir", type=Path, help="absolute directory containing the files to register")
+    r.add_argument("--update-revision", help="replace the specified existing revision after feedback, keeping its Page ID")
     r.add_argument("--review-status", choices=("pass", "unverifiable"))
     r.add_argument("--review-reason")
     r.add_argument("--page-asset", action="append")

@@ -13,7 +13,9 @@ python3 <tk-explain>/references/html/scripts/add_feedback_studio.py --input <evi
 python3 <tk-explain>/references/html/scripts/add_feedback_studio.py --input <evidence/stem.html> --output <delivery/stem.html> --video <image-block-id>=<movie.mp4>
 ```
 
-`--owner-skill`에는 현재 확인한 생성 담당 스킬을, 원고 경로를 알 때는 `--source-path`에 실제 일반 파일을 넘깁니다. 소유자와 원고는 실제 근거로 확인합니다. 복사 결과는 기존 제목·파일·건수·위치 ID·인용·피드백 순서를 유지하며 머리말에 담당 스킬 로드와 원고 수정 → 재생성·검사 → 새 studio 절차를 추가합니다. 원고가 없으면 먼저 찾도록 안내하고 생성 HTML을 직접 편집하지 않습니다. 확인된 원고 경로만 기록합니다. 복사한 경로·안내는 새 세션의 접근·변경·발행 권한을 추가하지 않습니다.
+`--owner-skill`에는 현재 확인한 생성 담당 스킬을, 원고 경로를 알 때는 `--source-path`에 실제 일반 파일을 넘깁니다. 소유자와 원고는 실제 근거로 확인합니다. 복사 결과는 기존 제목·파일·건수·위치 ID·인용·피드백 순서를 유지하며 머리말에 담당 스킬 로드와 원고 수정 → 재생성·검사 절차를 추가합니다. 원고가 없으면 먼저 찾도록 안내하고 생성 HTML을 직접 편집하지 않습니다. 확인된 원고 경로만 기록합니다. 복사한 경로·안내는 새 세션의 접근·변경·발행 권한을 추가하지 않습니다.
+
+이미 등록한 산출물을 고쳤다면 [기존 항목 갱신](../../../../tk-artifacts/references/library.md#feedback-update)을 따릅니다. 예전 피드백의 ‘새 studio’는 원고에서 다시 만든 전달본을 뜻합니다. 기존 Page에서 수정된 인용 위치와 다운로드를 확인합니다. 등록하지 않은 자료는 로컬 전달 범위를 유지합니다.
 
 `html.theme`에서 결정한 생성 기본값은 선택적 `--theme system|light|dark`로 넘깁니다. 저장된 유효한 독자 선택이 우선합니다.
 

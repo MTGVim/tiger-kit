@@ -280,10 +280,11 @@
   // === FORMAT: one message for N items, ordered as collected ===
   function asMessage(sel) {
     const lines = [`페이지: 「${PAGE_TITLE}」`, `파일: ${FILE}`, `피드백 ${sel.length}건`];
-    const procedure = isArchify() ? 'archify 원고 patch explainer → 재생성·검사 → 새 studio' : '원고 수정 → 재생성·검사 → 새 studio';
+    const procedure = isArchify() ? 'archify 원고 patch explainer → 재생성·검사' : '원고 수정 → 재생성·검사';
     lines.push(CONTEXT.owner ? `처리: ${CONTEXT.owner}의 feedback-studio 절차(${procedure})를 먼저 읽고 적용해 주세요.`
       : `처리: 원본 산출물의 담당 스킬을 먼저 확인하고 ${procedure} 절차를 따르세요.`);
     if (CONTEXT.source) lines.push(`원고: ${CONTEXT.source}`);
+    lines.push('이미 등록한 아티팩트라면 같은 ID와 열람 링크를 유지해 기존 항목을 갱신해 주세요.');
     lines.push('생성된 HTML을 직접 편집하지 말고, 원고가 확인되지 않으면 먼저 해당 원고를 찾아 주세요.', '');
     sel.forEach((it, i) => {
       lines.push(`${i + 1}. 위치: ${it.label}${it.id ? ` (ID: ${it.id})` : ''}`);
