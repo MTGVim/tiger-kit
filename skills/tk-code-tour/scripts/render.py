@@ -1,6 +1,7 @@
 """Prepare safe, line-addressable data and delegate delivery to tk-explain."""
 from base64 import b64encode
 import gzip
+from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -54,21 +55,27 @@ def notices(info):
     return "\n\n".join(notices)
 
 
-def render(info, title, steps, files, loaded, story, variant):
+def render(info, title, steps, files, loaded, overview, story, variant):
     for path, (left, right, pairs) in loaded.items():
         file = files[path]
         old = colored(left, file["oldPath"])
         new = colored(right, path)
         file["rows"] = [[a, b, new[b-1] if b else old[a-1]] for a, b in pairs]
     public = {k: v for k, v in info.items() if k != "repo"}
-    data = dict(meta=public, steps=steps, files=list(files.values()), notices=notices(info))
+    identity = [public["project"], info["base"], info["head"], title, overview, steps, list(files)]
+    review_id = sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    data = dict(meta=public, overview=overview, reviewId=review_id, steps=steps,
+                files=list(files.values()), notices=notices(info))
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
     fallback = "".join(f'<h2>{escape(step["title"])}</h2><p>{escape(step["text"])}</p>'
                        for step in steps)
-    values = dict(title=escape(title), narrative=fallback,
+    js = (ASSETS / "tour.js").read_text(encoding="utf-8")
+    for module in ("code", "reader"):
+        js = js.replace(f"/* {module}.js */", (ASSETS / f"{module}.js").read_text(encoding="utf-8"))
+    values = dict(title=escape(title), narrative='<p>' + escape(overview) + '</p>' + fallback,
                   payload=b64encode(gzip.compress(raw, mtime=0)).decode(),
                   css=(ASSETS / "tour.css").read_text(encoding="utf-8"),
-                  js=(ASSETS / "tour.js").read_text(encoding="utf-8"))
+                  js=js)
     template = (ASSETS / "tour.html").read_text(encoding="utf-8")
     page = re.sub(r"@@(\w+)@@", lambda m: values[m[1]], template)
     if variant == "share":

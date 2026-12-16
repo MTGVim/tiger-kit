@@ -55,23 +55,62 @@ def location(value):
     return dict(path=m[1], side="old" if m[2] else "new", start=int(m[3]), end=int(m[4] or m[3]))
 
 
-def parse(spec):
-    fields(spec, ["title", "steps"])
+def comparison(value, refs):
+    fields(value, ["title", "before", "after"])
+    figure = {"title": text(value["title"], "figure.title")}
+    for field, side in (("before", "old"), ("after", "new")):
+        pair = value[field]
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise ValueError(f"figure.{field}에 설명과 위치를 넣으세요.")
+        index = pair[1]
+        if type(index) is not int or not 1 <= index <= len(refs):
+            raise ValueError(f"figure.{field}에 1부터 시작하는 코드 번호를 넣으세요.")
+        if refs[index-1]["side"] != side:
+            raise ValueError(f"figure.{field}의 판을 확인하세요.")
+        figure[field] = dict(label=text(pair[0], field), index=index-1)
+    return figure
+
+
+def parse(spec, diff):
+    legacy = isinstance(spec, dict) and "steps" in spec
+    sequence = "steps" if legacy else "chapters"
+    fields(spec, ["title", sequence], ["overview"])
     title = text(spec["title"], "title")
-    if not isinstance(spec["steps"], list) or not spec["steps"]:
-        raise ValueError("steps 배열에 단계를 넣으세요.")
+    overview = text(spec["overview"], "overview") if "overview" in spec else ""
+    if not isinstance(spec[sequence], list) or not spec[sequence]:
+        raise ValueError(f"{sequence}에 장을 하나 이상 넣으세요.")
     steps = []
-    chapter = ""
-    for i, step in enumerate(spec["steps"], 1):
-        fields(step, ["title", "text", "at"], ["chapter", "also"])
-        if "chapter" in step:
-            chapter = text(step["chapter"], "chapter")
-        extra = step.get("also", [])
-        if not isinstance(extra, list):
-            raise ValueError(f"{i}단계 also는 위치 배열입니다.")
+    group = ""
+    for i, step in enumerate(spec[sequence], 1):
+        refs = []
+        if legacy:
+            fields(step, ["title", "text", "at"], ["chapter", "also", "check", "cue"])
+            if "chapter" in step:
+                group = text(step["chapter"], "chapter")
+            extra = step.get("also", [])
+            if not isinstance(extra, list):
+                raise ValueError(f"{i}장 also는 위치 배열입니다.")
+            refs = [location(v) for v in [step["at"], *extra]]
+        else:
+            fields(step, ["title", "text", "blocks"], ["check", "cue", "figure"])
+            if not isinstance(step["blocks"], list) or not step["blocks"]:
+                raise ValueError(f"{i}장 blocks에 설명할 코드를 넣으세요.")
+            for j, entry in enumerate(step["blocks"], 1):
+                if not isinstance(entry, list) or len(entry) not in (2, 3):
+                    raise ValueError(f"{i}장 {j}번에 위치와 설명을 순서대로 넣으세요.")
+                ref = location(entry[0])
+                ref["note"] = text(entry[1], f"{i}장 {j}번 설명")
+                if len(entry) == 3:
+                    ref["cue"] = text(entry[2], f"{i}장 {j}번 그림 문구")
+                refs.append(ref)
+        if "figure" in step and not diff:
+            raise ValueError("변경 전후 그림은 Diff에서 사용하세요.")
         steps.append(dict(title=text(step["title"], "title"), text=text(step["text"], "text"),
-                          chapter=chapter, refs=[location(v) for v in [step["at"], *extra]]))
-    return title, steps
+                          check=text(step["check"], "check") if "check" in step else "",
+                          cue=text(step["cue"], "cue") if "cue" in step else "",
+                          figure=comparison(step["figure"], refs) if "figure" in step else None,
+                          chapter=group, refs=refs))
+    return title, steps, overview
 
 
 def context(path):
@@ -79,7 +118,7 @@ def context(path):
 
 
 def collect(info, spec):
-    title, steps = parse(spec)
+    title, steps, overview = parse(spec, bool(info["base"]))
     files = changes(info)
     used = dict.fromkeys(ref["path"] for step in steps for ref in step["refs"])
     remaining = 1_500_000
@@ -104,8 +143,8 @@ def collect(info, spec):
             path = ref["path"]
             limit = len(loaded[path][ref["side"] == "new"])
             if not ref["start"] <= ref["end"] <= limit:
-                raise ValueError(f"{i}단계 {path} · {ref['side']} 원본은 {limit}줄입니다.")
-    return title, steps, files, loaded
+                raise ValueError(f"{i}장 {path} · {ref['side']} 원본은 {limit}줄입니다.")
+    return title, steps, files, loaded, overview
 
 
 def main():
@@ -174,7 +213,7 @@ def main():
         return
     data = collect(info, read(args.story))
     log = sys.stderr if args.command == "register" else sys.stdout
-    print(f"{len(data[1])}단계 · 코드 {len(data[3])}/{len(data[2])}개 파일", file=log)
+    print(f"{len(data[1])}장 · 코드 {len(data[3])}/{len(data[2])}개 파일", file=log)
     for f in data[2].values():
         if "reason" in f:
             print(f["path"], f["reason"], file=log)

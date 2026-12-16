@@ -9,26 +9,75 @@
 <body data-tk-ui="canvas">
 <header data-tk-topbar><h1 data-tk-slot="title">@@title@@</h1></header>
 <main id="tour" hidden>
-  <aside aria-label="단계별 안내">
+  <section id="overview" hidden aria-labelledby="intro" data-feedback-anchor="전체 개요" data-feedback-location="overview">
+    <div class="overviewBody">
+      <div class="lead">
+        <div id="project"></div>
+        <h2 id="intro" tabindex="-1"></h2>
+        <p id="summary"></p>
+        <div class="startBar">
+          <div id="metrics"></div>
+          <button id="resume" hidden></button>
+          <button id="start" data-tk-ui="button" data-tk-variant="primary"></button>
+        </div>
+      </div>
+      <div id="storyboard" aria-label="전체 흐름"></div>
+      <details id="directory">
+        <summary>투어 순서와 파일별 통계 <span id="scope"></span></summary>
+        <div class="overviewGrid">
+        <section aria-labelledby="routeTitle">
+          <div class="sectionBar"><h3 id="routeTitle">투어 순서</h3><span id="reviewed"></span><label><input id="onlyOpen" type="checkbox">미확인만</label></div>
+          <div id="route"></div>
+        </section>
+        <section aria-labelledby="inventoryTitle">
+          <div class="sectionBar"><h3 id="inventoryTitle"></h3><span id="fileProgress"></span><button id="nextFile">다음 미확인 →</button></div>
+          <div id="inventory"></div>
+        </section>
+      </div>
+      </details>
+      <nav id="readerTools" aria-label="안내 보기">
+        <button id="up">↑ 개요</button>
+        <button id="contents">파일·순서</button>
+        <button id="find">검색</button>
+        <span id="readProgress"></span><span id="readingTitle"></span>
+        <div id="styleSwitch"><button id="unified" lang="en">Unified</button><button id="split" lang="en">Split</button></div>
+        <button id="foldAll">모두 접기</button>
+      </nav>
+      <div id="reader"></div>
+      <div class="endBar"><span id="localStatus"></span><button id="credits">출처 · 라이선스</button></div>
+    </div>
+  </section>
+  <aside id="sidebar" aria-label="장별 안내">
     <div class="identity">
-      <button id="about" aria-label="출처와 라이선스"></button>
+      <div class="sectionBar"><button id="backRead">← 본문</button><button id="home">개요</button><span id="progress" aria-live="polite"></span></div>
       <div class="track"><span id="fill"></span></div>
     </div>
     <section id="guide" aria-live="polite" aria-atomic="true">
-      <div id="kicker"></div><h2 id="heading" tabindex="-1"></h2><p id="explain"></p>
+      <div id="kicker"></div><h2 id="heading" tabindex="-1"></h2>
+      <details id="chapter"><summary></summary><div id="sketch"></div></details>
+      <p id="explain"></p>
+      <p id="attention" hidden></p>
       <div id="refs"></div>
     </section>
+    <div class="checkBar">
+      <label><input type="checkbox" id="stepCheck"><span id="stepLabel"></span></label>
+      <button id="pending">다음 미확인 →</button>
+    </div>
     <nav id="outline" aria-label="투어 순서"></nav>
     <div class="move">
-      <button id="prev" data-tk-ui="button" title="이전 단계 (←)">← 이전</button>
+      <button id="prev" data-tk-ui="button" title="이전 장 (←)">← 이전</button>
       <button id="position" title="전체 순서 보기"></button>
-      <button id="next" data-tk-ui="button" data-tk-variant="primary" title="다음 단계 (→)">다음 →</button>
+      <button id="next" data-tk-ui="button" data-tk-variant="primary" title="다음 장 (→)">다음 →</button>
     </div>
   </aside>
   <section id="editor" aria-label="코드 탐색">
     <div class="filebar">
       <button id="browse" data-tk-ui="button" title="파일과 코드 검색 (/)"></button>
       <div id="path"></div><span id="counts"></span>
+    </div>
+    <div class="fileReview">
+      <span id="relation"></span>
+      <label><input type="checkbox" id="fileCheck">파일 전체 확인</label>
     </div>
     <div class="tools">
       <div id="modes"></div>
@@ -40,7 +89,7 @@
       <div id="scroll" tabindex="0" aria-label="원본 코드"><div id="lines"></div></div>
       <div id="map" aria-hidden="true"></div>
     </div>
-    <footer><span id="where"></span><button id="toGuide">↑ 단계 설명</button><button id="note" data-tk-feedback-target="editor">이 위치에 피드백</button><button id="origin">출처 · 라이선스</button></footer>
+    <footer><span id="where"></span><button id="toGuide">↑ 장 설명</button><button id="note" data-tk-feedback-target="editor">이 위치에 피드백</button><button id="origin">출처 · 라이선스</button></footer>
   </section>
 </main>
 <dialog id="panel" aria-labelledby="panelTitle">
