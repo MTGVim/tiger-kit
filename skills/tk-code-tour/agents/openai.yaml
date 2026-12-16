@@ -1,0 +1,4 @@
+interface:
+  short_description: "PR 변경이나 기능의 실행 흐름을 단계별로 짚는 HTML 코드 투어를 만듭니다."
+policy:
+  allow_implicit_invocation: false

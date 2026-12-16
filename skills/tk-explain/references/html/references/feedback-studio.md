@@ -31,6 +31,12 @@ python3 <tk-explain>/references/html/scripts/add_feedback_studio.py --input <evi
 
 후처리에 실패하면 검증한 원본과 실패 사유를 보존하고 기존 유효 전달본을 유지합니다. 명시적으로 셸을 제외했거나 원본 한 벌을 전달하는 예외를 선택했다면 누락된 기능을 알립니다. 캡처 전용 HTML에는 후처리를 생략합니다. 영상 피드백 플레이어는 자체 목록을 사용합니다. 기존 archify 원본에서만 해당 receipt의 finalize 결과를 보고합니다.
 
+## 화면 전환이 필요한 위치
+
+단계나 파일을 교체하는 페이지는 `data-feedback-anchor`에 위치 설명을, `data-feedback-location`에 화면을 복원할 고유 ID를 지정할 수 있습니다. 여러 줄에 걸친 인용은 시작점의 위치를 사용합니다. 목록에서 위치를 열면 document에 `tk-feedback-jump` 이벤트가 발생합니다. 페이지가 `event.detail.id`를 검증하고 해당 화면을 동기적으로 복원한 경우에만 `event.preventDefault()`를 호출합니다. 셸이 복원된 화면에서 인용 구절을 다시 찾아 표시합니다. 나머지는 공용 셸이 기존 인용이나 요소 ID로 이동합니다.
+
+페이지가 인용한 요소를 교체할 때는 같은 위치에 같은 요소 ID를 부여하고 교체 직후 document에 `tk-feedback-view` 이벤트를 보냅니다. 셸이 현재 화면에서 찾을 수 있는 인용의 말풍선을 다시 만듭니다.
+
 <a id="local-video"></a>
 ## 전달본에 포함한 로컬 영상
 

@@ -64,6 +64,16 @@
         "tk-writing"
       ]
     },
+    "tk-code-tour": {
+      "requires": [
+        "tk-artifacts",
+        "tk-ask-repo",
+        "tk-explain",
+        "tk-questioning",
+        "tk-verify",
+        "tk-writing"
+      ]
+    },
     "tk-comics": {
       "requires": [
         "tk-ask-repo",

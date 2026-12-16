@@ -1,0 +1,216 @@
+"""Build an offline, revision-pinned code tour."""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from sources import changes, commit, resolve, source
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"중복 필드 {key}")
+        result[key] = value
+    return result
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
+def index(args):
+    info = resolve(args)
+    files = changes(info)
+    if info["base"] and not files:
+        raise ValueError("비교할 변경이 없습니다.")
+    with args.index.open("x", encoding="utf-8") as out:
+        json.dump(info, out, ensure_ascii=False, indent=2)
+    print(info.get("subject", info["project"]), info["head"])
+    for path, f in files.items():
+        count = "binary" if f["plus"] is None else f"+{f['plus']} -{f['minus']}"
+        print(f["status"], path, count)
+    if not files:
+        print("Explore ·", info["repo"])
+
+
+def text(value, label):
+    if not isinstance(value, str) or not value.strip() or "\0" in value:
+        raise ValueError(f"{label}에 글을 입력하세요.")
+    return value.strip()
+
+
+def fields(obj, required, optional=()):
+    if not isinstance(obj, dict) or not set(required) <= obj.keys() <= set(required) | set(optional):
+        raise ValueError(f"필수 필드 {', '.join(required)} / 선택 필드 {', '.join(optional)}")
+
+
+def location(value):
+    m = re.fullmatch(r"(.+?)(:old)?:([1-9]\d*)(?:-([1-9]\d*))?", text(value, "위치"))
+    if not m or any(p in ("", ".", "..") for p in m[1].split("/")):
+        raise ValueError(f"위치를 확인하세요. {value} (경로:시작-끝 또는 경로:old:시작-끝)")
+    return dict(path=m[1], side="old" if m[2] else "new", start=int(m[3]), end=int(m[4] or m[3]))
+
+
+def parse(spec):
+    fields(spec, ["title", "steps"])
+    title = text(spec["title"], "title")
+    if not isinstance(spec["steps"], list) or not spec["steps"]:
+        raise ValueError("steps 배열에 단계를 넣으세요.")
+    steps = []
+    chapter = ""
+    for i, step in enumerate(spec["steps"], 1):
+        fields(step, ["title", "text", "at"], ["chapter", "also"])
+        if "chapter" in step:
+            chapter = text(step["chapter"], "chapter")
+        extra = step.get("also", [])
+        if not isinstance(extra, list):
+            raise ValueError(f"{i}단계 also는 위치 배열입니다.")
+        steps.append(dict(title=text(step["title"], "title"), text=text(step["text"], "text"),
+                          chapter=chapter, refs=[location(v) for v in [step["at"], *extra]]))
+    return title, steps
+
+
+def context(path):
+    return dict(path=path, oldPath=path, status="=")
+
+
+def collect(info, spec):
+    title, steps = parse(spec)
+    files = changes(info)
+    used = dict.fromkeys(ref["path"] for step in steps for ref in step["refs"])
+    remaining = 1_500_000
+    loaded = {}
+    for path in dict.fromkeys([*used, *files]):
+        file = files.setdefault(path, context(path))
+        try:
+            if remaining <= 0:
+                raise ValueError("전체 코드 용량 한도 초과")
+            left, right, pairs = source(info, file)
+            size = sum(len(line.encode()) + 1 for line in left + right)
+            if size > remaining:
+                raise ValueError("전체 코드 용량 한도 초과")
+            remaining -= size
+            loaded[path] = left, right, pairs
+        except ValueError as exc:
+            if path in used:
+                raise ValueError(f"{path} · {exc}") from exc
+            file["reason"] = str(exc)
+    for i, step in enumerate(steps, 1):
+        for ref in step["refs"]:
+            path = ref["path"]
+            limit = len(loaded[path][ref["side"] == "new"])
+            if not ref["start"] <= ref["end"] <= limit:
+                raise ValueError(f"{i}단계 {path} · {ref['side']} 원본은 {limit}줄입니다.")
+    return title, steps, files, loaded
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("map", "read", "check", "build", "register"):
+        p = sub.add_parser(name)
+        p.add_argument("index", type=Path)
+        if name == "map":
+            p.add_argument("--repo")
+            p.add_argument("--head")
+            group = p.add_mutually_exclusive_group()
+            for flag in ("--base", "--commit", "--pr"):
+                group.add_argument(flag)
+        elif name == "read":
+            p.add_argument("paths", nargs="+")
+            p.add_argument("--all", action="store_true")
+            p.add_argument("--context", type=int, default=0, choices=range(51), metavar="0..50")
+        else:
+            p.add_argument("story", type=Path)
+            if name in ("build", "register"):
+                p.add_argument("output", type=Path)
+            if name == "build":
+                variants = p.add_mutually_exclusive_group()
+                p.set_defaults(variant="local")
+                variants.add_argument("--share", dest="variant", action="store_const", const="share",
+                                      help="피드백과 로컬 원고 경로를 뺀 HTML")
+                variants.add_argument("--gallery", dest="variant", action="store_const", const="gallery",
+                                      help="원고 경로를 뺀 피드백용 Page")
+            if name == "register":
+                p.add_argument("--source", required=True, help="tk-artifacts capture-source 결과")
+                p.add_argument("--review-status", required=True, choices=("pass", "unverifiable"))
+                p.add_argument("--review-reason")
+    args = parser.parse_args()
+    if args.command == "map":
+        return index(args)
+    info = read(args.index)
+    for key in ("base", "head"):
+        sha = info[key]
+        if key == "base" and sha is None:
+            continue
+        if not re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", sha) or commit(info["repo"], sha) != sha:
+            raise ValueError("색인의 커밋이 일치하지 않습니다.")
+    if args.command == "read":
+        files = changes(info)
+        for arg in args.paths:
+            ref = location(arg) if re.search(r":\d+(-\d+)?$", arg) else None
+            path = ref["path"] if ref else arg
+            file = files.get(path, context(path))
+            left, right, pairs = source(info, file)
+            print(path)
+            if ref and not ref["start"] <= ref["end"] <= len(right if ref["side"] == "new" else left):
+                raise ValueError(f"{arg} 범위를 확인하세요.")
+            def selected(a, b):
+                if ref:
+                    line = a if ref["side"] == "old" else b
+                    return line and ref["start"] <= line <= ref["end"]
+                return args.all or not a or not b
+            indices = set()
+            for i, pair in enumerate(pairs):
+                if selected(*pair):
+                    indices.update(range(i-args.context, i+args.context+1))
+            for i, (a, b) in enumerate(pairs):
+                if i in indices:
+                    print(f"{a or '':>5} {b or '':>5} ", right[b-1] if b else left[a-1])
+        return
+    data = collect(info, read(args.story))
+    log = sys.stderr if args.command == "register" else sys.stdout
+    print(f"{len(data[1])}단계 · 코드 {len(data[3])}/{len(data[2])}개 파일", file=log)
+    for f in data[2].values():
+        if "reason" in f:
+            print(f["path"], f["reason"], file=log)
+    if args.command == "check":
+        return
+    from render import render, write_html
+    output = args.output.absolute()
+    if output.suffix != ".html":
+        raise ValueError("출력 파일 확장자는 .html이어야 합니다.")
+    if args.command == "build":
+        write_html(output, render(info, *data, args.story, args.variant))
+        return
+    variants = [(output, "local"), (output.with_name("gallery.html"), "gallery"),
+                (output.with_name("share.html"), "share")]
+    for path, variant in variants:
+        if path.is_symlink() or path.read_bytes() != render(info, *data, args.story, variant).encode():
+            raise ValueError(f"{path} 파일이 현재 원고와 다릅니다. 새 묶음에 다시 생성하고 검증하세요.")
+    library = Path(__file__).resolve().parents[2] / "tk-artifacts"
+    if not re.search(r"^name: tk-artifacts$", (library / "SKILL.md").read_text(encoding="utf-8"), re.M):
+        raise ValueError("같은 설치 위치의 tk-artifacts를 확인하세요.")
+    cmd = [sys.executable, "-B", library / "scripts/artifact_library.py", "register",
+           "--id", "explanations/" + output.parent.name, "--title", data[0],
+           "--project", info["project"], "--source", args.source, "--from-dir", output.parent,
+           "--entry", output.name, "--primary", "gallery.html", "--export", "share.html",
+           "--review-status", args.review_status,
+           "--tag", "tk-code-tour", "--tag", "diff" if info["base"] else "explore"]
+    if args.review_reason:
+        cmd.extend(["--review-reason", args.review_reason])
+    result = subprocess.run(cmd, check=True, stdout=subprocess.PIPE, encoding="utf-8")
+    print(result.stdout, end="")
+    if not json.loads(result.stdout).get("open_artifacts", {}).get("view_url"):
+        raise ValueError("로컬 기록은 저장했지만 Page 등록에 실패했습니다. 등록 결과를 확인하세요.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        sys.exit(f"tour: {exc}")

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko" data-default-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@title@@</title>
+<style>@@css@@</style>
+</head>
+<body data-tk-ui="canvas">
+<header data-tk-topbar><h1 data-tk-slot="title">@@title@@</h1></header>
+<main id="tour" hidden>
+  <aside aria-label="단계별 안내">
+    <div class="identity">
+      <button id="about" aria-label="출처와 라이선스"></button>
+      <div class="track"><span id="fill"></span></div>
+    </div>
+    <section id="guide" aria-live="polite" aria-atomic="true">
+      <div id="kicker"></div><h2 id="heading" tabindex="-1"></h2><p id="explain"></p>
+      <div id="refs"></div>
+    </section>
+    <nav id="outline" aria-label="투어 순서"></nav>
+    <div class="move">
+      <button id="prev" data-tk-ui="button" title="이전 단계 (←)">← 이전</button>
+      <button id="position" title="전체 순서 보기"></button>
+      <button id="next" data-tk-ui="button" data-tk-variant="primary" title="다음 단계 (→)">다음 →</button>
+    </div>
+  </aside>
+  <section id="editor" aria-label="코드 탐색">
+    <div class="filebar">
+      <button id="browse" data-tk-ui="button" title="파일과 코드 검색 (/)"></button>
+      <div id="path"></div><span id="counts"></span>
+    </div>
+    <div class="tools">
+      <div id="modes"></div>
+      <button id="jump" title="안내한 위치로 돌아가기"></button>
+      <button id="change" title="다음 변경 구간">다음 변경 ↓</button>
+      <button id="wrap" aria-pressed="false">줄 바꿈</button>
+    </div>
+    <div class="paper">
+      <div id="scroll" tabindex="0" aria-label="원본 코드"><div id="lines"></div></div>
+      <div id="map" aria-hidden="true"></div>
+    </div>
+    <footer><span id="where"></span><button id="toGuide">↑ 단계 설명</button><button id="note" data-tk-feedback-target="editor">이 위치에 피드백</button><button id="origin">출처 · 라이선스</button></footer>
+  </section>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle">
+  <div class="dialogHead"><h2 id="panelTitle"></h2><button id="close" data-tk-ui="button">닫기</button></div>
+  <input data-tk-ui="field" type="search" id="query" placeholder="파일 이름 또는 코드 검색" aria-label="파일 이름 또는 코드 검색">
+  <div id="results"></div>
+</dialog>
+<article id="fallback">@@narrative@@</article>
+<script id="bundle" type="application/octet-stream">@@payload@@</script>
+<script>@@js@@</script>
+</body>
+</html>

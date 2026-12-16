@@ -22,6 +22,7 @@ JSON_TOKEN = re.compile(r'(?P<string>"(?:\\.|[^"\\])*")|(?P<number>-?\b\d+(?:\.\
 
 
 LITERALS = {'true', 'false', 'null', 'undefined', 'True', 'False', 'None'}
+JS_REGEX = re.compile(r'/(?![*/])(?:\\[^\r\n]|\[(?:\\[^\r\n]|[^\]\\\r\n])*\]|[^/\\\[\r\n])+/[dgimsuvy]*')
 PUNCTUATION = set('{}()[].,;:?!=<>+-*/%&|~^')
 
 
@@ -58,6 +59,14 @@ def tokens(source, language):
         depth = 0
         while position < len(source):
             char = source[position]
+            if char == '/' and language in ('javascript', 'typescript'):
+                # Only recognize regex literals at unambiguous expression starts.
+                if source[:position].rstrip()[-1:] in '=(:,[&|?;':
+                    literal = JS_REGEX.match(source, position)
+                    if literal:
+                        parts.append((literal.group(), 'string'))
+                        position = literal.end()
+                        continue
             if language in ('javascript', 'typescript') and char == '`':
                 position = template(position)
                 continue
@@ -65,6 +74,10 @@ def tokens(source, language):
                 parts.append(('}', 'punctuation'))
                 return position + 1
             match = pattern.match(source, position)
+            # A quote in a JS regex must not turn subsequent lines into a string.
+            if (match and language in ('javascript', 'typescript') and match.lastgroup == 'string'
+                    and char in ("'", '"') and '\n' in match.group()):
+                match = None
             if match:
                 text, kind = match.group(), match.lastgroup
                 following = source[match.end():].lstrip()

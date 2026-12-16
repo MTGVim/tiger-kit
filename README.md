@@ -38,6 +38,7 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 | 제작 결과 비교, 갤러리 갱신 또는 “이 제작 비교에서 A 채택만 기록해 주세요” | [tk-research](skills/tk-research/SKILL.md) |
 | 갤러리 없는 기술 비교 재개 또는 “이 기술 비교에서 B 보류만 기록해 주세요” | [tk-research](skills/tk-research/SKILL.md) |
 | 코드·개념의 채팅 설명 | [tk-writing](skills/tk-writing/SKILL.md) |
+| PR 변경과 기존 코드의 단계별 탐색 시제품 | [tk-code-tour](skills/tk-code-tour/SKILL.md) |
 | 설명 HTML·지식 도감 | [tk-explain](skills/tk-explain/SKILL.md) |
 | 설명 영상·모션·데모 | [tk-video](skills/tk-video/SKILL.md) |
 | 완성한 자료의 Page 등록·조회와 고아 항목 정리 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
@@ -143,6 +144,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
+| [tk-code-tour](skills/tk-code-tour/SKILL.md) | `hybrid` | 시제품입니다. `/tk-code-tour explore 로그인 흐름`처럼 호출하면 실제 코드와 설명을 단일 HTML로 만듭니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
 | [tk-char](skills/tk-char/SKILL.md) | `hybrid` | 캐릭터를 만들고 표정·동작·코디를 조합해 SVG와 시트로 내보냅니다. |
 | [tk-comics](skills/tk-comics/SKILL.md) | `hybrid` | 대본과 연출을 정해 4컷 만화, 세로 웹툰과 개념 설명 만화를 만듭니다. |

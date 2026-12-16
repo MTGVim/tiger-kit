@@ -226,7 +226,7 @@
     if (!anchor) return { id: '', label: '페이지 전체' };
     const heading = anchor.matches('h1,h2,h3,h4') ? anchor : anchor.querySelector('h1,h2,h3,h4');
     const title = anchor.dataset.feedbackAnchor || headText(heading) || anchor.id;
-    return { id: anchor.id || '', label: `「${title}」` };
+    return { id: anchor.dataset.feedbackLocation || anchor.id || '', label: `「${title}」` };
   }
 
   const quoteText = text => (text || '').replace(/\s+/g, ' ').trim().slice(0, 400);
@@ -745,6 +745,16 @@
     return false;
   }
   function jumpTo(it, range) {
+    // Interactive pages may need to restore a different view before scrolling.
+    if (it.id && !document.dispatchEvent(new CustomEvent('tk-feedback-jump', {
+      detail: { id: it.id }, cancelable: true
+    }))) {
+      // The owner may have replaced the original text nodes while restoring the view.
+      const restored = resolveQuote(it);
+      if (restored) scrollQuote(restored);
+      scheduleQuotes();
+      return;
+    }
     const node = range?.startContainer;
     const target = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement || document.getElementById(it.id);
     const disclosure = target?.closest('details:not([open])');
@@ -770,6 +780,17 @@
     pinnedQuotes.push({ button, range });
   }
 
+  function refreshMarkers() {
+    markers.replaceChildren();
+    pinnedQuotes.length = 0;
+    items.forEach((it, index) => {
+      const range = resolveQuote(it);
+      if (range) addMarker(it, range, index);
+    });
+    scheduleQuotes();
+  }
+  document.addEventListener('tk-feedback-view', refreshMarkers);
+
   let hadItems = items.length > 0;
   function render() {
     const emptied = hadItems && !items.length;
@@ -793,21 +814,18 @@
     } else trayBtn.textContent = items.length ? `피드백 ${items.length}건` : '피드백 0건';
     drawer.querySelector('h2').textContent = `${LIST_LABEL} ${items.length}건`;
     list.replaceChildren();
-    markers.replaceChildren();
     itemRows.clear();
-    pinnedQuotes.length = 0;
+    refreshMarkers();
     if (!items.length) list.append(el('li', 'fs-empty', '아직 담은 피드백이 없습니다.'));
     items.forEach((it, index) => {
       const li = el('li', 'fs-item');
       li.tabIndex = -1;
       itemRows.set(it, li);
-      const range = resolveQuote(it);
-      if (range) addMarker(it, range, index);
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = it.checked !== false; cb.setAttribute('aria-label', it.label + ' 선택');
       cb.addEventListener('change', () => { it.checked = cb.checked; persist(); syncAll(); });
       const body = el('div');
       const where = el('button', 'fs-where', it.label + (it.id ? ` · ${it.id}` : '')); where.type = 'button'; where.title = '이 위치로 이동';
-      where.addEventListener('click', () => { setDrawer(false); trayBtn.focus({ preventScroll: true }); jumpTo(it, range); });
+      where.addEventListener('click', () => { setDrawer(false); trayBtn.focus({ preventScroll: true }); jumpTo(it, resolveQuote(it)); });
       body.append(where);
       if (it.quote) body.append(el('div', 'fs-quote', it.quote));
       body.append(el('div', 'fs-text', it.text));
@@ -962,7 +980,10 @@
       const { range } = floatingQuote;
       floating.hidden = true;
       floatingQuote = null;
-      open(describe(range.commonAncestorContainer), quote, quoteAnchor(range));
+      const start = range.startContainer;
+      const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
+      const location = element?.closest('[data-feedback-location]');
+      open(describe(location || range.commonAncestorContainer), quote, quoteAnchor(range));
       scheduleQuotes();
     });
   }

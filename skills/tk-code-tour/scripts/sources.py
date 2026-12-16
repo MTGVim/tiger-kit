@@ -1,0 +1,165 @@
+"""Resolve immutable Git objects. No checkout, filters or repository scripts."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+from urllib.request import urlopen
+
+
+def git(repo, *args):
+    proc = subprocess.run(["git", "--no-replace-objects", "--literal-pathspecs", "-C", repo,
+                           *args], capture_output=True, timeout=180)
+    if proc.returncode:
+        raise ValueError(f"git {args[0]}: {proc.stderr.decode(errors='replace').strip()[:400]}")
+    return proc.stdout
+
+
+def commit(repo, name):
+    return git(repo, "rev-parse", "--verify", "--end-of-options", name + "^{commit}").decode().strip()
+
+
+def api(path):
+    with urlopen("https://api.github.com/repos/" + path, timeout=25) as response:
+        return json.load(response)
+
+
+def pull_request(url, repo):
+    match = re.fullmatch(r"https://github\.com/([\w-]+/[\w.-]+)/pull/([1-9]\d*)/?", url, re.ASCII)
+    if not match or match[1].split("/")[1] in (".", ".."):
+        raise ValueError("공개 GitHub PR 주소를 확인하세요.")
+    project, number = match.groups()
+    info = api(f"{project}/pulls/{number}")
+    base, head = info["base"]["sha"], info["head"]["sha"]
+    comparison = api(f"{project}/compare/{base}...{head}?per_page=1")
+    start = comparison["merge_base_commit"]["sha"]
+    if not all(re.fullmatch("[a-f0-9]{40}", sha) for sha in (start, head)):
+        raise ValueError("PR 커밋을 확인할 수 없습니다.")
+    if repo.is_symlink() or repo.exists():
+        raise ValueError("PR을 받을 새 색인 경로를 지정하세요.")
+    with tempfile.TemporaryDirectory(dir=repo.parent) as tmp:
+        stage = Path(tmp) / "objects.git"
+        stage.mkdir()
+        git(stage, "init", "--bare", "-q")
+        git(stage, "-c", "credential.interactive=false", "fetch", "-q", "--no-tags", "--depth=1",
+            f"https://github.com/{project}.git", start + ":refs/heads/base", head + ":refs/heads/head")
+        stage.rename(repo)
+    return dict(project=project, pr=url, number=number, subject=info["title"],
+                head=head, base=start, target=base)
+
+
+def resolve(args):
+    if args.index.exists():
+        raise ValueError("새 색인 경로를 지정하세요.")
+    if args.pr:
+        if args.repo or args.head:
+            raise ValueError("PR 주소와 로컬 저장소를 따로 지정하세요.")
+        repo = args.index.resolve().with_suffix(".git")
+        meta = pull_request(args.pr, repo)
+    else:
+        if args.commit and args.head:
+            raise ValueError("--commit은 지정한 커밋과 첫 부모를 비교합니다.")
+        repo = Path(args.repo or ".").resolve()
+        head = commit(repo, args.commit or args.head or "HEAD")
+        base = None
+        if args.commit:
+            base = commit(repo, head + "^1")
+        elif args.base:
+            base = git(repo, "merge-base", commit(repo, args.base), head).decode().strip()
+        meta = dict(project=repo.name, head=head, base=base)
+    return dict(repo=str(repo), **meta)
+
+
+DIFF = ("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-relative",
+        "--ignore-submodules=none", "--find-renames", "--diff-algorithm=myers")
+
+
+def changes(info):
+    if not info["base"]:
+        return {}
+    args = (info["base"], info["head"], "--")
+    raw = git(info["repo"], *DIFF, "--name-status", "-z", *args)
+    fields = iter(raw.decode().split("\0")[:-1])
+    files = {}
+    for status in fields:
+        old = path = next(fields)
+        if status.startswith("R"):
+            path = next(fields)
+        files[path] = dict(path=path, oldPath=old, status=status[0])
+    stats = iter(git(info["repo"], *DIFF, "--numstat", "-z", *args).decode().split("\0")[:-1])
+    for field in stats:
+        plus, minus, path = field.split("\t", 2)
+        if not path:
+            next(stats)
+            path = next(stats)
+        files[path].update(plus=None if plus == "-" else int(plus),
+                           minus=None if minus == "-" else int(minus))
+    return files
+
+
+def blob(repo, sha, path):
+    record = git(repo, "ls-tree", "-zl", sha, "--", path)
+    attrs, _, actual = record.partition(b"\t")
+    if not record or actual != path.encode() + b"\0":
+        raise ValueError(f"{sha[:8]}에서 파일을 찾을 수 없습니다.")
+    mode, kind, oid, size = attrs.split()
+    if kind != b"blob" or mode not in (b"100644", b"100755"):
+        raise ValueError("링크·디렉터리·서브모듈")
+    if int(size) > 600_000:
+        raise ValueError("600 KB 초과")
+    raw = git(repo, "cat-file", "blob", oid)
+    if b"\0" in raw:
+        raise ValueError("바이너리")
+    try:
+        text = raw.decode()
+    except UnicodeDecodeError:
+        raise ValueError("UTF-8 이외의 인코딩") from None
+    lines = text.split("\n")
+    if not lines[-1]:
+        lines.pop()
+    if len(lines) > 16000 or any(len(line) > 4000 for line in lines):
+        raise ValueError("16,000줄 또는 한 줄 4,000자 초과")
+    return oid, [line.removesuffix("\r") for line in lines]
+
+
+def align(repo, before, after):
+    """Turn Git zero-context hunk boundaries into pairs of 1-based line numbers."""
+    a, left = before
+    b, right = after
+    if not a:
+        return [(None, n) for n in range(1, len(right)+1)]
+    if not b:
+        return [(n, None) for n in range(1, len(left)+1)]
+    patch = git(repo, *DIFF, "--text", "--unified=0", "--inter-hunk-context=0", a, b, "--")
+    rows = []
+    i = j = 0
+    for hunk in re.finditer(rb"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", patch, re.M):
+        x, deleted, y, added = map(int, hunk.groups(b"1"))
+        x -= int(deleted > 0)
+        y -= int(added > 0)
+        if x-i != y-j or left[i:x] != right[j:y]:
+            raise ValueError("Git 변경 범위가 원본과 다릅니다.")
+        rows.extend((i+n+1, j+n+1) for n in range(x-i))
+        rows.extend((x+n+1, None) for n in range(deleted))
+        rows.extend((None, y+n+1) for n in range(added))
+        i, j = x+deleted, y+added
+    if left[i:] != right[j:]:
+        raise ValueError("마지막 변경 뒤의 코드가 원본과 다릅니다.")
+    rows.extend((i+n+1, j+n+1) for n in range(len(left)-i))
+    return rows
+
+
+def source(info, file):
+    repo, base, head = (info[k] for k in ("repo", "base", "head"))
+    path, status = file["path"], file["status"]
+    if file.get("plus", 0) is None:
+        raise ValueError("바이너리")
+    absent = (None, [])
+    before = blob(repo, base, file["oldPath"]) if base and status not in ("A", "=") else absent
+    after = blob(repo, head, path) if status != "D" else absent
+    pairs = align(repo, before, after)
+    if status != "=":
+        counts = sum(a is None for a, _ in pairs), sum(b is None for _, b in pairs)
+        if counts != (file["plus"], file["minus"]):
+            raise ValueError("변경 줄 수와 Git 통계가 다릅니다.")
+    return before[1], after[1], pairs
