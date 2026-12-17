@@ -29,24 +29,10 @@ TTS용 발음 교정본을 여기에 복사하지 말고 [자막과 발화 분�
 {"mode":"evidence","frames":[{"path":"/absolute/run/frame-0.png","timestamp_ms":0},{"path":"/absolute/run/frame-1.png","timestamp_ms":100}],"end_ms":1000,"captions":[{"start_ms":0,"end_ms":1000,"text":"Observed result"}]}
 ```
 
-이벤트 기반 screencast에서 구간을 골라 이어 붙일 때는 원본 캡처와 원본 시각을 보존하고,
-다음 순서로 편집용 타임라인을 만듭니다.
+캡처 편집은 원본과 시각을 보존하고 편집 사실을 밝힙니다. 접합한 시간은 지연·성능 측정이나 독립 인수 근거로 쓰지 않습니다.
 
-1. 원본의 반열린 구간 `[시작, 끝)`마다 시작 시각 이전 또는 같은 시각에 마지막으로 관찰한
-   프레임을 찾아, 그 구간 출력 시작점에 한 번 배치합니다. 당시 화면이 입증되지 않으면 뒤에 온
-   프레임을 앞당겨 채우지 말고 그 구간을 보류합니다. 원본 프레임의 관찰 시각을 그대로 보존합니다.
-2. 구간 안의 나머지 프레임에는 `출력 누적 길이 + (원본 시각 - 구간 시작)`을 적용합니다.
-   구간 끝에 정확히 걸린 프레임은 다음 구간이 포함하는 경우 그 구간에서 처리합니다.
-3. 첫 구간 시작 프레임은 `0ms`에 두고 밀리초 변환 뒤 같은 출력 시각은 하나로 합칩니다.
-   구간 경계에서는 뒤 구간의 시작 상태를 유지합니다. 이후 모든 시각이 엄격하게 증가하는지
-   확인하고, `end_ms`는 실제로 선택한 구간 길이의 합이며 마지막 프레임보다 뒤에 있어야 합니다.
-4. 안정된 화면에는 새 이벤트가 없어도 마지막으로 입증한 프레임을 해당 구간 끝까지 유지합니다.
-   원본 종료를 넘기거나 알 수 없는 시간을 채우지 않습니다. 원본 구간·프레임 경로/해시와 출력
-   구간의 대응은 기존 실행 근거에 남깁니다. 편집된 영상임을 밝히고, 압축·접합한 출력 시각을
-   연속된 실제 지연·성능 측정이나 독립 인수 근거로 사용하지 않습니다.
-
-원본 캡처 manifest를 덮어쓰지 않고 새 실행 소유 manifest를 조립기에 전달합니다. 중복 시각이나
-늦은 첫 프레임을 조립기가 자동 보정한다고 가정하지 않습니다.
+- `capture_motion.py`의 정규화 원본과 `capture.metadata.json`을 신뢰하고 같은 근거 폴더 쓰기가 승인된 경우에만 절대 경로로 `python3 <loaded-package>/scripts/cut_capture.py --repo <작업트리> --manifest <capture.manifest.json> --range-ms 200 900 --range-ms 1500 2100 --output <새.json>`을 실행합니다. 원시 데이터 인증은 하지 않습니다. 후속 쓰기에도 [공통 잠금](../../../../tk-ask-repo/references/repository/references/worktree-state.md)을 적용합니다. 새 파일과 잠금을 확보해야 하며 자막·음성·효과를 추가해도 `capture_edit`와 프레임별 시각·해시를 보존합니다.
+- 다른 형식은 원래 순서와 시각으로 계산합니다. 각 `[시작, 끝)`의 시작 시점까지 관찰한 마지막 화면을 한 번 넣고 이후 변경은 `누적 길이 + 원본 시각 - 시작`에 놓습니다. 출력 시각을 밀리초로 바꾼 뒤 같은 시각은 마지막 상태로 합치고 경계에서는 다음 구간이 우선합니다. 첫 시각은 0, 이후 엄격히 증가하며 마지막 프레임 뒤의 `end_ms`는 구간 길이의 합입니다. 첫 상태가 불명확하거나 원본 종료를 넘으면 중단합니다. 정지 화면에는 가짜 프레임을 넣지 않습니다. 같은 대응 근거를 남기고 새 manifest를 씁니다.
 
 MP4는 실제 캡처 메타데이터의 선택적 양수 숫자 `source_fps`를 사용하며 최대 30fps로 제한합니다. 값이 없으면 마지막 hold를 제외한 인접 frame timestamp 간격의 중앙값으로 주기를 추정합니다. `fps_source: timestamps`와 event-driven/idle 캡처의 불확실성을 보고합니다. Frame이 3개 미만이면 주기를 확립할 수 없으므로 경고와 함께 10fps로 대체합니다. GIF와 `explainer` 기본값은 10fps입니다. 정지 이미지의 hold는 캡처 rate 측정값이 아닙니다. `--fps <number>`는 두 format 모두에서 최대 30의 양수 출력 rate를 명시적으로 선택하며 원본 timestamp, 장면 hold나 오디오 offset을 바꾸지 않습니다. 결과는 측정한 인코딩 `fps`, `selected_fps`, `fps_source`와 `encoded_duration_ms`를 manifest 길이와 구별합니다. 분수 rate는 분수로 유지합니다. 인코딩은 최종 끝점을 frame 간격으로 양자화합니다. 150ms와 한 frame 중 더 큰 값 이하의 허용 오차로 길이/디코딩 점검을 유지합니다. 비공개로 생성한 concat 목록은 마이크로초 이미지 time base를 사용하여 선택 rate filter가 실행되기 전에 25fps 이미지 기본값이 40ms 미만 캡처 간격을 버리지 못하게 합니다.
 
@@ -66,7 +52,7 @@ Render된 카드의 `source_in_picture: true`는 이미지에 이미 존재하�
 
 관찰된 장면별 내레이션은 `evidence` manifest에 `scenes: [{"start_ms": 0, "audio_path": "/absolute/run/scene.wav"}]`를 추가합니다. 시작점은 `end_ms` 안의 실제 장면 경계이며 엄격히 증가해야 합니다. 측정한 클립은 다음 장면/종료 전까지 들어맞아야 합니다. 초기 간격과 무음 장면을 보존합니다. 개별 evidence frame에 장면 오디오를 할당하지 않습니다. 내레이션 속도에 맞춘 재캡처는 캡처 담당자에게 속하며 승인된 비변경 시나리오로 제한됩니다.
 
-`explainer`의 장면별 오디오는 해당 frame에 `audio_path`를 추가합니다. 도우미는 실제 길이를 측정하고 위 읽기/내레이션 규칙으로 기본 hold를 정하며 각 장면을 hold까지 채우고 클립을 순서대로 연결합니다. 오디오보다 짧은 명시적 hold는 거부합니다. `narration_requested: true`는 선택한 내레이션이 없거나 무음일 때 실패 미디어 결과를 유지합니다. 내레이션을 선택하지 않았거나 자막 전용 fallback을 수용한 경우에만 false를 사용합니다. 장면 오디오와 별도의 전체 track `--audio` 입력을 결합하지 않습니다. 글자 수로 길이를 추측하지 않습니다. 수용된 현재 장면 텍스트에만 오디오를 연결하고 자막이 켜져 있으면 이를 모두 다루도록 합니다. 내레이션 실패는 어떤 경우에도 관찰 대기 시간을 만들어 낼 권한을 주지 않습니다. `evidence`는 `timing: observed`를 반환하고 `explainer`는 `timing: presentation`을 반환합니다. 어느 쪽도 타이밍 판정이 아닙니다.
+`explainer`의 장면별 오디오는 해당 frame에 `audio_path`를 추가합니다. 도우미는 실제 길이를 측정하고 위 읽기/내레이션 규칙으로 기본 hold를 정하며 각 장면을 hold까지 채우고 클립을 순서대로 연결합니다. 오디오보다 짧은 명시적 hold는 거부합니다. `narration_requested: true`는 선택한 내레이션이 없거나 무음일 때 실패 미디어 결과를 유지합니다. 내레이션을 선택하지 않았거나 자막 전용 fallback을 수용한 경우에만 false를 사용합니다. 장면 오디오와 별도의 전체 track `--audio` 입력을 결합하지 않습니다. 글자 수로 길이를 추측하지 않습니다. 수용된 현재 장면 텍스트에만 오디오를 연결하고 자막이 켜져 있으면 이를 모두 다루도록 합니다. 내레이션 실패는 어떤 경우에도 관찰 대기 시간을 만들어 낼 권한을 주지 않습니다. `evidence`는 원본에 `timing: observed`, 위 도우미의 `capture_edit`가 있으면 원본 시각·해시와 구간을 대조하고 원본 간격으로 FPS를 추정한 뒤 `timing: edited`를 반환하고 `explainer`는 `timing: presentation`을 반환합니다. 어느 쪽도 타이밍 판정이 아닙니다.
 
 Frame, 장면 WAV와 출력은 manifest 디렉터리 안에 둡니다. 출력은 새 경로여야 합니다. `python3 <loaded-package>/scripts/build_movie.py --manifest <json> --output <owned.mp4-or.gif>`를 실행합니다. 선택적 `--audio <wav>`는 별도로 준비한 track을 받습니다. Assembler는 엔진을 import하지 않습니다. `--ffmpeg <path>`는 `TIGERKIT_FFMPEG`와 자동 탐색보다 우선합니다. 먼저 PATH를 확인하고 자막이 없으며 override를 선택하지 않았다면 `brew --prefix ffmpeg-full`로 설치된 Homebrew `ffmpeg-full` keg를 확인합니다. 패키지를 설치하거나 PATH를 바꾸지 않습니다. Receipt는 `ffmpeg_path`와 `ffprobe_path`를 보고합니다. 일치하지 않거나 너무 긴 선택적 track은 경고와 함께 생략합니다. 선택했지만 누락된 내레이션의 한계는 유지합니다. 출력 및 screenshot manifest와 독립적으로 원본 소스를 보존합니다. 조립은 포그라운드에서 실행하거나, 백그라운드에서 실행했다면 시작할 때 기록한 PID 또는 호스트의 완료 알림으로 기다립니다. `pgrep -f <스크립트 이름>`처럼 대기 명령 자신과 일치할 수 있는 이름 검색을 완료 조건으로 사용하지 않으며, 대기에는 시간 상한을 둡니다. 시간 상한에 도달하면 완료로 판정하지 않습니다.
 

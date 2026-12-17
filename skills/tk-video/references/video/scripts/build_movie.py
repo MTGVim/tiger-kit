@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 from array import array
+from bisect import bisect_right
 from fractions import Fraction
 import hashlib
 import html
@@ -56,6 +57,9 @@ def frame_rate(data: dict, frames: list, kind: str, override: float | None) -> t
         return rate, "override"
     if kind == ".gif" or data.get("mode", "evidence") == "explainer":
         return 10.0, "default"
+    if "capture_edit" in data:
+        edit = data["capture_edit"]
+        return edit["rate"], edit["fps_source"]
     if "source_fps" in data:
         rate = number(data["source_fps"])
         if rate <= 0:
@@ -68,7 +72,84 @@ def frame_rate(data: dict, frames: list, kind: str, override: float | None) -> t
     return 10.0, "fallback"
 
 
+def cut_capture(source, ranges):
+    if source.name != "capture.manifest.json":
+        raise ValueError("expected the original capture.manifest.json")
+    raw = regular(source).read_bytes()
+    data = json.loads(raw)
+    if (not isinstance(data, dict) or data.get("mode") != "evidence"
+            or data.keys() - {"mode", "end_ms", "frames"}
+            or not isinstance(data.get("frames"), list)
+            or type(data.get("end_ms")) is not int or data["end_ms"] > 2**53 - 1):
+        raise ValueError("use the original capture manifest, before captions, audio or effects")
+    for row in data["frames"]:
+        if (not isinstance(row, dict) or row.keys() != {"timestamp_ms", "path"}
+                or type(row["timestamp_ms"]) is not int or not 0 <= row["timestamp_ms"] < data["end_ms"]
+                or not isinstance(row["path"], str)
+                or not Path(row["path"]).is_absolute()):
+            raise ValueError("expected absolute frame paths and integer timestamps in ms")
+    frames, end, _ = timeline(data, source.parent)
+    metadata = regular(source.with_name("capture.metadata.json")).read_bytes()
+    recorded = json.loads(metadata)
+    if not isinstance(recorded, dict) or not isinstance(recorded.get("frames"), list) or not recorded["frames"]:
+        raise ValueError("invalid capture metadata")
+    # capture_motion measures from the first event, even when a later event
+    # replaced it at 0 ms. Only retained events have a path and a digest.
+    field = recorded["timestamp_field"]
+    clock = {"timestamp": "epoch_s", "monotonicTimestamp": "monotonic_s"}[field]
+    start_time = number(recorded["frames"][0]["metadata"][field])
+    source_end = number(recorded["end"][clock])
+    observed, expected = [], {}
+    for row in recorded["frames"]:
+        if "path" in row:
+            elapsed = number(row["metadata"][field]) - start_time
+            observed.append({"path": row["path"], "timestamp_ms": round(elapsed * 1000)})
+            expected[row["path"]] = row["sha256"]
+    if (recorded["end_clock_field"] != clock or round((source_end - start_time) * 1000) != end
+            or observed != data["frames"] or len(expected) != len(observed)):
+        raise ValueError("capture timeline does not match the original event clock")
+    rate, origin = frame_rate(data, frames, ".mp4", None)
+    stamps = [row["timestamp_ms"] for row in data["frames"]]
+    output, segments, hashes = [], [], {}
+    offset = 0
+    for start, stop in ranges:
+        if (type(start) is not int or type(stop) is not int or not 0 <= start < stop <= end
+                or offset + stop - start > 2**53 - 1):
+            raise ValueError("invalid range or duration outside the exact millisecond timeline")
+        segments.append({"start_ms": start, "end_ms": stop, "output_start_ms": offset})
+        # Include the state at the cut, even if the screen has been idle.
+        first = bisect_right(stamps, start) - 1
+        for i in range(first, len(frames)):
+            if stamps[i] >= stop:
+                break
+            image = frames[i][0]
+            if image not in hashes:
+                hashes[image] = hashlib.sha256(image.read_bytes()).hexdigest()
+                if hashes[image] != expected.get(str(image)):
+                    raise ValueError("edited capture frame no longer matches capture metadata")
+            output.append({"path": str(image), "timestamp_ms": offset + max(0, stamps[i] - start),
+                           "source_timestamp_ms": stamps[i], "source_sha256": hashes[image]})
+        offset += stop - start
+    edit = {"source": str(source), "sha256": hashlib.sha256(raw).hexdigest(),
+            "metadata_sha256": hashlib.sha256(metadata).hexdigest(),
+            "rate": rate, "fps_source": origin, "ranges": segments}
+    return {"mode": "evidence", "frames": output, "end_ms": offset, "capture_edit": edit}
+
+
+def check_capture_edit(data, root):
+    edit = data["capture_edit"]
+    if not isinstance(edit, dict) or not isinstance(edit.get("ranges"), list) or not edit["ranges"]:
+        raise ValueError("missing capture edit ranges")
+    ranges = [(item["start_ms"], item["end_ms"]) for item in edit["ranges"]]
+    expected = cut_capture(root / "capture.manifest.json", ranges)
+    actual = {key: data.get(key) for key in expected}
+    if "source_fps" in data or json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise ValueError("edited capture timing or sources changed; rebuild from the original")
+
+
 def timeline(data: dict, root: Path, ffprobe: str = "ffprobe") -> tuple[list[tuple[Path, float]], float, list[dict]]:
+    if "capture_edit" in data:
+        check_capture_edit(data, root)
     mode = data.get("mode", "evidence")
     narration_requested = data.get("narration_requested", False)
     if not isinstance(narration_requested, bool):
@@ -565,6 +646,8 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         warnings.append("rendered video is re-encoded; it is not observed application evidence")
         if not math.isclose(selected_fps, source_video["fps"], rel_tol=1e-9):
             warnings.append(f"frame rate explicitly converted from {source_video['fps_ratio']} to {rate_text}")
+    if "capture_edit" in data:
+        warnings.append("edited capture: output timing is not observed latency or acceptance evidence")
     if fps_source == "timestamps":
         warnings.append("source fps estimated from median capture intervals; idle/event-driven captures may not expose the original rate")
     elif fps_source == "fallback":
@@ -763,6 +846,8 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
                 name = f"frame-{i:06}{image.suffix.lower()}"
                 shutil.copyfile(image, stage / name)
                 hashes.append(hashlib.sha256((stage / name).read_bytes()).digest())
+                if "capture_edit" in data and hashes[-1].hex() != data["frames"][i]["source_sha256"]:
+                    raise ValueError("edited capture frame changed before encoding")
                 stop = frames[i + 1][1] if i + 1 < len(frames) else end
                 lines.extend([f"file '{name}'", "option framerate 1000000", f"duration {(stop - stamp) / 1000:.9f}"])
             lines.append(f"file 'frame-{len(frames)-1:06}{frames[-1][0].suffix.lower()}'")
@@ -899,7 +984,8 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     if kind == ".gif" and output.stat().st_size > 5 * 1024 * 1024:
         warnings.append("GIF exceeds the 5MiB target; retained locally with an oversize warning")
     return {"path": str(output), "media_type": "video/mp4" if kind == ".mp4" else "image/gif", "duration_ms": end,
-            "mode": mode, "timing": "rendered" if animation else "observed" if mode == "evidence" else "presentation",
+            "mode": mode, "timing": ("rendered" if animation else "presentation" if mode == "explainer"
+                                     else "edited" if "capture_edit" in data else "observed"),
             "fps": actual_fps, "selected_fps": float(rate), "fps_source": fps_source,
             "encoder": "libx264" if kind == ".mp4" else "gif", "crf": selected_crf,
             "width": int(stream["width"]), "height": int(stream["height"]), "pixel_format": stream["pix_fmt"],
