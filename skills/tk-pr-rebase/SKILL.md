@@ -54,74 +54,26 @@ PR 하나의 정확한 `base/head rebase`, `conflict resolution`, `verification`
 <a id="fresh-identity-and-workspace"></a>
 ## 최신 신원과 워크스페이스
 
-로컬 rebase는 정확한 PR 작업을 위해 새로 마련한 전용 격리 워크스페이스에서 실행해야 합니다. “새로 마련한”은
-의미에 따른 조건입니다. 호스트가 이 호출을 정확한 PR/head 전용의 새 외부 관리 워크스페이스에
-이미 배치했다면 출처를 입증한 뒤 해당 경계를 재사용할 수 있습니다. 표현을 충족하려고
-현재 작업에 할당된 격리 worktree를 사용합니다.
+시작할 때 저장소·인증 신원·열린 PR 번호, base와 head 각각의 저장소/ref/SHA, 리뷰·스레드·검사, 로컬 브랜치·HEAD·활성 Git 작업과 워크스페이스 출처를 새로 읽습니다. base 업데이트 권고·실행 전 [PR base와 rebase 준비 상태](references/rebase-readiness.md)를 적용합니다. 신원·소유권이 모호하거나 fork 발행 경계의 안전성을 입증할 수 없으면 변경 전에 `Blocked`로 중단합니다.
 
-무엇이든 만들기 전에 저장소 루트, 브랜치·HEAD, `GIT_DIR`, `GIT_COMMON`과
-`git rev-parse --show-superproject-working-tree` 또는 동등한 정보를 확인합니다. `GIT_DIR != GIT_COMMON`은
-submodule을 배제한 뒤에만 linked-worktree 신호이며, linked worktree라고 해서 자동으로 이 PR의 소유인 것은 아닙니다.
+생성 전에 저장소 루트, 브랜치·HEAD, `GIT_DIR`, `GIT_COMMON`과 `git rev-parse --show-superproject-working-tree` 또는 동등한 정보를 확인합니다. `GIT_DIR != GIT_COMMON`은 submodule을 배제해야 linked worktree를 뜻하며 PR 소유권은 별도로 입증합니다.
 
-새 전용 워크스페이스가 여전히 필요하다면 현재 작업 승인이나 승인된 Sweep
-인계가 워크스페이스 생성을 포함하는지 먼저 확인합니다. 명시적인 워크스페이스 동의를 요구하는 더 엄격한 사용자 규칙을
-보존합니다. rebase 요청만으로 그 규칙을 무시하지 않습니다. 정확한 격리가 기존 승인에
-포함되면 다시 질문하지 않고 재사용합니다. 그렇지 않으면 생성 전에 누락된 결정을 받습니다.
-새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../tk-develop/references/workspace-setup.md)를 읽습니다. 호스트 경로를 쓸 수 없으면 [공통 폴백](../tk-develop/references/workspace-setup.md#workspace-setup-fallback)을 적용하고 Sweep에서 받은 해당 행의 기존 결정을 재사용합니다.
-그다음 현재 도구 목록에서 `EnterWorktree`, `WorktreeCreate`, `/worktree`, `--worktree` 같은 구체적인
-기본 진입점을 확인합니다. 이는 기능 예시이며 지속적인 제공자
-경로 규칙이 아닙니다. 사용 가능한 에이전트 호출형 기본 worktree·워크스페이스 기능을 우선하고,
-경로, 브랜치나 detached 상태와 HEAD를 새로 읽습니다.
-안전한 기본 기능이 없을 때만 수동 `git worktree`를 사용합니다. 대체 경로는 정확한 `old_head`에서 시작하고,
-경로·브랜치 충돌과 무관한 작업을 피하며 생성 후 새로 읽어야 합니다.
-대체 경로를 가능하게 하려고 설정 커밋을 만들지 않습니다.
-전용 경계를 만들고 최신 상태임을 입증할 수 없다면 변경 전에 `Blocked`를 반환합니다.
+확인한 PR head SHA를 `old_head`로 두고 해당 PR/head에 새로 할당된 전용 격리 워크스페이스에서만 rebase합니다.
 
-호스트 관리 워크스페이스는 호스트 소유 수명주기를 유지합니다. 이 스킬은 rebase 완료의 일부로
-외부 관리 워크스페이스를 제거, prune, 이동하거나 다른 방식으로 정리하지 않습니다.
+- 호스트가 이미 배정한 전용 공간은 출처를 확인해 재사용합니다. 호스트가 수명주기를 관리하므로 이 스킬은 제거·prune·이동 등 정리를 하지 않습니다.
+- 새로 만들어야 하면 현재 작업이나 Sweep 인계의 생성 승인과 사용자의 별도 동의 규칙을 확인합니다. 기존 승인을 재사용하고 빠진 결정만 생성 전에 받습니다. 생성·초기화 경로를 정하기 전 [호스트 workspace와 setup 경계](../tk-develop/references/workspace-setup.md)를 읽습니다.
+- 현재 도구 목록에서 에이전트가 호출할 수 있는 호스트 기본 기능을 먼저 확인해 사용합니다. 안전한 기능이 없을 때만 [공통 폴백](../tk-develop/references/workspace-setup.md#workspace-setup-fallback)과 해당 Sweep 행의 기존 결정을 적용합니다. 수동 `git worktree`는 설정 커밋 없이 정확한 `old_head`에서 시작하고 경로·브랜치 충돌과 무관한 작업을 피합니다.
 
-시작할 때 다음을 새로 읽습니다.
+생성·재사용 후 경로, 브랜치 또는 detached 상태와 HEAD를 다시 읽습니다. 전용 격리와 깨끗한 상태, 로컬 `HEAD == old_head`를 입증할 수 없으면 변경 전에 `Blocked`를 반환합니다.
 
-- 저장소와 인증된 신원을 읽습니다.
-- 열린 PR 번호를 읽습니다.
-- head 저장소/ref/SHA를 읽습니다.
-- base 저장소/ref/SHA를 읽습니다.
-- 로컬 브랜치·HEAD·워크스페이스 출처를 읽습니다.
-- 활성 Git 작업을 읽습니다.
-- 리뷰·스레드·검사 상태를 읽습니다.
-
-base 업데이트를 권고하거나 실행하기 전에 [PR base와 rebase 준비 상태](references/rebase-readiness.md)를 적용합니다.
-
-신원·소유권이 모호하거나 fork 발행 경계의 안전성을 입증할 수 없다면 변경 전에 `Blocked`를 반환합니다.
-
-정확한 원격 head와 최신 base를 fetch한 뒤 다음을 고정합니다.
-
-```text
-old_head
-base_sha
-full head ref
-remote
-expected force-with-lease
-```
-
-로컬 `HEAD == old_head`, 원격 PR head `== old_head`와 깨끗한 전용 워크스페이스를 요구합니다.
+격리를 확인한 뒤 승인된 전용 공간에서 정확한 원격 head와 최신 base를 fetch합니다. 최초 `old_head`는 유지하고 `base_sha`, 전체 head ref, remote와 예상 force-with-lease를 고정합니다. rebase 직전에 시작 시 확인한 신원·열린 PR·양쪽 ref와 SHA·리뷰·스레드·검사·로컬 상태를 새로 읽습니다. fetch한 head·현재 로컬 HEAD·원격 PR head가 모두 최초 `old_head`와 같고, fetch한 `base_sha`가 최신 PR base인지 확인합니다. base가 바뀌면 준비 상태도 다시 평가합니다. 값이 다르거나 최신성·승인 범위를 입증하지 못하면 변경 전에 `Blocked`를 반환합니다.
 
 <a id="rebase-and-conflict"></a>
 ## rebase와 충돌
 
-정확한 `base_sha` 위로 rebase합니다.
-충돌이 발생하면 `tk-merge-conflict`의 의도·index·마커·검증 계약을 적용합니다.
-의미상 모호함이 있으면 임의로 선택하지 않습니다.
+정확한 `base_sha` 위로 rebase합니다. 충돌에는 `tk-merge-conflict`의 의도·index·마커·검증 계약을 적용하고 의미가 모호하면 선택을 보류합니다.
 
-rebase 후 다음을 검증합니다.
-
-- Git 작업이 완료되었는지 검증합니다.
-- 워크스페이스·index가 깨끗한지 검증합니다.
-- `base_sha`가 새 HEAD의 조상인지 검증합니다.
-- 의도한 커밋·diff가 보존되었는지 검증합니다.
-- 관련 테스트·검사가 통과하는지 검증합니다.
-
-재작성이 필요하지 않으면 강제 push하지 않습니다.
+Git 작업 완료, 깨끗한 워크스페이스와 index, 새 HEAD의 조상인 `base_sha`, 의도한 커밋·diff 보존과 관련 테스트·검사 통과를 검증합니다. 재작성할 필요가 없으면 강제 push하지 않습니다.
 
 <a id="standalone-publication"></a>
 ## 독립 실행의 발행
@@ -147,31 +99,16 @@ rebase 후 다음을 검증합니다.
 <a id="execution-under-a-parent-skill"></a>
 ## 상위 스킬 아래에서 실행
 
-활성 `tk-pr-sweep`이나 `tk-pr-respond`가 정확한 저장소/PR/base/head, rebase 경로, 대상 브랜치와 범위가 제한된 이력 재작성 발행을 이미 승인받았다면 해당 승인 질문을 반복하지 않습니다.
+활성 `tk-pr-sweep` 또는 `tk-pr-respond`의 인계에서 저장소·PR, base와 head 각각의 저장소/ref/SHA, rebase 경로, 발행 대상 브랜치·경로와 제한된 이력 재작성 발행 승인을 확인합니다. 유효한 승인은 재사용합니다.
 
-상위 인계에는 정확한 PR, base 저장소/ref/SHA, head 저장소/ref/SHA, 승인된 발행 대상과 경로, 그리고 해당 워크스페이스가 이 PR에 속함을 입증하기에 충분한 출처를 갖춘 새 전용 워크스페이스 경로가 포함되어야 합니다. 워크스페이스는 호스트 기본 기능이나 안전한 수동 Git 대체 경로일 수 있습니다. 자식은 입증된 호스트 소유 워크스페이스를 중첩된 수동 워크스페이스로 교체해서는 안 됩니다. 승인, 경로, HEAD나 출처가 없거나 오래되었다면 변경 전에 `Blocked`를 반환합니다. 해당 워크스페이스에서 자식을 실행하며, 상위의 `main` 또는 `develop` checkout을 PR 브랜치로 전환하지 않습니다.
+자식 실행 직전에 PR/base/head와 인계받은 새 전용 워크스페이스의 경로·HEAD·PR 귀속 근거를 대조합니다. 승인·경로·HEAD·출처가 누락되거나 오래됐거나 base/head가 승인 범위 밖으로 바뀌면 변경 전에 해당 PR만 `Blocked`로 반환합니다. 자식은 검증한 호스트 공간 또는 안전한 수동 대체 경로에서 실행합니다. 호스트 공간에 수동 worktree를 중첩하거나 상위의 `main`·`develop` checkout을 PR 브랜치로 바꾸지 않습니다.
 
-자식은 `<state-root>/pr-sweep.md`, `<state-root>/pr-respond.md`, `<state-root>/pr-rebase.md`를 만들면 안 됩니다.
-다음의 간결한 근거만 상위에 반환합니다.
-
-- 저장소/PR을 반환합니다.
-- 사용한 `base_sha` / `old_head`를 반환합니다.
-- 검증된 `new_head`를 반환합니다.
-- 테스트·검사를 반환합니다.
-- 정확한 lease/refspec을 반환합니다.
-- 남은 충돌·발견 사항을 반환합니다.
-- 상태를 반환합니다.
-
-자식 실행 직전에 정확한 PR/base/head를 다시 확인합니다.
-head/base가 승인된 인계 밖에서 중대하게 바뀌었다면 해당 PR만 `Blocked`로 상위에 반환합니다.
-상위가 `tk-pr-respond`라면 검증된 `new_head`를 예상 전이로 반환합니다. 상위는 계속하기 전에 PR을 새로 읽고 해당 head를 기준으로 피드백·스레드 근거를 다시 구성해야 합니다. 자식 rebase는 리뷰 발견 사항을 해결 처리하거나 답글을 달지 않습니다.
+자식은 리뷰 답글·해결 처리를 상위에 맡기며 `<state-root>/pr-sweep.md`, `<state-root>/pr-respond.md`, `<state-root>/pr-rebase.md`를 만들지 않습니다. 상위에는 저장소/PR, 사용한 `base_sha`와 `old_head`, 검증한 `new_head`, 테스트·검사, 정확한 lease/refspec, 남은 충돌·발견 사항과 상태만 간결하게 반환합니다. `tk-pr-respond`에는 `new_head`를 예상 전이로 전달합니다. 상위는 계속하기 전에 PR을 새로 읽고 해당 head에서 피드백·스레드 근거를 다시 구성합니다.
 
 <a id="after-publication"></a>
 ## 발행 후
 
-원격 PR head가 `new_head`인지 검증합니다.
-독립 실행에서는 rebase로 실제 충족된 리뷰 스레드에만 답글을 달거나 해결 처리합니다. 상위 스킬 아래에서는 피드백에 답글을 달거나 해결 처리하지 않고 최신 상태를 상위에 반환합니다.
-모든 스레드·리뷰·검사를 새로 읽고 해결되지 않은 발견 사항을 완료로 숨기지 않습니다.
+원격 PR head가 `new_head`인지 검증하고 모든 스레드·리뷰·검사를 새로 읽습니다. 미해결 사항을 완료로 보고하지 않습니다. 독립 실행에서는 rebase로 실제 충족된 리뷰 스레드에만 답글을 달거나 해결 처리합니다. 자식은 최신 상태를 상위에 반환합니다.
 
 필요하다면 작성자, 인증된 사용자, 봇과 여전히 유효한 승인자를 제외한 기존 인간 리뷰어에게 리뷰를 재요청합니다.
 생성한 GitHub 댓글은 `_🤖 본 코멘트는 AI가 작성했습니다._`로 끝냅니다.
