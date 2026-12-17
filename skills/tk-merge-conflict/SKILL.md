@@ -57,37 +57,23 @@ metadata:
 <a id="contract"></a>
 ## 계약
 
-수정 전에 작업 상태, `git status`, 병합되지 않은 index 항목, 모든
-충돌 마커와 양쪽 1차 출처를 확인합니다. 작업 목표와 1차 출처로
-의도를 확정할 수 없다면 추측하지 말고 `Blocked`로 중단합니다. 필요한 상태나 근거를
-읽을 수 없다면 결과는 `Unverifiable`입니다.
-
-먼저 활성 작업 마커와 병합되지 않은 index 항목만 확인합니다. 둘 다
-없다면 `Blocked: no active conflict`를 한 번 보고하고, 출처,
-마커나 검사를 살펴보지 않은 채 중단합니다.
-
-명령 근거에서 모든 완료 신호를 확인한 뒤에만 `Pass`를 사용합니다.
-충돌 파일만 수정한 상태는 완료가 아닙니다.
+처음에는 활성 작업 마커와 미병합 index 항목만 확인합니다. 둘 다 없으면 `Blocked: no active conflict`를 한 번 보고하고 출처·파일 마커·검사 조회 없이 끝냅니다. 필요한 상태나 근거를 읽을 수 없으면 `Unverifiable`, 작업 목표와 양쪽 1차 출처로 의도를 확정하지 못하면 `Blocked`입니다. 모든 명령 근거의 완료 신호를 확인해야 `Pass`입니다.
 
 <a id="-checkpoint---stop--resolvecontinue-boundary"></a>
 ## 🔴 점검 지점 · 🛑 중단 · 해결/계속 경계
 
-작업 상태, 모든 충돌 hunk, 양쪽 1차 출처와 해결 근거를 입증하기 전에는
-`finalize`, `stage`, `continue`, `abort`를 수행하지 않습니다.
-근거가 없으면 결과는 `Blocked`입니다. 근거에 따라 양립할 수 없는 요구사항 중 하나를
-선택해야 한다면 절충을 기록하고 계속합니다.
+명시적인 충돌 해결 요청은 활성 작업 완료에 한정됩니다. `abort`, `reset --hard`, `clean`, 일반·강제 `push`, 근거 없는 일괄 삭제나 무관한 서식 변경은 별도 권한이 필요합니다. 작업 상태·모든 충돌 hunk·양쪽 1차 출처·해결 근거를 입증해야 `finalize`, `stage`, `continue`, `abort`가 가능합니다. 근거가 없으면 `Blocked`입니다.
 
 <a id="workflow"></a>
 ## 워크플로
 
-1. `operation state`: 활성 작업의 `kind`/`state`를 식별합니다.
-2. `conflict inventory`: 충돌 경로·hunk와 병합되지 않은 index 항목을 나열합니다.
-3. `intent evidence`: 각 hunk와 양쪽 1차 출처를 의도·근거에 대응시킵니다.
-4. `resolution`: hunk에 근거가 있는 충돌 파일만 수정합니다.
-5. `stage and verify`: 해결된 내용에 실제 충돌 마커가 없음을 입증하고, 근거가 뒷받침하는 정확한 경로를 stage한 뒤, 병합되지 않은 index가 비었음을 입증하고 staged diff를 확인합니다. 계속하기 전에 관련 검증을 실행합니다. 내용만 수정해도 병합되지 않은 index 항목이 사라지는 것은 아닙니다.
-6. `continue`: 작업에 맞는 계속 명령을 실행하고 결과를 기록합니다.
-7. `receipt`: `Pass | Fail | Blocked | Unverifiable`, 미검증 항목과
-   `operation`/`verification`/`follow-up` 섹션은 본문 복사 대신 참조로 반환합니다.
+아래 명령 근거를 확인하고 검증 직전과 계속 명령 직전에 각각 작업 최신성 관문을 적용합니다. 앞 단계 결과가 없으면 멈추고, 새 충돌이 생기면 `conflict inventory`부터 다시 시작합니다.
+
+1. `operation state`와 `conflict inventory`에서 활성 작업 종류·단계, `git status`, 미병합 index, 모든 충돌 경로·마커·hunk와 기존 staged 경로를 확인합니다.
+2. `intent evidence`에서 작업 메타데이터와 커밋 내용을 읽고 index stage 1/2/3을 실제 base·현재 커밋·작업 대상 또는 재적용 커밋에 대응시켜 ID와 경로를 기록합니다. `ours`와 `theirs`만으로 의도나 사용자 브랜치를 추정하지 않습니다.
+3. 각 hunk의 양쪽 1차 출처(커밋 메시지, issue/PR, spec/ticket, 인접 테스트, 기존 브랜치 동작)로 의도를 확인합니다. `resolution`에서는 근거가 있는 충돌 파일만 수정해 양쪽 의도를 보존합니다. 양립하지 않으면 목표와 근거로 선택하고 절충을 기록·보고합니다. 새 동작은 만들지 않습니다.
+4. `stage and verify`에서 마커 검사, 정확한 경로의 stage, 미병합 index 0건과 staged diff 확인, 관련 검증을 마친 뒤에만 `continue`를 실행합니다.
+5. `receipt`에 결과를 기록하고 상태와 미검증 항목, `operation`/`verification`/`follow-up` 참조를 반환합니다.
 
 <a id="resolution-receipt--single-evidence-record"></a>
 ## 해결 `receipt` · 단일 근거 기록
@@ -109,14 +95,6 @@ Continue: <exact continue command and result | not run>
 Follow-up: <remaining work | none>
 Status: Pass | Fail | Blocked | Unverifiable
 ```
-
-필요한 앞선 출력이 없으면 진행하지 않습니다. 새 충돌이 나타나면
-`conflict inventory`부터 다시 시작합니다.
-
-의도를 분석하기 전에 index `stage` 1/2/3을 실제 base, 현재 커밋과
-작업 대상·재적용 커밋에 대응시키고 커밋 ID와 경로를 기록합니다. 특히
-`rebase`/`cherry-pick`/`revert`에서는 `ours`/`theirs`만으로 사용자의 브랜치나 원하는 동작을
-추론하지 않습니다. 작업 메타데이터와 실제 커밋 내용을 사용합니다.
 
 <a id="command-evidence"></a>
 ### 명령 근거
@@ -142,14 +120,6 @@ stage합니다. 새 경로는 그 이유와 의도 근거를 목록에 기록한
 이전 해결은 오래된 상태입니다. 목록, 근거와 검증을 다시 구성합니다.
 원인을 알 수 없는 변동은 `Unverifiable`입니다. 사라진 작업을 이번 실행에서 완료했다고
 주장하지 않습니다.
-
-1차 출처에는 커밋 메시지, `issue`/`PR`, `spec`/`ticket`, 인접 테스트와
-확립된 브랜치 동작이 포함됩니다. 양립할 수 있다면 양쪽 의도를 보존합니다. 그렇지 않으면
-작업 목표·근거에 따라 선택하고 절충을 보고하며 새 동작을 만들어 내지 않습니다.
-
-명시적인 충돌 해결 요청은 활성 작업의 완료를 허용하지만,
-`abort`, `reset --hard`, `clean`, 강제 `push`, 일반
-`push`, 근거 없는 일괄 삭제나 무관한 서식 변경을 자동으로 허용하지는 않습니다.
 
 <a id="completion-report"></a>
 ## 완료 보고
