@@ -12,6 +12,12 @@
 
 [현재 질문 기준](questions.md)
 
+## 추천안 순서
+
+- **keep** · [Superpowers의 대화 원칙](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming/SKILL.md#the-conversation)에 따라 후보의 차이와 추천 근거를 함께 설명합니다.
+- **adapt** · [같은 판본의 시각 자료 예시](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming/visual-companion.md)는 A와 B를 표시합니다. TigerKit에서는 추천을 먼저 정한 뒤 추천안이 A가 되도록 정렬하고 질문 도구와 시제품에 같은 순서를 씁니다.
+- **omit** · 브라우저 선택 이벤트를 답변으로 수집하는 방식은 제외합니다. 답변은 기존 질문 도구로 받습니다.
+
 ## 이전 판본의 적용 기록
 
 2026-12-14 · 채팅 질문에서 추천안 일괄 선택

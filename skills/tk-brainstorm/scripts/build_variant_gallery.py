@@ -3,7 +3,8 @@
 
 사용법: build_variant_gallery.py manifest.json out.html
 manifest: {"title": str, "lede": str, "items": [{"id", "name", "href", "thumb", "diff", "misfit", "baseline"}]}
-href와 thumb은 out.html 기준 상대 경로다. baseline이 true인 항목은 기준 줄로 맨 위에 둔다.
+href와 thumb은 out.html 기준 상대 경로다. recommended_id를 지정하면 해당 후보를
+첫 번째 A안으로 표시한다. 생략하면 baseline이 true인 항목을 맨 위에 둔다.
 """
 import argparse
 import html
@@ -30,7 +31,7 @@ h1 { margin: 0; font-size: 1.75rem; line-height: 1.3; color: var(--ink-h); }
 .lede { margin: 6px 0 0; color: var(--muted); font-size: .9375rem; }
 .rows { list-style: none; margin: 28px 0 0; padding: 0; }
 .row { display: grid; grid-template-columns: 15rem minmax(0, 1fr) auto; gap: 8px 20px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; align-items: center; margin-bottom: 10px; transition: border-color .18s, background-color .18s; }
-.row.base:first-child { border-inline-start: 4px solid var(--accent); }
+.row.base:first-child, .row.recommended { border-inline-start: 4px solid var(--accent); }
 .row:has(input[value=keep]:checked) { border-color: var(--accent); background: color-mix(in srgb,var(--tint-2) 45%,var(--bg)); }
 .thumb { aspect-ratio: 16/9; }
 .thumb img { height: 100%; object-fit: cover; }
@@ -76,20 +77,30 @@ JS = '''(function () {
 })();'''
 
 
-def row(it, llm):
+def row(it, llm, label=None, recommended=False):
     provenance = f"<p>{llm}</p>" if llm else ""
     base = it.get('baseline')
-    tag = '기준' if base else it['id']
+    tags = [label] if label is not None else []
+    if base:
+        tags.append('기준')
+    elif label is None:
+        tags.append(it['id'])
+    if recommended:
+        tags.append('추천')
+    badges = ''.join(f'<span class="id">{e(tag)}</span>' for tag in tags)
     link = f'<p><a href="{e(it["href"])}">검토용 페이지 열기</a></p>'
     misfit = '' if base else f'<dt>이 문서에 맞지 않는 곳</dt><dd>{e(it["misfit"])}</dd>'
-    pick = '' if base else (
+    selectable = not base or label is not None
+    pick = (
         f'<fieldset class="pick"><legend>판정</legend>'
         f'<label data-tk-ui="choice"><input type="radio" name="p-{e(it["id"])}" value="keep"><span>유지</span></label>'
-        f'<label data-tk-ui="choice"><input type="radio" name="p-{e(it["id"])}" value="drop"><span>제외</span></label></fieldset>')
-    key = '' if base else f' data-key="{e(it["id"])}"'
-    return (f'<li class="row{" base" if base else ""}" data-tk-ui="card"{key}>'
+        f'<label data-tk-ui="choice"><input type="radio" name="p-{e(it["id"])}" value="drop"><span>제외</span></label></fieldset>'
+    ) if selectable else ''
+    key = f' data-key="{e(it["id"])}"' if selectable else ''
+    classes = 'row' + (' base' if base else '') + (' recommended' if recommended else '')
+    return (f'<li class="{classes}" data-tk-ui="card"{key}>'
             f'<a class="thumb" href="{e(it["href"])}"><img src="{e(it["thumb"])}" alt="{e(it["name"])} 대표 장면" width="1440" height="900"></a>'
-            f'<div class="info"><h2><span class="id">{e(tag)}</span>{e(it["name"])}</h2>{provenance}{link}'
+            f'<div class="info"><h2>{badges}{e(it["name"])}</h2>{provenance}{link}'
             f'<dl><dt>기준과 다른 점</dt><dd>{e(it["diff"])}</dd>{misfit}</dl></div>{pick}</li>')
 
 
@@ -133,6 +144,12 @@ def validate(manifest):
         local_reference(item['thumb'])
     if baselines != 1:
         raise ValueError('gallery must contain exactly one baseline')
+    if 'recommended_id' in manifest:
+        recommended_id = manifest['recommended_id']
+        if not isinstance(recommended_id, str) or recommended_id not in ids:
+            raise ValueError('recommended_id must identify a gallery item')
+        if len(items) > 26:
+            raise ValueError('lettered comparison supports up to 26 gallery items')
 
 
 def verify_local_files(manifest, output, root):
@@ -158,13 +175,22 @@ def verify_local_files(manifest, output, root):
 
 def build(m, result_actions, llm_label):
     validate(m)
-    items = sorted(m['items'], key=lambda it: not it.get('baseline', False))
+    recommended_id = m.get('recommended_id')
+    if recommended_id is None:
+        items = sorted(m['items'], key=lambda it: not it.get('baseline', False))
+        rows = [row(item, llm_label(item)) for item in items]
+    else:
+        items = sorted(m['items'], key=lambda item: item['id'] != recommended_id)
+        rows = [
+            row(item, llm_label(item), f'{letter}안', item['id'] == recommended_id)
+            for letter, item in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", items)
+        ]
     t = e(m['title'])
     return (f'<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n'
             f'<title>{t}</title>\n<style>{CSS}</style>\n</head>\n<body data-tk-ui="canvas">\n<div class="page">\n'
             f'<header><h1>{t}</h1><p class="lede">{e(m["lede"])}</p></header>\n'
-            f'<main>{result_actions("variant-results.json")}<ul class="rows">\n' + '\n'.join(row(i, llm_label(i)) for i in items) +
+            f'<main>{result_actions("variant-results.json")}<ul class="rows">\n' + '\n'.join(rows) +
             f'\n</ul></main>\n</div>\n<script>{JS}</script>\n</body>\n</html>\n')
 
 

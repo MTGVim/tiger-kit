@@ -52,6 +52,8 @@
 
 ## 비교 화면 템플릿
 
+프레임 자체가 사용자에게 제시할 선택지라면 [추천안 순서](../../tk-questioning/references/questions.md#recommended-option-order)에 맞춰 `frames`의 순서와 `label`을 정합니다.
+
 [생성기](../scripts/build_ui_layout_comparison.py)는 사용자에게 보여 줄 공용 HTML 셸과 피드백 도구를 사용합니다. 생성기의 영역 입력은 사각형을 지원합니다. 면 다각형은 원본과 함께 별도 오버레이나 정적 비교 캡처로 제시합니다.
 
 ```sh
