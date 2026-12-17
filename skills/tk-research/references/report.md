@@ -3,6 +3,8 @@
 
 사용자가 HTML·웹페이지 또는 `.html` 목적지를 요청했을 때 읽는 산출물 계약입니다. 기본 조사 결과는 대화에서 완결하며, 이 참조가 첫 연구나 지속 확인 지점의 HTML 생성을 요구하지 않습니다. 다른 파일 형식은 해당 요청을 따릅니다.
 
+[문서 구성과 개념 의존성](../../tk-writing/references/reader-formatting.md#document-dependency)을 적용합니다. 내용 형태와 위임 여부에 따라 형식을 선택하고 확정한 형식은 다시 묻지 않습니다.
+
 자료는 독립 HTML로 만들고 아래 파일 전달 기준을 적용합니다.
 
 <a id="content-and-sources"></a>
@@ -24,6 +26,8 @@
 산출물 경로 기준을 적용합니다. 기본 목적지는 `<state-root>/research/<slug>/report.html`이며, 명시적으로 지정된 안전한 목적지를 사용할 수도 있습니다. 디렉터리나 보고서만으로 지속 조사를 시작하지 않습니다. HTML은 읽기용 표현이며, 실행 원장이나 권한 또는 편집 가능한 정본 상태가 아닙니다. 이 프로젝트의 보고서만 교체하기 전에 소유권을 확인합니다. 통과한 후보가 준비될 때까지 기존의 유효한 보고서를 보존합니다. 원자적으로 교체하기 전에 실행 디렉터리 아래에서 렌더링을 준비합니다.
 
 [공용 HTML 출력의 최종 검사](../../tk-explain/references/html/references/html-output.md#static-checks-and-render-verification)를 적용합니다. 렌더링한 결론, 주장과 출처 사이의 링크, 수량, ID와 포함 범위를 원래 근거에 대조합니다. 선택한 렌더러가 실패하거나 필수 상호작용을 지원하지 않으면 그 분기를 차단하고 다른 형식으로 바꾸려면 사용자 결정을 받습니다.
+
+HTML을 사람에게 전달할 때는 설치된 [공통 피드백 후처리](../../tk-explain/references/html/references/feedback-studio.md)를 적용하고 기본 피드백 주입본(명시적 제외 요청 시 제외본) `<stem>.html` 한 벌을 열람본으로 안내합니다. 원본·receipt는 근거 폴더에 보존하고, 기존 전용 인터페이스·검증 의무와 두 검증 상태의 구분을 유지합니다.
 
 [공용 전달 절차](../../tk-explain/references/html/references/feedback-studio.md)를 적용할 때 `--owner-skill tk-research --source-path <확인한 원고>`를 넘깁니다. 원고는 실제 재생성에 쓰는 파일입니다. 위임받은 산출물은 선택한 형식과 이유를 완료 보고에 씁니다.
 
