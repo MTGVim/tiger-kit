@@ -23,7 +23,7 @@
 
 원고가 소유하는 정보는 읽는 순서, 설명과 위치입니다. `sources.py`는 작업 폴더의 파일 대신 커밋의 blob을 읽고, Git이 계산한 변경 구간으로 이전·이후 행을 맞춥니다. `tour.py`는 참조 검증과 등록을 담당합니다. `render.py`는 tk-explain의 구문 강조와 전달 셸을 사용합니다. PR 만화의 boards.py에서 사용하는 초록과 빨강을 추가·삭제 줄과 수치에 적용했습니다. 진행 위치는 파란색입니다. 상태를 글자나 기호로도 표시하며 심각도는 매기지 않습니다.
 
-2026-12-17에 [Guides의 변경 파일 규칙](https://github.com/plannotator/guides/blob/3fc8c845ef66f0743ec472785aa5f9b7fcda9e21/skills/guided-review/SKILL.md#coverage-rule-hard-constraint)을 대조했습니다. Git에 나온 파일을 모두 확인합니다(keep). Guides는 각 파일을 한 장이나 `unplacedFiles`에 배정합니다. TigerKit은 파일 안의 변경 행까지 원고와 대조하고 같은 파일을 여러 장에서 인용할 수 있습니다(adapt). 설명 없는 파일로 분류해 변경 구간을 건너뛰는 방식은 제외했습니다(omit). Guides의 공개 저장소에서 guided-review 전용 실행 테스트는 확인하지 못했습니다.
+2026-12-17에 [Guides의 변경 파일 규칙](https://github.com/plannotator/guides/blob/3fc8c845ef66f0743ec472785aa5f9b7fcda9e21/skills/guided-review/SKILL.md#coverage-rule-hard-constraint)을 대조했습니다. Git에 나온 파일을 모두 확인합니다(keep). Guides는 각 파일을 한 장이나 `unplacedFiles`에 배정합니다. TigerKit은 여러 장에서 인용한 구간과 앞뒤 세 줄을 합쳐 모든 변경 행과 대조합니다. 원고의 `omit`에 파일을 적으면 개요에 제외 사유를 표시합니다(adapt). 사유 없이 인용 가능한 파일을 건너뛰는 방식은 제외했습니다(omit). Guides의 공개 저장소에서 guided-review 전용 실행 테스트는 확인하지 못했습니다.
 
 엔진은 원고에서 빠진 파일을 인용할 수 있는지 확인합니다. 인용한 파일의 변경 전후 줄을 맞춘 뒤 각 설명에 필요한 구간과 앞뒤 세 줄만 압축합니다. 코드 구간이 겹치면 같은 줄을 한 번만 담습니다. 단일 파일은 최대 600,000바이트, 16,000줄, 줄당 4,000자입니다. [Projections의 문맥 범위 계산](https://github.com/githubnext/projections/blob/e5110c4b66a600f00ba2a8ebf47c959fb956e638/packages/renderers/text-diff/src/folding.ts)과 [접기 테스트](https://github.com/githubnext/projections/blob/e5110c4b66a600f00ba2a8ebf47c959fb956e638/packages/renderers/text-diff/test/view.test.mjs)를 확인했습니다. 앞뒤 세 줄을 유지하고(keep), 인용 범위가 겹치면 합쳐서 용량을 계산합니다(adapt). 생략한 줄을 다시 펼치는 기능은 제외했습니다(omit).
 

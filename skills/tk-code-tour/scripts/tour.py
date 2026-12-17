@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sources import Unquotable, aligned_rows, changes, commit, excerpt, excerpt_bytes, resolve, revisions, source
+from sources import Unquotable, changes, commit, excerpt, excerpt_bytes, resolve, source
 
 
 def unique(pairs):
@@ -101,7 +101,7 @@ def comparison(value, refs, chapter):
 def parse(spec, diff):
     legacy = isinstance(spec, dict) and "steps" in spec
     sequence = "steps" if legacy else "chapters"
-    fields(spec, ["title", sequence], ["overview"])
+    fields(spec, ["title", sequence], ["overview", "omit"] if diff else ["overview"])
     title = text(spec["title"], "title")
     overview = text(spec["overview"], "overview") if "overview" in spec else ""
     if not isinstance(spec[sequence], list) or not spec[sequence]:
@@ -167,12 +167,26 @@ def read_batches(paths, merge_ranges):
     yield from grouped.items()
 
 
-def missing_ranges(path, rows, uncovered):
+def mark_omissions(items, files, refs):
+    if not isinstance(items, list):
+        raise ValueError("omit에 제외할 파일과 사유를 배열로 넣으세요.")
+    for item in items:
+        fields(item, ["path", "reason"])
+        path = item["path"]
+        if not isinstance(path, str) or path not in files or not (files[path]["plus"] or files[path]["minus"]):
+            raise ValueError(f"omit에는 변경 줄이 있는 파일의 경로를 넣으세요. {path}")
+        if path in refs or "reason" in files[path]:
+            raise ValueError(f"omit에 이미 인용하거나 제외한 파일이 있습니다. {path}")
+        files[path]["reason"] = "원고에서 제외 · " + text(item["reason"], "omit.reason")
+
+
+def missing_ranges(path, view):
     missing = []
     # Either side of a replacement shows both lines. Prefer the new location.
     ranges = []
-    for i in sorted(uncovered):
-        old, new = rows[i]
+    for i, (old, new) in enumerate(view.bands):
+        if i in view.context or i in view.visible:
+            continue
         side, line = ("", new) if new else (":old", old)
         if ranges and ranges[-1][0] == side and ranges[-1][2] + 1 == line:
             ranges[-1][2] = line
@@ -193,31 +207,23 @@ def collect(info, spec, prepare=None):
         for ref in step["refs"]:
             refs.setdefault(ref["path"], []).append((i, ref))
 
+    mark_omissions(spec.get("omit", []), files, refs)
     remaining = 1_500_000
     loaded = {}
     missing = []
     for path, entries in refs.items():
         file = files.setdefault(path, context(path))
         try:
-            left, right, pairs = source(info, file)
+            left, right, comparisons = source(info, file, both_views=True)
             for i, ref in entries:
                 limit = len(right if ref["side"] == "new" else left)
                 if not ref["start"] <= ref["end"] <= limit:
                     raise ValueError(f"{i}장 {ref['side']} 원본은 {limit}줄입니다.")
             citations = [ref for _, ref in entries]
-            main = excerpt(pairs, citations, plain=file["status"] == "=")
+            views = [excerpt(pairs, citations, plain=file["status"] == "=") for pairs in comparisons]
             if file["status"] != "=":
-                rows, unchanged, positions = aligned_rows(pairs)
-                uncovered = set(range(len(rows))) - unchanged
-                for ref in citations:
-                    index = positions[ref["side"] == "new"]
-                    uncovered.difference_update(index[n] for n in range(ref["start"], ref["end"] + 1))
-                missing.extend(missing_ranges(path, rows, uncovered))
-            views = [main]
-            if file.get("minus") and file.get("plus"):
-                compact = source(info, file, ignore_space=True)[2]
-                if compact != pairs:
-                    views.append(excerpt(compact, citations))
+                # Ignoring whitespace can move a real change outside the original window.
+                missing.extend(dict.fromkeys(loc for view in views for loc in missing_ranges(path, view)))
             remaining -= excerpt_bytes(left, right, views)
             if remaining < 0:
                 raise ValueError("인용한 코드와 주변 줄의 합계가 용량 한도 1,500,000바이트를 넘습니다.")
@@ -225,14 +231,14 @@ def collect(info, spec, prepare=None):
         except ValueError as exc:
             raise ValueError(f"{path} · {exc}") from exc
     for path, file in files.items():
-        if path in refs or not (file["plus"] or file["minus"]):
+        if path in refs or "reason" in file or not (file["plus"] or file["minus"]):
             continue
         try:
-            revisions(info, file)
+            _, _, (pairs,) = source(info, file)
         except Unquotable as exc:
             file["reason"] = str(exc)
             continue
-        missing.append(f"{path} (파일 전체 +{file['plus']} −{file['minus']})")
+        missing.extend(missing_ranges(path, excerpt(pairs, [])))
     if missing:
         raise ValueError("다음 변경 구간을 원고에 추가하세요.\n" + "\n".join(missing))
     return title, steps, files, loaded, overview
@@ -289,7 +295,7 @@ def main():
         files = changes(info)
         for path, requests in read_batches(args.paths, args.merge_ranges):
             file = files.get(path, context(path))
-            left, right, pairs = source(info, file)
+            left, right, (pairs,) = source(info, file)
             print(path)
             for arg, ref in requests:
                 if ref and not ref["start"] <= ref["end"] <= len(right if ref["side"] == "new" else left):

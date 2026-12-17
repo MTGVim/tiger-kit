@@ -109,22 +109,72 @@ class SavedTour(unittest.TestCase):
             self.assertIn('용량', proc.stderr)
         self.assertEqual(self.entry.read_bytes(), before)
 
-    def test_diff_requires_all_changes_even_if_nearby_or_filtered(self):
-        self.add_tests(3)
+    def test_diff_counts_visible_context_and_reports_exact_missing_ranges(self):
+        self.add_tests(9)
         self.chapter['blocks'][1][0] = 'example.py:2'
         result = self.build(check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.entry.exists())
-        self.assertIn('example.py:3', result.stderr)
-        self.assertIn('test_example.py', result.stderr)
-        self.chapter['blocks'].append(['test_example.py:1-3', '테스트'])
+        self.assertNotIn('example.py:3', result.stderr)
+        self.assertIn('test_example.py:1-9', result.stderr)
+        self.chapter['blocks'].append(['test_example.py:1', '테스트 시작'])
         self.story.write_text(json.dumps(self.spec), encoding='utf-8')
         result = self.tour('check', self.index, self.story, check=False)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('example.py:3', result.stderr)
-        self.chapter['blocks'].append(['example.py:3', '두 번째 변수'])
+        self.assertIn('test_example.py:5-9', result.stderr)
+        self.chapter['blocks'].append(['test_example.py:7', '나머지 테스트'])
         self.build()
         self.tour('check', self.index, self.story)
+
+    def test_diff_omissions_require_a_reason_and_an_uncited_changed_file(self):
+        self.add_tests(9)
+        item = dict(path='test_example.py', reason='반복 검사 <예시>')
+        for invalid in (item, [item, item], [dict(item, reason='  ')], [dict(item, reason=False)],
+                        [dict(item, path='missing')], [dict(item, path='example.py')], [dict(item, line=1)]):
+            with self.subTest(omit=invalid):
+                self.spec['omit'] = invalid
+                self.assertNotEqual(self.build(check=False).returncode, 0)
+        self.spec['omit'] = [item]
+        self.build()
+        self.tour('check', self.index, self.story)
+        data = self.bundle()
+        self.assertEqual(data['totals'], dict(count=2, plus=11, minus=0))
+        self.assertEqual([f['path'] for f in data['files']], ['example.py'])
+        with studio.FeedbackStudioTests().chrome() as (browser, expect):
+            page = browser.new_page(offline=True)
+            page.goto(self.entry.as_uri())
+            row = page.locator('.fileChanges li').filter(has_text=item['path'])
+            expect(row).to_contain_text(item['reason'])
+            page.close()
+        self.chapter['blocks'].append(['test_example.py:1', '첫 줄만 인용'])
+        self.assertNotEqual(self.build('--replace', check=False).returncode, 0)
+        self.index = self.entry.with_name('explore.json')
+        self.tour('map', self.index, '--repo', self.entry.parent, '--head', 'HEAD')
+        self.chapter.pop('figure')
+        self.chapter['blocks'] = [['example.py:1', '배경']]
+        self.spec['omit'] = []
+        self.assertNotEqual(self.build('--replace', check=False).returncode, 0)
+
+    def test_ignore_space_realigns_changes_beyond_the_original_window(self):
+        root = self.entry.parent
+        code = root / 'example.py'
+        code.write_text('a\nb\nc\nd\ne\nkey = 1\n', encoding='utf-8')
+        self.git('commit', '-qam', 'before')
+        code.write_text('key=1\nf\ng\nh\ni\nj\n', encoding='utf-8')
+        self.git('commit', '-qam', 'move anchor')
+        self.index = root / 'space.json'
+        self.tour('map', self.index, '--repo', root, '--commit', 'HEAD')
+        self.chapter.pop('figure')
+        self.chapter['blocks'] = [['example.py:old:3', '앞부분 삭제']]
+        result = self.build(check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('example.py:2-6', result.stderr)
+        self.chapter['blocks'].append(['example.py:4', '뒷부분 추가'])
+        self.build()
+        self.tour('check', self.index, self.story)
+        file = self.bundle()['files'][0]
+        self.assertEqual(len(file['rows']), 6)
+        self.assertEqual(len(file['compact']['rows']), 11)
 
     def test_diff_reports_deletions_and_separate_hunks(self):
         root = self.entry.parent
@@ -135,9 +185,9 @@ class SavedTour(unittest.TestCase):
         self.spec = dict(title='삭제', steps=[dict(title='변경', text='첫 줄', at='example.py:1')])
         result = self.build(check=False)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('example.py:old:2', result.stderr)
+        self.assertNotIn('example.py:old:2', result.stderr)
         self.assertIn('example.py:old:5', result.stderr)
-        self.spec['steps'][0]['also'] = ['example.py:old:2', 'example.py:old:5']
+        self.spec['steps'][0]['also'] = ['example.py:old:5']
         self.build()
         self.index = root / 'explore.json'
         self.tour('map', self.index, '--repo', root, '--head', 'HEAD')

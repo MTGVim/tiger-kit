@@ -236,15 +236,20 @@ def revisions(info, file):
     return before, after
 
 
-def source(info, file, *, ignore_space=False):
+def source(info, file, *, both_views=False):
     before, after = revisions(info, file)
     status = file["status"]
-    pairs = align(info["repo"], before, after, ignore_space=ignore_space)
-    if status != "=" and not ignore_space:
+    pairs = align(info["repo"], before, after)
+    if status != "=":
         counts = sum(a is None for a, _ in pairs), sum(b is None for _, b in pairs)
         if counts != (file["plus"], file["minus"]):
             raise ValueError("변경 줄 수와 Git 통계가 다릅니다.")
-    return before[1], after[1], pairs
+    views = [pairs]
+    if both_views and file.get("minus") and file.get("plus"):
+        compact = align(info["repo"], before, after, ignore_space=True)
+        if compact != pairs:
+            views.append(compact)
+    return before[1], after[1], views
 
 
 def github_link(info):
