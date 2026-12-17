@@ -253,6 +253,8 @@ def main():
     output.add_argument('--json', action='store_true')
     output.add_argument('--group-warnings', action='store_true',
                         help='list all line numbers for each repeated warning per file')
+    output.add_argument('--warnings-by-rule', action='store_true',
+                        help='show each warning message once with all file and line locations')
     args = parser.parse_args()
     try:
         rules = json.loads(args.rules.read_text(encoding='utf-8'))['rules']
@@ -268,16 +270,25 @@ def main():
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
+        by_rule = {}
         for result in results:
             warnings = {}
             for item in result['findings']:
-                if args.group_warnings and item['severity'] == 'warning':
+                if (args.group_warnings or args.warnings_by_rule) and item['severity'] == 'warning':
                     key = (item['rule'], item['message'])
                     warnings.setdefault(key, []).append(str(item['line']))
                 else:
                     print(f"{result['path']}:{item['line']}: {item['severity']} {item['rule']}: {item['message']}")
             for (rule, message), lines in warnings.items():
-                print(f"{result['path']}:{','.join(lines)}: warning {rule}: {message}")
+                location = f"{result['path']}:{','.join(lines)}"
+                if args.warnings_by_rule:
+                    by_rule.setdefault((rule, message), []).append(location)
+                else:
+                    print(f"{location}: warning {rule}: {message}")
+        for (rule, message), locations in by_rule.items():
+            print(f"warning {rule}: {message}")
+            for location in locations:
+                print(f"  {location}")
         print('Blockers:', sum(x['severity']=='error' for r in results for x in r['findings']))
         if args.profile == 'skill':
             print('Negative-only warnings:', sum(x['rule']=='negative-only-instruction' for r in results for x in r['findings']))
