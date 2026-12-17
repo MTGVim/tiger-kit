@@ -15,7 +15,7 @@ HTML을 쓰거나 고칠 때 아래 링크만 확인합니다. 저작 관문 앞
 <a id="choose-html-path"></a>
 ## 원고와 제작 경로
 
-편집 가능한 원고를 승인된 작업 위치에 둡니다. 산문과 표 중심의 문서·보고서·설명은 [공용 빌더](html-assembly.md)로 빠르게 조립할 수 있습니다. 상호작용, 공간 구조, 자유로운 배치나 독립적인 인터페이스가 중요하면 HTML·CSS·SVG·JavaScript로 직접 작성합니다. 두 경로 모두 아래의 오프라인·접근성·검사 기준과 [공용 전달 절차](feedback-studio.md)를 적용합니다.
+편집 가능한 원고를 승인된 작업 위치에 둡니다. 산문과 표 중심의 문서·보고서·설명은 [공용 빌더](html-assembly.md)로 빠르게 조립할 수 있습니다. 상호작용, 공간 구조, 자유로운 배치나 독립적인 인터페이스가 중요하면 HTML·CSS·SVG·JavaScript로 직접 작성합니다. 두 경로 모두 아래의 오프라인·접근성·검사 기준과 [공용 전달 절차](feedback-studio.md#deliver-procedure)를 적용합니다.
 
 콘텐츠 목적에 맞춰 배치와 검토 항목을 고릅니다.
 
@@ -156,7 +156,7 @@ explain/explain-diff에서는 요지 뒤에, research에서는 요약 뒤에, te
 - 문서는 브라우저로 확대합니다. 자체 배율이 필요할 때 도구 메뉴에 `data-ht-font-tools`를 지정하면 공용 스크립트가 네이티브 `글자 크기` 선택기를 넣습니다. 50%부터 200%까지 25% 간격이며 저장값(`tigerkit-html-font-size`)이 없거나 유효하지 않으면 100%입니다. 독자 변경을 저장하고 저장이 거부돼도 작동해야 합니다. JavaScript가 없으면 선택기 없이 100%로 읽을 수 있어야 합니다.
 - 공통 글꼴 토큰은 배율이 포함되므로 그대로 쓰거나 상속합니다. SVG를 포함한 맞춤 절대 크기에만 `var(--ht-font-scale)`을 한 번 곱합니다. 상대 `em`은 부모 배율을 상속합니다. 재배치와 스크롤, 미디어 비율과 브라우저 확대를 유지합니다. 이미지·영상에 구워 넣은 글자는 따로 확대할 수 없습니다. 배율을 바꾸는 기능을 수정하면 양 끝값, 100% 초기화, 키보드, 새로고침, 저장 거부와 좁은 화면의 조작부·내용 넘침을 확인합니다.
 
-본문 제목은 독자의 언어로 주제와 핵심 변경 또는 결론을 나타냅니다. 티켓 키와 브랜치 이름 등은 보조 정보에 둡니다. prototype의 제품 전용 조작은 해당 인터페이스 안에 둡니다. 최종 전달본에서 테마 버튼의 위치는 [공용 전달 셸](feedback-studio.md)이 관리합니다.
+본문 제목은 독자의 언어로 주제와 핵심 변경 또는 결론을 나타냅니다. 티켓 키와 브랜치 이름 등은 보조 정보에 둡니다. prototype의 제품 전용 조작은 해당 인터페이스 안에 둡니다. 최종 전달본에서 테마 버튼의 위치는 [공용 전달 셸](feedback-studio.md#shell-tools)이 관리합니다.
 
 `tk-artifacts`의 모든 최종 산출물에서는 같은 설정 객체에 `"artifacts":{"durableRoot":"~/..."}` 또는 명시적 null 선택이 포함될 수 있습니다.
 저장 전에 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)의 최초 사용 선택과 해석을 적용합니다.
@@ -193,13 +193,13 @@ TigerKit 독립형 HTML 산출물을 쓰기 전에 `${XDG_CONFIG_HOME:-~/.config
 <a id="download-and-file-sharing"></a>
 ## 다운로드와 파일 공유
 
-직접 작성한 HTML에 다운로드·공유를 제공하려면 [공용 내보내기 JavaScript](../assets/html-theme.js)와 필요한 CSS를 인라인으로 포함합니다. 숨긴 `button[data-ht-download]`에 접근성 이름을 붙이고, 공유를 제공할 때는 숨긴 `button[data-ht-share]`를 추가합니다. `[data-ht-export-status]`에 결과를 알립니다. `.ht-document-actions`에서 테마 왼쪽에 다운로드를 둡니다. 공용 전달 셸에서 조작 위치와 표시 여부는 [피드백 studio](feedback-studio.md)를 따릅니다. 셸만 따로 주입했다면 아래 명령을 실행합니다.
+직접 작성한 HTML에 다운로드·공유를 제공하려면 [공용 내보내기 JavaScript](../assets/html-theme.js)와 필요한 CSS를 인라인으로 포함합니다. 숨긴 `button[data-ht-download]`에 접근성 이름을 붙이고, 공유를 제공할 때는 숨긴 `button[data-ht-share]`를 추가합니다. `[data-ht-export-status]`에 결과를 알립니다. `.ht-document-actions`에서 테마 왼쪽에 다운로드를 둡니다. 공용 전달 셸에서 조작 위치와 표시 여부는 [피드백 studio](feedback-studio.md#shell-tools)를 따릅니다. 셸만 따로 주입했다면 아래 명령을 실행합니다.
 `python3 <tk-explain>/references/html/scripts/package_html.py --root <artifact-directory> --name document.html document.html`.
 `<tk-explain>/references/html`은 호출자가 아니라 현재 설치된 모음의 해당 소유 스킬로 해석합니다.
 연결된 페이지에는 `--name course.zip index.html lessons/one.html`을 사용하고 모든 로컬 의존성을 허용 목록에 넣습니다.
 상대 경로를 보존하고 무관한 파일과 비밀은 제외합니다.
 편집 후 원본을 내장합니다. 한 파일은 HTML로, 여러 파일은 압축 해제 후에도 내보내기 제어가 작동하는 ZIP으로 다운로드합니다.
-단일 HTML은 [공용 전달 절차](feedback-studio.md)의 `deliver_page.py`로 만들 수 있습니다. 이 도우미는 전달본에서 피드백 기능과 원고 경로만 뺀 HTML을 다운로드에 넣고, 실제 내장 바이트가 공유본과 일치하는지 검사합니다.
+단일 HTML은 [공용 전달 절차](feedback-studio.md#deliver-procedure)의 `deliver_page.py`로 만들 수 있습니다. 이 도우미는 전달본에서 피드백 기능과 원고 경로만 뺀 HTML을 다운로드에 넣고, 실제 내장 바이트가 공유본과 일치하는지 검사합니다.
 직접 작성한 다중 파일 묶음은 후처리한 최종 파일을 같은 허용 목록으로 패키징한 뒤 위 명령에 `--check`를 추가해 검사합니다.
 `--check`는 읽기 전용이며 각 HTML에 정확히 하나의 디코딩 가능한 payload가 있고 진입 경로·manifest·내장 파일이
 명시한 이름과 최종 허용 목록 바이트에 대응하는지 확인합니다. 누락·손상·중복·불일치이면 전달하지 않습니다.
@@ -257,7 +257,7 @@ TigerKit 독립형 HTML 산출물을 쓰기 전에 `${XDG_CONFIG_HOME:-~/.config
 - 모든 로컬 fragment `href`는 정확히 하나의 ID로 해석되고 ID는 고유해야 합니다.
 - 목차는 문서의 탐색 대상 섹션에 연결합니다. lesson과 change의 목차는 표시된 최상위 단위를 가리킵니다. 위아래 이동 제어를 제공하는 문서는 각 제어가 정확한 위치로 연결되는지 확인합니다.
 - 각 목차 링크에는 공백을 정규화하여 비교했을 때 대상 제목의 전체 텍스트가 포함됩니다.
-- [공통 테마](#shared-theme)의 세 입력 구조와 동작, 유효한 `html[data-default-theme]` 하나, [전달 셸](feedback-studio.md)의 단일 테마 버튼을 확인합니다.
+- [공통 테마](#shared-theme)의 세 입력 구조와 동작, 유효한 `html[data-default-theme]` 하나, [전달 셸](feedback-studio.md#shell-tools)의 단일 테마 버튼을 확인합니다.
 - 자원을 불러오는 HTML/CSS 참조와 인라인 script의 네트워크 API를 포함하여 런타임 네트워크 요청이 없어야 합니다.
   안전하지 않은 URL scheme은 거부하고 일반 HTTPS 출처 링크는 계속 허용합니다.
 - 조사 보고서 참조에는 HTTPS 출처 링크, `<code>` 안의 로컬 경로나 명시적인 `링크 없음` 안내가 있어야 합니다.

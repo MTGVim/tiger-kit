@@ -17,7 +17,7 @@ python3 <tk-explain>/references/html/scripts/build_page.py <scratch>/manuscript.
 - 절 안의 부연이나 상세 근거는 `:::details 제목`으로 열고 `:::`으로 닫습니다. 접기 제목과 내부 문단·목록·표에는 본문과 같은 인라인 문법을 씁니다. 세부 제목은 `#### 제목`으로 작성합니다. 본문에서 지원하는 제목 수준은 H2–H4입니다.
 - 그림 조각의 바깥 세로 간격은 래퍼에서 정합니다. 본문은 위 24px·아래 32px, 접힘 블록이나 콜아웃 안은 위 8px·아래 4px입니다. `check_page.py --browser`는 보고서의 연속 블록 사이가 40px를 넘으면 경고합니다. 새 페이지에서는 `[[figure:이름]]`으로 그림을 본문 열에 맞춥니다. 비교 도해의 레이블이나 값이 기본 50rem에서 읽기 어려우면 `--page-width wide`를 지정해 문단·표·그림의 열을 함께 최대 74rem으로 넓힙니다. 기존 원고의 `[[figure-wide:이름]]`은 넓은 그림 배치를 유지하며, 넓은 문서 모드에서는 본문 열에 맞춥니다.
 
-원본을 확인한 뒤 [공용 전달 절차](feedback-studio.md)를 적용합니다.
+원본을 확인한 뒤 [공용 전달 절차](feedback-studio.md#deliver-procedure)를 적용합니다.
 
 <a id="comic"></a>
 ## 만화 배치

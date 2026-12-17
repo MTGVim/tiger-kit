@@ -1,5 +1,8 @@
 # HTML 전달본의 다건 피드백과 영상
 
+<a id="deliver-procedure"></a>
+## 전달 절차
+
 사람에게 전달하는 HTML을 제작했을 때만 읽습니다. 대화 설명에 파일 제작을 추가하는 조건이 아닙니다.
 독립 자료로 전달하거나 아티팩트에 등록하는 HTML은 공용 전달 셸로 조립합니다. 제작자는 본문과 자료 전용 조작 영역을 만들고, 조립기가 고정된 템플릿에서 테마·피드백·영상 로드 동작을 결합합니다. 영상이나 모션의 최종 결과만 전달할 때 렌더링에 사용한 HTML은 제작 입력으로 보존합니다.
 
@@ -35,6 +38,9 @@ python3 -B <tk-explain>/references/html/scripts/add_feedback_studio.py --input <
 
 후처리에 실패하면 검증한 원본과 실패 사유를 보존하고 기존 유효 전달본을 유지합니다. 저장 후 검사 결과의 출력만 실패했다면 완성된 파일을 다시 검사합니다. 명시적으로 셸을 제외했거나 원본 한 벌을 전달하는 예외를 선택했다면 누락된 기능을 알립니다. 캡처 전용 HTML에는 후처리를 생략합니다. 영상 피드백 플레이어는 자체 목록을 사용합니다. 기존 archify 원본에서만 해당 receipt의 finalize 결과를 보고합니다.
 
+영상을 전달본에 넣으면 [전달본에 포함한 로컬 영상](#local-video)을 읽습니다. 화면을 바꿔 인용 위치로 돌아가는 페이지는 [화면 전환이 필요한 위치](#screen-jump)를 읽습니다. 셸의 버튼, 목록, 테마, 고정 요소를 바꾸거나 그 배치를 검사할 때는 [피드백과 공용 도구](#shell-tools)를 읽습니다. 기존 Archify 산출물은 [기존 Archify 산출물](#selected-archify-branch)을 읽습니다. 피드백이 없는 공유본은 [피드백 없는 외부 공유본](#share-without-feedback)을 읽습니다. 예전 버전의 근거를 대조할 때는 [출처와 결합 범위](#feedback-provenance)를 읽습니다. 전달 셸의 CSS를 원고에 직접 넣을 때는 [공용 컴포넌트 주입](#component-injection)을 읽습니다.
+
+<a id="screen-jump"></a>
 ## 화면 전환이 필요한 위치
 
 단계나 파일을 교체하는 페이지는 `data-feedback-anchor`에 위치 설명을, `data-feedback-location`에 화면을 복원할 고유 ID를 지정할 수 있습니다. 여러 줄에 걸친 인용은 시작점의 위치를 사용합니다. 목록에서 위치를 열면 document에 `tk-feedback-jump` 이벤트가 발생합니다. 페이지가 `event.detail.id`를 검증하고 해당 화면을 동기적으로 복원한 경우에만 `event.preventDefault()`를 호출합니다. 셸이 복원된 화면에서 인용 구절을 다시 찾아 표시합니다. 나머지는 공용 셸이 기존 인용이나 요소 ID로 이동합니다.
@@ -48,6 +54,7 @@ python3 -B <tk-explain>/references/html/scripts/add_feedback_studio.py --input <
 
 공용 영상 컴포넌트는 영상 영역을 미리 확보합니다. 사용자가 `재생`을 누르면 0초부터 시작하며, 다운로드는 내장한 MP4를 반환합니다. 로드에 실패하면 포스터와 다시 시도 버튼을 표시합니다. 전체 영상과 자막 피드백은 tk-video 플레이어를 사용합니다.
 
+<a id="shell-tools"></a>
 ## 피드백과 공용 도구
 
 항목별 버튼이 필요한 카탈로그는 `<button type="button" data-tk-feedback-target="항목-id">`를 사용합니다. 대상 ID가 있는 항목에 `data-feedback-anchor`를 지정하면 저장과 복사에 항목 이름과 ID가 함께 들어갑니다.
@@ -108,10 +115,12 @@ DOM 계약은 `.panel`, `.panel-head`, `.panel-id`, `.ask-dialog`, `.ask-button`
 완전한 dialog가 없으면 일반 모드로 동작합니다.
 드래그 인용에서 Ask를 열기 직전에 선택 범위를 기록해 저장 목록과 연결합니다. 원래 테마 버튼과 선택 상태, 도해 갱신을 유지합니다.
 
+<a id="feedback-provenance"></a>
 ## 출처와 결합 범위
 
 기존 버전의 근거를 대조할 때만 [피드백 기능의 출처와 적용 판단](../../explanation/references/sources.md#feedback-studio-sources)를 읽습니다.
 
+<a id="component-injection"></a>
 ## 공용 컴포넌트 주입
 
 전달 셸은 [공용 컴포넌트 CSS](../assets/artifact-components.css)를 원고 CSS 앞에 넣고, 원본의 공용 스타일을 현재 버전으로 교체합니다. 원고에 적용할 마크업과 테마 설정은 [공용 컴포넌트](html-output.md#frozen-delivery-theme), [오프라인과 접근성](html-output.md#common-single-html-contract), [공통 테마](html-output.md#shared-theme)를 따릅니다.
