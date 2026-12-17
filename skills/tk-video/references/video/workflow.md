@@ -50,7 +50,10 @@
 ### 밝기 변화와 장면 접촉 시트
 
 ```sh
-python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 --flash
+python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 --flash \
+  --details <실행 소유 절대경로>/flash.json
+python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 \
+  --captions final.srt --details <실행 소유 절대경로>/layout.json
 python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 \
   --at-times review-times.json --sheet review-sheet.png
 ```
@@ -59,7 +62,7 @@ python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 \
 
 `review-times.json`에 장면 경계, 긴 자막과 각 beat 종료 직전의 시간을 초 단위 배열(예: `[0, 2.96, 3.0]`)로 저장합니다. 각 시각에 도달하거나 그 직후인 첫 프레임을 가져오므로, 전환 직전 표본은 직전 프레임의 시각보다 약간 앞쪽으로 지정합니다. 최대 120개까지 넣을 수 있습니다. 시트 타일은 배열 순서대로 왼쪽에서 오른쪽으로 읽습니다. 결과 JSON의 `times_s`로 타일과 원래 시각을 대조하고, 크기나 가독성을 판단할 때는 해당 원본 프레임을 확인합니다.
 
-`--flash`와 SRT 배치 검사(`--captions final.srt`)는 기본으로 전체 JSON을 출력합니다. 상세 결과를 보관하려면 심볼릭 링크가 없는 실행 소유 디렉터리에 새 경로를 지정합니다(`--details <절대경로>/scan.json`). 전체 JSON은 파일에 저장하고 표준 출력으로 다음을 확인합니다.
+`--flash`와 SRT 배치 검사(`--captions final.srt`)는 심볼릭 링크가 없는 실행 소유 디렉터리의 새 파일에 전체 JSON을 저장합니다(`--details <절대경로>/scan.json`). 표준 출력에서는 다음 요약만 확인합니다.
 
 - 밝기 검사에서는 후보 수와 모든 [변화 시각, 복귀 시각] 쌍(`flash_intervals_s`, 초)을 확인합니다. 밝기 변화량과 회복 비율은 파일에서 확인합니다.
 - 배치 검사에서는 표본 수와 빈 화면·가장자리 후보 구간을 확인합니다. 프레임별 좌표는 파일에서 확인합니다.
