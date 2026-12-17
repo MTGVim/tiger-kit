@@ -3,7 +3,6 @@
   "requires": [
     "tk-ask-repo",
     "tk-develop",
-    "tk-handoff",
     "tk-pr-open",
     "tk-pr-rebase",
     "tk-questioning",

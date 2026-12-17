@@ -35,7 +35,6 @@
         "tk-ask-repo",
         "tk-brainstorm",
         "tk-delegation",
-        "tk-handoff",
         "tk-questioning",
         "tk-research",
         "tk-review",
@@ -109,7 +108,6 @@
         "tk-audio",
         "tk-brainstorm",
         "tk-delegation",
-        "tk-handoff",
         "tk-pr-open",
         "tk-questioning",
         "tk-research",
@@ -217,7 +215,6 @@
       "requires": [
         "tk-ask-repo",
         "tk-develop",
-        "tk-handoff",
         "tk-pr-open",
         "tk-pr-rebase",
         "tk-questioning",
@@ -250,7 +247,6 @@
         "tk-delegation",
         "tk-develop",
         "tk-explain",
-        "tk-handoff",
         "tk-questioning",
         "tk-skill-vet",
         "tk-writing"
@@ -268,7 +264,6 @@
         "tk-ask-repo",
         "tk-delegation",
         "tk-develop",
-        "tk-handoff",
         "tk-questioning",
         "tk-verify",
         "tk-writing"

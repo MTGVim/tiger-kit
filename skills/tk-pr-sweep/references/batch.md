@@ -77,15 +77,7 @@ Git 변경이 필요한 자식 경로 전에 [승인된 실행](execution.md)에
 
 각 자식이 돌아온 뒤 GitHub 상태를 새로 읽고 필수 결과를 검증합니다. 정확한 head, 검사, 처리 가능한 스레드 종료, 현재 head 요약의 정확한 재검토 대상 마커, 각 필수 현재 요청 또는 이후 리뷰, 답글이나 코드 변경 발행 후 담당자가 요구하는 정확히 하나의 현재 head 요약을 확인합니다. 자식이 답글이나 코드 변경을 발행하지 않았으면 요약은 필요하지 않습니다. `COMMENTED` 상태만으로 코드 변경 대상을 추론하거나, 자식 영수증을 신뢰하거나, Sweep에서 자식 절차를 반복하지 않습니다. 근거가 없거나 재구성할 수 없으면 `Unverifiable`입니다. PR 하나의 부분 발행은 권한을 넓히거나 독립적인 행을 멈추게 하지 않습니다.
 
-<!-- tigerkit:summary-body -->
 <a id="summary-body-verification"></a>
 ### 요약 본문 검증
 
-요약은 파일이나 구조화된 도구 인수에 리터럴로 준비합니다. 게시·갱신할 때마다, 자식의 발행을 확인할 때도 정확한 댓글 본문을 새로 읽어 원문을 별도로 출력하지 않고 [본문 검사기](../../tk-pr-respond/scripts/check_summary.py)의 표준 입력으로 전달합니다.
-
-```sh
-python3 "$respond/scripts/check_summary.py" --head "$sha" --mentions kim lee --rereview kim
-```
-
-`respond`는 설치된 tk-pr-respond 경로, `sha`는 현재 head입니다. 본문과 별도로 승인된 전체 멘션 대상과 재검토 마커 대상을 각각 지정합니다. 빈 명단도 옵션을 씁니다. 이 검사는 해당 본문의 마커와 멘션만 대조합니다. 근거 누락이나 검사 실패는 `Unverifiable`입니다. 발행 담당자는 head당 요약 하나를 유지하며 같은 댓글을 수정하고 다시 읽어 확인합니다.
-<!-- /tigerkit:summary-body -->
+요약을 준비하거나 자식의 발행을 확인할 때 [본문 검증 절차](../../tk-pr-respond/references/summary-body.md)를 읽습니다. 게시·갱신할 때마다 실제 댓글을 새로 읽어 검사합니다. 근거 누락이나 검사 실패는 `Unverifiable`입니다.

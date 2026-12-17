@@ -13,6 +13,9 @@ with Path("pair.svg").open("x", encoding="utf-8") as out:
     out.write(svg)
 ```
 
+<a id="actor"></a>
+## 배역과 자세
+
 - `actor(이름,x,y,배율,emotion,pose,angle,flip=False,tilt=0,look=0,held="",turn=0,shadow=False,reach=None,wear="")`에서 (x,y)는 얼굴 중심입니다. 기본값은 1, smile, stand, straight입니다. 반폭은 약 100, 발은 y+140, 머리 끝은 y-80입니다. 라미 귀는 y-138, 비트 안테나는 y-102, 치로 발은 y+75입니다. 배율만큼 거리를 곱하세요. flip은 좌우 반전, tilt는 고개 각도, turn은 전신 회전, look은 눈동자 이동(-3~3)입니다. held에 소품을 넣으면 손을 모아 들며 팔 자세를 대신합니다. 뒷모습에서는 소품을 따로 놓으세요.
 - 이름은 tobi 토비, rami 라미, monggu 몽구, chiro 치로, bit 비트입니다. angle은 straight side(오른쪽 사선) back입니다. 표정은 smile excited curious wink dozing sad cry angry surprised hmm laugh worried neutral love smug dizzy, 자세는 stand wave yuhoo pointingright thinking shrug run sit hug fly sneak bow입니다. 날개 동작은 치로에 맞춰 단순화했습니다.
 - 톰(tom), 보미(bomi), 준(jun), 나리(nari)도 같은 표정과 자세를 씁니다. 사람의 소매와 옷 무늬, 머리 모양은 캐릭터별로 달라집니다. 양손 위치를 직접 지정하면 손끝은 피부색으로, 소매는 옷에 맞춰 그립니다.

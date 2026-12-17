@@ -27,9 +27,9 @@
 
 [공용 HTML 출력의 최종 검사](../../tk-explain/references/html/references/html-output.md#static-checks-and-render-verification)를 적용합니다. 렌더링한 결론, 주장과 출처 사이의 링크, 수량, ID와 포함 범위를 원래 근거에 대조합니다. 선택한 렌더러가 실패하거나 필수 상호작용을 지원하지 않으면 그 분기를 차단하고 다른 형식으로 바꾸려면 사용자 결정을 받습니다.
 
-HTML을 사람에게 전달할 때는 설치된 [공통 피드백 후처리](../../tk-explain/references/html/references/feedback-studio.md)를 적용하고 기본 피드백 주입본(명시적 제외 요청 시 제외본) `<stem>.html` 한 벌을 열람본으로 안내합니다. 원본·receipt는 근거 폴더에 보존하고, 기존 전용 인터페이스·검증 의무와 두 검증 상태의 구분을 유지합니다.
+HTML을 사람에게 전달할 때는 설치된 [공통 피드백 후처리](../../tk-explain/references/html/references/feedback-studio.md)에 `--owner-skill tk-research --source-path <확인한 원고>`를 넘깁니다. 원고는 실제 재생성에 쓰는 파일입니다. 열람본은 `<stem>.html` 한 벌로 안내하고 사용자가 명시적으로 요청한 경우에만 피드백을 뺍니다. 원본과 receipt는 근거 폴더에 보존하고 기존 전용 인터페이스와 검증 의무를 유지합니다.
 
-[공용 전달 절차](../../tk-explain/references/html/references/feedback-studio.md)를 적용할 때 `--owner-skill tk-research --source-path <확인한 원고>`를 넘깁니다. 원고는 실제 재생성에 쓰는 파일입니다. 위임받은 산출물은 선택한 형식과 이유를 완료 보고에 씁니다.
+위임받은 산출물은 선택한 형식과 이유를 완료 보고에 씁니다.
 
 검증 패널에는 정적·산출물 확인과 화면·동작 확인의 결과를 별도로 포함합니다. 사용자가 화면 확인을 요청하거나 중요한 시각·상호작용 불확실성 때문에 확인이 필요하면 `tk-verify`를 사용합니다. 실행하지 않은 확인은 해당하는 이유에 따라 요청되지 않았거나 이용할 수 없었다고 정직하게 보고합니다. 정적 receipt만으로 테마, 키보드, 탐색이나 상호작용의 성공을 주장하지 않습니다.
 

@@ -12,7 +12,9 @@
 
 만화를 고르면 [tk-comics](../../../tk-comics/SKILL.md)에 독자와 선수 지식, 마지막에 답할 질문, 확인된 사실과 같은 사례에서 추적할 값을 전달합니다. 결론에 필요한 행동과 근거는 본편에 두고, 추가 증명이나 반례는 펼쳐 읽도록 구성합니다. 컷별 WebP와 각 컷의 대체 텍스트를 받아 [만화 배치](../html/references/html-assembly.md#comic)에 따라 넣습니다.
 
-- [선택 기준](references/explanation-selection.md)은 이해를 돕는 표현이 아직 정해지지 않았을 때 읽습니다.
+<a id="explanation-selection"></a>
+과거 산출물의 형식과 기법 ID는 보존합니다. 새 자료를 만들 때는 기존 기법 ID와 형식 카탈로그를 제외하고 독자의 목적에 맞는 매체 하나를 고릅니다. 사용자가 지정한 설명 방식이나 여러 변형 요청을 우선합니다.
+
 - [설명 페이지 작성·검사](references/author-check.md)는 페이지를 만들거나 고칠 때, [기술 스택 맵](references/stack-map.md)은 해당 도식을 요청받았을 때 읽습니다.
 - [그림 배치](references/illustration-planning.md), [AI 그림 위임](references/raster-illustration.md), [정밀 PNG](references/summary-image.md), [독립 애니메이션 SVG](references/animated-svg.md), [영상](references/video-output.md)은 선택된 제작 방식에만 적용합니다.
 
