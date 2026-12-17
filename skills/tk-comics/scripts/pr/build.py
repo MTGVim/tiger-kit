@@ -603,6 +603,8 @@ def write_preview(primary, title):
 <style>
 body{{margin:0}}
 main{{background:var(--tk-stage)}}
+/* 좁은 화면에서는 도구 모음 위의 맨 위로 버튼(44px)과 마지막 컷을 8px 띄운다. */
+@media screen and (max-width:600px){{main{{margin-bottom:52px}}}}
 img{{display:block;margin:auto;width:100%;max-width:480px}}
 [data-mobile-preview]{{max-width:480px;margin:auto;padding-block:8px;color:var(--tk-stage-ink)}}
 [data-mobile-preview] summary{{padding-inline:8px}}
