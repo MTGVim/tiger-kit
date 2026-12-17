@@ -43,7 +43,7 @@ explainroo render film --quality final --out render.mp4
 - 화면 렌더에 무음 트랙이나 기본 효과음이 있으면 외부 음원을 붙이기 전에 `ffmpeg -n -i render.mp4 -map 0:v:0 -c:v copy -an picture.mp4`로 화면 사본을 만듭니다. 낭독만 있을 때는 `mode: animation`과 이 사본의 `video_path`를 지정하고 `python3 <tk-video>/references/video/scripts/build_movie.py --manifest narration.json --audio narration.wav --output final.mp4`로 조립합니다.
 - 배경음이나 효과음도 있으면 승인한 음원을 시간표대로 섞고 말하는 동안 배경음을 낮춥니다. 전체 길이에 맞춘 스테레오 믹스를 화면 사본에 한 번만 넣고 `audio_role: mixed`, `narration_reference_path`에 기준 믹스 WAV를 지정합니다. 내장 오디오를 쓸 때는 `--audio`를 생략합니다.
 - 내레이션이 있으면 `narration_requested: true`, 합성 음성이 있으면 `tts_receipts`와 [합성 고지](../video/references/assembly.md#tts-disclosure-gate)를 적용합니다. 마지막 발화 뒤 여백이 있으면 영상 시작부터 마지막 발화 끝까지의 낭독 전용 WAV를 `speech_reference_path`에 넣습니다. 자막을 넣을 때는 마지막 자막도 그 시각에 한 프레임 이내로 맞춥니다.
-- 같은 입력으로 `--check-only`를 먼저 실행합니다. [전달 묶음](../video/references/assembly.md#narrated-output-bundle)의 실제 MP4에서 `audio_comparison` 결과, 첫·중간·마지막 발화와 화면·자막의 동기, 합성 고지와 한글 표시를 확인합니다. [피드백 플레이어](studio.md)에는 검증한 조립본을 연결합니다.
+- 같은 입력으로 `--check-only --compact`를 먼저 실행합니다. [전달 묶음](../video/references/assembly.md#narrated-output-bundle)의 실제 MP4에서 `audio_comparison` 결과, 첫·중간·마지막 발화와 화면·자막의 동기, 합성 고지와 한글 표시를 확인합니다. [피드백 플레이어](studio.md)에는 검증한 조립본을 연결합니다.
 
 ## 프로젝트 한글 글꼴
 
