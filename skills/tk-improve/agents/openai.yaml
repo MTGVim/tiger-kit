@@ -1,5 +1,5 @@
 interface:
-  short_description: "대상과 주제에 맞는 개선 후보 하나를 시험하고 효과가 확인되면 커밋합니다."
-  default_prompt: "$tk-improve로 대상이나 주제에서 개선 후보 한 건을 고르세요. 별도 축이 없으면 문서·안정화·토큰 효율을 검토하고, 요청에 명시된 범위에서만 사용자 인터페이스를 바꾸세요."
+  short_description: "주제에서 개선 후보를 최대 세 건 시험하고 검증을 통과한 변경을 각각 커밋합니다."
+  default_prompt: "$tk-improve로 주제의 개선 후보를 최대 세 건 시험하고 검증을 통과한 변경을 각각 커밋하세요."
 policy:
   allow_implicit_invocation: true

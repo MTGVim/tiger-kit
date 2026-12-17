@@ -32,7 +32,7 @@ npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill 
 | 오류 원인 조사와 수정 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 프로젝트 아이디어·목표·방향과 일반 계획 검토 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
 | UI 배치 비교 및 제품 설계 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) · [UI 배치 비교](skills/tk-brainstorm/references/ui-layout-comparison.md) |
-| 대상과 주제를 정해 개선 후보 한 건을 발굴하고 검증 후 커밋 | [tk-improve](skills/tk-improve/SKILL.md) |
+| 주제에서 개선 후보를 최대 세 건 시험하고 검증을 통과한 변경을 커밋 | [tk-improve](skills/tk-improve/SKILL.md) |
 | 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
 | 제작 결과 비교, 갤러리 갱신 또는 “이 제작 비교에서 A 채택만 기록해 주세요” | [tk-research](skills/tk-research/SKILL.md) |
@@ -114,7 +114,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 기획과 API를 확인해 준비된 범위부터 구현하고 검증합니다. |
-| [tk-improve](skills/tk-improve/SKILL.md) | `hybrid` | 별도 축을 정하지 않으면 문서·안정화·토큰 효율에서 후보 한 건을 시험합니다. 개선을 입증하면 로컬에 커밋하며, 등록한 주제는 다른 worktree에서도 이어갈 수 있습니다. |
+| [tk-improve](skills/tk-improve/SKILL.md) | `hybrid` | 축을 정하지 않으면 문서·안정화·토큰 효율을 검토합니다. 미시험 후보를 이어 받고 새 후보를 찾아 최대 세 건을 시험하며, 입증한 개선을 각각 로컬에 커밋합니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그·보안·성능·구조·테스트·제품 중 여러 축을 골라 한 라운드씩 이어 가거나 전체를 탐색합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |

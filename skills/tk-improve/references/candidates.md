@@ -8,10 +8,10 @@
 - **실행 성능**은 요청에 지연, 실행 시간, 메모리나 처리량이 개선 목표로 들어 있을 때 측정 기준을 정해 다룹니다.
 - **기능·사용성·시각 품질**은 사용자가 요청한 사용자 경험과 변경 범위를 적용합니다. 무인 실행에서는 기준 결과, 검증 방법과 변경할 수 있는 동작이 확인된 후보를 고릅니다. 제품 결정이나 확인할 수 없는 품질 판정이 남으면 후보와 근거를 기록하고 보류합니다.
 
-후보 발굴은 최대 세 건이 기본입니다. 유효 후보가 줄어들 때만 추가 탐색하고, 넓은 감사를 명시적으로 맡겼다면 감사 쪽 후보를 더 받아도 이번 시험은 한 건만 고릅니다. 목표의 누적 채택 건수는 예약별 종료 조건으로 계산합니다.
+회차마다 유효한 미시험 후보를 먼저 포함하고 부족한 수만큼 새 근거를 찾아 최대 세 건을 시험합니다. 넓은 감사를 명시적으로 맡겼다면 감사에서 후보를 더 받아도 이번 회차의 시험은 최대 세 건입니다.
 
 ## 출처
 
-[Karpathy autoresearch의 실험 순서](https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md#the-experiment-loop)와 [Udit Goenka autoresearch의 단일 변경 검증](https://github.com/uditgoenka/autoresearch/blob/3b18f5e030bb55a46ba4bab3b397e2bf49465cb0/guide/getting-started.md)을 대조했습니다. 두 절차는 한 번에 변경 한 건을 비교하며 발굴 후보 수를 고정하지 않습니다. [Orchestra의 가설 선택과 재검토](https://github.com/Orchestra-Research/AI-Research-SKILLs/blob/773a52944ba4747a18bd4ae9ade53fff041adcbc/0-autoresearch-skill/SKILL.md#the-two-loop-architecture)도 가설 한 건씩 시험하고 진척이 멈추면 후보를 다시 봅니다.
+[Karpathy autoresearch의 실험 순서](https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md#the-experiment-loop)와 [Udit Goenka autoresearch의 단일 변경 검증](https://github.com/uditgoenka/autoresearch/blob/3b18f5e030bb55a46ba4bab3b397e2bf49465cb0/guide/getting-started.md)을 참고했습니다. Karpathy의 절차는 변경 한 건씩 비교합니다. Udit Goenka 문서의 위 고정 경로는 이번 확인에서 404를 반환했습니다. [Orchestra의 가설 선택과 재검토](https://github.com/Orchestra-Research/AI-Research-SKILLs/blob/773a52944ba4747a18bd4ae9ade53fff041adcbc/0-autoresearch-skill/SKILL.md#the-two-loop-architecture)도 가설 한 건씩 시험하고 진척이 멈추면 후보를 다시 봅니다.
 
-한 건씩 비교하고 결과를 남기는 기준을 유지합니다(keep). TigerKit은 기존 후보를 먼저 재사용하고 발굴을 최대 세 건으로 제한하며 검증 뒤 커밋합니다(adapt). 무한 반복, 검증 전 커밋과 upstream 런타임은 제외합니다(omit). upstream 실행 결과는 재현하지 않았습니다.
+한 건씩 비교하고 결과를 남기는 기준을 유지합니다(keep). TigerKit은 미시험 후보를 먼저 이어 받아 호출당 최대 세 건을 시험하고 검증을 통과한 변경을 각각 커밋합니다(adapt). 무한 반복, 검증 전 커밋과 upstream 런타임은 제외합니다(omit). upstream 실행 결과는 재현하지 않았습니다.
