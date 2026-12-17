@@ -204,11 +204,19 @@ def _subject(who, x, y, zoom, tilt=0, reverse=False, angle="straight"):
     )
 
 
-def _bubble(text, x, y, tip, width, size=31):
+def _bubble(text, x, y, tip, width, size=31, *, compact=False):
     wrapped = _wrap(text, width - 60, size)
-    if wrapped.count("|") > 1:
-        raise ValueError("자동 구도에는 대사를 두 줄까지 넣으세요. " + text)
-    return say(wrapped, x, y, tip, size=size)
+    if wrapped.count("|") <= 1:
+        return say(wrapped, x, y, tip, size=size)
+    if compact and "|" not in text:
+        # 두 화자의 자리는 그대로 두고 좌우 여백만 21씩 남긴다.
+        wrapped = _wrap(text, width - 42, size)
+        if wrapped.count("|") == 1:
+            bubble = say(wrapped, x, y, tip, size=size, width=width)
+            # 파일명 등은 렌더할 때 더 작아질 수 있다. 343px 한 열에서 14px를 지킨다.
+            if bubble.regions[0].size >= 27:
+                return bubble
+    raise ValueError("자동 구도에는 대사를 두 줄까지 넣으세요. " + text)
 
 
 def close(
@@ -630,7 +638,7 @@ def counter(first, second, cards, footer, *, focus=(), bg="cafe", keep=None):
             reverse = keep == "left"
         layers.append(_subject(who, x, face, zoom, reverse=reverse))
         if text:
-            layers.append(_bubble(text, x, 77, (x, 185 if close_up else 170), 285, 28))
+            layers.append(_bubble(text, x, 77, (x, 185 if close_up else 170), 285, 28, compact=True))
     layers.extend(
         [
             box(0, desk, 600, 480 + extra - desk, "#efbd92", 0),
