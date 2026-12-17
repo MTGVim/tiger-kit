@@ -94,14 +94,15 @@ def extract(text: str, suffix: str):
             if number > 1 and line.strip() == '---':
                 frontmatter = False
             continue
-        marker = re.match(r'^\s*(`{3,}|~{3,})', line)
-        if marker:
-            if fence is None:
-                fence = marker[1][0]
-            elif marker[1][0] == fence:
+        marker = re.match(r'^\s*(`{3,}|~{3,})(.*)$', line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
                 fence = None
             continue
-        if fence or line.lstrip().startswith(('>', '<!--')):
+        if marker and (marker[1][0] == '~' or '`' not in marker[2]):
+            fence = marker[1]
+            continue
+        if line.lstrip().startswith(('>', '<!--')):
             continue
         clean = re.sub(r'`+[^`]*`+', '', line).strip()
         heading = re.match(r'^#{1,6}\s+(.+?)(?:\s+~)?$', clean)
