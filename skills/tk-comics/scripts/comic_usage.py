@@ -83,16 +83,16 @@ def check_literals(node, name, target):
     unknown.difference_update(known)
     if name == "actor":
         check_hands(known.get("held"), known.get("reach"), known.get("angle") == "back")
+    minimum_size = {"say": 22, "dialogue": 24, "caption": 22, "formula": 28}.get(name, 19)
     if "size" in known:
-        lower = {"say": 22, "dialogue": 24, "caption": 22, "formula": 28}.get(name, 19)
         size = known["size"]
-        if type(size) not in (int, float) or not size >= lower:
-            raise ValueError(f"{name} 글자 크기는 {lower} 이상입니다.")
+        if type(size) not in (int, float) or not size >= minimum_size:
+            raise ValueError(f"{name} 글자 크기는 {minimum_size} 이상입니다.")
     if name in ("say", "label", "word") and isinstance(known.get("value"), str):
         value = known["value"]
-        size = known.get("size", params["size"].default)
+        size = minimum_size if "size" in unknown else known.get("size", params["size"].default)
         width = known.get("width", params["width"].default)
-        can_measure = not unknown.intersection(("width", "size"))
+        can_measure = "width" not in unknown and ("size" not in unknown or "width" in known)
         if name == "say":
             if can_measure and (width is not None or "kind" not in unknown):
                 kind = known.get("kind", params["kind"].default)
