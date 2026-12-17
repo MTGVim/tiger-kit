@@ -54,10 +54,8 @@ def call_arguments(node, params):
     return args, unknown
 
 
-def check_literals(node, name, target):
+def check_literals(node, name, params, args, unknown):
     """대본의 위치 인수와 키워드에서 확인할 수 있는 값만 검사한다."""
-    params = signature(comic.draw_actor if name == "actor" else target).parameters
-    args, unknown = call_arguments(node, params)
     known = {}
     for key in (
         "size",
@@ -79,8 +77,7 @@ def check_literals(node, name, target):
                 known[key] = ast.literal_eval(args[key])
             except (ValueError, TypeError):
                 pass
-    unknown.update(args)
-    unknown.difference_update(known)
+    unknown = (unknown | args.keys()) - known.keys()
     if name == "actor":
         check_hands(known.get("held"), known.get("reach"), known.get("angle") == "back")
     minimum_size = {"say": 22, "dialogue": 24, "caption": 22, "formula": 28}.get(name, 19)
@@ -217,45 +214,36 @@ def report(path):
         target = functions.get(module, {}).get(name)
         if target is None:
             continue
+        parameters = signature(comic.draw_actor if name == "actor" else target).parameters
+        args, unknown = call_arguments(node, parameters)
         try:
-            check_literals(node, name, target)
+            check_literals(node, name, parameters, args, unknown)
         except (TypeError, ValueError, OverflowError) as error:
             errors.append(f"{node.lineno}행 {name} · {error}")
         if module == "direction":
             calls[name] += 1
-            if name in ("caption", "tableau"):
-                keys = {kw.arg: kw.value for kw in node.keywords}
-                if name == "caption" or "caption" in keys:
-                    pos = (
-                        node.args[1]
-                        if name == "caption" and len(node.args) > 1
-                        else keys.get(
-                            "position" if name == "caption" else "caption_position"
-                        )
-                    )
-                    positions[
-                        "top"
-                        if pos is None
-                        else pos.value
-                        if isinstance(pos, ast.Constant)
-                        and pos.value in ("top", "top-left", "bottom")
-                        else "?"
-                    ] += 1
+            if name == "caption" or (name == "tableau" and "caption" in args):
+                key = "position" if name == "caption" else "caption_position"
+                pos = args.get(key)
+                if isinstance(pos, ast.Constant) and pos.value in ("top", "top-left", "bottom"):
+                    positions[pos.value] += 1
+                elif pos is not None or key in unknown:
+                    positions["?"] += 1
+                else:
+                    positions[parameters[key].default] += 1
         if module == "lesson":
             has_lesson = True
-        parameters = signature(target).parameters
-        keywords = {kw.arg: kw.value for kw in node.keywords}
         for key, counts in (("cut", cuts), ("shape", shapes)):
             if key not in parameters:
                 continue
-            value = keywords.get(key)
+            value = args.get(key)
             if (
                 isinstance(value, ast.Constant)
                 and isinstance(value.value, str)
                 and value.value.isidentifier()
             ):
                 counts[value.value] += 1
-            elif value is not None or None in keywords:
+            elif value is not None or key in unknown:
                 counts["?"] += 1
             else:
                 counts[parameters[key].default] += 1
