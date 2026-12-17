@@ -606,11 +606,13 @@ def _row(cards, x, y, focus, pitch=600):
 
 def counter(first, second, cards, footer, *, focus=(), bg="cafe", keep=None):
     """두 화자와 같은 탁자에 배열을 놓고 변화를 보여 준다."""
+    focus = tuple(focus)
     if keep is not None:
-        focus = tuple(focus)
         if keep not in ("left", "right") or len(focus) != 1:
             raise ValueError("기준 카드 한 장과 남길 방향 left 또는 right를 정하세요.")
-    close_up = keep is not None and 2 <= len(cards.items) <= 4
+    close_up = (keep is not None and 2 <= len(cards.items) <= 4) or (
+        len(cards.items) == 1 and bool(focus)
+    )
     row = (
         cards.row(300, 443, focus=focus, size=103, gap=18)
         if close_up else _row(cards, 300, 380, focus)
