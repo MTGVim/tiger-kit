@@ -76,26 +76,63 @@ def location(value):
 
 
 
-def comparison(value, refs, chapter):
-    fields(value, ["title", "before", "after"])
-    figure = {"title": text(value["title"], "figure.title")}
+def block_index(value, refs, label):
+    if type(value) is not int or not 1 <= value <= len(refs):
+        raise ValueError(f"{label}에 1부터 {len(refs)}까지의 블록 번호를 넣으세요.")
+    return value - 1
+
+
+def comparison(value, refs, label, condition="title"):
+    fields(value, [condition, "before", "after"])
+    figure = {condition: text(value[condition], f"{label}.{condition}")}
     labels = {"old": "변경 전", "new": "변경 후"}
     for field, side, syntax in (("before", "old", "path:old:줄"), ("after", "new", "path:줄")):
-        name = f"{chapter}장 figure.{field}"
+        name = f"{label}.{field}"
         pair = value[field]
         if not isinstance(pair, list) or len(pair) != 2:
             raise ValueError(f"{name}에 설명과 블록 번호를 넣으세요.")
-        index = pair[1]
-        if type(index) is not int or not 1 <= index <= len(refs):
-            raise ValueError(f"{name}에 1부터 {len(refs)}까지의 블록 번호를 넣으세요.")
-        actual = refs[index-1]["side"]
+        index = block_index(pair[1], refs, name)
+        actual = refs[index]["side"]
         if actual != side:
             raise ValueError(
-                f"{name}가 {index}번 블록({labels[actual]} 판)을 가리킵니다. "
+                f"{name}가 {index + 1}번 블록({labels[actual]} 판)을 가리킵니다. "
                 f"{field}에는 {syntax} 형식의 {labels[side]} 블록이 필요합니다."
             )
-        figure[field] = dict(label=text(pair[0], field), index=index-1)
+        figure[field] = dict(label=text(pair[0], name), index=index)
     return figure
+
+
+def items(value, label, minimum=1):
+    if not isinstance(value, list) or len(value) < minimum:
+        raise ValueError(f"{label}에 항목을 {minimum}개 이상 넣으세요.")
+    return value
+
+
+def tree_nodes(value, refs, label):
+    nodes = []
+    for node in items(value, label):
+        fields(node, ["label"], ["block", "children"])
+        result = dict(label=text(node["label"], label))
+        if "block" in node:
+            result["index"] = block_index(node["block"], refs, label)
+        if "children" in node:
+            result["children"] = tree_nodes(node["children"], refs, label)
+        nodes.append(result)
+    return nodes
+
+
+def patterns(value, refs, label):
+    result = []
+    for pattern in items(value, label):
+        fields(pattern, ["label", "example", "blocks"])
+        indices = [block_index(number, refs, label) for number in items(pattern["blocks"], label, 2)]
+        if len(set(indices)) != len(indices) or any("pattern" in refs[index] for index in indices):
+            raise ValueError(f"{label}의 각 블록은 한 번만 지정하세요.")
+        for index in indices:
+            refs[index]["pattern"] = len(result)
+        result.append(dict(label=text(pattern["label"], label), example=text(pattern["example"], label),
+                           indices=indices))
+    return result
 
 
 def parse(spec, diff):
@@ -120,7 +157,8 @@ def parse(spec, diff):
                 raise ValueError(f"{i}장 also는 위치 배열입니다.")
             refs = [location(v) for v in [step["at"], *extra]]
         else:
-            fields(step, ["title", "text", "blocks"], ["check", "cue", "figure", "ids"])
+            fields(step, ["title", "text", "blocks"], ["check", "cue", "figure", "ids",
+                                                      "examples", "tree", "patterns"])
             if not isinstance(step["blocks"], list) or not step["blocks"]:
                 raise ValueError(f"{i}장 blocks에 설명할 코드를 넣으세요.")
             ids = step.get("ids", [f"read-{i}-{j+1}" for j in range(len(step["blocks"]))])
@@ -141,13 +179,23 @@ def parse(spec, diff):
                 if len(entry) == 3:
                     ref["cue"] = text(entry[2], f"{i}장 {j}번 그림 문구")
                 refs.append(ref)
-        if "figure" in step and not diff:
-            raise ValueError("변경 전후 그림은 Diff에서 사용하세요.")
-        steps.append(dict(title=text(step["title"], "title"), text=text(step["text"], "text"),
-                          check=text(step["check"], "check") if "check" in step else "",
-                          cue=text(step["cue"], "cue") if "cue" in step else "",
-                          figure=comparison(step["figure"], refs, i) if "figure" in step else None,
-                          chapter=group, refs=refs))
+        if not diff and any(key in step for key in ("figure", "examples", "patterns")):
+            raise ValueError(f"{i}장 figure, examples, patterns는 Diff에서 사용하세요.")
+        chapter = dict(title=text(step["title"], "title"), text=text(step["text"], "text"),
+                       check=text(step["check"], "check") if "check" in step else "",
+                       cue=text(step["cue"], "cue") if "cue" in step else "",
+                       figure=comparison(step["figure"], refs, f"{i}장 figure") if "figure" in step else None,
+                       chapter=group, refs=refs)
+        if "examples" in step:
+            chapter["examples"] = [
+                comparison(row, refs, f"{i}장 examples {j}행", "input")
+                for j, row in enumerate(items(step["examples"], f"{i}장 examples"), 1)
+            ]
+        if "tree" in step:
+            chapter["tree"] = tree_nodes(step["tree"], refs, f"{i}장 tree")
+        if "patterns" in step:
+            chapter["patterns"] = patterns(step["patterns"], refs, f"{i}장 patterns")
+        steps.append(chapter)
     return title, steps, overview
 
 
@@ -330,6 +378,12 @@ def main():
         if "reason" in file:
             print(f"{path} · 개요에만 표시 · {file['reason']}", file=log)
     if args.command == "check":
+        for i, step in enumerate(data[1], 1):
+            for j, ref in enumerate(step["refs"], 1):
+                for paragraph in re.split(r"\n\s*\n", ref.get("note", "")):
+                    if paragraph.startswith("예:") and not re.search(r"`[^`]+`|[0-9→]", paragraph[2:]):
+                        print(f"경고 · {i}장 {j}번 블록 · 예시에 구체적인 입력과 결과가 있는지 확인하세요.",
+                              file=sys.stderr)
         return
     output = args.output.absolute()
     if output.suffix != ".html":

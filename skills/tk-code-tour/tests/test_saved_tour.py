@@ -27,7 +27,8 @@ class SavedTour(unittest.TestCase):
         git('init', '-q')
         code = root / 'example.py'
         code.write_text('a = 1\nb = 2\nc = 3\n', encoding='utf-8')
-        git('add', code.name)
+        (root / 'background.py').write_text('base = 1\n', encoding='utf-8')
+        git('add', code.name, 'background.py')
         git('commit', '-qm', 'before')
         code.write_text('a = 1\nx = 4\ny = 5\nb = 2\nc = 3\n', encoding='utf-8')
         git('commit', '-qam', 'after')
@@ -230,8 +231,8 @@ class SavedTour(unittest.TestCase):
                 item = page.locator('.fileChanges li').filter(has_text=path)
                 expect(item).to_contain_text(reason)
             expect(page.locator('.fileChanges')).to_contain_text('old.py → moved.py')
-            expect(page.locator('.loc').first).to_have_text('배경 코드 · 1행')
-            expect(page.locator('.loc').last).to_have_text('변경 후 1행')
+            expect(page.locator('.blockHeading .blockNumber')).to_have_text(['01', '02'])
+            expect(page.locator('.backgroundLabel')).to_have_text('배경 코드')
             page.close()
 
     def test_old_suffix_in_new_filename_is_not_a_revision(self):
@@ -284,6 +285,76 @@ class SavedTour(unittest.TestCase):
                 self.assertTrue(self.entry.samefile(other))
                 self.assertEqual(other.read_bytes(), updated)
                 self.entry.unlink()
+
+    def test_optional_chapter_aids_validate_evidence(self):
+        self.chapter.update(examples=[dict(input='같은 입력', before=['이전', 2], after=['이후', 2])])
+        result = self.build(check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('1장 examples 1행.before가 2번 블록', result.stderr)
+        self.chapter.pop('examples')
+        self.chapter['tree'] = [dict(label='루트', children=[dict(label='항목', block=True)])]
+        result = self.build(check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('1장 tree에 1부터 2까지', result.stderr)
+        self.chapter.pop('tree')
+        self.chapter['patterns'] = [dict(label='반복', example='교체', blocks=[1, 2])] * 2
+        result = self.build(check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('각 블록은 한 번만', result.stderr)
+        self.chapter.pop('patterns')
+        self.chapter['blocks'][0][1] += '\n\n예: 명령어 한 번으로 바뀐 줄입니다.'
+        self.chapter['blocks'][1][1] += '\n\n예: `x`를 읽으면 이전에는 오류가 났습니다.'
+        self.build()
+        result = self.tour('check', self.index, self.story, check=False)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('1장 1번 블록', result.stderr)
+        self.assertNotIn('1장 2번 블록', result.stderr)
+
+    def test_optional_chapter_aids_in_offline_download(self):
+        self.add_tests(2)
+        self.chapter.pop('figure')
+        self.chapter.update(
+            cue='변수 추가',
+            examples=[dict(input='변수 조회', before=['조회 실패', 1], after=['`x` 반환', 2])],
+            tree=[dict(label='루트', children=[dict(label='새 변수', block=2)])],
+            patterns=[dict(label='검증 반복', example='같은 값 범위 검사', blocks=[3, 4])],
+        )
+        self.chapter['blocks'][0].append('이전 흐름도 문구')
+        self.chapter['blocks'] += [['test_example.py:1', '첫 검증'], ['test_example.py:2', '둘째 검증'],
+                                   ['background.py:1', '기존 설정']]
+        self.build()
+        saved = self.entry.with_name('saved.html')
+        with studio.FeedbackStudioTests().chrome() as (browser, expect):
+            page = browser.new_page(offline=True, viewport={'width': 375, 'height': 760})
+            page.goto(self.entry.as_uri())
+            with page.expect_download() as download:
+                page.locator('.fs-controls [data-ht-download]').click()
+            download.value.save_as(saved)
+            page.goto(saved.as_uri())
+            page.set_default_timeout(4500)
+            expect(page.locator('.walkTitle .cueBadge')).to_have_text('변수 추가')
+            self.assertEqual(page.locator('.pathway,.sequence,.walkChart').count(), 0)
+            self.assertNotIn('이전 흐름도 문구', page.locator('#reader').inner_text())
+            expect(page.locator('.patternSummary')).to_be_hidden()
+            page.get_by_role('button', name='x 반환 · 02번 블록으로 이동').click()
+            expect(page.locator('[data-feedback-location="read-1-2"]')).to_be_focused()
+            page.get_by_role('button', name='새 변수 · 02번 블록으로 이동').click()
+            expect(page.locator('.evidenceTree .blockNumber')).to_have_text('변경 · 02')
+            page.locator('#options summary').click()
+            page.locator('#ignoreTests').uncheck()
+            page.locator('#options summary').click()
+            expect(page.locator('.patternSummary')).to_contain_text('핵심 1개 · 반복 변경만 1개')
+            expect(page.locator('.patternSummary')).to_contain_text('검증 반복 · 1개 파일 · 2개 블록')
+            expect(page.locator('[data-feedback-location="read-1-3"]')).to_be_hidden()
+            page.get_by_role('button', name='파일로 이동').click()
+            expect(page.locator('.shortcuts button .blockNumber')).to_have_text(['01 · 02', '03 · 04', '05'])
+            page.locator('.shortcuts button').filter(has_text='test_example.py').click()
+            expect(page.locator('[data-feedback-location="read-1-3"]')).to_be_focused()
+            expect(page.locator('[data-feedback-location="read-1-4"]')).to_be_hidden()
+            page.locator('.patternBlock > summary').last.click()
+            expect(page.locator('[data-feedback-location="read-1-4"]')).to_be_visible()
+            page.locator('.walkTitle').click()
+            expect(page.locator('.walk > summary .cueBadge')).to_be_visible()
 
     def test_test_only_tour_uses_view_settings(self):
         self.add_tests(2, tests_only=True)
@@ -397,7 +468,8 @@ class SavedTour(unittest.TestCase):
                 page.wait_for_function("document.querySelector('#overview').scrollTop === 0", timeout=1500)
                 page.set_viewport_size({'width': 1280, 'height': 800})
                 old = page.locator('[data-feedback-location="read-1-1"]')
-                expect(old.locator('.loc')).to_have_text('배경 코드 · 변경 전 1–3행')
+                expect(old.locator('.blockNumber')).to_have_text('01')
+                expect(old.locator('.backgroundLabel')).to_have_text('배경 코드')
                 expect(old.locator('.blockSummary')).to_have_text(note.split('\n')[0])
                 expect(old.locator('.blockNote')).to_have_text(note.split('\n')[-1])
                 self.assertEqual(old.locator('.focus:first-child').count(), 3)

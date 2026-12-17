@@ -83,7 +83,7 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 @media(max-width:800px) {
   .overviewBody {padding:20px 16px calc(20px + var(--tk-dock-clearance))}
 }
-/* The same figure is interactive on the overview and inside its chapter. */
+/* Explicit before/after figures can orient the reader from the overview. */
 #storyboard {display:flex;gap:1px;flex-wrap:wrap;background:var(--line);margin:0 0 14px;border-block:1px solid var(--line)}
 #storyboard figure {margin:0;flex:1 1 400px;min-width:0;padding:16px 20px;background:var(--soft)}
 #storyboard figcaption {text-align:center;font-size:13px;font-weight:650;overflow-wrap:anywhere}
@@ -105,20 +105,11 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 .outcome .symbol {width:95px;padding:3px 8px;font:600 14px/1 var(--mono);align-content:center;justify-items:start;gap:6px}
 .outcome .symbol:before {content:'';width:85%;height:3px;background:currentColor}
 .outcome .symbol:after {content:'';width:55%;height:3px;background:currentColor;opacity:.55}
-.sequence {align-items:flex-start;flex-wrap:wrap}
-#tour .sequence .point {flex:1 1 80px;position:relative}
-.sequence .point:not(:last-child):after {content:'→';position:absolute;right:-9px;top:9px;color:var(--dim);font-weight:600}
-.sequence .symbol {font:600 13px var(--mono);height:38px;width:38px;border-radius:50%;margin-bottom:4px}
 #intro {word-break:keep-all;overflow-wrap:anywhere}
+#storyboard[hidden] {display:none}
 @media(max-width:800px) {
   #storyboard figure {padding:12px}
   #storyboard .point b {font-size:12px}
-}
-#tour .pathway {display:flex;align-items:center;justify-content:space-evenly;gap:2px 12px;flex-wrap:wrap;color:var(--dim);border-top:1px solid var(--line);padding-block:4px}
-#tour .pathway .flowStep {color:var(--tk-ink);font-size:12px;font-weight:600;padding:8px 0;overflow-wrap:anywhere}
-@media(max-width:600px){
-  #tour .pathway {justify-content:flex-start;gap:0 7px}
-  #tour .pathway .flowStep {font-size:12px}
 }
 
 /* A continuous chapter list with a pinned narrative and inline evidence. */
@@ -134,7 +125,8 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 .storyChapter {font-size:16px;letter-spacing:-.03em;margin:22px 0 12px}
 .walk {margin:14px 0 24px;border:1px solid var(--line);border-radius:10px;scroll-margin-top:10px;overflow:clip}
 .walk>summary {display:flex;align-items:center;gap:12px;padding:11px 19px;cursor:pointer;font-size:15px;letter-spacing:-.02em}
-.walk>summary span {font:600 13px var(--mono);color:var(--blue)}
+.chapterNumber,.blockNumber {font:600 11px/1.5 var(--mono);color:var(--blue)}
+.cueBadge {background:var(--tk-selected);color:var(--blue);border-radius:4px;padding:2px 6px;font-size:11px;max-width:35%;overflow-wrap:anywhere}
 .walk[open]>summary {display:none}
 .walk>summary::after,.walkTitle::after {
   content:"";flex:none;width:7px;height:7px;margin:0 5px 3px auto;
@@ -142,9 +134,8 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 }
 .walkTitle::after {transform:rotate(225deg);margin-block:3px 0}
 .walk>summary::-webkit-details-marker {display:none}
-#tour .walkTitle {display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;font-size:15px;letter-spacing:-.02em;font-weight:650;line-height:1.375;overflow-wrap:anywhere}
+#tour .walkTitle {display:flex;width:100%;text-align:start;align-items:center;gap:8px;font-size:15px;letter-spacing:-.02em;font-weight:650;line-height:1.375;overflow-wrap:anywhere}
 #tour .walkControls {justify-content:flex-start;gap:14px;font-size:11.5px;margin-top:3px}
-.walkControls>span {font:11px var(--mono)}
 #tour .walkControls label {min-height:28px;font-weight:400}
 #tour .walkControls input {height:15px;width:15px}
 #tour .walkControls:has(input:checked) {color:var(--plus)}
@@ -158,6 +149,17 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 .walkChart {font-size:12px}
 .walkChart>b {display:block;margin-bottom:5px;font-weight:600}
 .walkChart .diagram {background:var(--soft);padding:12px 8px;border-radius:6px;margin:0}
+.exampleTable,.evidenceTree,.patternSummary {margin-block:12px;font-size:12px}
+.exampleTable {width:100%;table-layout:fixed;border-collapse:collapse;text-align:start}
+.exampleTable caption {text-align:start;font-weight:650}
+.exampleTable :is(th,td) {border-bottom:1px solid var(--line);padding:5px;vertical-align:top;text-align:start;overflow-wrap:anywhere}
+.exampleTable th p,.patternSummary li p {margin:0}
+#tour .evidenceLink {display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:3px 6px;text-align:start;color:var(--blue);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;max-width:100%;padding:2px}
+.evidenceTree {padding-inline-start:1.25em}
+.evidenceTree .evidenceTree {margin-block:2px;border-inline-start:1px solid var(--line)}
+.patternSummary ul {margin-block:4px;padding-inline-start:1.5em}
+.patternBlock {border-top:1px solid var(--line);scroll-margin-top:10px}
+.sourceFrame .patternBlock>summary {background:var(--tk-canvas)}
 #tour .fileDisclosure {display:none}
 #tour .shortcuts button {display:flex;gap:6px;align-items:center;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;margin-top:5px;font:11px/1.5 var(--mono)}
 #tour .shortcuts .snippetPath {line-height:1.6;word-break:normal}
@@ -169,20 +171,20 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 .sourceBlock {padding-top:10px}
 .sourceBlock+.sourceBlock {border-top:1px solid var(--line)}
 .blockHeading {margin:0 12px 5px;line-height:1.55}
-.sourceBlock .loc {font:600 11px/1.5 var(--mono);color:var(--blue)}
+.blockHeading .blockNumber {margin-inline-end:.65em}
+.backgroundLabel {margin-inline-start:.5em;color:var(--dim)}
+.shortcuts .blockNumber {flex:0 0 auto;max-width:35%;text-align:start;overflow-wrap:anywhere}
 .blockSummary {display:inline;margin:0;font:600 12.5px/1.55 var(--tk-font)}
 .blockHeading .sourceLink {margin-inline-start:.4em;font-size:11px;white-space:nowrap;color:var(--blue);text-decoration:underline}
 .sourceLink::before {content:"GitHub 원문"}
-.blockHeading:has(.blockSummary) .loc::after {content:": ";white-space:pre}
 .blockNote {font:400 12.5px/1.625 var(--tk-font);letter-spacing:-.015em;margin:0 12px 10px;white-space:pre-line}
 .sourceFrame {border:1px solid var(--line);border-radius:7px;overflow:clip}
 .sourceFrame summary {display:flex;align-items:center;gap:12px;background:var(--soft);padding:7px 12px;font:11px/1.5 var(--mono);cursor:pointer}
 .sourceFrame summary:before {content:"";flex:none;width:6px;height:6px;border:solid var(--dim);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
-.sourceFrame[open] summary:before {transform:rotate(45deg);margin-bottom:3px}
+.sourceFrame details[open]>summary:before,.sourceFrame[open]>summary:before {transform:rotate(45deg);margin-bottom:3px}
 .sourceFrame summary::-webkit-details-marker {display:none}
 .snippetPath {min-width:0;overflow-wrap:anywhere;margin-right:auto}
-.snippetPath span,.loc {color:var(--dim)}
-.loc {white-space:nowrap;font-size:11px}
+.snippetPath span {color:var(--dim)}
 #tour .snippetCode {overflow:auto;padding-block:0}
 .snippetCode:empty {min-height:var(--estimate)}
 #tour .snippetCode .num span {width:4.7ch}
@@ -191,8 +193,8 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 .splitLine>*+* {border-inline-start:1px solid var(--line)}
 .emptyCell {background:var(--soft)}
 #tour .snippetLine code {unicode-bidi:plaintext}
-#tour .walk:has(.walkControls input:checked)>summary span {color:var(--plus)}
-#tour .walk:has(.walkControls input:checked)>summary span:before {content:'✓ '}
+#tour .walk:has(.walkControls input:checked)>summary .chapterNumber {color:var(--plus)}
+#tour .walk:has(.walkControls input:checked)>summary .chapterNumber:before {content:'✓ '}
 #tour .walk:has(.walkControls input:checked):not([open]) {color:var(--dim);background:var(--soft)}
 #tour .walkText .point b {font-size:12px}
 #tour .overviewBody {padding-top:20px}
@@ -268,11 +270,6 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
   #tour .walkText .walkTitle {font-size:15px}
   #tour .walkText .prompt {font-size:12px}
 }
-#tour .overviewFlow {background:var(--soft);padding:14px 12px;font-size:16px}
-#tour .overviewFlow .flowStep {font-size:13px}
-#tour .sequence .point {flex-basis:64px}
-#tour .walkChart .sequence .symbol {height:28px;width:28px;font-size:11px}
-#tour .walkChart .sequence .point:after {top:3px}
 
 #project a {color:var(--blue);text-underline-offset:3px}
 #options {font-size:12px;color:var(--blue)}
@@ -302,7 +299,7 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 .change-D {color:light-dark(#d1242f,#f85149)}
 #tour .shortcuts .fileChange {width:14px;height:14px}
 #tour .sourceFrame summary .fileChange {margin-right:-6px}
-#tour.hideNotes :is(.blockNote,.blockSummary),#tour.hideNotes .loc::after {display:none}
+#tour.hideNotes :is(.blockNote,.blockSummary) {display:none}
 #tour.compactLines .snippetCode {line-height:1.35}
 #tour.compactLines .snippetLine code {min-height:1.4em}
 #tour.compactLines .snippetLine.focusStart {padding-top:2px}

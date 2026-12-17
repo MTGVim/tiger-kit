@@ -81,57 +81,40 @@
     $('project').append('  /  ',link);
   }
   $('intro').textContent = document.title;
-  if (!overview) $('summary').textContent = meta.subject || steps.map(step => step.title).join(' → ');
+  if (!overview) $('summary').textContent = meta.subject || '';
   const refs = steps.reduce((n,step) => n + step.refs.length,0);
   $('metrics').append(el('span',steps.length + '장'),el('span','코드 위치 ' + refs + '곳'),
     el('span',(meta.base ? '변경 파일 ' : '참조 파일 ') + (meta.base ? totals.count : files.length) + '개'));
   if (meta.base) $('metrics').append(stats(totals));
-  function diagram(first) {
-    const {figure, refs} = steps[first];
-    const box = el('div','','diagram');
-    if (figure) {
-      const labels = [figure.before.label,figure.after.label];
-      const factors = labels.map(s => /^(?:[0-9]+[.])?[0-9]+×$/.test(s) ? parseFloat(s) : 0);
-      const scale = factors.every(n => Number.isFinite(n) && n > 0);
-      const size = labels.some(s => /[0-9] *× *[0-9,]+ *px$/i.test(s));
-      box.classList.add('pair',scale ? 'scale' : size ? 'dimensions' : 'outcome');
-      for (const [j,point] of [figure.before,figure.after].entries()) {
-        if (j) box.append(el('span','→','arrow'));
-        const b = el('div','','point');
-        const symbol = el('span','','symbol');
-        symbol.ariaHidden = 'true';
-        if (scale) symbol.style.setProperty('--factor',factors[j]/Math.max(...factors));
-        b.append(el('small',j ? '변경 후' : '변경 전'),symbol,el('b',point.label));
-        box.append(b);
-      }
-    } else {
-      box.classList.add('sequence');
-      refs.forEach((ref,j) => {
-        if ($('ignoreTests').checked && byPath.get(ref.path).test) return;
-        const b = el('div','','point');
-        b.append(el('span',pad(j+1),'symbol'),el('b',ref.cue || name(ref.path)),el('small',range(ref)));
-        box.append(b);
-      });
+  function diagram(figure) {
+    const points = [figure.before,figure.after];
+    const labels = points.map(point => point.label);
+    const factors = labels.map(s => /^(?:[0-9]+[.])?[0-9]+×$/.test(s) ? parseFloat(s) : 0);
+    const scale = factors.every(n => Number.isFinite(n) && n > 0);
+    const size = labels.some(s => /[0-9] *× *[0-9,]+ *px$/i.test(s));
+    const box = el('div','','diagram pair ' + (scale ? 'scale' : size ? 'dimensions' : 'outcome'));
+    for (const [j,point] of points.entries()) {
+      if (j) box.append(el('span','→','arrow'));
+      const b = el('div','','point');
+      const symbol = el('span','','symbol');
+      symbol.ariaHidden = 'true';
+      if (scale) symbol.style.setProperty('--factor',factors[j]/Math.max(...factors));
+      b.append(el('small',j ? '변경 후' : '변경 전'),symbol,el('b',point.label));
+      box.append(b);
     }
     return box;
   }
-  const flow = el('div','','pathway');
-  function drawFlow() {
-    flow.replaceChildren();
-    $('storyboard').replaceChildren();
+  function drawOverviewFigures() {
+    const storyboard = $('storyboard');
+    storyboard.replaceChildren();
     steps.forEach((step,i) => {
-      if (!visibleStep(i)) return;
-      if (flow.childElementCount) flow.append(el('span','→'));
-      flow.append(el('span',step.cue || step.title,'flowStep'));
-      if (step.figure) {
-        const part = el('figure');
-        part.append(el('figcaption',step.figure.title),diagram(i));
-        $('storyboard').append(part);
-      }
+      if (!step.figure || !visibleStep(i)) return;
+      const part = el('figure');
+      part.append(el('figcaption',step.figure.title),diagram(step.figure));
+      storyboard.append(part);
     });
-    flow.classList.toggle('overviewFlow',!$('storyboard').childElementCount);
+    storyboard.hidden = !storyboard.childElementCount;
   }
-  $('storyboard').before(flow);
   document.addEventListener('tk-reader-home', event => { event.preventDefault(); home(); });
   function home() {
     dialog.close();

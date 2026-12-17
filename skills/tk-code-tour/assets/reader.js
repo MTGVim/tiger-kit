@@ -12,11 +12,14 @@
     a.open = true;
     const block = a.querySelectorAll('.sourceBlock')[j];
     if (block) {
+      if (block.hidden) showTests();
       if (quote && !quote.view && $('hideNotes').checked) {
         $('hideNotes').checked = false;
         $('tour').classList.remove('hideNotes');
       }
       block.closest('.sourceFrame').open = true;
+      const fold = block.closest('.patternBlock');
+      if (fold) fold.open = true;
       const body = block.querySelector('.snippetCode');
       const item = waiting.get(body);
       if (item) drawSnippet(item);
@@ -115,6 +118,73 @@
     path.append(el('span',f.path.slice(0,-name(f.path).length)),el('b',name(f.path)));
     return path;
   }
+  function blockLink(i,j,label) {
+    const link = button(label,() => readAt(i,j),'evidenceLink');
+    link.setAttribute('aria-label',label + ' · ' + pad(j+1) + '번 블록으로 이동');
+    return link;
+  }
+  function exampleTable(i,examples) {
+    const table = el('table','','exampleTable');
+    table.append(el('caption','입력별 결과'));
+    const headings = table.createTHead().insertRow();
+    for (const label of ['입력','변경 전','변경 후']) {
+      const th = el('th',label);
+      th.scope = 'col';
+      headings.append(th);
+    }
+    const body = table.createTBody();
+    for (const {input,before,after} of examples) {
+      const row = body.insertRow();
+      const th = el('th');
+      th.scope = 'row';
+      th.append(prose(input));
+      row.append(th);
+      for (const point of [before,after]) {
+        const label = prose(point.label);
+        const link = blockLink(i,point.index,label.textContent);
+        link.replaceChildren(...label.childNodes,el('small',pad(point.index+1),'blockNumber'));
+        row.insertCell().append(link);
+      }
+    }
+    return table;
+  }
+  function evidenceTree(i,nodes) {
+    const list = el('ul','','evidenceTree');
+    for (const node of nodes) {
+      const item = el('li');
+      if (node.index === undefined) item.append(node.label);
+      else {
+        const link = blockLink(i,node.index,node.label);
+        const changed = meta.base && !steps[i].refs[node.index].background;
+        link.append(el('small',(changed ? '변경 · ' : '') + pad(node.index+1),'blockNumber'));
+        item.append(link);
+      }
+      if (node.children) item.append(evidenceTree(i,node.children));
+      list.append(item);
+    }
+    return list;
+  }
+  function patternSummary(step,summary) {
+    const visible = step.refs.filter(ref => !ref.background &&
+      (!$('ignoreTests').checked || !byPath.get(ref.path).test));
+    const core = new Set(visible.filter(ref => ref.pattern === undefined).map(ref => ref.path));
+    const count = new Set(visible.filter(ref => ref.pattern !== undefined && !core.has(ref.path)).map(ref => ref.path));
+    const visibleRefs = new Set(visible);
+    const patterns = el('ul');
+    for (const pattern of step.patterns) {
+      const refs = pattern.indices.map(index => step.refs[index]).filter(ref => visibleRefs.has(ref));
+      if (refs.length) {
+        const files = new Set(refs.map(ref => ref.path));
+        const item = el('li');
+        item.append(el('b',pattern.label + ' · ' + files.size + '개 파일 · ' + refs.length + '개 블록'),
+          prose(pattern.example));
+        patterns.append(item);
+      }
+    }
+    summary.hidden = !patterns.childElementCount;
+    summary.replaceChildren(el('b','변경 파일 ' + (core.size + count.size) + '개 · 핵심 ' + core.size +
+      '개 · 반복 변경만 ' + count.size + '개'),patterns);
+  }
   function snippet(ref,i,j,frame,link) {
     const f = byPath.get(ref.path);
     const block = el('section','','sourceBlock');
@@ -124,8 +194,9 @@
     const note = ref.note || (steps[i].refs.length === 1 ? steps[i].text : '');
     const [first,...detail] = note.split(/\n\s*\n/);
     const heading = el('div','','blockHeading');
-    heading.append(el('span',range(ref),'loc'));
-    if (detail.length) heading.append(prose(first,'blockSummary'));
+    heading.append(el('span',pad(j+1),'blockNumber'));
+    if (first) heading.append(prose(first,'blockSummary'));
+    if (meta.base && ref.background) heading.append(el('small','배경 코드','backgroundLabel'));
     if (ref.sourceUrl) {
       const source = el('a','','sourceLink');
       source.href = ref.sourceUrl;
@@ -136,14 +207,21 @@
       heading.append(source);
     }
     block.append(heading);
-    if (note) block.append(prose(detail.length ? detail.join('\n\n') : note,'blockNote'));
+    if (detail.length) block.append(prose(detail.join('\n\n'),'blockNote'));
     const body = el('div','','snippetCode');
     body.id = 'snippet-' + block.dataset.feedbackLocation;
     const item = {block,body,f,ref,i,j,frame,link};
     block.hidden = f.test;
     snippets.push(item);
     block.append(body);
-    frame.append(block);
+    if (ref.pattern === undefined) frame.append(block);
+    else {
+      const fold = el('details','','patternBlock');
+      const cap = el('summary');
+      cap.append(el('span',pad(j+1),'blockNumber'),steps[i].patterns[ref.pattern].label);
+      fold.append(cap,block);
+      frame.append(fold);
+    }
     if (refs < 40 && ref.end-ref.start < 120) drawSnippet(item);
     else {
       body.style.setProperty('--estimate',Math.min(126,ref.end-ref.start+7)*21 + 'px');
@@ -157,8 +235,13 @@
     a.open = !isDone(i);
     a.dataset.feedbackLocation = 'read-' + (i+1);
     a.dataset.feedbackAnchor = (i+1) + '장 · ' + step.title;
+    function chapterLabel(container) {
+      container.append(el('span',pad(i+1),'chapterNumber'));
+      if (step.cue) container.append(el('span',step.cue,'cueBadge'));
+      container.append(el('b',step.title));
+    }
     const heading = el('summary');
-    heading.append(el('span',pad(i+1)),el('b',step.title));
+    chapterLabel(heading);
     const grid = el('div','','walkGrid');
     const lead = el('div','','walkText');
     const stack = el('div','','stack');
@@ -174,17 +257,22 @@
       $('overview').scrollTop += a.getBoundingClientRect().top - top;
       heading.focus({preventScroll:true});
     }
-    const title = button(step.title,collapse,'walkTitle');
+    const title = button('',collapse,'walkTitle');
+    chapterLabel(title);
     title.title = '장 접기';
     const controls = el('div','','walkControls');
-    controls.append(el('span',pad(i+1) + ' / ' + pad(steps.length)));
     controls.append(readBox(stageKey(i),meta.base ? '리뷰 완료' : '확인 완료',collapse));
     lead.append(title,controls);
     if (step.refs[0].note || step.refs.length>1) lead.append(prose(step.text,'summaryText'));
     if (step.check && !/[?？]/.test(step.check)) lead.append(prose(step.check,'prompt'));
-    const chart = el('div','','walkChart');
-    chart.append(el('b',step.figure?.title || '코드를 읽는 순서'),diagram(i));
-    lead.append(chart);
+    if (step.figure) {
+      const chart = el('div','','walkChart');
+      chart.append(el('b',step.figure.title),diagram(step.figure));
+      lead.append(chart);
+    }
+    if (step.examples?.length) lead.append(exampleTable(i,step.examples));
+    if (step.tree?.length) lead.append(evidenceTree(i,step.tree));
+    if (step.patterns?.length) lead.append(el('div','','patternSummary'));
     const list = el('div','','shortcuts');
     list.id = 'chapter-files-' + (i+1);
     const openFiles = button('파일로 이동', () => {
@@ -197,7 +285,11 @@
     openFiles.setAttribute('aria-controls', list.id);
     // The index lists each path once. The body follows the author's order,
     // including a return to a file after a dependency in another file.
-    const links = new Map();
+    const links = new Map(), numbersByPath = new Map();
+    step.refs.forEach((ref,j) => {
+      if (!numbersByPath.has(ref.path)) numbersByPath.set(ref.path,[]);
+      numbersByPath.get(ref.path).push(pad(j+1));
+    });
     let frame;
     step.refs.forEach((ref,j) => {
       const f = byPath.get(ref.path);
@@ -208,7 +300,7 @@
           readAt(i,j);
         });
         link.title = ref.path;
-        link.append(...fileIcon(f),filePath(f),stats(f));
+        link.append(el('span',numbersByPath.get(ref.path).join(' · '),'blockNumber'),...fileIcon(f),filePath(f),stats(f));
         list.append(link);
         links.set(ref.path,link);
       }
@@ -260,9 +352,9 @@
     for (const [i,a] of articles.entries()) {
       a.hidden = !visibleStep(i);
       if (a.previousElementSibling?.classList.contains('storyChapter')) a.previousElementSibling.hidden = a.hidden;
-      if (!steps[i].figure) a.querySelector('.diagram').replaceWith(diagram(i));
+      if (steps[i].patterns?.length) patternSummary(steps[i],a.querySelector('.patternSummary'));
     }
-    drawFlow();
+    drawOverviewFigures();
     $('emptyFilter').hidden = articles.some(a => !a.hidden);
     $('styleSwitch').hidden = !snippets.some(s => !s.block.hidden && !s.ref.plain);
     $('foldAll').hidden = !$('emptyFilter').hidden;
