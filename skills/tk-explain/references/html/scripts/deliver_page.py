@@ -89,7 +89,7 @@ def deliver(source: Path, output: Path, owner_skill=None, source_path=None, *,
             package(output.parent, [output.name], output.name)
             package(output.parent, [output.name], output.name, check=True)
         studio_check = "--allow-no-feedback-studio" if no_feedback else "--require-feedback-studio"
-        subprocess.run([sys.executable, str(scripts / "check_page.py"), str(output),
+        subprocess.run([sys.executable, "-B", str(scripts / "check_page.py"), str(output),
                         "--profile", "report", studio_check], check=True)
     except (subprocess.CalledProcessError, OSError, ValueError):
         if created and output.exists() and output.is_file() and not output.is_symlink():

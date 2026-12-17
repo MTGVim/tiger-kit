@@ -325,8 +325,6 @@ class ReportPageTests(unittest.TestCase):
                 self.fail("Playwright is required for report browser regression checks")
             self.skipTest("Playwright is not installed")
         html = build_page.build(self.manuscript, self.args)
-        evidence = Path("artifacts")
-        evidence.mkdir(exist_ok=True)
         with sync_playwright() as playwright:
             executable = (shutil.which("chromium") or shutil.which("google-chrome")
                           or shutil.which("google-chrome-stable"))
@@ -338,7 +336,7 @@ class ReportPageTests(unittest.TestCase):
                     page.set_content(html, wait_until="load")
                     self.assertEqual(page.locator("[data-ht-font-size]").count(), 0)
                     self.assertTrue(page.locator(".rp-tools").is_visible())
-                    page.screenshot(path=str(evidence / f"report-toolbar-{width}.png"))
+                    self.assertTrue(page.screenshot())
                     page.close()
             finally:
                 browser.close()
