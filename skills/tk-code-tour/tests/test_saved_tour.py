@@ -1,4 +1,6 @@
 """Build from Git and exercise the actual offline download in Chromium."""
+import base64
+import gzip
 import json
 import os
 from pathlib import Path
@@ -56,6 +58,56 @@ class SavedTour(unittest.TestCase):
         self.git('commit', '-qm', 'tests')
         self.index = root / 'tests.json'
         self.tour('map', self.index, '--repo', root, '--base', 'HEAD~1' if tests_only else 'HEAD~2')
+
+    def bundle(self):
+        payload = self.entry.read_text(encoding='utf-8').split('<script id="bundle"')[1]
+        return json.loads(gzip.decompress(base64.b64decode(payload.split('>', 1)[1].split('<', 1)[0])))
+
+    def test_only_cited_rows_and_context_count_against_budget(self):
+        root = self.entry.parent
+        paths = [root / f'deps-{n}.lock' for n in range(4)]
+        lines = [f'{n:04d} ' + 'x' * 244 + '\n' for n in range(1000)]
+        for path in paths:
+            path.write_text(''.join(lines), encoding='utf-8')
+            self.git('add', path.name)
+        self.git('commit', '-qm', 'four 250 KB files')
+        lines[499] = 'new version\n'
+        for path in paths:
+            path.write_text(''.join(lines), encoding='utf-8')
+        self.git('commit', '-qam', 'update a version')
+        self.index = root / 'deps.json'
+        self.tour('map', self.index, '--repo', root, '--commit', 'HEAD')
+        self.chapter.pop('figure')
+        self.chapter['blocks'] = [[f'{path.name}:500', '버전 변경'] for path in paths]
+        self.build()
+        self.tour('check', self.index, self.story)
+        files = self.bundle()['files']
+        self.assertEqual(len(files), len(paths))
+        for file in files:
+            self.assertEqual(set(map(int, file['rows'])), set(range(496, 503)))
+            self.assertEqual(file['rows']['499'][1][2], 'new version')
+        self.assertNotIn('0000 xxxxx', json.dumps(files))
+        self.chapter['blocks'] = [[f'{path.name}:1-1000', '전체'] for path in paths] * 2
+        self.build('--replace')
+        self.tour('check', self.index, self.story)
+
+    def test_excerpt_budget_rejects_oversize_before_replacing_output(self):
+        root = self.entry.parent
+        self.build()
+        before = self.entry.read_bytes()
+        for name in ('a.lock', 'b.lock', 'c.lock'):
+            (root / name).write_text(('가' * 200 + '\n') * 850, encoding='utf-8')
+            self.git('add', name)
+        self.git('commit', '-qm', 'large additions')
+        self.index = root / 'added.json'
+        self.tour('map', self.index, '--repo', root, '--commit', 'HEAD')
+        self.chapter.pop('figure')
+        self.chapter['blocks'] = [[f'{n}.lock:1-850', '추가'] for n in 'abc']
+        for proc in (self.build('--replace', check=False),
+                     self.tour('check', self.index, self.story, check=False)):
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn('용량', proc.stderr)
+        self.assertEqual(self.entry.read_bytes(), before)
 
     def test_diff_requires_all_changes_even_if_nearby_or_filtered(self):
         self.add_tests(3)

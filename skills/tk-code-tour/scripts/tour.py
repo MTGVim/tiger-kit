@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sources import Unquotable, aligned_rows, changes, commit, resolve, revisions, source
+from sources import Unquotable, aligned_rows, changes, commit, excerpt, excerpt_bytes, resolve, revisions, source
 
 
 def unique(pairs):
@@ -167,74 +167,74 @@ def read_batches(paths, merge_ranges):
     yield from grouped.items()
 
 
-def check_coverage(info, files, loaded, steps):
-    refs = {path: [] for path in loaded}
-    for step in steps:
-        for ref in step["refs"]:
-            refs[ref["path"]].append(ref)
-
+def missing_ranges(path, rows, uncovered):
     missing = []
-    for path, file in files.items():
-        if file["status"] == "=" or not (file["plus"] or file["minus"]):
-            continue
-        if path not in loaded:
-            try:
-                revisions(info, file)
-            except Unquotable as exc:
-                file["reason"] = str(exc)
-                continue
-            missing.append(f"{path} (파일 전체 +{file['plus']} −{file['minus']})")
-            continue
-        rows, context, positions = aligned_rows(loaded[path][2])
-        uncovered = set(range(len(rows))) - context
-        for ref in refs[path]:
-            index = positions[ref["side"] == "new"]
-            uncovered.difference_update(index[n] for n in range(ref["start"], ref["end"] + 1))
-
-        # Either side of a replacement shows both lines. Prefer the new location.
-        ranges = []
-        for i in sorted(uncovered):
-            old, new = rows[i]
-            side, line = ("", new) if new else (":old", old)
-            if ranges and ranges[-1][0] == side and ranges[-1][2] + 1 == line:
-                ranges[-1][2] = line
-            else:
-                ranges.append([side, line, line])
-        for side, start, end in ranges:
-            suffix = f"-{end}" if end != start else ""
-            prefix = "./" if not side and path.endswith(":old") else ""
-            missing.append(f"{prefix}{path}{side}:{start}{suffix}")
-    if missing:
-        raise ValueError("다음 변경 구간을 원고에 추가하세요.\n" + "\n".join(missing))
+    # Either side of a replacement shows both lines. Prefer the new location.
+    ranges = []
+    for i in sorted(uncovered):
+        old, new = rows[i]
+        side, line = ("", new) if new else (":old", old)
+        if ranges and ranges[-1][0] == side and ranges[-1][2] + 1 == line:
+            ranges[-1][2] = line
+        else:
+            ranges.append([side, line, line])
+    for side, start, end in ranges:
+        suffix = f"-{end}" if end != start else ""
+        prefix = "./" if not side and path.endswith(":old") else ""
+        missing.append(f"{prefix}{path}{side}:{start}{suffix}")
+    return missing
 
 
-def collect(info, spec):
+def collect(info, spec, prepare=None):
     title, steps, overview = parse(spec, bool(info["base"]))
     files = changes(info)
-    used = dict.fromkeys(ref["path"] for step in steps for ref in step["refs"])
-    remaining = 1_500_000
-    loaded = {}
-    for path in used:
-        file = files.setdefault(path, context(path))
-        try:
-            if remaining <= 0:
-                raise ValueError("전체 코드 용량 한도 초과")
-            left, right, pairs = source(info, file)
-            size = sum(len(line.encode()) + 1 for line in left + right)
-            if size > remaining:
-                raise ValueError("전체 코드 용량 한도 초과")
-            remaining -= size
-            loaded[path] = left, right, pairs
-        except ValueError as exc:
-            raise ValueError(f"{path} · {exc}") from exc
+    refs = {}
     for i, step in enumerate(steps, 1):
         for ref in step["refs"]:
-            path = ref["path"]
-            limit = len(loaded[path][ref["side"] == "new"])
-            if not ref["start"] <= ref["end"] <= limit:
-                raise ValueError(f"{i}장 {path} · {ref['side']} 원본은 {limit}줄입니다.")
-    if info["base"]:
-        check_coverage(info, files, loaded, steps)
+            refs.setdefault(ref["path"], []).append((i, ref))
+
+    remaining = 1_500_000
+    loaded = {}
+    missing = []
+    for path, entries in refs.items():
+        file = files.setdefault(path, context(path))
+        try:
+            left, right, pairs = source(info, file)
+            for i, ref in entries:
+                limit = len(right if ref["side"] == "new" else left)
+                if not ref["start"] <= ref["end"] <= limit:
+                    raise ValueError(f"{i}장 {ref['side']} 원본은 {limit}줄입니다.")
+            citations = [ref for _, ref in entries]
+            main = excerpt(pairs, citations, plain=file["status"] == "=")
+            if file["status"] != "=":
+                rows, unchanged, positions = aligned_rows(pairs)
+                uncovered = set(range(len(rows))) - unchanged
+                for ref in citations:
+                    index = positions[ref["side"] == "new"]
+                    uncovered.difference_update(index[n] for n in range(ref["start"], ref["end"] + 1))
+                missing.extend(missing_ranges(path, rows, uncovered))
+            views = [main]
+            if file.get("minus") and file.get("plus"):
+                compact = source(info, file, ignore_space=True)[2]
+                if compact != pairs:
+                    views.append(excerpt(compact, citations))
+            remaining -= excerpt_bytes(left, right, views)
+            if remaining < 0:
+                raise ValueError("인용한 코드와 주변 줄의 합계가 용량 한도 1,500,000바이트를 넘습니다.")
+            loaded[path] = prepare(file, left, right, views) if prepare else None
+        except ValueError as exc:
+            raise ValueError(f"{path} · {exc}") from exc
+    for path, file in files.items():
+        if path in refs or not (file["plus"] or file["minus"]):
+            continue
+        try:
+            revisions(info, file)
+        except Unquotable as exc:
+            file["reason"] = str(exc)
+            continue
+        missing.append(f"{path} (파일 전체 +{file['plus']} −{file['minus']})")
+    if missing:
+        raise ValueError("다음 변경 구간을 원고에 추가하세요.\n" + "\n".join(missing))
     return title, steps, files, loaded, overview
 
 
@@ -313,7 +313,11 @@ def main():
                 if i in indices:
                     print(f"{a or '':>5} {b or '':>5} ", right[b-1] if b else left[a-1])
         return
-    data = collect(info, read(args.story))
+    prepare = None
+    if args.command != "check":
+        from render import prepare_file, render, write_html
+        prepare = prepare_file
+    data = collect(info, read(args.story), prepare)
     log = sys.stderr if args.command == "register" else sys.stdout
     print(f"{len(data[1])}장 · 참조 파일 {len(data[3])}개", file=log)
     for path, file in data[2].items():
@@ -321,7 +325,6 @@ def main():
             print(f"{path} · 개요에만 표시 · {file['reason']}", file=log)
     if args.command == "check":
         return
-    from render import render, write_html
     output = args.output.absolute()
     if output.suffix != ".html":
         raise ValueError("출력 파일 확장자는 .html이어야 합니다.")

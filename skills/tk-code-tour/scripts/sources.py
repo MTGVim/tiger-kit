@@ -1,4 +1,5 @@
 """Resolve immutable Git objects. No checkout, filters or repository scripts."""
+from typing import NamedTuple
 from itertools import groupby, zip_longest
 import json
 from pathlib import Path
@@ -174,6 +175,54 @@ def aligned_rows(pairs):
                 bands.append(pair)
     positions = [{row[side]: i for i, row in enumerate(bands) if row[side]} for side in (0, 1)]
     return bands, context, positions
+
+
+class Excerpt(NamedTuple):
+    bands: list
+    context: set
+    visible: set
+    blocks: list
+
+
+def excerpt(pairs, refs, *, plain=False):
+    """Select the same aligned rows for validation, sizing and rendering."""
+    bands, context, positions = aligned_rows(pairs)
+    visible = set()
+    blocks = []
+    for ref in refs:
+        index = positions[ref["side"] == "new"]
+        windows = []
+        background = True
+        # Insertions can split a single old range into several windows.
+        for line in range(ref["start"], ref["end"] + 1):
+            center = index[line]
+            if center not in context:
+                background = False
+            start, stop = max(0, center - 3), min(len(bands), center + 4)
+            if windows and start <= windows[-1][1]:
+                windows[-1][1] = stop
+            else:
+                windows.append([start, stop])
+        selected = {i for start, stop in windows for i in range(start, stop)}
+        visible.update(selected)
+        block = {"background": True} if background or plain else {}
+        block.update(windows=windows, plain=plain or selected <= context)
+        blocks.append(block)
+    return Excerpt(bands, context, visible, blocks)
+
+
+def excerpt_bytes(left, right, views):
+    """Shared context is stored on the new side unless the two texts differ."""
+    old, new = set(), set()
+    for view in views:
+        for i in view.visible:
+            a, b = view.bands[i]
+            if b:
+                new.add(b)
+            if a and (i not in view.context or left[a-1] != right[b-1]):
+                old.add(a)
+    return sum(len(lines[n-1].encode()) + 1
+               for lines, numbers in ((left, old), (right, new)) for n in numbers)
 
 
 def revisions(info, file):

@@ -25,7 +25,9 @@
 
 2026-12-17에 [Guides의 변경 파일 규칙](https://github.com/plannotator/guides/blob/3fc8c845ef66f0743ec472785aa5f9b7fcda9e21/skills/guided-review/SKILL.md#coverage-rule-hard-constraint)을 대조했습니다. Git에 나온 파일을 모두 확인합니다(keep). Guides는 각 파일을 한 장이나 `unplacedFiles`에 배정합니다. TigerKit은 파일 안의 변경 행까지 원고와 대조하고 같은 파일을 여러 장에서 인용할 수 있습니다(adapt). 설명 없는 파일로 분류해 변경 구간을 건너뛰는 방식은 제외했습니다(omit). Guides의 공개 저장소에서 guided-review 전용 실행 테스트는 확인하지 못했습니다.
 
-엔진은 원고에서 빠진 파일을 인용할 수 있는지 확인합니다. 인용한 파일의 변경 전후 줄을 맞춘 뒤 각 설명에 필요한 구간과 앞뒤 세 줄만 압축합니다. 코드 구간이 겹치면 같은 줄을 한 번만 담습니다. 단일 파일은 최대 600,000바이트, 16,000줄, 줄당 4,000자입니다. 인용한 파일의 이전·이후 원문 합계는 약 1.5 MB까지 읽습니다. PR의 두 커밋을 내려받는 비용은 별도입니다.
+엔진은 원고에서 빠진 파일을 인용할 수 있는지 확인합니다. 인용한 파일의 변경 전후 줄을 맞춘 뒤 각 설명에 필요한 구간과 앞뒤 세 줄만 압축합니다. 코드 구간이 겹치면 같은 줄을 한 번만 담습니다. 단일 파일은 최대 600,000바이트, 16,000줄, 줄당 4,000자입니다. [Projections의 문맥 범위 계산](https://github.com/githubnext/projections/blob/e5110c4b66a600f00ba2a8ebf47c959fb956e638/packages/renderers/text-diff/src/folding.ts)과 [접기 테스트](https://github.com/githubnext/projections/blob/e5110c4b66a600f00ba2a8ebf47c959fb956e638/packages/renderers/text-diff/test/view.test.mjs)를 확인했습니다. 앞뒤 세 줄을 유지하고(keep), 인용 범위가 겹치면 합쳐서 용량을 계산합니다(adapt). 생략한 줄을 다시 펼치는 기능은 제외했습니다(omit).
+
+1,500,000바이트 한도는 화면에 담는 코드에 적용합니다. 원본 비교와 공백 무시 보기에 쓰는 줄을 모아 UTF-8 본문과 줄당 줄바꿈 한 바이트를 셉니다. 두 판에서 공유하는 문맥과 같은 판의 같은 줄은 한 번만 셉니다. 엔진은 파일별로 원본을 읽어 검증하고 선택한 구간만 다음 단계에 넘깁니다. PR의 두 커밋을 내려받는 비용은 별도입니다.
 
 브라우저에서 DecompressionStream을 사용할 수 없으면 설명만 표시합니다. 로컬과 갤러리의 저장 버튼은 공용 빌더가 패키징한 피드백 없는 HTML을 내려받습니다. 저장한 파일에 인용한 코드가 남으므로 외부에 전달하기 전에 공개할 범위와 라이선스를 확인합니다.
 

@@ -11,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
-from sources import aligned_rows, blob, git, github_link, source, test_path
+from sources import blob, git, github_link, test_path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
@@ -60,63 +60,33 @@ def notices(info):
     return "\n\n".join(notices)
 
 
-def excerpts(file, source, refs):
-    """Align replacements before cropping so both layouts show the same evidence."""
-    left, right, pairs = source
-    bands, context, positions = aligned_rows(pairs)
-
-    # A long insertion inside an old range can leave separate visible windows.
-    visible = set()
-    for ref in refs:
-        index = positions[ref["side"] == "new"]
-        windows = []
-        background = True
-        for line in range(ref["start"], ref["end"] + 1):
-            center = index[line]
-            if center not in context:
-                background = False
-            start, stop = max(0, center - 3), min(len(bands), center + 4)
-            if windows and start <= windows[-1][1]:
-                windows[-1][1] = stop
-            else:
-                windows.append([start, stop])
-        if background or file["status"] == "=":
-            ref["background"] = True
-        ref["windows"] = windows
-        ref["plain"] = file["status"] == "=" or all(
-            i in context for start, stop in windows for i in range(start, stop)
-        )
-        for start, stop in windows:
-            visible.update(range(start, stop))
-
-    old = colored(left, file["oldPath"])
-    new = colored(right, file["path"])
+def excerpt_rows(view, left, right, old, new):
     rows = {}
-    for i in sorted(visible):
-        a, b = bands[i]
-        if i in context:
+    for i in sorted(view.visible):
+        a, b = view.bands[i]
+        if i in view.context:
             row = [a, b, new[b-1]]
             if left[a-1] != right[b-1]:
                 row.append(old[a-1])
             rows[i] = [row]
         else:
             rows[i] = [[a, None, old[a-1]] if a else None, [None, b, new[b-1]] if b else None]
-    return dict(file, rows=rows, bandCount=len(bands), lineCount=len(right))
+    return dict(rows=rows, bandCount=len(view.bands))
 
 
-def excerpt_views(info, file, lines, refs):
-    result = excerpts(file, lines, refs)
-    result["test"] = test_path(file["path"])
-    if not file.get("minus") or not file.get("plus"):
-        return result
-    compact = source(info, file, ignore_space=True)
-    if compact[2] != lines[2]:
-        filtered = [dict(ref) for ref in refs]
-        alternate = excerpts(file, compact, filtered)
-        result["compact"] = {k: alternate[k] for k in ("rows", "bandCount")}
-        for ref, view in zip(refs, filtered):
-            ref["compact"] = {k: view[k] for k in ("windows", "plain")}
-    return result
+def prepare_file(file, left, right, views):
+    old = colored(left, file["oldPath"])
+    new = colored(right, file["path"])
+    main = views[0]
+    # Registration compares rebuilt HTML byte-for-byte, including JSON key order.
+    result = dict(file, **excerpt_rows(main, left, right, old, new),
+                  lineCount=len(right), test=test_path(file["path"]))
+    if len(views) > 1:
+        alternate = views[1]
+        result["compact"] = excerpt_rows(alternate, left, right, old, new)
+        for block, other in zip(main.blocks, alternate.blocks):
+            block["compact"] = {k: other[k] for k in ("windows", "plain")}
+    return result, main.blocks
 
 
 def source_url(repo_url, info, file, ref):
@@ -136,18 +106,18 @@ def render(info, title, steps, files, loaded, overview, story, variant):
     identity = [public["project"], info["base"], info["head"], title, overview, steps, list(files)]
     review_id = sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     annotated = deepcopy(steps)
-    refs = {path: [] for path in loaded}
+    blocks = {path: iter(parts) for path, (_, parts) in loaded.items()}
     for step in annotated:
         for ref in step["refs"]:
-            refs[ref["path"]].append(ref)
             if pr_repo:
                 ref["sourceUrl"] = source_url(pr_repo, info, files[ref["path"]], ref)
+            ref.update(next(blocks[ref["path"]]))
     changed = [f for f in files.values() if f["status"] != "="]
     totals = {key: sum(f.get(key) or 0 for f in changed) for key in ("plus", "minus")}
     totals["count"] = len(changed)
     file_changes = [f for f in changed if "reason" in f or not (f["plus"] or f["minus"])]
     data = dict(meta=public, fileChanges=file_changes, overview=overview, reviewId=review_id, steps=annotated, totals=totals,
-                files=[excerpt_views(info, files[path], lines, refs[path]) for path, lines in loaded.items()],
+                files=[file for file, _ in loaded.values()],
                 notices=notices(info))
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
     fallback = "".join(f'<h2>{escape(step["title"])}</h2><p>{escape(step["text"])}</p>'
