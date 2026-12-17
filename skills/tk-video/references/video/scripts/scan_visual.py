@@ -237,7 +237,7 @@ def main():
     mode.add_argument('--at-times', type=Path, help="JSON array of frame times in seconds")
     p.add_argument('--sheet', type=Path, help="New PNG output for --at-times")
     p.add_argument('--details', type=Path, metavar='NEW_JSON',
-                   help="with --captions, save full JSON to a new file and print a summary")
+                   help="with --captions or --flash, save full JSON to a new file and print a summary")
     p.add_argument('--flash-delta', type=float, default=24)
     p.add_argument('--return-frames', type=int, default=3)
     for name, default in [('fps', 2.), ('top', 0.), ('bottom', .80), ('threshold', .004), ('min-seconds', 1.)]:
@@ -248,8 +248,8 @@ def main():
     a = p.parse_args()
     if bool(a.at_times) != bool(a.sheet):
         p.error("--at-times and --sheet must be used together")
-    if a.details is not None and a.captions is None:
-        p.error("--details requires --captions")
+    if a.details is not None and a.at_times is not None:
+        p.error("--details requires --captions or --flash")
     try:
         if a.details is not None and os.path.lexists(a.details):
             raise ValueError(f'--details destination already exists: {a.details}')
@@ -266,8 +266,16 @@ def main():
                 details = save_details(a.details, payload + '\n')
             except OSError as error:
                 raise ValueError(f'cannot save details: {error}') from error
-            summary = {key: value for key, value in result.items() if key != 'content_bounds'}
-            summary['content_bound_samples'] = len(result['content_bounds'])
+            if a.flash:
+                candidates = result['flash_candidates']
+                summary = {
+                    'frames': result['frames'],
+                    'flash_candidate_count': len(candidates),
+                    'flash_intervals_s': [[c['time_s'], c['return_s']] for c in candidates],
+                }
+            else:
+                summary = {key: value for key, value in result.items() if key != 'content_bounds'}
+                summary['content_bound_samples'] = len(result['content_bounds'])
             summary['details'] = details
             payload = json.dumps(summary, allow_nan=False)
         print(payload)
