@@ -564,6 +564,35 @@ function pullItem(repo, pull, category, evidence = {}) {
   };
 }
 
+function sameOpenPull(repo, listed, current) {
+  return listed.state === 'open' && current?.state === 'open'
+    && Number.isInteger(listed.number) && listed.number > 0 && listed.number === current.number
+    && current.user?.login === listed.user.login
+    && typeof listed.draft === 'boolean' && current.draft === listed.draft
+    && String(listed.base?.repo?.full_name).toLowerCase() === repo.toLowerCase()
+    && ['base', 'head'].every((side) => {
+      const ref = listed[side];
+      const actual = current[side];
+      return ref?.repo?.full_name && ref.repo.full_name === actual?.repo?.full_name
+        && ref.ref && ref.ref === actual.ref && ref.sha && ref.sha === actual.sha;
+    });
+}
+
+const KNOWN_MERGE_STATES = new Set(['clean', 'dirty', 'blocked', 'behind', 'unstable', 'draft', 'has_hooks']);
+
+async function verifiedPull(repo, listed) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 750));
+    const detail = ghObject(`repos/${repo}/pulls/${listed.number}`);
+    if (!detail.ok) return detail;
+    if (!sameOpenPull(repo, listed, detail.data)) {
+      return { ok: false, error: 'PR changed or identity unavailable since listing; refresh before acting' };
+    }
+    if (typeof detail.data.mergeable === 'boolean' && KNOWN_MERGE_STATES.has(detail.data.mergeable_state)) return detail;
+  }
+  return { ok: false, error: 'mergeability remained unknown after retry' };
+}
+
 async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarkers = [], informationalCommentMarkers = []) {
   const openPulls = ghList(`repos/${repo}/pulls?state=open&per_page=100`);
   if (!openPulls.ok) return { repository: repo, items: [], failures: [openPulls.error] };
@@ -581,22 +610,18 @@ async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarker
       }
       continue;
     }
-    let detail = ghObject(`repos/${repo}/pulls/${pull.number}`);
-    if (detail.ok && (detail.data.mergeable === null || detail.data.mergeable_state === 'unknown')) {
-      await new Promise((resolve) => setTimeout(resolve, 750));
-      detail = ghObject(`repos/${repo}/pulls/${pull.number}`);
+    const detail = await verifiedPull(repo, pull);
+    if (!detail.ok) {
+      failures.push(`#${pull.number}: ${detail.error}`);
+      continue;
     }
     const reviews = ghList(`repos/${repo}/pulls/${pull.number}/reviews?per_page=100`);
     const inlineComments = ghList(`repos/${repo}/pulls/${pull.number}/comments?per_page=100`);
     const issueComments = ghList(`repos/${repo}/issues/${pull.number}/comments?per_page=100`);
     const threads = reviewThreads(repo, pull.number);
-    const required = [detail, reviews, inlineComments, issueComments, threads];
+    const required = [reviews, inlineComments, issueComments, threads];
     if (required.some((result) => !result.ok)) {
       failures.push(`#${pull.number}: ${required.filter((result) => !result.ok).map((result) => result.error).join('; ')}`);
-      continue;
-    }
-    if (detail.data.mergeable === null || detail.data.mergeable_state === 'unknown') {
-      failures.push(`#${pull.number}: mergeability remained unknown after retry`);
       continue;
     }
     const rows = collectRows(reviews.data, inlineComments.data, issueComments.data);
