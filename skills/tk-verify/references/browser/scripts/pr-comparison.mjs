@@ -28,6 +28,11 @@ async function measure(page, clip, marks) {
 // 실제 글자와 조작 영역의 위치만 보존합니다.
 function occupiedRects(clip) {
   const rects = []
+  const controls = new Set([
+    'button', 'checkbox', 'combobox', 'gridcell', 'link', 'listbox', 'menuitem', 'menuitemcheckbox',
+    'menuitemradio', 'option', 'radio', 'scrollbar', 'searchbox', 'slider', 'spinbutton', 'switch',
+    'tab', 'textbox', 'treeitem', 'img',
+  ])
   function add({ x, y, width, height }) {
     x -= clip.x
     y -= clip.y
@@ -44,7 +49,10 @@ function occupiedRects(clip) {
         range.selectNodeContents(node)
         for (const rect of range.getClientRects()) add(rect)
       } else {
-        if (node.matches('button, input, textarea, select, a[href], label, summary, [contenteditable], [tabindex], [onclick], [role], img, video, canvas, iframe, svg'))
+        // 일반 구역의 포커스 이동용 tabindex="-1"은 구역 안의 빈 공간까지 차지하지 않습니다.
+        const roles = node.getAttribute('role')?.toLowerCase().split(/\s+/)
+        if (node.matches('button, input, textarea, select, a[href], label, summary, [contenteditable]:not([contenteditable=false]), [onclick], img, video, canvas, iframe, svg') ||
+          (node.hasAttribute('tabindex') && node.tabIndex >= 0) || roles?.some(role => controls.has(role)))
           add(node.getBoundingClientRect())
         if (node.shadowRoot) scan(node.shadowRoot)
       }
