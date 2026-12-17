@@ -114,7 +114,7 @@ DOM 계약은 `.panel`, `.panel-head`, `.panel-id`, `.ask-dialog`, `.ask-button`
 
 ## 공용 컴포넌트 주입
 
-전달 셸은 [공용 컴포넌트 CSS](../assets/artifact-components.css)를 원고 CSS 앞에 넣고, 원본의 공용 스타일을 현재 버전으로 교체합니다. 원고에 적용할 마크업과 테마 설정은 [HTML 출력](html-output.md)을 따릅니다.
+전달 셸은 [공용 컴포넌트 CSS](../assets/artifact-components.css)를 원고 CSS 앞에 넣고, 원본의 공용 스타일을 현재 버전으로 교체합니다. 원고에 적용할 마크업과 테마 설정은 [공용 컴포넌트](html-output.md#frozen-delivery-theme), [오프라인과 접근성](html-output.md#common-single-html-contract), [공통 테마](html-output.md#shared-theme)를 따릅니다.
 
 <a id="share-without-feedback"></a>
 ## 피드백 없는 외부 공유본

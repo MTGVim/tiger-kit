@@ -3,8 +3,7 @@
 
 설명, 변경 안내,
 수업이나 조사 보고서에서 그림이 관계를 명확히 할 수 있을 때 읽습니다. 이 참조는 표현 방식 선택과 다이어그램 기하 구조를 담당하며,
-[HTML 출력](html-output.md)은 오프라인 렌더링, 접근성, 탐색, 테마와
-렌더링 검증을 담당합니다. 렌더러를 추가하거나 다른 스킬을 호출하지 않고 이 계약들을 재사용합니다.
+[오프라인과 접근성](html-output.md#common-single-html-contract), [문서 탐색](html-output.md#document-navigation), [공통 테마](html-output.md#shared-theme), [정적 검사](html-output.md#static-checks-and-render-verification)가 오프라인 렌더링, 접근성, 탐색, 테마와 렌더링 검증을 담당합니다. 렌더러를 추가하거나 다른 스킬을 호출하지 않고 이 계약들을 재사용합니다.
 
 <a id="choose-a-representation"></a>
 ## 표현 방식 선택
@@ -136,8 +135,7 @@ stepper나 상호작용 시퀀스를 렌더링하기 전에 각 프레임에서 
 짧은 본문과 묶인 결과에는 의미론적 HTML 카드를 우선합니다. 분기 guard,
 교차 연결이나 간선 추적에 명시적인 기하 구조가 필요하면 순서도를 사용합니다. 간단한 진술은
 본문으로, 조밀하고 정확한 비교는 표로 유지합니다. 이 패턴을 모든
-문서에 강제하거나 prototype·체크리스트 인터페이스를 대체하지 않습니다. [HTML 출력](html-output.md)이
-선택적으로 사용하는 마크업, 공유 스타일과 반응형 점검을 담당합니다.
+문서에 강제하거나 prototype·체크리스트 인터페이스를 대체하지 않습니다. [공용 컴포넌트](html-output.md#frozen-delivery-theme), [공통 테마](html-output.md#shared-theme), [정적 검사](html-output.md#static-checks-and-render-verification)가 선택적으로 사용하는 마크업, 공유 스타일과 반응형 점검을 담당합니다.
 
 <a id="bound-complexity-without-shrinking-meaning"></a>
 ## 의미를 축소하지 않으면서 복잡성 제한
