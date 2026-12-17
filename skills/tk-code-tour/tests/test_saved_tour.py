@@ -12,31 +12,101 @@ import test_feedback_studio as studio
 
 
 class SavedTour(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+
+        def git(*args):
+            subprocess.run(['git', '-C', root, '-c', 'user.name=Fixture', '-c',
+                            'user.email=fixture@example.org', *args], check=True)
+
+        git('init', '-q')
+        code = root / 'example.py'
+        code.write_text('a = 1\nb = 2\nc = 3\n', encoding='utf-8')
+        git('add', code.name)
+        git('commit', '-qm', 'before')
+        code.write_text('a = 1\nx = 4\ny = 5\nb = 2\nc = 3\n', encoding='utf-8')
+        (root / 'test_example.py').write_text(
+            ''.join(f'assert {n} >= 0\n' for n in range(1, 385)), encoding='utf-8')
+        git('add', '.')
+        git('commit', '-qm', 'after')
+        self.index = root / 'map.json'
+        self.story = root / 'story.json'
+        self.entry = root / 'tour.html'
+        self.tour('map', self.index, '--repo', root, '--commit', 'HEAD')
+        self.note = '두 줄을 추가했습니다. 기존 값은 유지했습니다.\n\n첫 줄과 둘째 줄 사이에 변수를 정의했습니다.'
+        self.chapter = dict(title='선언 순서', text='변수 두 개를 추가했습니다.',
+                            blocks=[['example.py:old:1-3', self.note], ['example.py:2-3', self.note]],
+                            figure=dict(title='변수 수', before=['3개', 1], after=['5개', 2]))
+        self.spec = dict(title='변수 정의', chapters=[self.chapter])
+
+    def tour(self, *args, check=True):
+        return subprocess.run([sys.executable, '-B', TOUR / 'scripts/tour.py', *args],
+                              check=check, text=True, stderr=None if check else subprocess.PIPE)
+
+    def build(self, *args, check=True):
+        self.story.write_text(json.dumps(self.spec), encoding='utf-8')
+        return self.tour('build', self.index, self.story, self.entry, *args, check=check)
+
+    def test_progress_theme_and_feedback_return_after_reload(self):
+        self.spec['chapters'].append(dict(title='검증', text='모든 값을 확인합니다.',
+                                         blocks=[['test_example.py:1-384', '음수가 아닌지 확인합니다.']]))
+        self.build()
+        with studio.FeedbackStudioTests().chrome() as (browser, expect):
+            page = browser.new_page(offline=True, color_scheme='light')
+            page.set_default_timeout(4000)
+            page.goto(self.entry.as_uri())
+            page.locator('#storyboard .point').first.click()
+            self.assertEqual(page.url, self.entry.as_uri())
+            page.locator('.fs-theme').click()
+            expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+            first = page.locator('.walk').first
+            done = first.locator('[data-check]')
+            done.check()
+            expect(first).not_to_have_attribute('open', '')
+            page.reload()
+            expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+            expect(done).to_be_checked()
+            expect(first).not_to_have_attribute('open', '')
+            first.locator(':scope > summary').click()
+            expect(done).to_be_checked()
+
+            page.locator('#options summary').click()
+            page.locator('#ignoreTests').uncheck()
+            page.locator('#unified').click()
+            page.locator('#options summary').click()
+            snippet = page.locator('#snippet-read-2-1')
+            snippet.scroll_into_view_if_needed()
+            snippet.locator('.batch').last.evaluate("el => el.scrollIntoView({block: 'end'})")
+            line = page.locator('#snippet-read-2-1-new-384')
+            line.scroll_into_view_if_needed()
+            line.evaluate("""el => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                getSelection().removeAllRanges();
+                getSelection().addRange(range);
+            }""")
+            page.locator('.fs-float').click()
+            page.locator('.fs-dialog textarea').fill('마지막 줄입니다.')
+            page.locator('.fs-dialog button[type=submit]').click()
+            expect(page.locator('.fs-toast')).to_be_visible()
+            page.reload()
+            expect(page.locator('#ignoreTests')).to_be_checked()
+            page.locator('.fs-tray-btn').click()
+            page.locator('.fs-where').click()
+            expect(page.locator('#ignoreTests')).not_to_be_checked()
+            expect(page.locator('#snippet-read-2-1')).to_have_attribute('data-feedback-view', 'compact-diff')
+            expect(line).to_be_in_viewport()
+            expect(line).to_have_text('assert 384 >= 0')
+            page.close()
+
     def test_split_highlights_and_reader_survive_download(self):
-        with TemporaryDirectory() as tmp, studio.FeedbackStudioTests().chrome() as (browser, expect):
-            root = Path(tmp).resolve()
-
-            def git(*args):
-                subprocess.run(['git', '-C', root, '-c', 'user.name=Fixture', '-c',
-                                'user.email=fixture@example.org', *args], check=True)
-
-            def tour(*args):
-                subprocess.run([sys.executable, '-B', TOUR / 'scripts/tour.py', *args], check=True)
-
-            git('init', '-q')
-            code = root / 'example.py'
-            code.write_text('a = 1\nb = 2\nc = 3\n', encoding='utf-8')
-            git('add', code.name)
-            git('commit', '-qm', 'before')
-            code.write_text('a = 1\nx = 4\ny = 5\nb = 2\nc = 3\n', encoding='utf-8')
-            git('commit', '-qam', 'after')
-            index, story, entry, saved = (root / n for n in ('map.json', 'story.json', 'tour.html', 'saved.html'))
-            tour('map', index, '--repo', root, '--commit', 'HEAD')
-            note = '두 줄을 추가했습니다. 기존 값은 유지했습니다.\n\n첫 줄과 둘째 줄 사이에 변수를 정의했습니다.'
-            story.write_text(json.dumps(dict(title='변수 정의', chapters=[
-                dict(title='선언 순서', text='변수 두 개를 추가했습니다.',
-                     blocks=[['example.py:old:1-3', note], ['example.py:2-3', note]])])), encoding='utf-8')
-            tour('build', index, story, entry)
+        self.build()
+        entry, note = self.entry, self.note
+        root = entry.parent
+        saved = root / 'saved.html'
+        with studio.FeedbackStudioTests().chrome() as (browser, expect):
             page = browser.new_page(offline=True, viewport={'width': 1280, 'height': 800})
             page.set_default_timeout(4000)
             errors = []

@@ -37,6 +37,8 @@
 - [GuideSectionCard](https://github.com/backnotprop/plannotator/blob/0805b75ea22cacbf3c965b380eddac15e71e73e2/packages/guide-viewer/GuideSectionCard.tsx)는 코드, 테스트, 생성 파일을 분류한 뒤 종류별로 저자의 순서를 유지할 수 있습니다. 투어의 파일 목록도 장 안에서 경로별로 한 번씩 표시합니다. 해설과 피드백은 파일 안의 코드 구간별로 유지합니다. 같은 파일의 서로 다른 줄을 다른 근거 사이에 배치할 수 있도록 원고의 순서를 그대로 사용합니다. [GuideFileCard](https://github.com/backnotprop/plannotator/blob/0805b75ea22cacbf3c965b380eddac15e71e73e2/packages/guide-viewer/GuideFileCard.tsx)의 파일 설명을 구간별 설명으로 좁혔습니다.
 - 개요와 각 장의 그림은 같은 원고를 사용합니다. 전후 그림에는 이전·이후 판의 근거를 검증한 결과를 표시합니다. 그림과 흐름도는 읽기 전용입니다. 각 결과값을 실제로 검증하는 테스트와 그림 문구를 대조합니다. 엔진은 그림이 설명하는 프로그램을 직접 실행하지 않습니다.
 
+2026-12-17에 PR Review Canvas의 [개요 렌더러](https://github.com/vintasoftware/pr-review-canvas/blob/aaad2dc6279d6d9a3e78f326dafc35713e26d67b/static/js/overview.js)와 [화면 테스트](https://github.com/vintasoftware/pr-review-canvas/blob/aaad2dc6279d6d9a3e78f326dafc35713e26d67b/browser/overview.spec.ts)를 다시 확인했습니다. 화면 동작을 엔진 테스트에서 검사하는 방식은 유지했습니다(keep). 투어에서는 오프라인 파일의 장별 체크와 피드백 위치 복귀를 검사합니다(adapt). 투어마다 별도 서버를 실행하는 절차는 제외했습니다(omit).
+
 ## 파일 필터와 공백 비교
 
 [GitHub의 PR 검토 문서](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request)에 나온 공백 차이 숨기기와 파일 필터를 채택했습니다. [Linguist의 파일 분류](https://github.com/github-linguist/linguist/blob/ebda35ed17a8c60935e25f0a9845507b1417e479/lib/linguist/blob_helper.rb)와 [속성 목록](https://github.com/github-linguist/linguist/blob/ebda35ed17a8c60935e25f0a9845507b1417e479/docs/overrides.md)에서는 PR 전용 테스트 파일 판정 규칙을 확인하지 못했습니다. TigerKit은 `tests/`, `__tests__/`, `spec/`, `*.test.tsx`, `test_*.py`, `*_test.go`, `*Test.java` 같은 관례를 사용합니다. 프로젝트별 예외는 필터를 해제해 확인합니다. Git의 공백 무시 결과도 같은 줄 번호와 범위 검사를 거쳐 원본과 전환할 수 있습니다.

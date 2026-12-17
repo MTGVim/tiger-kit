@@ -45,7 +45,7 @@ metadata:
 
 ## 투어 만들기
 
-1. 독자가 이해할 동작과 비교 기준을 확인합니다. Git과 Python 3.9 이상, 이 패키지와 같은 설치 위치의 tk-explain, tk-artifacts, 브라우저 검증 환경을 먼저 점검합니다. 공개 PR만 GitHub API와 HTTPS로 읽습니다. 로컬 경로에서 작업할 때는 승인된 저장소와 리비전을 사용합니다. 사용자 결정이 필요한 경우 [질문 기준](../tk-questioning/references/questions.md)을 따릅니다.
+1. 독자가 이해할 동작과 비교 기준을 확인합니다. Git과 Python 3.9 이상, 이 패키지와 같은 설치 위치의 tk-explain과 tk-artifacts를 먼저 점검합니다. 공개 PR만 GitHub API와 HTTPS로 읽습니다. 로컬 경로에서 작업할 때는 승인된 저장소와 리비전을 사용합니다. 사용자 결정이 필요한 경우 [질문 기준](../tk-questioning/references/questions.md)을 따릅니다.
 2. [상태 경로와 쓰기 잠금](../tk-ask-repo/references/repository/references/worktree-state.md)에 따라 `evidence/tk-code-tour/<run-id>/`에 색인과 원고를 둡니다. [완성 파일 경로](../tk-artifacts/references/artifact-paths.md)에 따라 새 explanations 묶음을 확보합니다. 등록 요청을 받았다면 제작을 시작할 때 [출처를 기록](../tk-artifacts/references/library.md)합니다.
 3. 아래에서 `tour`는 이 스킬의 [엔진](scripts/tour.py) 절대 경로입니다. 해당하는 `map` 하나만 실행합니다. PR은 색인 옆에 새 bare 저장소를 만듭니다. 기존 작업 브랜치는 그대로 둡니다. 이번 실행에서 직접 만든 색인만 사용합니다.
 
@@ -99,7 +99,8 @@ python3 -B "$tour" check "$index" "$story"
 python3 -B "$tour" build "$index" "$story" "$output"
 ```
 
-- [공용 HTML 기준](../tk-explain/references/html/references/html-output.md)과 [피드백 전달](../tk-explain/references/html/references/feedback-studio.md)을 적용합니다. 엔진이 공용 셸과 구문 강조를 포함합니다. 경로와 줄 검증이 통과해도 설명과 그림이 해당 줄과 맞는지 직접 확인합니다. [브라우저 검증](../tk-verify/references/browser/workflow.md)으로 첫 화면과 좁은 화면, 장별 설명 순서와 코드 범위, 통합·분할, 장별 체크와 복원, 테마, 다운로드와 피드백 복귀를 확인합니다. 긴 코드 끝을 인용한 뒤 보기를 바꾸거나 새로고침해도 피드백 목록에서 그 줄로 돌아가는지 확인합니다. 그림을 눌렀을 때 이동하지 않는지, 완료한 장을 접고 다시 펼쳤을 때 체크가 유지되는지 확인합니다.
+- `check`와 `build`가 통과하면 원고의 설명과 그림을 인용한 줄과 대조합니다. `build`가 공용 셸을 넣고 HTML과 다운로드 파일을 검사합니다. 화면 동작은 엔진을 변경할 때 [회귀 테스트](tests/test_saved_tour.py)로 확인합니다. 투어를 만들 때마다 브라우저로 다시 검사하지 않습니다.
+- 화면이나 저장 기능에 결함이 있으면 재현 조건과 함께 엔진 문제로 보고합니다. 생성한 HTML을 직접 고치거나 우회하지 않습니다.
 - 인용한 파일과 줄은 고정 리비전에서 확인합니다. 바이너리, 비정규 파일, UTF-8 이외의 파일이나 한도를 넘은 파일을 인용하면 생성을 중단합니다. 전달 전 코드 구간, 경로와 라이선스 고지의 공개 범위를 확인합니다. 다운로드에는 피드백과 로컬 원고 경로를 뺀 공유본을 넣습니다.
 - 요청한 로컬 HTML을 전달합니다. 등록까지 요청받으면 [등록과 조회](../tk-artifacts/references/library.md)에 따라 같은 묶음에 갤러리용 `gallery.html`과 내보내기용 `share.html`을 만들어 검사합니다. 두 파일 모두 로컬 원고 경로를 제외합니다. 갤러리에는 피드백을 유지하고 내보내기에서는 뺍니다. 독립 검수 결과에 맞춰 아래 명령을 실행합니다. 미검증은 `--review-status unverifiable --review-reason "$reason"`으로 기록합니다. 등록한 Page를 다시 열어 확인합니다. 외부 전송과 PR 게시는 별도 승인 대상입니다.
 
