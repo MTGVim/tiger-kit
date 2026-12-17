@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Read/write explicit verification preferences; never launch or route a provider."""
+"""Read provider guides or manage explicit verification preferences; never launch or route a provider."""
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -41,10 +42,47 @@ def registry(path: Path = REGISTRY) -> dict[str, dict]:
             raise ValueError("provider needs detection and safety metadata")
         if not isinstance(row.get("capabilities"), list) or not all(isinstance(c, str) and c for c in row["capabilities"]):
             raise ValueError("provider needs capabilities")
-        if not all(usage_url(url) for url in row.get("reference_docs", [])):
+        urls = row.get("reference_docs", [])
+        if not isinstance(urls, list) or not all(usage_url(url) for url in urls):
             raise ValueError("invalid provider reference URL")
         providers[row["id"]] = row
     return providers
+
+
+def guide_headings(lines):
+    """Index the guide's ATX headings, ignoring fenced examples."""
+    fence = None
+    for i, line in enumerate(lines):
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence + fence[0] + r"*[ \t]*", line.rstrip("\r\n")):
+                fence = None
+        elif match := re.match(r" {0,3}(`{3,}|~{3,})", line):
+            fence = match[1]
+        elif match := re.match(r" {0,3}##[ \t]+(.+)", line):
+            title = re.sub(r"[ \t]+#+$", "", match[1].rstrip())
+            yield "-".join(title.lower().split()), i
+    if fence:
+        raise ValueError("unterminated example in provider guide")
+
+
+def provider_guide(provider_id: str) -> str:
+    """Return one packaged registry row and its complete level-two section."""
+    notes = REGISTRY.with_name("provider-knowledge.md")
+    if any(p.is_symlink() or not p.is_file() for p in (REGISTRY, notes)):
+        raise ValueError("missing or invalid tk-verify references")
+    providers = registry()
+    row = providers.get(provider_id)
+    if not row or row["notes"] != f"{notes.name}#{provider_id}":
+        raise ValueError("unknown provider or mismatched reference")
+    lines = notes.read_text(encoding="utf-8").splitlines(keepends=True)
+    slugs, headings = zip(*guide_headings(lines))
+    if any(slugs.count(key) != 1 for key in providers):
+        raise ValueError("missing or ambiguous provider section")
+    index = slugs.index(provider_id)
+    start, end = (headings + (len(lines),))[index:index + 2]
+    if not "".join(lines[start + 1:end]).strip():
+        raise ValueError("empty provider section")
+    return json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" + "".join(lines[start:end])
 
 
 def validate_config(data: object, providers: dict) -> dict:
@@ -131,6 +169,8 @@ def main() -> int:
     parser.add_argument("--config")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("show")
+    guide = commands.add_parser("guide", help="Read one installed provider reference without loading preferences")
+    guide.add_argument("--provider", required=True)
     select = commands.add_parser("select")
     select.add_argument("--scope", choices=SCOPES, required=True)
     select.add_argument("--provider", required=True)
@@ -145,6 +185,13 @@ def main() -> int:
         note.add_argument("--" + field, required=True)
     note.add_argument("--verified", action="store_true", required=True)
     args = parser.parse_args()
+    if args.command == "guide":
+        try:
+            print(provider_guide(args.provider), end="")
+            return 0
+        except (ValueError, OSError):
+            print(json.dumps({"status": "Blocked", "reason": "check provider ID and installed tk-verify references"}))
+            return 1
     try:
         providers = registry()
         stored_providers = {**providers, RETIRED_APP: {"scope": "app"}}

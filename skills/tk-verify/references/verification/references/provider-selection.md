@@ -6,10 +6,7 @@
 정식 사용법 URL을 관리합니다. [제공자 지식](provider-knowledge.md)은 통합의 한계를 관리합니다.
 현재의 사용 가능 여부와 안전한 입력 전달은 실제 도구·실행 근거로 확인합니다.
 
-선택한 제공자의 지식 절만 읽습니다. `notes`는 리터럴 검색 문자열이 아니라 Markdown 제목 슬러그를
-사용합니다. `#browser-cdp`라면 `## Browser CDP`를 찾아 다음 2단계 제목까지 읽습니다.
-필요하면 제목 목록을 한 번 확인합니다. 하이픈으로 연결된 슬러그를 본문에서 반복해서 grep으로 찾거나,
-리터럴 검색에 실패한 뒤 파일 전체를 다시 불러오지 않습니다.
+선택한 제공자의 등록 정보와 지식 절만 읽습니다. 설치된 `python3 <tk-verify>/references/verification/scripts/verify_preferences.py guide --provider <ID>`가 두 원문을 함께 보여 줍니다. 설정 조회나 실행은 하지 않습니다. `Blocked`이면 해당 조회를 중단하고 ID와 설치본을 확인합니다.
 
 <a id="discover-and-select"></a>
 ## 조사와 선택
