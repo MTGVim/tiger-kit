@@ -12,7 +12,7 @@
 <a id="conditional-references"></a>
 ## 조건부 참조
 
-- [제공자 지식](references/provider-knowledge.md): 호출자가 탐색/상호작용 전에 선택된 제공자의 통합 지식을 필요로 하거나, 진단 후 재검증된 제공자 한계에 제한적인 문제 해결 메모가 필요할 수 있을 때 읽습니다.
+- [제공자 지식](references/provider-knowledge.md#selected-provider-section): 호출자가 탐색/상호작용 전에 선택된 제공자의 통합 지식을 필요로 하거나, 진단 후 재검증된 제공자 한계에 제한적인 문제 해결 메모가 필요할 수 있을 때 읽습니다.
 - [제공자 선택](references/provider-selection.md): 검증 제공자를 선택하거나 지원되는 선호 설정을 해석할 때 읽습니다.
 - [발행 근거](references/publication-evidence.md): 승인된 발행 담당자에게 전달할 검증 근거를 준비할 때 읽습니다.
 - [검증](references/verification.md): 검증 범위, 근거와 결과 상태를 정할 때 읽습니다.

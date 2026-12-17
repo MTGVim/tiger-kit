@@ -3,7 +3,7 @@
 
 브라우저/앱 런타임 조사나 상호작용 전에 읽습니다. 이 문서는 선호 설정과 근거에 대한 계약이며,
 자동화 실행기가 아닙니다. [제공자 레지스트리](providers.json)는 식별 정보, 잠재적 기능, 탐지 단서와
-정식 사용법 URL을 관리합니다. [제공자 지식](provider-knowledge.md)은 통합의 한계를 관리합니다.
+정식 사용법 URL을 관리합니다. [제공자 지식](provider-knowledge.md#selected-provider-section)은 통합의 한계를 관리합니다.
 현재의 사용 가능 여부와 안전한 입력 전달은 실제 도구·실행 근거로 확인합니다.
 
 선택한 제공자의 등록 정보와 지식 절만 읽습니다. 설치된 `python3 <tk-verify>/references/verification/scripts/verify_preferences.py guide --provider <ID>`가 두 원문을 함께 보여 줍니다. 설정 조회나 실행은 하지 않습니다. `Blocked`이면 해당 조회를 중단하고 ID와 설치본을 확인합니다.

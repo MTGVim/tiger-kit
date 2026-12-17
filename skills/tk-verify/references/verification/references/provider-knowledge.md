@@ -1,7 +1,26 @@
 <a id="provider-integration-knowledge"></a>
 # 제공자 통합 지식
 
-선택한 제공자의 절만 읽습니다. Registry capability는 가능한 기능이며 런타임 지원표가 아닙니다. 현재 버전, 호스트/플랫폼, 권한과 행동별 의미를 확인합니다. 설치와 누락된 권한은 범위가 제한된 `tk-wizard` 설정 인계에 속합니다. 검증 탐색 중 설치하거나 무제한 모드를 켜거나 focus를 바꾸는 설정을 열지 않습니다. 기억한 API 이름 대신 registry의 정본 문서와 제공된 호스트 지침을 사용합니다.
+선택한 제공자의 절만 읽습니다. 절 목록은 [선택한 제공자 절](#selected-provider-section)에 있습니다. Registry capability는 가능한 기능이며 런타임 지원표가 아닙니다. 현재 버전, 호스트/플랫폼, 권한과 행동별 의미를 확인합니다. 설치와 누락된 권한은 범위가 제한된 `tk-wizard` 설정 인계에 속합니다. 검증 탐색 중 설치하거나 무제한 모드를 켜거나 focus를 바꾸는 설정을 열지 않습니다. 기억한 API 이름 대신 registry의 정본 문서와 제공된 호스트 지침을 사용합니다.
+
+<a id="selected-provider-section"></a>
+## 선택한 제공자 절
+
+탐색이나 상호작용 전에는 아래 중 선택한 절만 읽습니다.
+
+- [Playwright CLI](#playwright-cli)
+- [Chrome DevTools MCP](#chrome-devtools-mcp)
+- [Playwright](#playwright)
+- [Browser CDP](#browser-cdp)
+- [BrowserSkill](#browserskill)
+- [BrowserMCP](#browsermcp)
+- [Cua Driver](#cua-driver)
+- [Codex Native](#codex-native)
+- [Claude Native](#claude-native)
+- [Open Computer Use](#open-computer-use)
+- [Munim Computer Use](#munim-computer-use)
+
+계약을 고칠 때만 [증류 출처](#distillation-provenance)를 읽습니다.
 
 <a id="distillation-provenance"></a>
 ## 증류 출처
@@ -117,17 +136,20 @@ Trace와 다릅니다. CPU 표본·레이아웃·페인트·User Timing이 실�
 연결한 외부 브라우저에는 문서화된 detach를 사용합니다. `close-all`, `kill-all`이나 다른 실행의
 `delete-data`를 사용하지 않습니다. 실제 종료와 잔여물을 확인하며 인증 상태 파일은 비밀 규칙을 따릅니다.
 
+<a id="chrome-devtools-mcp"></a>
 ## Chrome DevTools MCP
 
 기존 명시적 설정을 읽기 위한 호환성 항목입니다. 이 저장소의 drag·성능·로컬 렌더링 과제를 위해
 새로 설치할 기술적 필요는 입증되지 않았습니다. 기본 권고나 신규 설치 안내로 제시하지 않습니다.
 설정된 launch/attach 모드와 유효 headless 설정을 검사합니다. 관리되는 pipe에는 TCP endpoint가 필요하지 않습니다. 전용 persistent profile에는 격리 한계를 밝혀야 합니다. 네트워크/console/DOM과 성능 도구는 설치 버전과 노출된 도구 목록에 따라 달라집니다. 브라우저 환경 참조의 attach, 소유권과 인증 요구 사항을 보존합니다.
 
+<a id="playwright"></a>
 ## Playwright
 
 기존 `playwright` ID는 선택적 MCP/저장소 어댑터입니다. 기본 CLI ID는 `playwright-cli`입니다.
 저장소에 설치된 Playwright와 MCP를 구별합니다. Headless 옵션, 브라우저 바이너리, context 격리, transport와 실제 네트워크/console 도구를 확인합니다. 격리된 profile은 시나리오별로 격리된 context의 증거가 아닙니다. 최신 페이지 근거에서 selector를 확인합니다. 준비 상태를 탐지하려고 브라우저나 npm 패키지를 다운로드하지 않습니다.
 
+<a id="browser-cdp"></a>
 ## Browser CDP
 
 설치된 브라우저 CLI나 Puppeteer adapter는 현재 문서화된 진입점을 노출해야 합니다. Protocol URL에 더해 버전이 일치하는 help/저장소 지침을 사용합니다. 다른 CLI의 flag에서 해당 CLI의 flag를 추론하지 않습니다. 실제 CDP endpoint에는 브라우저 호출 전에 headless와 실행 소유권 증명이 필요하며, 관찰된 launch 경계 근거 후 명시적인 attach 선택이 필요합니다.
@@ -141,14 +163,17 @@ Trace와 다릅니다. CPU 표본·레이아웃·페인트·User Timing이 실�
 
 시작 전에 `--user-data-dir`을 감시되는 소스 트리 밖의 literal 절대 실행 소유 경로로 선택하고 산출물 경로 소유권 점검 아래 같은 literal 경로로 삭제합니다. `mktemp`나 명령 치환으로 생성한 뒤 변수를 통해 삭제하지 않습니다. 즉시 정리와 남은 프로세스 점검을 유지합니다.
 
+<a id="browserskill"></a>
 ## BrowserSkill
 
 `bsk` CLI에는 extension/daemon과 선택된 Chrome/Edge profile이 필요합니다. 현재 upstream은 보이는 agent 창을 사용하며 사용자 tab을 빌릴 수 있습니다. 이는 선택적인 로그인 상태 자동화이며 TigerKit의 headless 전용 브라우저 수용 판정에는 적합하지 않습니다. 자동 fallback으로 사용자 profile을 빌리거나 extension 연결을 시작하지 않습니다. 불일치와 대안을 보고합니다.
 
+<a id="browsermcp"></a>
 ## BrowserMCP
 
 기본 권고 밖의 역사적/참고 메타데이터로 유지합니다. 명시적 요청 전에 유지보수 활동과 현재 문서를 다시 확인합니다. 참조 항목만으로 현재 준비 완료를 주장하거나 extension 연결을 headless 제공자로 취급하지 않습니다.
 
+<a id="cua-driver"></a>
 ## Cua Driver
 
 웹 검증은 Playwright가 시작한 헤드리스 브라우저만으로 실행할 수 있습니다. 실제 데스크톱 창을 백그라운드에서 확인할 때는 앱이 실행되는 그래픽 세션에 접근할 제공자가 필요합니다. Cua Driver의 `connect`는 에이전트에 MCP와 지원되는 스킬을 등록합니다. 설치 중 등록을 거절했어도 셸에서 `cua-driver call`을 사용할 수 있습니다. 셸 호출에는 대상 그래픽 세션에서 실행 중인 로컬 데몬과 필요한 앱 접근 권한이 있어야 합니다. [Cua Driver 빠른 시작](https://cua.ai/docs/cua-driver/quickstart) · [그래픽 세션과 원격 연결](https://cua.ai/docs/cua-driver/guides/vms-and-remote)
@@ -210,18 +235,22 @@ Bundle이 없는 이미 컴파일된 raw 후보에는 실행 소유 `.app` wrapp
 
 다른 제공자/플랫폼에는 자체적인 현재 launch 근거가 필요합니다. 이 macOS 의미가 해당 호환성을 입증하지 않습니다.
 
+<a id="codex-native"></a>
 ## Codex Native
 
 현재 공식 computer-use 문서와 실제 호스트가 알리는 API를 읽습니다. Native 앱 접근이 활성화되어 호출할 수 있을 때만 이 제공자를 노출합니다. 브라우저 전용 capability로는 native 창을 검증할 수 없습니다. Standalone Codex CLI, 앱 이름이나 설치된 SDK는 내장 데스크톱 접근을 입증하지 못합니다. 전달이나 권한이 알 수 없거나 비활성화되어 있으면 시나리오를 차단합니다.
 
+<a id="claude-native"></a>
 ## Claude Native
 
 실제 호스트의 공식 CLI 안내와 거기서 연결하는 Desktop 안내를 읽습니다. 현재 CLI 자격 조건은 Desktop 및 비대화형 세션과 다릅니다. 앱별 권한과 도구 노출을 관찰해야 합니다. CLI computer use는 세션 동안 다른 앱을 숨기고 데스크톱 접근을 잠글 수 있습니다. 보장된 백그라운드 상호작용으로 안내하지 않습니다. 호스트 prompt와 정확한 작업 승인을 따릅니다. 앱 거부를 우회하거나 Cowork/CLI/Desktop이 모든 capability를 공유한다고 가정하지 않습니다.
 
+<a id="open-computer-use"></a>
 ## Open Computer Use
 
 유지보수자 README와 노출된 도구 schema를 사용합니다. Accessibility, 경로 지정/백그라운드 입력, 화면 캡처와 전역 action은 OS마다 다릅니다. 선택 사항으로 유지합니다. 백그라운드 전용 기준에 선택하기 전에 최신 앱/창 식별 정보와 실제 전달을 입증합니다.
 
+<a id="munim-computer-use"></a>
 ## Munim Computer Use
 
 유지보수자 README와 실제 플랫폼/도구 schema를 사용합니다. 다른 곳에는 백그라운드 지원 경로가 있어도 일부 Windows 경로와 Linux pointer 입력은 실제 pointer를 움직일 수 있습니다. 로그인 상태의 브라우저 extension 연결은 독립적인 신뢰 경계입니다. 선택 사항으로 유지하며 일괄적인 백그라운드 또는 플랫폼 간 capability 주장을 피합니다.
