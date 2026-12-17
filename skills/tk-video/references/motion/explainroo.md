@@ -7,7 +7,7 @@
 1. 내레이션이 있으면 승인된 녹음을 사용하거나 [tk-audio](../../../tk-audio/SKILL.md)로 먼저 문장별 WAV를 합성합니다. 엔진과 화자, 합성 기록을 보존하고 발음과 쉼을 확인합니다. [표시용 자막과 낭독 원고](../video/references/narration.md#caption-and-speech-text)를 문장 번호로 연결합니다. 내레이션이 없으면 콘티에서 정한 동작과 읽는 시간으로 장면 길이를 정합니다.
 2. 각 WAV의 실측 길이와 여백으로 문장 시작과 끝, 장면 경계와 자막 시각을 정합니다. 장면 길이는 최소 1초로 잡고 출력 프레임 단위로 올림합니다. 단어에 맞춰 움직이는 장면은 그 단어가 실제로 들리는 시각을 확인합니다. 대사를 고치면 바뀐 WAV부터 다시 측정해 이후 시각을 갱신합니다.
 3. 한국어는 외부 WAV로 조립합니다. 0.6.2는 `recording`에서도 `language: "ko"`를 거부합니다. 화면 전용 프로젝트는 `video.json`에 아래 설정을 합치고 `targetSeconds`를 생략합니다. `en`은 빈 발화 장면을 처리하는 프로젝트 설정입니다. 한글 문구는 그대로 그립니다. `script.md`에는 `## intro {min=4.5}`처럼 장면 ID와 길이만 적고 발화란은 비웁니다. 내장 `voice` 단계는 건너뜁니다.
-4. `scenes.js`에서 같은 ID의 함수를 작성합니다. `at`에는 영상 전체 시각에서 해당 장면의 시작 시각을 뺀 초를 넣습니다. 시각표에 맞춰 첫 대사부터 자막을 표시하고, 사용자가 정한 자막 방식을 우선합니다.
+4. `scenes.js`에서 같은 ID의 함수를 작성합니다. `at`에는 영상 전체 시각에서 해당 장면의 시작 시각을 뺀 초를 넣습니다. 시각표에 맞춰 화면 문구를 배치하고 [자막 선택 기준](../media-preferences.md#caption-choice)을 적용합니다.
 
 ```json
 {"language":"en","pace":1,"end":0,"captions":false,"music":false,"watermark":false}
@@ -38,7 +38,7 @@ explainroo render film --quality final --out render.mp4
 - 문장별 WAV는 [배치 도우미](../video/scripts/place_narration.py)에 영상 시작 기준 초로 전달합니다. 예를 들어 `timeline.json`에 `{"duration_s":4.5,"clips":[{"path":"intro.wav","start_s":0.2}]}`를 적고 `python3 <tk-video>/references/video/scripts/place_narration.py --timeline timeline.json --out narration.wav`로 배치합니다. 각 클립의 끝이 전체 길이 안에 들어가야 합니다.
 - 화면 렌더에 무음 트랙이나 기본 효과음이 있으면 외부 음원을 붙이기 전에 `ffmpeg -n -i render.mp4 -map 0:v:0 -c:v copy -an picture.mp4`로 화면 사본을 만듭니다. 낭독만 있을 때는 `mode: animation`과 이 사본의 `video_path`를 지정하고 `python3 <tk-video>/references/video/scripts/build_movie.py --manifest narration.json --audio narration.wav --output final.mp4`로 조립합니다.
 - 배경음이나 효과음도 있으면 승인한 음원을 시간표대로 섞고 말하는 동안 배경음을 낮춥니다. 전체 길이에 맞춘 스테레오 믹스를 화면 사본에 한 번만 넣고 `audio_role: mixed`, `narration_reference_path`에 기준 믹스 WAV를 지정합니다. 내장 오디오를 쓸 때는 `--audio`를 생략합니다.
-- 내레이션이 있으면 `narration_requested: true`, 합성 음성이 있으면 `tts_receipts`와 [합성 고지](../video/references/assembly.md#tts-disclosure-gate)를 적용합니다. 마지막 발화 뒤 여백이 있으면 영상 시작부터 마지막 발화 끝까지의 낭독 전용 WAV를 `speech_reference_path`에 넣습니다. 마지막 자막도 그 시각에 한 프레임 이내로 맞춥니다.
+- 내레이션이 있으면 `narration_requested: true`, 합성 음성이 있으면 `tts_receipts`와 [합성 고지](../video/references/assembly.md#tts-disclosure-gate)를 적용합니다. 마지막 발화 뒤 여백이 있으면 영상 시작부터 마지막 발화 끝까지의 낭독 전용 WAV를 `speech_reference_path`에 넣습니다. 자막을 넣을 때는 마지막 자막도 그 시각에 한 프레임 이내로 맞춥니다.
 - 같은 입력으로 `--check-only`를 먼저 실행합니다. [전달 묶음](../video/references/assembly.md#narrated-output-bundle)의 실제 MP4에서 `audio_comparison` 결과, 첫·중간·마지막 발화와 화면·자막의 동기, 합성 고지와 한글 표시를 확인합니다. [피드백 플레이어](studio.md)에는 검증한 조립본을 연결합니다.
 
 ## 프로젝트 한글 글꼴

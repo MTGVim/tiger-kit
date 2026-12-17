@@ -49,6 +49,8 @@ metadata:
 
 제작자는 첫 명령 전에 선택한 도구와 실제 프로젝트의 스킬 경로, 입력, 출력 형식을 대조합니다.
 
+[자막 선택 기준](references/media-preferences.md#caption-choice)에 따라 직접 만든 영상에서 내레이션·대사·가사를 화면 글로 제때 모두 읽을 수 있으면 별도 자막을 생략합니다. 사용자가 지정한 자막 방식과 접근성 요청을 우선합니다.
+
 [내레이션 선택](references/video/workflow.md#narration-choice)에 따라 요청과 기존 결정을 재사용하고 새 음성은 [tk-audio](../tk-audio/SKILL.md)에 맡깁니다. 요청한 배경음악·효과음도 허용된 범위에서 같은 스킬로 생성합니다. 최종 조립 및 음성·자막 동기 검수는 영상 제작자가 수행합니다. 실제 브라우저 재생 검사에서는 [검증 세션 음소거](../tk-verify/references/browser/workflow.md#media-playback-mute)를 적용합니다. 발음과 음질의 청취 검사는 별도로 수행합니다.
 
 원본 MP4는 작업 묶음에 보관합니다. 최종 영상의 피드백 HTML은 [영상 피드백 빌더](references/video/references/assembly.md#feedback-player)의 `make_feedback_player.py`로 생성합니다. 빌더가 MP4를 내장하고 영상 재생과 시각별 피드백, MP4 다운로드를 같은 HTML에서 제공합니다. 개인 라이브러리 등록을 요청받으면 [tk-artifacts](../tk-artifacts/references/library.md)로 공유 HTML을 등록합니다. 최신 Page에서 자막과 재생 종료를 확인하고 내려받은 MP4를 내장 전 공유 사본과 대조합니다. [공유용 MP4 압축 지침](references/video/references/assembly.md#compressed-video-delivery)에 따라 압축 여부와 크기를 안내합니다. 등록이나 확인이 실패하면 로컬 파일과 원인을 함께 전달합니다.

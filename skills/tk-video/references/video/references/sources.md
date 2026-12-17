@@ -120,6 +120,10 @@ Claude Code에서 Motionmaxxing 제작 시간이 길어 사용자가 새 영상�
 
 새 3D 프로젝트는 [Three.js 애드온의 본체 참조](https://github.com/mrdoob/three.js/blob/61de141e9c36721b1a339eb497f3b9f6a9d68bdb/examples/jsm/geometries/RoundedBoxGeometry.js)와 [cannon-es의 고정 간격 계산](https://github.com/pmndrs/cannon-es/blob/dd971c4a604acdbb211955382e7a80de1f31edfb/src/world/World.ts)을 유지합니다(keep). 최신판 선택은 새 프로젝트에 적용하고 수정에는 제작 당시 버전을 재사용합니다(adapt). 렌더 중 외부 모듈 다운로드는 제외합니다(omit).
 
+## 화면 글과 별도 자막
+
+ExplainRoo [설정](https://github.com/vincentsch/explainroo/blob/5dbd3af80c278d3646afd0da0a4e524032cf52d8/docs/settings.md), [자막 렌더링](https://github.com/vincentsch/explainroo/blob/5dbd3af80c278d3646afd0da0a4e524032cf52d8/engine/captions.js)과 [화면 크기별 설정 검사](https://github.com/vincentsch/explainroo/blob/5dbd3af80c278d3646afd0da0a4e524032cf52d8/test/size-settings.test.js)를 대조했습니다. 명시한 자막 설정은 유지합니다(keep). 화면 비율만으로 자막을 켜는 기본값은 제외합니다(omit). TigerKit에서는 말풍선과 자막이 같은 대사를 두 번 보여 준 사례를 반영해, 화면 글이 각 발화의 내용을 제때 전달하는지 확인한 뒤 자막을 정합니다(adapt).
+
 ## 내레이션 자막의 크기와 위치
 
 - 유지 · [Motionmaxxing의 타이포그래피 지침](https://github.com/Tejashmakwana/motionmaxxing/blob/8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c/references/type.md)은 장면 제목과 강조 문구에 적용합니다.
