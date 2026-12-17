@@ -9,12 +9,12 @@ PR 만화에서 쓰던 한글 식자와 말풍선을 일반 만화에서도 쓸 
 [공통 자원의 단일 소유 원칙](0004-shared-reference-skills.md)과 [독립 호출 기준](0021-model-invocable-cross-skill-capabilities.md)에 따라 TigerKit에 세 스킬을 제공한다. 아래 화살표는 왼쪽이 오른쪽에 의존한다는 뜻이다. 글쓰기와 HTML 전달 등 공통 의존성은 각 스킬의 `dependencies.json`에 둔다.
 
 ```text
-tk-pr-comics → tk-comics → tk-char
+tk-comics → tk-char
 ```
 
 - [tk-char](../../skills/tk-char/SKILL.md)는 인물 속성, 의상, 소품, 손과 몸의 윤곽, 시점과 그리기 순서를 소유한다. Python만으로 독립 SVG와 시트를 만든다. 작업실과 만화 갤러리는 TigerKit 공용 문서 빌더로 조립하고 하단에서 피드백을 받는다.
 - [tk-comics](../../skills/tk-comics/SKILL.md)는 대본과 배역을 정하고 컷과 배경, 글자와 말풍선을 합성한다. 일반 만화와 PR 만화 모두 편집용 SVG를 보존하고 완성본은 무손실 WebP로 전달한다. 한글과 선의 경계를 그대로 유지하면서 파일 크기를 줄일 수 있다. 변환 도구가 없거나 WebP의 크기 제한을 넘으면 PNG를 쓴다.
-- [tk-pr-comics](../../skills/tk-pr-comics/SKILL.md)는 명시적으로 호출할 때 변경 근거와 전후 비교, 리뷰어용 플롯을 맡는다. 기존 JSON의 자세와 표정은 [대본 규격](../../skills/tk-pr-comics/references/story.md)에 따라 새 배역에 맞춘다. Dee 전용 그림은 제외했다.
+- [PR·변경 설명 만화](../../skills/tk-comics/references/pr-comics.md)는 사용자가 직접 요청하면 변경 근거와 전후 비교, 리뷰어용 플롯을 맡는다. 기존 JSON의 자세와 표정은 [대본 규격](../../skills/tk-comics/references/pr-story.md)에 따라 새 배역에 맞춘다. Dee 전용 그림은 제외했다.
 
 ## 만화 엔진과 제작 지침의 역할
 

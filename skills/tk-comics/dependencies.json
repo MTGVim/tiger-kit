@@ -3,6 +3,10 @@
   "requires": [
     "tk-ask-repo",
     "tk-char",
+    "tk-delegation",
+    "tk-explain",
+    "tk-pr-media",
+    "tk-pr-open",
     "tk-questioning",
     "tk-writing"
   ]

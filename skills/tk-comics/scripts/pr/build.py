@@ -14,8 +14,8 @@ from xml.etree import ElementTree as ET
 
 from boards import AMBER, GREEN, RED, render as render_board
 
-# Load the installed sibling even when called through a host symlink.
-COMICS = Path(__file__).resolve().parents[2] / "tk-comics"
+# Load the engine from this package even when called through a host symlink.
+COMICS = Path(__file__).resolve().parents[2]
 manifest = COMICS / "SKILL.md"
 engine = COMICS / "scripts/comic.py"
 for resource in (manifest, engine):
@@ -630,7 +630,7 @@ mobile.addEventListener('toggle', () => {{
 </html>
 """
     output = primary.parent / "index.html"
-    tools["write_html"](output, tools["assemble_delivery_shell"](page, owner="tk-pr-comics"), replace=True)
+    tools["write_html"](output, tools["assemble_delivery_shell"](page, owner="tk-comics"), replace=True)
     for check in (False, True):
         package(primary.parent, [output.name], "comic.html", check=check)
 

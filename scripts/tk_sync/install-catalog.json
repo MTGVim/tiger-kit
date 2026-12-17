@@ -78,6 +78,10 @@
       "requires": [
         "tk-ask-repo",
         "tk-char",
+        "tk-delegation",
+        "tk-explain",
+        "tk-pr-media",
+        "tk-pr-open",
         "tk-questioning",
         "tk-writing"
       ]
@@ -183,16 +187,6 @@
         "tk-writing"
       ]
     },
-    "tk-pr-comics": {
-      "requires": [
-        "tk-ask-repo",
-        "tk-comics",
-        "tk-delegation",
-        "tk-explain",
-        "tk-questioning",
-        "tk-writing"
-      ]
-    },
     "tk-pr-media": {
       "requires": [
         "tk-ask-repo",
@@ -205,7 +199,7 @@
     "tk-pr-open": {
       "requires": [
         "tk-ask-repo",
-        "tk-pr-comics",
+        "tk-comics",
         "tk-pr-media",
         "tk-questioning",
         "tk-verify",

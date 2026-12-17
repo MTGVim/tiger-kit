@@ -19,7 +19,6 @@ Template source/compliance
 Template checklist: exact item + checked/unchecked + required/observed environment + evidence/limitation
 PR evidence requirement/state
 Evidence manifest entries/paths + selected images or omission reason
-PR 만화: 포함 | 생략 | N/A + 이유
 Reviewed head/tree + diff basis + coverage/evidence (publication input)
 Review requirement/basis + per scope: reviewed | intentional omission | no review performed | missing review evidence
 Publication candidate head/tree + comparison with reviewed target
@@ -60,7 +59,6 @@ See the required plan fields in [retrospective stack split](split-to-stack.md).
 - 유효한 `PR state`를 제시합니다.
 - 검사·근거 상태를 제시합니다.
 - 본문과 함께 검사한 비교 이미지를 직접 보여 줍니다. 화면 이미지가 없으면 `이미지 없음: <이유>`를 적습니다. 담당자 합의가 `미확인`인 동작과 캡처 없이 확인한 위험도 표시합니다.
-- 만화 선택과 이유를 알립니다. 포함할 때는 [만화 확정 순서](media-evidence.md#pr-comic-approval)에 따라 댓글과 본문 링크를 승인 범위에 넣습니다. 생성 전에는 실제 주소가 들어갈 위치와 링크 문구, 검증 후 URL을 채우는 순서를 표시합니다.
 - 로컬 커밋 분기를 사용했다면 승인한 경로·메시지와 실행 결과 head/tree를 제시합니다. 로컬 커밋 승인과 원격 행동 승인을 구분합니다.
 - 검토 대상과 발행 후보의 비교 결과, 바뀐 범위의 재검토 결과 또는 허용된 생략 사유를 제시합니다.
 - 원격 행동별 대상·변경·순서와 개별 승인 여부를 제시합니다. 부가 행동이 없으면 `N/A`로 둡니다.

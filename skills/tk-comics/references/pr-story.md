@@ -3,8 +3,8 @@
 기존 `story.json`을 수정하거나 구조화된 코드·비교 보드를 그릴 때 이 형식을 사용합니다. 새 장면을 직접 연출할 때는 [기본 제작 경로](../SKILL.md#제작과-전달)에서 `page.py`를 씁니다.
 
 ```sh
-python3 -B "$SKILL/scripts/build.py" --check "$OUT/story.json"
-python3 -B "$SKILL/scripts/build.py" "$OUT/story.json" "$OUT"
+python3 -B "$SKILL/scripts/pr/build.py" --check "$OUT/story.json"
+python3 -B "$SKILL/scripts/pr/build.py" "$OUT/story.json" "$OUT"
 ```
 
 `basis`는 대본 작성용 근거이며 만화에는 노출하지 않습니다. kind는 user, issue, pr, code, test 중 확인한 출처 유형입니다. source에는 근거의 위치, purpose에는 그 근거가 뒷받침하는 변경 목적을 씁니다. 변경 이유를 모르면 임의로 채우지 말고 먼저 확인합니다.
@@ -205,7 +205,7 @@ UTF-8 JSON 예시입니다. `plot`은 `추가`, `버그 수정`, `기능 개선`
 - `screen`은 제목 한 줄과 notes 1~4줄입니다. 나머지는 대사 1~3줄, notes 0~2줄입니다. 외침은 두 줄 이내로 짧게 씁니다. 한글은 보통 줄당 15~18자, 외침은 9~10자로 끊습니다.
 - `left`, `right`, `close`, `idea`는 인물의 위치와 연출입니다. 문서의 `character`는 기본 배역이며 컷에서 바꿀 수 있습니다. 생략하면 tom입니다. 기본 인물은 tobi, rami, monggu, chiro, bit, tom, bomi, jun, nari, seol, sora, lua입니다.
 - 새 PR 만화를 JSON으로 쓸 때는 기본 주인공을 `"character":"tobi"`로 적습니다. 코드 보드와 PR 투어 앞의 요약은 `"shot":"left","character":"bit"` 컷의 `lines`에 기존 동작, 바뀐 동작, 확인할 결과를 한 줄씩 씁니다. 지정된 배역이나 기존 등장인물이 있으면 해당 배역을 씁니다.
-- `angle`은 straight, side, back입니다. `emotion`, `pose`, `wear`, `held`는 [만화 대본 가이드](../../tk-comics/references/authoring.md)의 캐릭터 인수를 사용합니다. 예를 들어 `"pose":"wave","wear":"hood"`는 후드를 입은 인사 장면입니다. `held`를 지정하면 물건을 잡는 동작이 우선합니다.
+- `angle`은 straight, side, back입니다. `emotion`, `pose`, `wear`, `held`는 [만화 대본 가이드](authoring.md)의 캐릭터 인수를 사용합니다. 예를 들어 `"pose":"wave","wear":"hood"`는 후드를 입은 인사 장면입니다. `held`를 지정하면 물건을 잡는 동작이 우선합니다.
 - 이전 대본의 시점 sitting과 자세·표정 이름은 가까운 동작으로 변환합니다. holdinglaptop은 노트북, readingpaper는 수첩을 들며, 자전거 등 전용 그림이 없는 동작은 앉기로 바뀝니다. 사라진 물건이 설명에 중요하면 대사나 화면 컷에 반영합니다.
 - 최종 동작을 직접 확인하지 않았고 기대값을 그릴 때는 마지막 단계 각 컷에 `"expected":true`를 지정합니다. 확인한 문서상의 계약과 실제 실행 결과를 구분합니다.
 
@@ -233,7 +233,7 @@ UTF-8 JSON 예시입니다. `plot`은 `추가`, `버그 수정`, `기능 개선`
 - `gap_before`는 컷 앞 여백(0~1000px)입니다. 흰 카드 형식의 구획 전환에는 기본 70px을 추가합니다. 설명과 반응은 가까이 배치하고 결과나 전환 앞은 여백을 늘립니다. 여백이나 새 구획이 pair 사이에 있으면 각각 넓은 컷으로 그립니다.
 - `look`(-3~3)과 `tilt`(도)는 캐릭터 엔진에 전달합니다. 다음 컷이나 보드가 나올 방향에 시선을 두고 렌더에서 확인합니다.
 - `screen`과 `compare`에 제목 한 줄과 `board` 또는 `widgets`를 씁니다. 보드가 있으면 기존 텍스트 칸을 대체합니다. 글씨가 22px 아래로 줄어드는 보드는 나누고, 검수 HTML의 375px 미리보기를 확인합니다.
-- 렌더 전에 `python3 "$SKILL/scripts/build.py" --check "$OUT/story.json"`으로 컷 참조, 보드 제목의 줄 수, 제목과 메모가 들어갈 폭을 확인합니다. 코드와 diff는 공백에서 줄을 나눕니다. 공백 없는 구절이 54열을 넘으면 코드 줄을 요약합니다. 한글 등 전각 문자는 두 열을 차지합니다.
+- 렌더 전에 `python3 "$SKILL/scripts/pr/build.py" --check "$OUT/story.json"`으로 컷 참조, 보드 제목의 줄 수, 제목과 메모가 들어갈 폭을 확인합니다. 코드와 diff는 공백에서 줄을 나눕니다. 공백 없는 구절이 54열을 넘으면 코드 줄을 요약합니다. 한글 등 전각 문자는 두 열을 차지합니다.
 - `review_order` 행의 사유와 코드·diff의 줄 메모에서 컷을 가리킬 때는 `07 컷`, `07·08 컷`처럼 실제 번호 배지를 씁니다. 번호를 가리키는 대본에는 `"badges":true`를 사용합니다. 컷 수를 적을 때는 `2컷`처럼 붙여 씁니다.
 
 | 보드 유형 | 필드 |

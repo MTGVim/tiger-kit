@@ -164,6 +164,12 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 npx skills remove tk-pr-image --global --agent claude-code codex hermes-agent
 ```
 
+## PR 만화를 `tk-comics`로 통합
+
+`/tk-pr-comics`로 하던 요청은 `/tk-comics 지금 변경을 PR 만화로 그려 줘`처럼 바꿉니다. [PR·변경 설명 만화](skills/tk-comics/references/pr-comics.md)에서 기존 `story.json` 대본을 다시 빌드할 수 있습니다. 기존 대본과 결과물은 원래 위치에 보존합니다.
+
+기존 호스트·범위에서 [동기화와 감사 전환](#sync-handoff)에 따라 `tk-comics`와 의존성을 갱신하세요. 새 설치를 확인한 뒤 [기존 설치 이전](#entrypoint-consolidation)에 따라 `--skill tk-pr-comics --replacement tk-comics`로 보관을 미리 봅니다. 출처가 확인된 미수정 사본은 정확한 범위를 승인받아 보관하고, 수정했거나 다른 패키지가 아직 사용하는 사본은 보존합니다.
+
 ## 설명 스킬 통합
 
 `tk-explain-diff`와 `tk-teach`를 제거했습니다. PR·브랜치·커밋 범위 설명은
