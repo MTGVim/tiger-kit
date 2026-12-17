@@ -19,12 +19,19 @@ Open Artifacts 개인 라이브러리 등록은 사용자 요청이 있을 때 �
 [경로 계약](artifact-paths.md)에 따라 새 묶음을 확보하고 실제 결과를 검증한 뒤, 해당 묶음의 파일만 등록합니다. 명시적 외부 목적지와 저장소 검증 근거는 임의 복사하거나 이동하지 않습니다. 설치된 tk-artifacts의 scripts/artifact_library.py를 절대 경로로 실행합니다.
 
 ```bash
-artifact_source=$(python3 <installed-tk-artifacts>/scripts/artifact_library.py capture-source --cwd "$(pwd -P)")
-
 python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id videos/topic --title "제목" --project "프로젝트" --source "$artifact_source" --from-dir "/absolute/worktree/.tigerkit/artifacts/topic" --entry player.html --export player.html
 ```
 
 작업공간 묶음을 등록할 때는 `--from-dir`에 절대 경로를 전달합니다. 이 경로는 명시한 파일을 상대 경로 그대로 복사합니다. 이미 개인 라이브러리에 있는 묶음은 `--from-dir`을 생략하고 기존 ID로 등록합니다. 같은 파일로 등록을 재시도할 때는 내용이 일치해야 합니다.
+
+<a id="capture-source"></a>
+### 출처 캡처
+
+제작을 시작할 때 첫 명령을 실행해 그 시점의 출처를 확정합니다. 다른 셸에서 등록할 경우 출력 JSON을 작업 맥락에 보관했다가 `--source`에 전달합니다. 브랜치를 전환하거나 임시 폴더로 이동한 뒤에도 등록에는 시작 시점에 받은 값을 사용합니다. 최초 등록은 Git 저장소 식별자와 브랜치 전체 ref를 저장합니다. 원격 주소가 있는 저장소는 주소에서 얻은 식별자의 해시를 저장합니다. 원격 주소가 없는 저장소는 Git 공통 디렉터리에서 실제 저장소 경로를 찾아 식별합니다. 브랜치에서 작업하지 않았거나 Git 저장소 밖에서 작업했다면 시작 디렉터리로 출처를 기록합니다. 기존 등록 명령에서는 이 옵션을 생략할 수 있습니다. 재등록은 첫 등록의 출처를 유지하며, 출처가 없는 기존 항목은 프로젝트로 탐색합니다.
+
+```bash
+artifact_source=$(python3 <installed-tk-artifacts>/scripts/artifact_library.py capture-source --cwd "$(pwd -P)")
+```
 
 <a id="feedback-update"></a>
 ### 등록한 산출물의 피드백 반영
@@ -49,8 +56,6 @@ python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id "$id"
 제작자가 최종 검사한 진입 HTML을 전달합니다. 영상·이미지·자막을 담은 Page는 미디어를 내장한 공유본을 사용합니다. 라이브러리는 그 바이트를 수정하지 않고 등록합니다. 기존 직접 미디어 등록은 설치된 공용 셸 또는 기본 브라우저 재생·다운로드를 사용합니다.
 
 Page에 열 파일은 카드의 대표 결과와 `--export`입니다. 플레이어, CSS, 스크립트, Lab 공개 Gallery 부속 자료처럼 열람에 필요하지만 ZIP에 넣지 않을 파일은 `--page-asset`으로 개별 지정합니다. 묶음 안의 상대 경로를 유지합니다. 비공개 원본·키·입력·로그·피드백 기록의 제외 여부는 등록 전에 확인하고, 다른 묶음의 파일은 기존 로컬 경로에서 엽니다. Page에 OA 런타임 권한은 선언하지 않으며 기존 플레이어와 그 피드백 기능은 원래 파일을 그대로 사용합니다.
-
-제작을 시작할 때 첫 명령을 실행해 그 시점의 출처를 확정합니다. 다른 셸에서 등록할 경우 출력 JSON을 작업 맥락에 보관했다가 `--source`에 전달합니다. 브랜치를 전환하거나 임시 폴더로 이동한 뒤에도 등록에는 시작 시점에 받은 값을 사용합니다. 최초 등록은 Git 저장소 식별자와 브랜치 전체 ref를 저장합니다. 원격 주소가 있는 저장소는 주소에서 얻은 식별자의 해시를 저장합니다. 원격 주소가 없는 저장소는 Git 공통 디렉터리에서 실제 저장소 경로를 찾아 식별합니다. 브랜치에서 작업하지 않았거나 Git 저장소 밖에서 작업했다면 시작 디렉터리로 출처를 기록합니다. 기존 등록 명령에서는 이 옵션을 생략할 수 있습니다. 재등록은 첫 등록의 출처를 유지하며, 출처가 없는 기존 항목은 프로젝트로 탐색합니다.
 
 카드에서 별도 대표 결과를 열려면 `--primary`에 묶음 안의 상대 경로를 지정합니다. 이 경우 기존 `entry`를 상세 기록으로 엽니다. 카드가 `entry`를 열고 다른 `studio`가 등록돼 있으면 해당 스튜디오를 상세 기록으로 엽니다. 기존 항목을 다시 등록할 때 `--primary`를 생략하면 지정한 대표 결과를 유지하고, `--primary ""`를 전달하면 카드에서 `entry`를 엽니다.
 

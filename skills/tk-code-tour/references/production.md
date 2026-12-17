@@ -1,7 +1,7 @@
 # 투어 만들기
 
 1. 독자가 이해할 동작과 비교 기준을 확인합니다. Git과 Python 3.9 이상, 이 패키지와 같은 설치 위치의 tk-explain과 tk-artifacts를 먼저 점검합니다. 공개 PR만 GitHub API와 HTTPS로 읽습니다. 로컬 경로에서 작업할 때는 승인된 저장소와 리비전을 사용합니다. 사용자 결정이 필요한 경우 [질문 기준](../../tk-questioning/references/questions.md)을 따릅니다.
-2. [상태 경로와 쓰기 잠금](../../tk-ask-repo/references/repository/references/worktree-state.md)에 따라 `evidence/tk-code-tour/<run-id>/`에 색인과 원고를 둡니다. [완성 파일 경로](../../tk-artifacts/references/artifact-paths.md)에 따라 새 explanations 묶음을 확보합니다. 등록 요청을 받았다면 제작을 시작할 때 [출처를 기록](../../tk-artifacts/references/library.md#등록-및-전달)합니다.
+2. [상태 경로와 쓰기 잠금](../../tk-ask-repo/references/repository/references/worktree-state.md)에 따라 `evidence/tk-code-tour/<run-id>/`에 색인과 원고를 둡니다. [완성 파일 경로](../../tk-artifacts/references/artifact-paths.md)에 따라 새 explanations 묶음을 확보합니다. 등록 요청을 받았다면 제작을 시작할 때 [출처를 기록](../../tk-artifacts/references/library.md#capture-source)합니다.
 3. 아래에서 `tour`는 이 스킬의 [엔진](../scripts/tour.py) 절대 경로입니다. 해당하는 `map` 하나만 실행합니다. PR은 색인 옆에 새 bare 저장소를 만듭니다. 기존 작업 브랜치는 그대로 둡니다. 이번 실행에서 직접 만든 색인만 사용합니다.
 
 ```sh
