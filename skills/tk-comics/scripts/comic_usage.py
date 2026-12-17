@@ -2,7 +2,7 @@
 
 import ast
 from collections import Counter
-from inspect import isfunction, signature
+from inspect import Parameter, isfunction, signature
 from symtable import symtable
 from tokenize import open as open_source
 
@@ -13,18 +13,51 @@ import diagrams
 from tkchar.gesture import check_hands
 
 
-def check_literals(node, name, target):
-    """동적 식은 건너뛰고 위치 인수와 키워드의 리터럴만 검사한다."""
-    params = signature(comic.draw_actor if name == "actor" else target).parameters
+def call_arguments(node, params):
+    positional = [
+        key
+        for key, param in params.items()
+        if param.kind in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD)
+    ]
     args = {}
-    for key, value in zip(params, node.args):
-        if isinstance(value, ast.Starred) or params[key].kind not in (
-            params[key].POSITIONAL_ONLY,
-            params[key].POSITIONAL_OR_KEYWORD,
+    unknown = set()
+    index = 0
+    for value in node.args:
+        if isinstance(value, ast.Starred):
+            sequence = value.value
+            if not isinstance(sequence, (ast.Tuple, ast.List)) or any(
+                isinstance(item, ast.Starred) for item in sequence.elts
+            ):
+                unknown.update(positional[index:])
+                break
+            values = sequence.elts
+        else:
+            values = (value,)
+        args.update(zip(positional[index:], values))
+        index += len(values)
+    for kw in node.keywords:
+        if kw.arg is not None:
+            args[kw.arg] = kw.value
+        elif isinstance(kw.value, ast.Dict) and all(
+            isinstance(key, ast.Constant) and isinstance(key.value, str)
+            for key in kw.value.keys
         ):
-            break
-        args[key] = value
-    args.update((kw.arg, kw.value) for kw in node.keywords if kw.arg)
+            args.update(
+                (key.value, value) for key, value in zip(kw.value.keys, kw.value.values)
+            )
+        else:
+            unknown.update(
+                key
+                for key, param in params.items()
+                if param.kind in (Parameter.POSITIONAL_OR_KEYWORD, Parameter.KEYWORD_ONLY)
+            )
+    return args, unknown
+
+
+def check_literals(node, name, target):
+    """대본의 위치 인수와 키워드에서 확인할 수 있는 값만 검사한다."""
+    params = signature(comic.draw_actor if name == "actor" else target).parameters
+    args, unknown = call_arguments(node, params)
     known = {}
     for key in (
         "size",
@@ -46,6 +79,8 @@ def check_literals(node, name, target):
                 known[key] = ast.literal_eval(args[key])
             except (ValueError, TypeError):
                 pass
+    unknown.update(args)
+    unknown.difference_update(known)
     if name == "actor":
         check_hands(known.get("held"), known.get("reach"), known.get("angle") == "back")
     if "size" in known:
@@ -53,22 +88,19 @@ def check_literals(node, name, target):
         size = known["size"]
         if type(size) not in (int, float) or not size >= lower:
             raise ValueError(f"{name} 글자 크기는 {lower} 이상입니다.")
-    if name == "say" and isinstance(known.get("value"), str):
-        if all(key not in args or key in known for key in ("width", "size")):
-            comic._balloon(
-                known["value"],
-                known.get("kind", "talk"),
-                known.get("size", params["size"].default),
-                known.get("width"),
-            )
-    if name in ("label", "word") and isinstance(known.get("value"), str):
-        if all(key not in args or key in known for key in ("width", "size")):
-            comic.pr.measure(
-                known["value"],
-                known.get("size", params["size"].default),
-                known.get("width", params["width"].default),
-                use_outlines=name == "label",
-            )
+    if name in ("say", "label", "word") and isinstance(known.get("value"), str):
+        value = known["value"]
+        size = known.get("size", params["size"].default)
+        width = known.get("width", params["width"].default)
+        can_measure = not unknown.intersection(("width", "size"))
+        if name == "say":
+            if can_measure and (width is not None or "kind" not in unknown):
+                kind = known.get("kind", params["kind"].default)
+                comic._balloon(value, kind, size, width)
+            else:
+                comic._balloon_lines(value)
+        elif can_measure:
+            comic.pr.measure(value, size, width, use_outlines=name == "label")
     if name in ("caption", "tableau"):
         if known.get("position", known.get("caption_position", "top")) not in (
             "top",

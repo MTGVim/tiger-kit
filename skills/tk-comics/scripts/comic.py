@@ -269,9 +269,16 @@ def length(t, size):
     )
 
 
-def _balloon(value, kind, size, width):
+def _balloon_lines(value):
     lines = value.split("|")
-    if not 1 <= len(lines) <= 4 or min(map(len, lines)) == 0 or size < 22:
+    if not 1 <= len(lines) <= 4 or not all(lines):
+        raise ValueError(value)
+    return lines
+
+
+def _balloon(value, kind, size, width):
+    lines = _balloon_lines(value)
+    if size < 22:
         raise ValueError(value)
     longest = max(length(t, size) for t in lines)
     w = max(94, longest + 57) if width is None else width
@@ -445,7 +452,12 @@ def _heading(title, intro, width, heading):
     lines = [(title, 42, 59)]
     if intro:
         body = (_wrap(intro, width - 80, 31) if width is not None else intro).split("|")
-        if not title.strip() or len(body) > 3 or any(not line.strip() for line in body):
+        if (
+            not isinstance(title, str)
+            or not title.strip()
+            or len(body) > 3
+            or any(not line.strip() for line in body)
+        ):
             raise ValueError("제목과 세 줄 이내의 도입을 넣으세요.")
         lines.extend((line, 30, 102 + 40 * i) for i, line in enumerate(body))
     return lines
