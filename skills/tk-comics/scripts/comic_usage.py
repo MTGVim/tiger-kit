@@ -9,6 +9,67 @@ from tokenize import open as open_source
 import comic
 import direction
 import lesson
+import diagrams
+from tkchar.gesture import check_hands
+
+
+def check_literals(node, name, target):
+    """동적 식은 건너뛰고 위치 인수와 키워드의 리터럴만 검사한다."""
+    params = signature(comic.draw_actor if name == "actor" else target).parameters
+    args = {}
+    for key, value in zip(params, node.args):
+        if isinstance(value, ast.Starred) or params[key].kind not in (
+            params[key].POSITIONAL_ONLY,
+            params[key].POSITIONAL_OR_KEYWORD,
+        ):
+            break
+        args[key] = value
+    args.update((kw.arg, kw.value) for kw in node.keywords if kw.arg)
+    known = {}
+    for key in (
+        "size",
+        "reach",
+        "held",
+        "angle",
+        "position",
+        "caption_position",
+        "width",
+        "value",
+        "intro",
+        "heading",
+    ):
+        if key in args:
+            try:
+                known[key] = ast.literal_eval(args[key])
+            except (ValueError, TypeError):
+                pass
+    if name == "actor":
+        check_hands(known.get("held"), known.get("reach"), known.get("angle") == "back")
+    if "size" in known:
+        lower = {"say": 22, "dialogue": 24, "caption": 22, "formula": 28}.get(name, 19)
+        size = known["size"]
+        if type(size) not in (int, float) or not size >= lower:
+            raise ValueError(f"{name} 글자 크기는 {lower} 이상입니다.")
+    if name in ("label", "word") and isinstance(known.get("value"), str):
+        if all(key not in args or key in known for key in ("width", "size")):
+            comic.pr.measure(
+                known["value"],
+                known.get("size", params["size"].default),
+                known.get("width", params["width"].default),
+                use_outlines=name == "label",
+            )
+    if name in ("caption", "tableau"):
+        if known.get("position", known.get("caption_position", "top")) not in (
+            "top",
+            "top-left",
+            "bottom",
+        ):
+            raise ValueError("설명 위치는 top-left, top, bottom 중에서 고르세요.")
+    if name in ("save", "render") and isinstance(known.get("intro"), str):
+        if known["intro"] and (
+            known.get("heading") is False or known["intro"].count("|") > 2
+        ):
+            raise ValueError("제목을 표시하고 도입을 세 줄 이내로 쓰세요.")
 
 
 def shadowed_names(table):
@@ -36,7 +97,20 @@ def report(path):
         if isinstance(node, ast.alias)
     )
     functions = {
-        "comic": {"panel": comic.panel},
+        "comic": {
+            name: getattr(comic, name)
+            for name in (
+                "panel",
+                "actor",
+                "say",
+                "label",
+                "word",
+                "dialogue",
+                "save",
+                "render",
+            )
+        },
+        "diagrams": {"formula": diagrams.formula},
         "direction": {
             name: value
             for name, value in vars(direction).items()
@@ -56,9 +130,15 @@ def report(path):
                         modules[binding] = alias.name
                     if alias.name == "direction":
                         imports.add("direction")
-        if isinstance(node, ast.ImportFrom) and not node.level and node.module in functions:
+        if (
+            isinstance(node, ast.ImportFrom)
+            and not node.level
+            and node.module in functions
+        ):
             for alias in node.names:
-                candidates = functions[node.module] if alias.name == "*" else [alias.name]
+                candidates = (
+                    functions[node.module] if alias.name == "*" else [alias.name]
+                )
                 for name in candidates:
                     if name in functions[node.module]:
                         binding = alias.asname or name
@@ -70,6 +150,8 @@ def report(path):
 
     calls, cuts, shapes = Counter(), Counter(), Counter()
     has_lesson = False
+    errors = []
+    positions = Counter()
     for node in nodes:
         if not isinstance(node, ast.Call):
             continue
@@ -85,8 +167,30 @@ def report(path):
         target = functions.get(module, {}).get(name)
         if target is None:
             continue
+        try:
+            check_literals(node, name, target)
+        except (TypeError, ValueError) as error:
+            errors.append(f"{node.lineno}행 {name} · {error}")
         if module == "direction":
             calls[name] += 1
+            if name in ("caption", "tableau"):
+                keys = {kw.arg: kw.value for kw in node.keywords}
+                if name == "caption" or "caption" in keys:
+                    pos = (
+                        node.args[1]
+                        if name == "caption" and len(node.args) > 1
+                        else keys.get(
+                            "position" if name == "caption" else "caption_position"
+                        )
+                    )
+                    positions[
+                        "top"
+                        if pos is None
+                        else pos.value
+                        if isinstance(pos, ast.Constant)
+                        and pos.value in ("top", "top-left", "bottom")
+                        else "?"
+                    ] += 1
         if module == "lesson":
             has_lesson = True
         parameters = signature(target).parameters
@@ -107,13 +211,22 @@ def report(path):
                 counts[parameters[key].default] += 1
 
     def counts_text(counts):
-        return ", ".join(f"{name}={count}" for name, count in sorted(counts.items())) or "-"
+        return (
+            ", ".join(f"{name}={count}" for name, count in sorted(counts.items()))
+            or "-"
+        )
 
     summary = (
         f"direction import: {', '.join(sorted(imports)) or '-'}"
         f" | 호출: {counts_text(calls)} | cut: {counts_text(cuts)}"
         f" | shape: {counts_text(shapes)} | lesson: {'예' if has_lesson else '미확인'}"
     )
+    if positions:
+        summary += f" | caption: {counts_text(positions)}"
+    if errors:
+        raise ValueError(" / ".join(" ".join(error.splitlines()) for error in errors))
     if not calls:
-        summary += " | 경고: direction 호출을 찾지 못했습니다. 컷 표의 연출과 대조하세요."
+        summary += (
+            " | 경고: direction 호출을 찾지 못했습니다. 컷 표의 연출과 대조하세요."
+        )
     print(summary)

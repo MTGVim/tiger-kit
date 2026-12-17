@@ -256,7 +256,8 @@ def formula(value, x, y, size=36, color=INK):
     # 밑과 지수를 포함한 전체 높이로 충돌을 검사한다.
     upper = min(offset - fs * 0.85 for _, fs, offset, _ in runs)
     lower = max(offset + fs * 0.15 for _, fs, offset, _ in runs)
-    smallest = min(fs for _, fs, _, _ in runs)
+    smallest = min(pr.measure(text, fs - 1, max(fs, span + 1))[0]
+                   for text, fs, _, span in runs)
     return marked(
         draw,
         Region("text", value, x, y + (upper + lower) / 2, w, lower - upper, smallest),

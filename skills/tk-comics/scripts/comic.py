@@ -12,7 +12,7 @@ if __name__ == "__main__":
     sys.modules["comic"] = sys.modules[__name__]
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lettering as pr
-from comic_layout import Region, marked, lettering, protect, review
+from comic_layout import Region, marked, lettering, protect, review as review_panels
 import warnings
 
 
@@ -239,8 +239,8 @@ def word(value, x, y, size=37, turn=0, color=INK, rim="white", width=530):
         )
         return g(f"translate({x} {y}) rotate({turn})", halo + t)
 
-    actual = min(size + 1, int(width / max(1, length(value, 1))))
-    return marked(draw, lettering(value, x, y, length(value, actual), actual, turn))
+    actual, units, *_ = pr.measure(value, size, width)
+    return marked(draw, lettering(value, x, y, units * actual, actual, turn))
 
 
 def label(value, x, y, size=27, *, color=INK, width=540):
@@ -248,8 +248,8 @@ def label(value, x, y, size=27, *, color=INK, width=540):
     def draw(_):
         return pr.text(x, y, value, size, width, color, True, use_outlines=True)
 
-    actual = min(size + 1, int(width / max(1, length(value, 1))))
-    return marked(draw, lettering(value, x, y, length(value, actual), actual))
+    actual, units, *_ = pr.measure(value, size, width, color, use_outlines=True)
+    return marked(draw, lettering(value, x, y, units * actual, actual))
 
 
 def length(t, size):
@@ -344,7 +344,7 @@ def say(value, x, y, tip=None, kind="talk", *, size=30, width=None, speaker=None
         y,
         w,
         h,
-        size,
+        min(pr.measure(t, size - 1, w - 20)[0] for t in lines),
         tip if has_tail else None,
         speaker,
         dotted=kind == "think",
@@ -409,6 +409,8 @@ def dialogue(bg, *turns, size=28, zoom=1, gap=22):
 
 
 def panel(bg, *layers, h=420, gap=22, cut="round"):
+    layers = tuple(layer.fit_caption(0, 0, 600, h)
+                   if hasattr(layer, "fit_caption") else layer for layer in layers)
     return bg, layers, h, gap, cut
 
 
@@ -426,13 +428,41 @@ def document(title, body, width, height):
     return svg
 
 
-def render(title, panels, *, cols=1, paper="#fffaf1", rough=True, heading=True):
-    pr.style = pr.Lettering({"rough": rough})
-    w = cols * 620 + 20
-    y = 88 if heading else 20
-    s = pr.text(w / 2, 59, title, 42, w - 80, pr.INK, True) if heading else ""
+def _heading(title, intro, width, heading):
+    if not heading:
+        if intro:
+            raise ValueError("도입을 넣으려면 제목을 표시하세요.")
+        return []
+    lines = [(title, 42, 59)]
+    if intro:
+        body = _wrap(intro, width - 80, 31).split("|")
+        if not title.strip() or len(body) > 3 or any(not line.strip() for line in body):
+            raise ValueError("제목과 세 줄 이내의 도입을 넣으세요.")
+        lines.extend((line, 30, 102 + 40 * i) for i, line in enumerate(body))
+    return lines
+
+
+def review(panels, *, cols=1, viewport=343, minimum=14, title="", intro="", heading=True):
+    issues = review_panels(panels, cols=cols, viewport=viewport, minimum=minimum)
+    width = cols * 620 + 20
+    if not title and not intro:
+        return issues
+    for line, size, _ in _heading(title, intro, width, heading):
+        px = pr.measure(line, size, width - 80)[0] * viewport / width
+        if px < minimum:
+            issues.append(f"제목·도입 글자가 {px:.2f}px입니다. {line}")
+    return issues
+
+
+def render(title, panels, *, cols=1, paper="#fffaf1", rough=True, heading=True, intro=""):
     if not panels or cols < 1:
         raise ValueError("Empty page")
+    pr.style = pr.Lettering({"rough": rough})
+    w = cols * 620 + 20
+    lines = _heading(title, intro, w, heading)
+    y = lines[-1][2] + 29 if lines else 20
+    s = "".join(pr.text(w / 2, baseline, line, size, w - 80, pr.INK, True)
+                for line, size, baseline in lines)
     for start in range(0, len(panels), cols):
         row = panels[start : start + cols]
         for j, (bg, layers, h, gap, cut) in enumerate(row):
@@ -527,9 +557,10 @@ def export(file, svg, paper=None):
     return primary
 
 
-def save(file, title, panels, *, viewport=375, minimum=14, **kw):
+def save(file, title, panels, *, viewport=343, minimum=14, **kw):
     for issue in review(
-        panels, cols=kw.get("cols", 1), viewport=viewport, minimum=minimum
+        panels, cols=kw.get("cols", 1), viewport=viewport, minimum=minimum,
+        title=title, intro=kw.get("intro", ""), heading=kw.get("heading", True)
     ):
         warnings.warn(issue, stacklevel=2)
     return export(file, render(title, panels, **kw), kw.get("paper", "#fffaf1"))

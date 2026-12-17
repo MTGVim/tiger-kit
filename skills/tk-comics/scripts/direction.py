@@ -1,6 +1,6 @@
 """대사와 주인공을 중심으로 구도, 시선, 여백을 잡는 만화 연출 부품."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import cos, isfinite, pi, sin
 from random import Random
 
@@ -15,6 +15,7 @@ from comic import (
     g,
     item,
     label,
+    length,
     p,
     panel,
     say,
@@ -328,7 +329,75 @@ def drift(who, text="", *, h=420, night=False, up=False, gap=0):
     return beat(*layers, h=h, gap=gap)
 
 
-def tableau(bg, *layers, h=440, shape="rise", caption="", sound="", gap=42, over=()):
+def caption(value, position="top", *, size=29):
+    """기본 컷에서 바로 쓰거나 row가 정한 폭에 맞춰 설명을 다시 배치한다."""
+    if position not in ("top-left", "top", "bottom"):
+        raise ValueError("설명 위치는 top-left, top, bottom 중에서 고르세요.")
+
+    def fit(left, top, right, bottom):
+        available = right - left - 16
+        if available < 64:
+            raise ValueError("설명 상자를 놓을 컷 폭을 늘리세요.")
+        lines = _wrap(value, available - 26, size)
+        width = min(available, max(length(t, size) for t in lines.split("|")) + 34)
+        x = left + 8 + width / 2 if position == "top-left" else (left + right) / 2
+        height = (lines.count("|") + 1) * size * 1.19 + 35
+        if height + 16 > bottom - top:
+            raise ValueError("설명 상자에 맞춰 컷 높이를 늘리세요.")
+        y = bottom - 8 - height / 2 if position == "bottom" else top + 8 + height / 2
+        layer = say(lines, x, y, kind="caption", size=size, width=width)
+        layer.fit_caption = fit
+        return layer
+
+    return fit(0, 0, 600, 420)
+
+
+_caption_layer = caption
+
+
+def row(cells, *, slant=0, gutter=12, gap=22):
+    """왼쪽부터 각 컷의 로컬 좌표를 그대로 옮긴다. 글자와 인물은 축소하지 않는다."""
+    if len(cells) not in (2, 3) or not isfinite(slant) or not 0 <= gutter < 300:
+        raise ValueError("한 행의 컷 두세 개와 사선, 간격을 확인하세요.")
+    weights = [weight for weight, _ in cells]
+    total = sum(weights)
+    if not isfinite(total) or min(weights) <= 0:
+        raise ValueError("컷 폭의 비율은 양수여야 합니다.")
+    if slant and len({cell[2] for _, cell in cells}) != 1:
+        raise ValueError("사선으로 나눈 행은 모든 컷의 높이를 맞추세요.")
+    space = 600 - gutter * (len(cells) - 1)
+    result = []
+    for i, (weight, (bg, layers, h, _, cut)) in enumerate(cells):
+        x = round(space * sum(weights[:i]) / total) + i * gutter
+        end = round(space * sum(weights[:i+1]) / total) + i * gutter
+        w = end - x
+        a = slant / 2 if i else 0
+        b = slant / 2 if i + 1 < len(cells) else 0
+        if w <= abs(a) + abs(b) or h <= 0 or cut not in ("round", "bleed"):
+            raise ValueError("행에 넣을 기본 panel의 폭과 높이, 사선 각도를 확인하세요.")
+        corners = ((a, 0), (w + b, 0), (w - b, h), (-a, h))
+        art = frame(bg, corners, *(
+            layer.fit_caption(abs(a), 0, w - abs(b), h)
+            if hasattr(layer, "fit_caption") else layer for layer in layers
+        ))
+
+        def draw(key, art=art, x=x):
+            return g(f"translate({x} 0)", art(key))
+
+        def shift(r):
+            return replace(r, x=r.x + x, tip=(r.tip[0] + x, r.tip[1]) if r.tip else None)
+
+        draw.regions = tuple(map(shift, art.regions))
+        draw.windows = tuple(
+            (tuple((u + x, v) for u, v in points), tuple(map(shift, labels)))
+            for points, labels in art.windows
+        )
+        result.append(draw)
+    return beat(*result, h=max(cell[2] for _, cell in cells), gap=gap)
+
+
+def tableau(bg, *layers, h=440, shape="rise", caption="", caption_position="top",
+            sound="", gap=42, over=()):
     """한 장면에서 배경과 피사체를 자르고 말풍선과 효과음은 테두리 위에 둔다."""
     if h < 180:
         raise ValueError("장면 높이는 180 이상으로 잡으세요.")
@@ -340,10 +409,15 @@ def tableau(bg, *layers, h=440, shape="rise", caption="", sound="", gap=42, over
     }[shape]
     result = [frame(bg, corners, *layers), *over]
     if caption:
-        result.append(say(caption, 300, 68, kind="caption", size=31))
+        left = max(0, corners[0][0], corners[3][0])
+        top = max(corners[0][1], corners[1][1])
+        bottom = min(corners[2][1], corners[3][1])
+        result.append(_caption_layer(caption, caption_position, size=31).fit_caption(
+            left, top, 600, bottom
+        ))
     if sound:
         baseline = 81
-        if caption:
+        if caption and caption_position != "bottom":
             heading = result[-1].regions[0]
             baseline = heading.y + heading.h / 2 + 74
             if h < baseline + 36:

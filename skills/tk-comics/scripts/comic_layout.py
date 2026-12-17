@@ -108,6 +108,8 @@ def inspect_panel(layers, height, scale, minimum):
             for label in labels:
                 if label.size and outside_frame(label, corners):
                     yield f"안쪽 컷 경계에 글자가 걸립니다. {label.label}"
+                if label.tip and outside_frame(Region("tip", "", *label.tip, 0, 0), corners):
+                    yield f"안쪽 컷 경계를 꼬리가 벗어납니다. {label.label}"
     regions = [r for layer in layers for r in getattr(layer, "regions", ())]
     faces = [r for r in regions if r.kind == "face"]
     for r in regions:
@@ -122,7 +124,7 @@ def inspect_panel(layers, height, scale, minimum):
         ):
             yield f"컷 경계를 벗어납니다. {r.label}"
         if r.size and r.size * scale < minimum:
-            yield f"글자가 {r.size * scale:.1f}px입니다. {r.label}"
+            yield f"글자가 {r.size * scale:.2f}px입니다. {r.label}"
         if r.tip is None:
             if r.speaker:
                 yield f"화자를 가리키는 꼬리가 없습니다. {r.label}"
@@ -160,7 +162,7 @@ def inspect_panel(layers, height, scale, minimum):
                 yield f"대사 순서와 읽는 순서가 다릅니다. {a.label} / {b.label}"
 
 
-def review(panels, *, cols=1, viewport=375, minimum=14):
+def review(panels, *, cols=1, viewport=343, minimum=14):
     """모바일 표시 폭에서 예상되는 문제를 컷 번호와 함께 반환한다."""
     if cols < 1 or viewport <= 0 or minimum <= 0:
         raise ValueError("열 수와 표시 폭, 최소 글자 크기는 양수여야 합니다.")

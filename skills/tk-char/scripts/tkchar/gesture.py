@@ -3,10 +3,48 @@
 from math import hypot, atan2, degrees
 
 
+def check_target(target):
+    if not isinstance(target, (tuple, list)) or len(target) not in (2, 3, 4):
+        raise ValueError("손마다 (x, y, 굽힘) 또는 (x, y, 굽힘, 'point')를 넣으세요.")
+    x, y = target[:2]
+    bend = target[2] if len(target) >= 3 else 0
+    if (
+        not all(type(v) in (int, float) for v in (x, y, bend))
+        or not (62 <= x <= 132 and -150 <= y <= 116 and -24 <= bend <= 24)
+        or (len(target) == 4 and target[3] != "point")
+    ):
+        raise ValueError(
+            "손 위치는 x 62~132, y -150~116, 굽힘 -24~24입니다. 짚기는 'point'입니다."
+        )
+
+
+def check_hands(held, reach, rear=False):
+    from .props import PROPS
+
+    side = 0
+    if isinstance(held, (list, tuple)):
+        if (
+            len(held) != 2
+            or held[0] not in ("left", "right")
+            or held[1] not in PROPS
+            or rear
+        ):
+            raise ValueError("앞모습에서 한 손 소품을 ('left', 'note')처럼 지정하세요.")
+        side = -1 if held[0] == "left" else 1
+    if reach is not None:
+        if rear or (held and not side):
+            raise ValueError("앞모습에서 손을 지정하고 양손 소품은 빼세요.")
+        if not isinstance(reach, (tuple, list)) or len(reach) != 2:
+            raise ValueError("왼손과 오른손을 순서대로 지정하세요.")
+        for target in reach:
+            if target is not None:
+                check_target(target)
+    return side
+
+
 def arm_parts(x, y, bend=0, wing=False):
     """An open shoulder and a rounded mitten share one outline."""
-    if not (62 <= x <= 132 and -35 <= y <= 116 and -24 <= bend <= 24):
-        raise ValueError("Use local hand targets x 62..132, y -35..116, bend -24..24")
+    check_target((x, y, bend))
     if wing:
         a = max(-63, min(58, degrees(atan2(y - 13, x - 49))))
         z = min(1.55, max(0.78, hypot(y - 13, x - 49) / 46))
@@ -57,7 +95,17 @@ def arm_parts(x, y, bend=0, wing=False):
 def paint_arm(k, d, target, skin=None, fabric=None):
     from .cast import g, p, IVORY
 
-    tr, outline, cuff, hand = arm_parts(*target, wing=k == "chiro")
+    tr, outline, cuff, hand = arm_parts(*target[:3], wing=k == "chiro")
+    pointing = len(target) == 4 and k != "chiro"
+    if pointing:
+        # 손끝의 반원 대신 검지를 길게 내민 윤곽을 그린다.
+        x, y = target[:2]
+        angle = degrees(atan2(y - 58, x - 43))
+        finger = g(
+            f"translate({x} {y}) rotate({angle})",
+            p("M10 -14H34A6 6 0 0 1 34 -2H15", skin or f"url(#{k})", 4.5)
+            + p("M7 -13H15V-3H7Z", skin or f"url(#{k})", 0),
+        )
     fill = fabric or f"url(#{k})"
     if skin:
         layers = (
@@ -68,4 +116,4 @@ def paint_arm(k, d, target, skin=None, fabric=None):
         )
     else:
         layers = p(outline, fill, 4.5)
-    return g(f"scale({d} 1) " + tr, layers)
+    return g(f"scale({d} 1) " + tr, layers + (finger if pointing else ""))

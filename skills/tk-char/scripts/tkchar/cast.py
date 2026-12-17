@@ -397,14 +397,19 @@ def character(
         "bow": ("low", "low"),
     }
     front = ""
+    from .gesture import check_hands
+
+    side = check_hands(held, reach, rear)
     if rear:
         held = ""
-    if reach and (held or rear):
-        raise ValueError("Free hands require a forward pose and no held prop")
-    if reach and len(reach) != 2:
-        raise ValueError("Supply left and right hands")
-    for d, shape in zip((-1, 1), ("grip", "grip") if held else arms[pose]):
+    both = held and not side
+    for d, shape in zip((-1, 1), ("grip", "grip") if both else arms[pose]):
         target = reach[(d + 1) // 2] if reach else None
+        if side == d:
+            target = target or (94, 62, 0)
+            from .props import prop
+
+            front += g(f"translate({d * target[0]} {target[1]}) scale(.72)", prop(held[1]))
         if target:
             from .gesture import paint_arm
 
@@ -412,7 +417,7 @@ def character(
             fabric = SLEEVES.get(wear, COATS[k])[1] if skin else None
             s += paint_arm(k, d, target, skin, fabric)
             continue
-        if bird and held:
+        if bird and both:
             continue
         if bird:
             a = {
@@ -486,7 +491,7 @@ def character(
         )
         if rear:
             s += p("M-17 35C-35 54 -16 62 -10 55Q-1 74 9 55C22 62 27 48 15 35", c, 4)
-    if held and not rear:
+    if both and not rear:
         from .props import prop
 
         s += g(
