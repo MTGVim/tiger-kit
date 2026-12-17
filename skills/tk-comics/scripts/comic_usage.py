@@ -219,7 +219,7 @@ def report(path):
             continue
         try:
             check_literals(node, name, target)
-        except (TypeError, ValueError) as error:
+        except (TypeError, ValueError, OverflowError) as error:
             errors.append(f"{node.lineno}행 {name} · {error}")
         if module == "direction":
             calls[name] += 1
