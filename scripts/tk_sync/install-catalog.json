@@ -161,6 +161,7 @@
     "tk-improve": {
       "requires": [
         "tk-ask-repo",
+        "tk-audit",
         "tk-develop",
         "tk-questioning",
         "tk-research",
