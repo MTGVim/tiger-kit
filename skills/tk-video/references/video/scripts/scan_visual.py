@@ -78,14 +78,22 @@ def scan(video, captions, fps=2., top=0., bottom=.80, threshold=.004, min_second
                 if len(ink) > math.ceil(7200*fps):
                     raise ValueError('decoded sample budget exceeded')
                 bg = Counter(raw[::97]).most_common(1)[0][0]
-                pixels = [i for i,v in enumerate(raw) if abs(v-bg)>24]
-                ink.append(len(pixels)/size)
-                edge_flags.append(any(i%scaled_w < edge or i%scaled_w >= scaled_w-edge for i in pixels))
-                if pixels:
-                    xs,ys = [i%scaled_w for i in pixels],[i//scaled_w for i in pixels]
-                    bounds.append({'time_s':(len(ink)-1)/fps,'top_px':y+min(ys)*h/scaled_h,
-                                   'bottom_px':y+(max(ys)+1)*h/scaled_h,
-                                   'center_px':y+(min(ys)+max(ys)+1)/2*h/scaled_h})
+                # Row-major order gives the vertical extent without a list of coordinates.
+                mask = b'' if raw.count(bg) == size else raw.translate(
+                    bytes(abs(v - bg) > 24 for v in range(256))
+                )
+                ink.append(mask.count(1) / size)
+                first = mask.find(1)
+                edge_flags.append(first >= 0 and any(
+                    1 in mask[col::scaled_w] or 1 in mask[scaled_w - 1 - col::scaled_w]
+                    for col in range(edge)
+                ))
+                if first >= 0:
+                    top_row = first // scaled_w
+                    end_row = mask.rfind(1) // scaled_w + 1
+                    bounds.append({'time_s': (len(ink) - 1) / fps, 'top_px': y + top_row * h / scaled_h,
+                                   'bottom_px': y + end_row * h / scaled_h,
+                                   'center_px': y + (top_row + end_row) / 2 * h / scaled_h})
             if proc.wait(timeout=30):
                 raise ValueError('FFmpeg sampling failed')
         finally:
