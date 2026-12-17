@@ -107,14 +107,19 @@ def ledger_path(helper, root, axis, *, create=False):
     return directory / ("ledger.json" if axis == "bugs" else f"{axis}.json")
 
 
-def read_ledger(helper, path, ref, axis):
-    if helper.info(path) is None:
-        return {"version": 1, "axis": axis, "ref": ref, "coverage": {}, "items": {}}
+def read_saved(helper, path, axis):
     state = helper.read_json(path)
     require(isinstance(state, dict) and type(state.get("version")) is int and state["version"] == 1
             and all(isinstance(state.get(key), dict) for key in ("coverage", "items")),
             f"Unsupported or invalid audit ledger at {path}.")
     require(state.setdefault("axis", "bugs") == axis, "Ledger axis mismatch.")
+    return state
+
+
+def read_ledger(helper, path, ref, axis):
+    if helper.info(path) is None:
+        return {"version": 1, "axis": axis, "ref": ref, "coverage": {}, "items": {}}
+    state = read_saved(helper, path, axis)
     require(state.get("ref") == ref, f"The audit ledger is bound to {state.get('ref')}.")
     return state
 
@@ -386,6 +391,25 @@ def selected(state, payload):
     return item
 
 
+def ballot_result(votes):
+    counts = Counter(entry["verdict"] for entry in votes if entry["verdict"] != "unverified")
+    initial = [entry for entry in votes if entry["perspective"] in {1, 2}]
+    third_required = (
+        len(initial) < 2 or len({entry["verdict"] for entry in initial}) > 1
+        or any(entry.get("severity") in SEVERITY[1:] for entry in initial)
+        or any(entry["verdict"] == "unverified" for entry in initial)
+    )
+    third_valid = any(v["perspective"] == 3 and v["verdict"] != "unverified" for v in votes)
+    if sum(counts.values()) < 2 or (third_required and not third_valid):
+        return "unverified"
+    elif counts["confirmed"] >= 2:
+        return "confirmed"
+    elif counts["rejected"] >= 2:
+        return "rejected"
+    else:
+        return "uncertain"
+
+
 def vote(state, payload, blobs, commit):
     item = selected(state, payload)
     require(item["status"] in QUEUED and not stale(item["snapshot"], blobs),
@@ -428,22 +452,7 @@ def vote(state, payload, blobs, commit):
                     entry[field] = string(ballot[field], field)
         votes.append(entry)
 
-    counts = Counter(entry["verdict"] for entry in votes if entry["verdict"] != "unverified")
-    initial = [entry for entry in votes if entry["perspective"] in {1, 2}]
-    third_required = (
-        len(initial) < 2 or len({entry["verdict"] for entry in initial}) > 1
-        or any(entry.get("severity") in SEVERITY[1:] for entry in initial)
-        or any(entry["verdict"] == "unverified" for entry in initial)
-    )
-    third_valid = any(v["perspective"] == 3 and v["verdict"] != "unverified" for v in votes)
-    if sum(counts.values()) < 2 or (third_required and not third_valid):
-        status = "unverified"
-    elif counts["confirmed"] >= 2:
-        status = "confirmed"
-    elif counts["rejected"] >= 2:
-        status = "rejected"
-    else:
-        status = "uncertain"
+    status = ballot_result(votes)
     if status == "confirmed":
         supporting = [v for v in votes if v["verdict"] == status]
         disputed = []
@@ -461,10 +470,7 @@ def vote(state, payload, blobs, commit):
     return entry_view(item, blobs)
 
 
-def track(state, payload, blobs, commit):
-    item = selected(state, payload)
-    require(item["status"] == "confirmed" and item["resolution"] == "open"
-            and not stale(item["snapshot"], blobs), "Tracker lookup requires a current, open, confirmed item.")
+def tracker_details(payload, commit):
     status = string(payload.get("state"), "state")
     require(status in {"matched", "not_found", "unavailable"}, "Unsupported tracker state.")
     tracker = {"state": status, "commit": commit}
@@ -478,7 +484,14 @@ def track(state, payload, blobs, commit):
             tracker["regression_evidence"] = string(payload["regression_evidence"], "regression_evidence")
     else:
         tracker["reason"] = string(payload.get("reason"), "reason")
-    item["tracker"] = tracker
+    return tracker
+
+
+def track(state, payload, blobs, commit):
+    item = selected(state, payload)
+    require(item["status"] == "confirmed" and item["resolution"] == "open"
+            and not stale(item["snapshot"], blobs), "Tracker lookup requires a current, open, confirmed item.")
+    item["tracker"] = tracker_details(payload, commit)
     item["revision"] += 1
     return entry_view(item, blobs)
 
@@ -542,6 +555,14 @@ def run(helper, args, payload):
         return output
 
 
+def print_result(result):
+    # Keep a single JSON line even for non-UTF-8 terminals and unusual Git paths.
+    utf8 = (sys.stdout.encoding or "").lower() in ("utf-8", "utf8")
+    line = json.dumps(result, ensure_ascii=not utf8, separators=(",", ":"))
+    line = re.sub(r"[\x85\u2028\u2029\ud800-\udfff]", lambda m: f"\\u{ord(m[0]):04x}", line)
+    print(line)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=OPERATIONS)
@@ -586,11 +607,7 @@ def main():
             keys = ("previous_commit", "commit", "ref", "statistics", PLAN_QUEUES[args.only_queue])
             result = {key: result[key] for key in keys}
         result["axis"] = args.axis
-        # Keep a single JSON line even for non-UTF-8 terminals and unusual Git paths.
-        utf8 = (sys.stdout.encoding or "").lower() in ("utf-8", "utf8")
-        line = json.dumps(result, ensure_ascii=not utf8, separators=(",", ":"))
-        line = re.sub(r"[\x85\u2028\u2029\ud800-\udfff]", lambda m: f"\\u{ord(m[0]):04x}", line)
-        print(line)
+        print_result(result)
     except (LedgerError, OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")
     except helper.StateError as error:
