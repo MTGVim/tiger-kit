@@ -72,18 +72,24 @@ def location(value):
     return dict(path=m[1], side="old" if m[2] else "new", start=int(m[3]), end=int(m[4] or m[3]))
 
 
-def comparison(value, refs):
+def comparison(value, refs, chapter):
     fields(value, ["title", "before", "after"])
     figure = {"title": text(value["title"], "figure.title")}
-    for field, side in (("before", "old"), ("after", "new")):
+    labels = {"old": "변경 전", "new": "변경 후"}
+    for field, side, syntax in (("before", "old", "path:old:줄"), ("after", "new", "path:줄")):
+        name = f"{chapter}장 figure.{field}"
         pair = value[field]
         if not isinstance(pair, list) or len(pair) != 2:
-            raise ValueError(f"figure.{field}에 설명과 위치를 넣으세요.")
+            raise ValueError(f"{name}에 설명과 블록 번호를 넣으세요.")
         index = pair[1]
         if type(index) is not int or not 1 <= index <= len(refs):
-            raise ValueError(f"figure.{field}에 1부터 시작하는 코드 번호를 넣으세요.")
-        if refs[index-1]["side"] != side:
-            raise ValueError(f"figure.{field}의 판을 확인하세요.")
+            raise ValueError(f"{name}에 1부터 {len(refs)}까지의 블록 번호를 넣으세요.")
+        actual = refs[index-1]["side"]
+        if actual != side:
+            raise ValueError(
+                f"{name}가 {index}번 블록({labels[actual]} 판)을 가리킵니다. "
+                f"{field}에는 {syntax} 형식의 {labels[side]} 블록이 필요합니다."
+            )
         figure[field] = dict(label=text(pair[0], field), index=index-1)
     return figure
 
@@ -136,7 +142,7 @@ def parse(spec, diff):
         steps.append(dict(title=text(step["title"], "title"), text=text(step["text"], "text"),
                           check=text(step["check"], "check") if "check" in step else "",
                           cue=text(step["cue"], "cue") if "cue" in step else "",
-                          figure=comparison(step["figure"], refs) if "figure" in step else None,
+                          figure=comparison(step["figure"], refs, i) if "figure" in step else None,
                           chapter=group, refs=refs))
     return title, steps, overview
 

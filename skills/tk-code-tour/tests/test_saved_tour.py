@@ -50,6 +50,22 @@ class SavedTour(unittest.TestCase):
         self.story.write_text(json.dumps(self.spec), encoding='utf-8')
         return self.tour('build', self.index, self.story, self.entry, *args, check=check)
 
+    def test_check_identifies_wrong_figure_side(self):
+        self.spec['chapters'] = [dict(self.chapter), dict(self.chapter), self.chapter]
+        for field, index, actual, expected, syntax in (
+            ('before', 2, '변경 후', '변경 전', 'path:old:줄'),
+            ('after', 1, '변경 전', '변경 후', 'path:줄'),
+        ):
+            with self.subTest(field=field):
+                figure = dict(before=['3개', 1], after=['5개', 2], title='변수 수')
+                figure[field][1] = index
+                self.chapter['figure'] = figure
+                self.story.write_text(json.dumps(self.spec), encoding='utf-8')
+                result = self.tour('check', self.index, self.story, check=False)
+                self.assertNotEqual(result.returncode, 0)
+                for detail in ('3장', f'figure.{field}', f'{index}번 블록', actual, expected, syntax):
+                    self.assertIn(detail, result.stderr)
+
     def test_build_replaces_only_on_request_and_preserves_links(self):
         self.build()
         original = self.entry.read_bytes()
