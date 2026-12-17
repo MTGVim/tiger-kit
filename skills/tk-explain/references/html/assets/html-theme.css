@@ -170,8 +170,13 @@ body[data-ht-image-reader] :is(main, article, section, figure) img, .ht-reader-i
 .ht-reader-image { cursor: zoom-in; }
 .ht-image-open { display: block; margin: .35rem auto .75rem; padding: .25rem .65rem; min-height: 36px; font: inherit; font-size: .85em; color: var(--text, var(--ink, inherit)); background: var(--panel, var(--surface, transparent)); border: 1px solid var(--line, #888); border-radius: .5rem; cursor: zoom-in; }
 .ht-image-dialog { max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); width: max-content; padding: 1rem; border: 1px solid var(--line, #888); border-radius: .75rem; color: var(--text, var(--ink, inherit)); background: var(--panel, var(--surface, Canvas)); }
+ol.comic > li > .ht-image-open { position: absolute; right: 12px; bottom: 12px; margin: 0; background: var(--tk-paper, Canvas); }
+ol.comic > li > .ht-image-open:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .ht-image-dialog::backdrop { background: #000b; }
 .ht-image-dialog img { display: block; width: auto; max-width: calc(100vw - 4rem); max-height: calc(100dvh - 8rem); height: auto; object-fit: contain; margin: .75rem auto 0; }
+.ht-comic-dialog { max-width: 100%; width: min(100%, 960px); padding: 8px 0; }
+.ht-comic-dialog img { max-width: 100%; max-height: none; width: 100%; }
+.ht-comic-dialog .ht-image-close { position: sticky; top: 0; margin-inline-end: 8px; background: var(--tk-paper, Canvas); }
 .ht-image-close { display: block; margin-inline-start: auto; padding: .4rem .75rem; min-height: 40px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line, #888); border-radius: .5rem; cursor: pointer; }
 :is(.ht-image-open, .ht-image-close):focus-visible { outline: 2px solid var(--accent, #2457d6); outline-offset: 3px; }
 @media screen { .fs-vwrap:not([data-missing]) + img + .ht-image-open { display: none; } }

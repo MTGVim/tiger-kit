@@ -128,6 +128,7 @@
       }
       if (dialog.open) return;
       opener = trigger;
+      dialog.classList.toggle('ht-comic-dialog', image.matches('ol.comic > li > img'));
       expanded.alt = image.alt;
       expanded.src = image.currentSrc || image.src;
       dialog.showModal();

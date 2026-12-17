@@ -126,6 +126,7 @@
       "requires": [
         "tk-artifacts",
         "tk-ask-repo",
+        "tk-comics",
         "tk-delegation",
         "tk-questioning",
         "tk-verify",

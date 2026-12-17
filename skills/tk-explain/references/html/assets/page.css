@@ -22,6 +22,11 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, monospace; background: va
 p { margin: 0 0 1em; }
 ul, ol { padding-left: 1.25rem; margin: 0 0 1em; }
 
+/* 한 행에 최대 두 컷을 놓고, 각 컷의 표시 폭을 확보합니다. */
+ol.comic { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(345px, 50%)), 1fr)); margin: 0; padding: 0; list-style: none; }
+ol.comic > li { position: relative; min-width: 0; }
+ol.comic > li > img { display: block; width: 100%; height: auto; }
+
 /* 쪽 뼈대 */
 .page { max-width: 50rem; margin: 0 auto; padding: 0 var(--gutter) 64px; }
 .page.is-wide { max-width: 74rem; }
