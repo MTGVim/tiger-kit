@@ -1,6 +1,6 @@
 # 로컬 HTML 제작
 
-개념·상황·변경을 설명하는 페이지는 [설명 자료](explanation/workflow.md) 분기를 먼저 읽고 `explanations` 경로와 정확성 확인을 따릅니다. HTML의 제작 경로와 유형별 검토는 [공용 HTML 출력](html/references/html-output.md)을 적용합니다.
+개념·상황·변경을 설명하는 페이지는 [설명 자료](explanation/workflow.md) 분기를 먼저 읽고, 그 분기가 고른 HTML 출력 절과 `explanations` 경로·정확성 확인을 따릅니다. 문서·조사 페이지·DAG·화이트보드의 제작 경로와 유형별 검토는 [공용 HTML 출력](html/references/html-output.md)을 적용합니다.
 
 문서·조사 페이지·DAG·화이트보드는 로컬 단일 HTML로 만듭니다. 슬라이드·시트는 지원하지 않으며 요청하면 그 사실과 HTML 대안을 알립니다.
 
