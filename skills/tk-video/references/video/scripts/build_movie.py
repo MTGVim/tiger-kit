@@ -132,15 +132,16 @@ def cut_capture(source, ranges):
         offset += stop - start
     edit = {"source": str(source), "sha256": hashlib.sha256(raw).hexdigest(),
             "metadata_sha256": hashlib.sha256(metadata).hexdigest(),
-            "rate": rate, "fps_source": origin, "ranges": segments}
-    return {"mode": "evidence", "frames": output, "end_ms": offset, "capture_edit": edit}
+            "rate": rate, "fps_source": origin}
+    return {"mode": "evidence", "frames": output, "end_ms": offset,
+            "capture_edit": edit, "capture_edit_ranges": segments}
 
 
 def check_capture_edit(data, root):
-    edit = data["capture_edit"]
-    if not isinstance(edit, dict) or not isinstance(edit.get("ranges"), list) or not edit["ranges"]:
-        raise ValueError("missing capture edit ranges")
-    ranges = [(item["start_ms"], item["end_ms"]) for item in edit["ranges"]]
+    segments = data.get("capture_edit_ranges")
+    if not isinstance(data.get("capture_edit"), dict) or not isinstance(segments, list) or not segments:
+        raise ValueError("missing capture edit source or ranges")
+    ranges = [(item["start_ms"], item["end_ms"]) for item in segments]
     expected = cut_capture(root / "capture.manifest.json", ranges)
     actual = {key: data.get(key) for key in expected}
     if "source_fps" in data or json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
@@ -148,7 +149,7 @@ def check_capture_edit(data, root):
 
 
 def timeline(data: dict, root: Path, ffprobe: str = "ffprobe") -> tuple[list[tuple[Path, float]], float, list[dict]]:
-    if "capture_edit" in data:
+    if "capture_edit" in data or "capture_edit_ranges" in data:
         check_capture_edit(data, root)
     mode = data.get("mode", "evidence")
     narration_requested = data.get("narration_requested", False)
@@ -698,10 +699,6 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         raise ValueError("caption sidecar must be a regular run-owned file")
     if vtt_sidecar and (vtt_sidecar.resolve() != vtt_sidecar or (vtt_sidecar.exists() and not vtt_sidecar.is_file())):
         raise ValueError("WebVTT sidecar must be a regular run-owned file")
-    if captions_blocked:
-        warnings.append("ffmpeg lacks the subtitles filter; hard captions blocked, soft captions retained")
-    if presentation_blocked:
-        warnings.append("ffmpeg lacks the subtitles filter; callouts and dependent zooms blocked")
     if kind == ".gif" and audio is not None:
         warnings.append("GIF has no audio; narration omitted")
         audio = None
@@ -889,8 +886,8 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         filters = "pad=ceil(iw/2)*2:ceil(ih/2)*2"
         if not animation or fps is not None or kind == ".gif":
             filters = f"fps={rate_text}," + filters
-        if enhanced and not presentation_blocked:
-            if prepared_filters: filters += "," + ",".join(prepared_filters)
+        if prepared_filters:
+            filters += "," + ",".join(prepared_filters)
         if burn:
             # Keep source pixels intact; visible captions live in an appended band.
             if band:
@@ -993,10 +990,10 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             "audio": audio is not None, "audio_comparison": audio_comparison, "warnings": warnings,
             "source_video": source_video, "source_audio_preserved": native_audio and not compact_native_audio, "audio_compacted": compact_native_audio,
             "ffmpeg_path": ffmpeg, "ffprobe_path": ffprobe,
-            "media_status": "failed" if errors else "blocked" if captions_blocked or presentation_blocked else "ready",
+            "media_status": "failed" if errors else "ready",
             "media_validation": {"status": "fail" if errors else "pass", "errors": errors},
             "contact_sheet": str(contact),
-            "prerequisite": "ffmpeg-subtitles-filter" if captions_blocked or presentation_blocked else None,
+            "prerequisite": None,
             "subtitles": "hard" if burn else "soft" if soft else "sidecar" if captions else "none",
             "subtitle_default": bool(subtitle_streams[0].get("disposition", {}).get("default")) if subtitle_streams else None,
             "subtitles_reason": "user-disabled" if caption_style == "none" else None,

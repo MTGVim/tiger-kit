@@ -31,16 +31,12 @@ TTS용 발음 교정본을 여기에 복사하지 말고 [자막과 발화 분�
 
 캡처 편집은 원본과 시각을 보존하고 편집 사실을 밝힙니다. 접합한 시간은 지연·성능 측정이나 독립 인수 근거로 쓰지 않습니다.
 
-- `capture_motion.py`의 정규화 원본과 `capture.metadata.json`을 신뢰하고 같은 근거 폴더 쓰기가 승인된 경우에만 절대 경로로 `python3 <loaded-package>/scripts/cut_capture.py --repo <작업트리> --manifest <capture.manifest.json> --range-ms 200 900 --range-ms 1500 2100 --output <새.json>`을 실행합니다. 원시 데이터 인증은 하지 않습니다. 후속 쓰기에도 [공통 잠금](../../../../tk-ask-repo/references/repository/references/worktree-state.md)을 적용합니다. 새 파일과 잠금을 확보해야 하며 자막·음성·효과를 추가해도 `capture_edit`와 프레임별 시각·해시를 보존합니다.
+- `capture_motion.py`의 정규화 원본과 `capture.metadata.json`을 신뢰하고 같은 근거 폴더 쓰기가 승인된 경우에만 절대 경로로 `python3 <loaded-package>/scripts/cut_capture.py --repo <작업트리> --manifest <capture.manifest.json> --range-ms 200 900 --range-ms 1500 2100 --output <새.json>`을 실행합니다. 원시 데이터 인증은 하지 않습니다. 같은 설치 범위에 정상적인 `tk-ask-repo`가 없으면 편집을 중단하고 필요한 스킬과 설치 위치를 안내합니다. 후속 쓰기에도 [공통 잠금](../../../../tk-ask-repo/references/repository/references/worktree-state.md)을 적용합니다. 새 파일과 잠금을 확보합니다. 자막·음성·효과를 추가해도 `capture_edit`, `capture_edit_ranges`와 프레임별 시각·해시를 보존합니다. 두 편집 필드를 모두 지우면 일반 입력과 구별할 수 없습니다.
 - 다른 형식은 원래 순서와 시각으로 계산합니다. 각 `[시작, 끝)`의 시작 시점까지 관찰한 마지막 화면을 한 번 넣고 이후 변경은 `누적 길이 + 원본 시각 - 시작`에 놓습니다. 출력 시각을 밀리초로 바꾼 뒤 같은 시각은 마지막 상태로 합치고 경계에서는 다음 구간이 우선합니다. 첫 시각은 0, 이후 엄격히 증가하며 마지막 프레임 뒤의 `end_ms`는 구간 길이의 합입니다. 첫 상태가 불명확하거나 원본 종료를 넘으면 중단합니다. 정지 화면에는 가짜 프레임을 넣지 않습니다. 같은 대응 근거를 남기고 새 manifest를 씁니다.
 
 MP4는 실제 캡처 메타데이터의 선택적 양수 숫자 `source_fps`를 사용하며 최대 30fps로 제한합니다. 값이 없으면 마지막 hold를 제외한 인접 frame timestamp 간격의 중앙값으로 주기를 추정합니다. `fps_source: timestamps`와 event-driven/idle 캡처의 불확실성을 보고합니다. Frame이 3개 미만이면 주기를 확립할 수 없으므로 경고와 함께 10fps로 대체합니다. GIF와 `explainer` 기본값은 10fps입니다. 정지 이미지의 hold는 캡처 rate 측정값이 아닙니다. `--fps <number>`는 두 format 모두에서 최대 30의 양수 출력 rate를 명시적으로 선택하며 원본 timestamp, 장면 hold나 오디오 offset을 바꾸지 않습니다. 결과는 측정한 인코딩 `fps`, `selected_fps`, `fps_source`와 `encoded_duration_ms`를 manifest 길이와 구별합니다. 분수 rate는 분수로 유지합니다. 인코딩은 최종 끝점을 frame 간격으로 양자화합니다. 150ms와 한 frame 중 더 큰 값 이하의 허용 오차로 길이/디코딩 점검을 유지합니다. 비공개로 생성한 concat 목록은 마이크로초 이미지 time base를 사용하여 선택 rate filter가 실행되기 전에 25fps 이미지 기본값이 40ms 미만 캡처 간격을 버리지 못하게 합니다.
 
-브라우저 MP4의 캡처 목표는 별도 선택이 없으면 30fps로 계획하되, 요청한 목표와 실제 움직임 구간의
-고유 프레임 빈도, 인코딩 FPS를 구분합니다. `source_fps`에는 실제 확인된 원본 프레임률만 기록합니다. 필요하면
-선택한 출력 rate를 `--fps`로 전달하며, 출력 FPS를 올려도 누락된 실제 상태나 부드러운 원본 움직임이
-복구되었다고 주장하지 않습니다. GIF·explainer의 10fps, MP4 캡처/정지 이미지의 30fps 상한과
-원본 timestamp 기반 자동 추정은 유지합니다.
+브라우저 MP4는 별도 선택이 없으면 30fps를 목표로 합니다. 목표와 실제 움직임 구간의 고유 프레임 빈도, 인코딩 FPS를 구분합니다. `source_fps`는 실측값만 씁니다. 출력 FPS를 올려도 누락된 상태나 원래 움직임의 부드러움을 복구할 수 없습니다.
 
 정지 이미지 설명에는 명시적 hold를 사용합니다. Hold가 없으면 3000ms, 자막 글자당 125ms와 측정 내레이션에 800ms를 더한 값 중 최댓값을 사용합니다. 이 읽기 시간 경험칙은 독자 관점의 검사가 필요합니다. 명시적으로 선택한 hold는 여전히 우선합니다.
 
@@ -72,13 +68,17 @@ Frame, 장면 WAV와 출력은 manifest 디렉터리 안에 둡니다. 출력은
 내장 오디오는 기본적으로 stream copy로 채널을 유지합니다. `audio_role: "narration"`이면 AAC 모노 48kbps로 다시 인코딩합니다.
 `audio_role`을 생략했을 때는 `narration_requested: true`를 전제로, 원음이 모노이거나 읽고 검증한 `tts_receipts`가 하나 이상 있는 경우에 같은 압축을 적용합니다. 이 조건에서는 모노 TTS가 스테레오로 렌더되어도 내레이션으로 판단합니다.
 채널 수만으로 스테레오를 음성으로 추측하지 않습니다. 음악·효과음이 섞인 오디오는 `audio_role: "mixed"`로 명시하며, 이 값은 내레이션 요청과 TTS receipt보다 우선하여 원음을 보존합니다.
-receipt의 `source_audio_preserved`, `audio_compacted`와 실제 codec·채널·길이를 대조합니다. 추가 `scenes` 내레이션이나 `--audio`는 충돌하여 실패합니다. 오디오 출처 하나를 선택합니다. 내장 오디오가 없으면 측정 장면 offset이나 전체 track을 재사용합니다. 너무 길거나 사용할 수 없는 animation 오디오는 몰래 생략하지 않고 실패합니다. 선택한 내레이션이 무음이거나 자막 범위가 부족하면 계속 실패입니다. TTS 엔진은 import하지 않습니다.
+receipt의 `source_audio_preserved`, `audio_compacted`와 실제 codec·채널·길이를 대조합니다. 측정한 시각에 넣는 `scenes`의 장면 음성은 내장 음원이나 전체 트랙(`--audio`)과 함께 쓰면 MP4·GIF 모두 실패합니다.
+- MP4에서는 내장 음원과 `--audio`도 함께 쓸 수 없습니다. 너무 길거나 사용할 수 없는 외부 음원, 무음 내레이션과 자막 범위 부족은 실패입니다.
+- GIF는 위 장면 음성 충돌 검사를 통과하면 음원을 경고와 함께 생략합니다. `--audio`는 파일 검사 전에 생략하며 `narration_requested: true`이면 GIF 조립이 실패합니다.
 
-Motion 렌더를 포함한 모든 연속 animation도 합성·자막·고지 조립을 거친 MP4만 전달합니다. TTS receipt의 고지는 영상 전체 길이에 표시하고, 캡션은 측정한 발화 구간에 맞춥니다. 내장 narration은 `audio_role: "narration"`으로 AAC 모노 48kbps에 맞추고, 음악이나 효과음이 섞인 오디오는 `audio_role: "mixed"`로 원본을 보존합니다. 내장 오디오를 선택한 manifest에는 `--audio`나 `scenes`를 추가하지 않습니다. 렌더에 내장 오디오가 없으면 측정한 오디오 하나만 `--audio`로 전달합니다. 같은 내레이션을 내장 오디오와 외부 track으로 중복 혼합하지 않습니다.
+TTS 엔진은 import하지 않습니다.
+
+Motion 렌더를 포함한 연속 animation은 합성·자막·고지 조립을 거친 MP4만 전달합니다. TTS receipt의 고지는 영상 전체에 표시하고 자막은 측정한 발화 구간에 맞춥니다.
 
 직접 작성하는 설명 MP4에 [별도 자막이 필요하면](../../media-preferences.md#caption-choice) 기본으로 `caption_delivery: hard`를 사용합니다. 저수준 조립기의 animation 대체값 `soft`와 구별하여 manifest에 명시합니다. 명시적 `none | soft | hard` 선택을 보존하고 별도 자막이 필요한 frame 경로는 기존 기본값을 유지합니다. `caption_style: none`이나 delivery `none`은 track/sidecar를 비활성화하며 내레이션 guard를 비활성화하지 않습니다. 활성화된 delivery와 style `none`을 결합하지 않습니다. Animation 자막은 순서가 있고 겹치지 않으며 측정 길이 안에 있어야 합니다. 화면 텍스트는 TTS 철자가 아니라 원래 표기를 유지합니다.
 
-Soft MP4에는 강제 표시되지 않는 `mov_text` track과 SRT/WebVTT sidecar가 있으며 libass가 필요하지 않고 픽셀에 텍스트를 입히지 않습니다. 선택한 sidecar를 영상과 함께 전달합니다. Muxer/player는 track을 기본값으로 표시할 수 있습니다. 처음에 숨겨진다고 약속하지 말고 측정한 `subtitle_default`를 보고합니다. 브라우저는 일반적으로 내장 MP4 텍스트만이 아니라 same-origin WebVTT `<track>`이 필요합니다. 선택한 player에서 cue 로딩과 실제 on/off control을 검증합니다. File-origin 규칙이 WebVTT를 막으면 소유권이 확인된 로컬 HTTP origin을 사용합니다. 그렇지 않으면 해당 player를 미지원으로 보고하고 별도 파일을 보존합니다. 범용 player UI는 추가하지 않습니다. 명시적 hard delivery에는 선택한 style과 기존 libass/fallback 계약을 사용합니다. 지원 누락은 계속 blocked입니다. 서로 다른 sidecar, 영상과 contact sheet를 덮어쓰지 않습니다.
+Soft MP4에는 강제 표시되지 않는 `mov_text` track과 SRT/WebVTT sidecar가 있으며 libass가 필요하지 않고 픽셀에 텍스트를 입히지 않습니다. 선택한 sidecar를 영상과 함께 전달합니다. Muxer/player는 track을 기본값으로 표시할 수 있습니다. 처음에 숨겨진다고 약속하지 말고 측정한 `subtitle_default`를 보고합니다. 브라우저는 일반적으로 내장 MP4 텍스트만이 아니라 same-origin WebVTT `<track>`이 필요합니다. 선택한 player에서 cue 로딩과 실제 on/off control을 검증합니다. File-origin 규칙이 WebVTT를 막으면 소유권이 확인된 로컬 HTTP origin을 사용합니다. 그렇지 않으면 해당 player를 미지원으로 보고하고 별도 파일을 보존합니다. 범용 player UI는 추가하지 않습니다. 명시한 hard 자막은 선택한 style을 유지하고, 필터가 없으면 [품질과 복구](#quality-and-recovery)에 따라 차단합니다. 서로 다른 sidecar, 영상과 contact sheet를 덮어쓰지 않습니다.
 
 명시적 style이 없는 animation hard 자막은 `overlay-rounded`를 사용하고 원본 canvas를 유지합니다. Hard delivery는 letterbox, 추가 band나 종횡비 변경을 허용하지 않습니다. 사용자가 해당 배치를 별도로 요청한 경우에만 `band`를 선택합니다. Overlay가 충돌하면 몰래 band로 전환하지 말고 자막을 줄이거나 나누거나 diagram의 안전 영역을 다시 작성합니다. Animation에 명시적인 hard `band`를 사용할 때는 전체 원본 사각형을 보존하고 최대 3줄과 여유 공간을 담을 크기의 검정 자막 전용 band를 추가합니다. 너비, FPS와 타이밍은 바꾸지 않습니다. 추가된 출력 높이를 보고합니다. 특히 가장 긴 cue와 전환을 포함한 모든 cue를 검사합니다. 글리프가 band를 벗어나면 작성한 텍스트를 줄이거나 나누거나 `--caption-size`를 조정합니다. 읽기 쉬운 단어 경계 줄바꿈을 작성합니다. SRT/WebVTT는 이를 유지하되 cue를 나누게 될 빈 줄은 제거합니다. 기하 receipt는 겹침이 없음을 입증하지 않습니다. Soft/off animation은 원래 치수를 유지합니다. 이는 기본 delivery나 사용자가 선택한 style을 바꾸지 않습니다.
 
@@ -112,7 +112,7 @@ MP4는 `libx264`, `yuv420p`와 명시적 CRF 18을 사용합니다. `--crf <inte
 
 도우미는 실제 codec, 길이와 전체 디코딩을 확인하고 미디어 품질을 기존 애플리케이션 필드 `verification_status: not-assessed`와 별도로 보고합니다. 사실 내용을 판단하거나 사람이 내레이션을 들었음을 입증할 수는 없습니다. Contact sheet와 실제 frame을 검사합니다. 반복 frame 경고는 `evidence`에 관한 것입니다. `explainer`에서 정지 이미지를 유지하는 것은 의도적입니다.
 
-Hard 자막에는 실제 `subtitles` filter를 사전 점검하고 이름이 지정된 `filename` 옵션을 사용합니다. Filter가 없으면 exit 2가 `media_status: blocked`, 선행 조건 `ffmpeg-subtitles-filter`, 일치하는 SRT와 디코딩 가능한 영상을 반환합니다. MP4에는 soft 자막 track도 포함되고 GIF에는 sidecar만 있습니다. 이는 복구 가능한 출력이며 화면에 입힌 자막 성공이 아닙니다. 누락된 필터는 [영상 도구 준비](../../external-production.md)에 따라 복구하고 재검사합니다. 직접 복구할 수 없는 사용자 조작만 `tk-wizard`에 인계합니다. Frame 합성 자막을 구현하지 않습니다. ffmpeg-full 같은 플랫폼별 패키지를 제안하기 전에 기존 패키지/PATH 충돌을 검사합니다.
+Hard 자막은 실제 `subtitles` 필터를 사전 점검하고 `filename` 옵션을 사용합니다. 필수 필터가 없으면 사전 검사와 조립 모두 파일 생성 전에 exit 2, `media_status: blocked`, `prerequisite: ffmpeg-subtitles-filter`, `output_created: false`로 끝납니다. 별도 자막 대안이 허용되면 `caption_delivery: soft`로 다시 검사·조립합니다. MP4는 자막 트랙과 SRT·WebVTT, GIF는 별도 자막 파일만 제공합니다. 필수 합성 고지·텍스트 효과·외곽선에 필터가 필요하면 계속 차단합니다. Hard 자막 완료로 보고하지 않습니다. 누락된 필터는 [영상 도구 준비](../../external-production.md)에 따라 복구하고 재검사합니다. 직접 복구할 수 없는 사용자 조작만 `tk-wizard`에 인계합니다. Frame 합성 자막을 구현하지 않습니다. ffmpeg-full 같은 플랫폼별 패키지를 제안하기 전에 기존 패키지/PATH 충돌을 검사합니다.
 
 UI 녹화(`evidence`)의 기본 hard 자막은 검정 하단 band(`pad`)를 추가하여 전체 UI를 보존합니다. 기본 명목 글자 크기는 최종 출력 높이의 5%입니다. `--caption-size <px>`로 재정의합니다(양수이며 최대 원본 높이의 절반). Band는 글자 높이 2개를 담으며 최소 48px입니다. 도우미는 크기와 가운데 정렬 세로 여백을 libass의 288-unit SRT 좌표계로 변환합니다. Receipt는 명목 `caption_size_px`와 `caption_band_px`를 노출합니다. 실제 글리프 경계는 설치 font에 따라 달라집니다. 한국어 자막의 글꼴 후보와 배포 조건은 [한글 글꼴 참고](korean-fonts.md)를 확인합니다. Soft 자막 style은 player가 계속 담당합니다. 디코딩 frame에서 글리프 지원, 줄바꿈과 band 넘침을 검사하고 필요하면 자막을 줄이거나 나눕니다. Render된 explainer 카드는 작성한 레이아웃을 유지합니다.
 
@@ -195,7 +195,7 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 
 내장 음성이 있는 렌더는 승인된 재생 타이밍의 원본 WAV를 `narration_reference_path`로 지정합니다. 음악이나 효과음이 섞인 트랙은 조립 전 최종 믹스 WAV를 음원 대조 기준으로 사용합니다. 내레이션이 있는 animation에서 마지막 발화 뒤에 무음·음악·효과음이 남으면 영상 0초부터 마지막 발화 끝까지만 담은 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. 이 파일은 자막 종료 시각을 검증하며 전체 믹스를 대체하지 않습니다. 자막이 있으면 조립기는 이 파일의 끝과 마지막 자막 끝이 한 프레임 이내인지 확인합니다. 별도 WAV 입력과 합성된 장면 WAV는 `narration_requested: true`에서 조립기가 자동 대조합니다. 조립기는 실제 최종 MP4와 기준 WAV를 같은 모노 8kHz PCM으로 디코딩합니다. MP4 재생 시작부터 오디오 트랙이 시작될 때까지는 무음으로 반영합니다. 1초 단위로 비무음 구간의 파형 유사도와 레벨 및 끝부분 무음을 비교합니다. `audio_comparison`의 상태와 불일치 초를 확인합니다. 이 비교에서는 -45dBFS 근처보다 조용한 구간을 제외하며, 소리가 있는 구간의 진폭 비율은 0.5~2, 파형 유사도는 0.8 이상이어야 합니다. 기준 WAV와 타임라인이 다르면 먼저 승인된 타임라인으로 맞춥니다. 최종본에서 원고의 첫·중간·마지막 발화를 듣고 화면 글이나 자막과 시점이 맞는지 확인합니다.
 
-`scripts/build_movie.py --diagnose-ffmpeg`로 설치된 FFmpeg와 `subtitles` 필터를 확인합니다. PATH의 FFmpeg에 필터가 없고 override를 지정하지 않았다면 `brew --prefix ffmpeg-full` 아래 실행 파일에서 필터를 확인한 뒤에만 해당 경로를 선택합니다. 출력에 `subtitles_filter: true`로 표시된 경로를 hard 자막과 합성 고지에 사용합니다. 새 설치도 같은 준비 기준을 따릅니다.
+기존 설치와 새 설치 모두 `scripts/build_movie.py --diagnose-ffmpeg`에서 `subtitles_filter: true`를 확인한 경로로 hard 자막과 합성 고지를 처리합니다. 탐색 순서는 [입력과 타이밍](#inputs-and-timing)을 따릅니다.
 
 <a id="tts-disclosure-gate"></a>
 ## TTS 고지 게이트

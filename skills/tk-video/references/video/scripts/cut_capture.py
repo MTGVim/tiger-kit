@@ -20,10 +20,12 @@ def evidence_root(repo):
     package = Path(__file__).resolve().parents[4] / "tk-ask-repo"
     script = package / "scripts/worktree_state.py"
     identity = package / "SKILL.md"
-    if (not repo.is_absolute() or repo.resolve(strict=True) != repo or script.resolve(strict=True) != script
-            or not script.is_file() or identity.is_symlink() or not identity.is_file()
+    if not repo.is_absolute() or not repo.is_dir() or repo.resolve(strict=True) != repo:
+        raise ValueError("expected a canonical worktree directory")
+    if (not script.is_file() or script.resolve(strict=True) != script
+            or identity.is_symlink() or not identity.is_file()
             or not identity.read_text(encoding="utf-8").startswith("---\nname: tk-ask-repo\n")):
-        raise ValueError("expected a canonical worktree and the installed tk-ask-repo resolver")
+        raise ValueError(f"missing or invalid tk-ask-repo resolver in the tk-video installation at {package.parent}")
     result = subprocess.run([sys.executable, "-I", "-B", str(script), "resolve", "--repo", str(repo),
                              "--scope", "evidence"], capture_output=True, text=True, check=True, timeout=15)
     root = Path(result.stdout.removesuffix("\n"))
