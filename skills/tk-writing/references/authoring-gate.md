@@ -22,7 +22,7 @@ Git으로 관리하는 문서(README, AGENTS.md, ADR, 체크리스트, 스킬 �
 
 1. 독자·목적·채널·언어·출력 계약을 확인하고 사실·가정·결정·미확인을 구분합니다.
 2. 모든 스킬은 작성·수정 전에 설치된 [명확한 글쓰기](clear-writing.md)를 읽고 적용합니다. 같은 작업에서는 읽은 기준을 재사용합니다. 독자 질문에 한 문장으로 답해 보고 [시점과 근거](clear-writing.md#time-and-evidence)를 대조합니다.
-3. 영상은 장면·자막·내레이션의 일치와 발화 가능성, HTML은 [HTML 출력](../../tk-explain/references/html/references/html-output.md), 설명서·튜토리얼은 [Diátaxis](diataxis.md)를 확인합니다.
+3. 영상은 장면·자막·내레이션의 일치와 발화 가능성, HTML은 [확인할 절](../../tk-explain/references/html/references/html-output.md#gate-html-checks), 설명서·튜토리얼은 [Diátaxis](diataxis.md)를 확인합니다.
 
 ## 사용자 대상 결과 보고의 출력 기준
 

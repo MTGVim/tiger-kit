@@ -3,6 +3,15 @@
 
 일반 문서, 설명·결정·조사 자료와 도해에 공통으로 적용합니다. QA, 갤러리, prototype과 시각적 질문 인터페이스는 이 계약에서 해당하는 기준과 각 도구의 고유 동작을 함께 따릅니다.
 
+<a id="gate-html-checks"></a>
+## 저작 관문의 확인 절
+
+HTML을 쓰거나 고칠 때 아래 링크만 확인합니다. 저작 관문 앞에서 읽은 독자 계약은 그 링크로 적용합니다.
+
+항상 [오프라인과 접근성](#common-single-html-contract), [공통 테마](#shared-theme), [정적 검사](#static-checks-and-render-verification)를 확인합니다. 문서 페이지는 [제작 경로](#choose-html-path), [문서 목차](#document-navigation), [섹션 설명](#section-level-explanation-techniques)을 읽습니다. 공용 마크업은 그 페이지의 제작 절차가 고른 컴포넌트 절을 따릅니다. 갤러리와 시제품은 문서 목차 대신 그 인터페이스의 탐색을 유지합니다.
+
+내용이 있을 때만 [수치 비교표](#comparison-table), [표현 프로필](#presentation-profiles), [코드와 참조](#code-and-reference-components), [관찰 근거](#observable-evidence-and-precedents), [다운로드](#download-and-file-sharing), [시각 블록 간격](#visual-block-rhythm), [도해](#conditional-figure-authoring), [미디어 내장](#self-contained-media)을 읽습니다.
+
 <a id="choose-html-path"></a>
 ## 원고와 제작 경로
 
