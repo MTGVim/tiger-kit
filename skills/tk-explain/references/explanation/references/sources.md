@@ -539,3 +539,30 @@ A/B의 최종 채택은 사용자가 판단합니다. 아래 항목들은 이전
 ## 코드 전이 검증 증류
 
 MIT인 [visual-explainer 916b2121](https://github.com/nicobailon/visual-explainer/tree/916b21212eac7ed002d00ef5dd12695099775521)의 `references/machines.md`와 상태 머신 픽스처를 확인했습니다. 기존 오프라인 재생과 캡처는 유지합니다. 실제 테스트 전이와 읽어 재구성한 전이의 구분 및 실패 경로 확인을 조정해 적용합니다. upstream의 상태 순회 런타임, 테마와 외부 코드 로더는 적용에서 제외합니다.
+
+<a id="feedback-studio-sources"></a>
+## 출처와 결합 범위
+
+archify `a4065941f12be7967436261d9934784e381d423c`의 explainer reader/render에서 Ask·단건 복사·
+테마와 `.interactive` 내보내기를 확인했습니다. `keep`: 원본·receipt·Ask·인용·도해 내부 테마입니다.
+`adapt`: 공통 후처리·수정 가능한 목록·버전 키·한국어 dialog와 단건 복사의 목록 담기 전환입니다.
+`omit`: upstream 코드 복제·원본 변조·자동 업로드·파일 간 저장소 공유 보장입니다.
+2026-11-03 사용자 결정으로 이전 단건 복사 보존 결정을 재검토했습니다.
+
+2026-11-04에 같은 고정 revision의 `explainer/reader.js`와 `render.mjs`를 다시 확인했습니다.
+`keep`: 원래 테마 버튼·선택 상태·내부 도해 갱신입니다. `adapt`: 버튼을 교체하지 않고 기본값과
+독자 선택 저장만 연결합니다. `omit`: archify 토큰과 호환되지 않는 별도 테마 선택기입니다.
+
+2026-11-11에는 `tt-a1i/archify@7e45f36c66de1254d5ad6ba1d878f6499ea269fd`의
+`archify/explainer/reader.js`·`page-bundle.mjs`와 `test/explainer-browser.test.mjs`,
+`nicobailon/visual-explainer@9d5f880b7e8e0a9a80c890b8e1bb6918b68481ad`의
+`plugins/visual-explainer/kit/ask.js`·`reply.js`와 `eval/README.md`를 정적으로 확인했습니다.
+`keep`: 인용·위치 식별과 내보내기의 상호작용 UI 제외입니다. `adapt`: generic 제목 버튼을 전역 입력 하나로
+대체하고 공통 셸 이동 버튼과 목록의 배치를 분리합니다. 이는 TigerKit의 독립적인 개선이며 upstream 의무가 아닙니다.
+`omit`: upstream 코드 복제, 자동 전송, HTML payload를 모든 렌더러에 강제하는 정책입니다.
+upstream 테스트 실행, 배치의 런타임 효과와 접근성 개선 효과는 이 조사에서 입증하지 않았습니다.
+
+인용 위치 복원은 archify `a6bc02e150bc12c9394433d16fb063d03a046769`의
+`explainer/reader.js`에서 Ask의 선택·클릭 순서와 `.interactive` 내보내기 제외를 확인했습니다.
+`keep`은 Ask dialog와 기존 내보내기입니다. `adapt`는 Ask가 열리기 직전에 선택 범위를 기록하고 저장 목록에 연결하는 동작입니다.
+`omit`은 선택 처리 코드 복제입니다.
