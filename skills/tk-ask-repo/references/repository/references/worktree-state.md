@@ -22,7 +22,7 @@ python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py create 
 
 Git의 실제 worktree 최상위에서 `.tigerkit/`을 상태 루트로 사용합니다. 처음 쓰기 전에 추적 파일이 있는지 확인합니다. 새 `.tigerkit/.gitignore`에는 `*` 한 줄을 씁니다. 기존 제외 규칙이 이미 모두 제외하면 그대로 씁니다. 추적 파일, 충돌하는 제외 규칙 또는 안전하지 않은 경로를 발견하면 대상 경로를 보고합니다. 저장소 루트의 `.gitignore`는 그대로 둡니다.
 
-작업 공간 안의 새 인계, Seed, 임시 파일, 근거는 작업 공간과 수명을 같이합니다. 작업 공간 삭제 뒤에 필요한 자료는 사전에 승인된 목적지에 보관합니다. 등록된 산출물과 목록은 [통합 라이브러리](../../../../tk-artifacts/references/library.md)에서 관리합니다.
+작업 공간 안의 새 인계, Seed, 임시 파일, 근거는 작업 공간과 수명을 같이합니다. 작업 공간 삭제 뒤에 필요한 자료는 사전에 승인된 목적지에 보관합니다. 등록된 산출물과 목록은 [통합 라이브러리](../../../../tk-artifacts/references/library.md#관리-및-피드백)에서 관리합니다.
 
 ## Git 외부 세션 기록
 

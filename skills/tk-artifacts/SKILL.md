@@ -30,7 +30,7 @@ metadata:
 
 # Open Artifacts 연동
 
-완성 파일의 기본 위치는 [작업공간 산출물 경로](references/artifact-paths.md)에서 정합니다. 사용자가 개인 아티팩트 등록을 명시적으로 요청하면 [등록과 조회](references/library.md)에서 기존 묶음 ID와 등록 범위를 확인합니다. 제작자가 검증한 공유 HTML과 지정된 공개 부속 파일을 받아 Open Artifacts의 `page` 타입으로 등록합니다. 별도로 지정한 네이티브 타입의 제작은 해당 공식 Open Artifacts 흐름을 따릅니다.
+완성 파일의 기본 위치는 [작업공간 산출물 경로](references/artifact-paths.md)에서 정합니다. 사용자가 개인 아티팩트 등록을 명시적으로 요청하면 [준비](references/library.md#open-artifacts-준비와-복구)와 [등록과 조회](references/library.md#등록-및-전달)에서 기존 묶음 ID와 등록 범위를 확인합니다. 제작자가 검증한 공유 HTML과 지정된 공개 부속 파일을 받아 Open Artifacts의 `page` 타입으로 등록합니다. 별도로 지정한 네이티브 타입의 제작은 해당 공식 Open Artifacts 흐름을 따릅니다.
 
 등록한 산출물에 피드백을 받으면 종류와 관계없이 [기존 항목 갱신](references/library.md#feedback-update)을 적용합니다. 같은 작업의 등록 승인을 이어받아 기존 묶음 ID와 Page 링크를 유지합니다. 사용자가 별도 사본을 요청한 경우에만 항목을 추가합니다.
 

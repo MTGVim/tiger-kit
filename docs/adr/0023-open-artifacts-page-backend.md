@@ -14,7 +14,7 @@ Open Artifacts 0.25.0 로컬 실험에서 기본 Page는 기존 HTML, MP4 플레
 
 신규 로컬 묶음의 기본 열람 목록을 Open Artifacts로 정합니다. 이 결정은 `191962ef`의 기본 목록 선택을 대체합니다. [ADR 0022](0022-home-worktree-state.md)의 TigerKit 원본·Lab 보관 위치와 [ADR 0020](0020-keep-studio-renderer-independent.md)의 제작·피드백 렌더러 독립성은 이어집니다.
 
-기존 등록 진입점은 원본 관리용 manifest를 기록하고, 명시한 파일을 기본 Page로 등록합니다. OA 목록이 같은 묶음에 기존 ID를 반환하면 재사용합니다. 정적 목록은 기존 링크와 로컬 ZIP·휴지통 관리, OA 등록에 실패했을 때의 열람에 사용합니다. 기존 항목은 일괄 이관하지 않습니다. [등록 및 관리](../../skills/tk-artifacts/references/library.md)
+기존 등록 진입점은 원본 관리용 manifest를 기록하고, 명시한 파일을 기본 Page로 등록합니다. OA 목록이 같은 묶음에 기존 ID를 반환하면 재사용합니다. 정적 목록은 기존 링크와 로컬 ZIP·휴지통 관리, OA 등록에 실패했을 때의 열람에 사용합니다. 기존 항목은 일괄 이관하지 않습니다. [등록](../../skills/tk-artifacts/references/library.md#등록-및-전달)과 [관리](../../skills/tk-artifacts/references/library.md#관리-및-피드백)
 
 현재 사용 가능한 네이티브 타입은 제작 방식에 대한 미결 질문이 있을 때 다른 백엔드와 함께 후보로 제시할 수 있습니다. 사용자가 고른 타입은 공식 제작·저장 경로로 유지합니다. [제작 백엔드 선택](../../skills/tk-video/references/backend-selection.md)
 

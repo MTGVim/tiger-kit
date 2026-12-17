@@ -3,7 +3,7 @@
 
 최종 파일과 원본은 작업한 곳에 보관합니다. 기본 위치는 현재 저장소 worktree의 `.tigerkit/artifacts/<slug>/`입니다. Git 없이 작업하면 현재 작업 디렉터리 아래 같은 경로를 사용합니다. 사용자가 지정한 목적지와 기존 작업을 재개할 때의 경로는 그대로 사용합니다.
 
-사용자가 개인 라이브러리 등록을 요청하면 [등록 절차](library.md)에서 공유 파일을 지정합니다. Open Artifacts에는 공유용 HTML과 지정한 파일만 등록하고 원본은 작업 묶음에 보관합니다. 영상, 이미지, 자막이 있는 공유본에는 [HTML 내장 기준](../../tk-explain/references/html/references/html-output.md#self-contained-media)을 적용합니다.
+사용자가 개인 라이브러리 등록을 요청하면 [등록 절차](library.md#등록-및-전달)에서 공유 파일을 지정합니다. Open Artifacts에는 공유용 HTML과 지정한 파일만 등록하고 원본은 작업 묶음에 보관합니다. 영상, 이미지, 자막이 있는 공유본에는 [HTML 내장 기준](../../tk-explain/references/html/references/html-output.md#self-contained-media)을 적용합니다.
 
 임시 파일과 검증 근거는 [작업 출력 경로](../../tk-ask-repo/references/output-paths.md)를 적용합니다.
 

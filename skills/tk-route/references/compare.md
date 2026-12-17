@@ -67,7 +67,7 @@ python3 <tk-explain>/references/html/scripts/check_page.py <build>/studio.html -
 
 ## 생성과 전달
 
-1. 설치된 [산출물 경로 계약](../../tk-artifacts/references/artifact-paths.md)과 [Page 등록](../../tk-artifacts/references/library.md)을 읽습니다. 시작 시 출처를 캡처하고 `data` 유형에서 KST 날짜·시각이 들어간 고유한 slug로 새 묶음을 확보합니다. 생성 작업 경로는 [worktree 상태 경로](../../tk-ask-repo/references/repository/references/worktree-state.md)를 사용합니다.
+1. 설치된 [산출물 경로 계약](../../tk-artifacts/references/artifact-paths.md)과 [준비](../../tk-artifacts/references/library.md#open-artifacts-준비와-복구)와 [Page 등록](../../tk-artifacts/references/library.md#등록-및-전달)을 읽습니다. 시작 시 출처를 캡처하고 `data` 유형에서 KST 날짜·시각이 들어간 고유한 slug로 새 묶음을 확보합니다. 생성 작업 경로는 [worktree 상태 경로](../../tk-ask-repo/references/repository/references/worktree-state.md)를 사용합니다.
 2. 새 묶음에 검증할 `research.json`과 [모델 비교 템플릿](../assets/model-comparison.html)의 사본 `template.html`을 둡니다. 설치된 `tk-route`와 `tk-explain`의 경로를 확인하고, 아래 명령으로 아직 생성되지 않은 작업 경로에 HTML을 만듭니다. 생성기는 데이터 형식을 검증한 뒤 `build_page.py`로 보고서를 만들고 `deliver_page.py`로 Feedback Studio와 플로팅 테마를 적용합니다.
 
    ~~~bash

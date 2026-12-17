@@ -111,4 +111,4 @@ benchmark, prototype, replay harness 또는 소스 변경이 실제로 질문을
 
 ## 제작 비교와 갤러리
 
-제작 기법이나 백엔드를 비교하거나 기존 결과의 채택·보류를 기록할 때 [비교 실험 기록](references/comparison-records.md)을 적용합니다. 후보를 공개하는 결과는 [오픈 비교](references/open-comparison.md), 이름을 숨겨 비교하는 결과는 [블라인드 비교](references/blind-comparison/workflow.md)를 사용합니다. 매체별 제작과 검증은 해당 담당자에게 넘기고, 연구는 공통 과제·대조 조건·측정·결정 기록을 소유합니다. 등록이 승인된 갤러리는 [tk-artifacts](../tk-artifacts/references/library.md)로 인계합니다.
+제작 기법이나 백엔드를 비교하거나 기존 결과의 채택·보류를 기록할 때 [비교 실험 기록](references/comparison-records.md)을 적용합니다. 후보를 공개하는 결과는 [오픈 비교](references/open-comparison.md), 이름을 숨겨 비교하는 결과는 [블라인드 비교](references/blind-comparison/workflow.md)를 사용합니다. 매체별 제작과 검증은 해당 담당자에게 넘기고, 연구는 공통 과제·대조 조건·측정·결정 기록을 소유합니다. 등록이 승인된 갤러리는 [준비](../tk-artifacts/references/library.md#open-artifacts-준비와-복구)와 [등록 및 전달](../tk-artifacts/references/library.md#등록-및-전달)로 인계합니다.

@@ -17,4 +17,4 @@
 
 관리 도구가 있으면 그 도구의 설치 명령을 우선 제안합니다. skills CLI로 사용자 전역에 설치할 경우 `npx skills add <owner>/<repo>@<검토한 커밋> -g --skill <스킬 이름> -a <대상 호스트>`처럼 검토한 버전과 승인받을 패키지·호스트를 지정합니다. 관리 도구가 없거나 해당 도구로 검토한 패키지를 설치할 수 없으면 저장소의 공식 설치 절차를 제안합니다. 어느 경로든 [검토와 설치 승인](workflow.md#review-and-approval)을 거친 뒤 진행합니다.
 
-실행 도구와 모델은 해당 도구의 배포 절차를 사용합니다. Page 등록에 필요한 Open Artifacts는 [산출물 라이브러리 절차](../../tk-artifacts/references/library.md)에서 확인합니다.
+실행 도구와 모델은 해당 도구의 배포 절차를 사용합니다. Page 등록에 필요한 Open Artifacts는 [산출물 라이브러리 절차](../../tk-artifacts/references/library.md#open-artifacts-준비와-복구)에서 확인합니다.
