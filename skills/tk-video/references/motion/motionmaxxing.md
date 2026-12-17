@@ -22,7 +22,7 @@ cp -R "$SKILL/runtime" film/runtime
 
 2D는 `runtime/README.md`의 시간 제어와 HTML·SVG·Canvas를 사용합니다. 3D는 `examples/3d-hero/`와 `runtime/hero3d/`의 `M.hero3d` 및 번들 Three.js를 사용합니다. 실제 입체 모델과 카메라를 구성하고 깊이, 가림, 조명과 재질을 확인합니다. 두 방식 모두 같은 시각으로 이동하면 같은 화면이 나오도록 구성합니다.
 
-원고와 구도를 정할 때 [가로·세로 자막 배치와 분할 기준](../video/references/assembly.md#caption-splitting)에 따라 자막 공간을 비웁니다. 영상에 직접 자막을 그리는 경우에도 같은 기준을 적용하고 조립 단계에서는 중복 자막을 끕니다.
+[별도 자막을 넣기로 했다면](../media-preferences.md#caption-choice) 원고와 구도를 정할 때 [가로·세로 자막 배치와 분할 기준](../video/references/assembly.md#caption-splitting)에 따라 자막 공간을 비웁니다. 영상에 직접 자막을 그리는 경우에도 같은 기준을 적용하고 조립 단계에서는 중복 자막을 끕니다.
 
 새 내레이션은 [tk-audio](../../../tk-audio/SKILL.md)에서 합성합니다. 문장별 WAV와 합성 기록을 보존하고 실측 길이와 쉼을 기준으로 화면·자막·효과음 시점을 정합니다. [낭독 원고와 자막](../video/references/narration.md)은 별도로 대조합니다. 제공된 소리는 그대로 사용합니다. 음성이 없으면 합성과 음성 입력을 생략합니다.
 
@@ -52,6 +52,6 @@ python3 "$SKILL/scripts/look.py" film/render.mp4 --out film/look-final --expect 
 
 [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)의 `mode: animation`에 실제 렌더를 `video_path`로 넘깁니다. 내레이션이 있으면 `narration_requested: true`, 합성 기록은 `tts_receipts`, 대조할 전체 믹스는 `narration_reference_path`로 지정합니다. 목소리만 담았으면 `audio_role: narration`, 음악이나 효과음을 섞었으면 `audio_role: mixed`를 사용합니다.
 
-믹서가 끝까지 채운 무음도 오디오 길이에 포함됩니다. 내레이션이 있으면 영상 0초부터 마지막 발화가 끝날 때까지의 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. [문장 배치 도구](../video/scripts/place_narration.py)에 믹스와 같은 시작 시각을 주고, 실측한 마지막 발화 뒤의 여백만 잘라 냅니다. 마지막 자막도 그 시점에 한 프레임 이내로 맞춥니다.
+믹서가 끝까지 채운 무음도 오디오 길이에 포함됩니다. 내레이션이 있으면 영상 0초부터 마지막 발화가 끝날 때까지의 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. [문장 배치 도구](../video/scripts/place_narration.py)에 믹스와 같은 시작 시각을 주고, 실측한 마지막 발화 뒤의 여백만 잘라 냅니다. 자막을 넣을 때는 마지막 자막도 그 시점에 한 프레임 이내로 맞춥니다.
 
 `build_movie.py --check-only`로 조립 입력을 먼저 검사합니다. 내장 음성과 자막의 중복을 피하고 합성음 고지를 확인합니다. [피드백 플레이어](studio.md)에는 조립과 검증이 끝난 MP4를 연결합니다.

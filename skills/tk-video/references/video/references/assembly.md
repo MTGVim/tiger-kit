@@ -201,7 +201,7 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 <a id="narrated-output-bundle"></a>
 ## 설명 MP4 전달 묶음
 
-[자막 선택 기준](../../media-preferences.md#caption-choice)에 따라 별도 자막을 생략할 때는 `caption_delivery: none`과 `caption_style: none`으로 조립합니다. 자막 상자 설정을 빼고 음원 대조, 내레이션 검사와 합성 고지는 유지합니다. 별도 SRT 없이 같은 MP4를 피드백 HTML의 재생과 다운로드에 사용합니다.
+[자막 선택 기준](../../media-preferences.md#caption-choice)에 따라 별도 자막을 생략할 때는 `caption_delivery: none`과 `caption_style: none`으로 조립합니다. 자막 상자 설정을 빼고 음원 대조와 내레이션 검사를 유지합니다. 합성 음성을 썼다면 `tts_receipts`를 전달해 [필수 고지](#tts-disclosure-gate)만 한 번 입힙니다. 장면 안에 같은 고지를 따로 그리면 중복됩니다. 별도 SRT 없이 같은 MP4를 피드백 HTML의 재생과 다운로드에 사용합니다.
 
 내레이션이 있는 직접 작성 설명에 hard 자막을 넣을 때는 같은 렌더와 음원에서 자막 없는 MP4, libass hard 자막 MP4와 SRT를 만듭니다. 자막 없는 사본은 `caption_box_color`와 `caption_box_alpha`를 제거하고 `caption_delivery: none`과 `caption_style: none`으로 조립합니다. `narration_requested`, 기준 WAV와 `tts_receipts`를 두 manifest에 보존합니다. 기본 `overlay-rounded` hard 자막은 조립 영수증에 `caption_style_spec`을 기록합니다. 피드백 HTML에 자막 없는 MP4, `--captions <hard.srt>`와 `--caption-style <hard-receipt.json>`을 전달하면 시스템 글꼴과 화면 비례 배치로 자막을 표시합니다. 글자 폭과 줄바꿈은 MP4에 입힌 자막과 달라질 수 있습니다. 자막 버튼으로 끌 수 있습니다. 영상이 작게 표시되면 하단 자막을 브라우저 재생 조작부 위로 올립니다. `band`, `overlay` 또는 브라우저 자막 트랙이 필요한 경우 `--native-captions`를 사용합니다. `--download-video <hard.mp4>`로 다운로드 파일을 연결하고 해당 MP4에서 libass 자막의 위치와 겹침을 확인합니다. 두 자막 옵션을 모두 생략하면 SRT를 대본과 피드백에만 사용합니다. 명시적 soft/off 선택과 접근성 자막 요청을 우선합니다.
 

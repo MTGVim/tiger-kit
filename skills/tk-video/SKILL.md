@@ -49,7 +49,7 @@ metadata:
 
 제작자는 첫 명령 전에 선택한 도구와 실제 프로젝트의 스킬 경로, 입력, 출력 형식을 대조합니다.
 
-[자막 선택 기준](references/media-preferences.md#caption-choice)에 따라 직접 만든 영상에서 내레이션·대사·가사를 화면 글로 제때 모두 읽을 수 있으면 별도 자막을 생략합니다. 사용자가 지정한 자막 방식과 접근성 요청을 우선합니다.
+[자막 선택 기준](references/media-preferences.md#caption-choice)에 따라 직접 만든 영상에서 내레이션·대사·가사를 화면 글로 제때 모두 읽을 수 있으면 별도 자막을 생략합니다. 이때 합성 음성을 썼다면 최종 조립에서 ‘AI 합성 음성’ 고지만 한 번 넣습니다. 사용자가 지정한 자막 방식과 접근성 요청을 우선합니다.
 
 [내레이션 선택](references/video/workflow.md#narration-choice)에 따라 요청과 기존 결정을 재사용하고 새 음성은 [tk-audio](../tk-audio/SKILL.md)에 맡깁니다. 요청한 배경음악·효과음도 허용된 범위에서 같은 스킬로 생성합니다. 최종 조립 및 음성·자막 동기 검수는 영상 제작자가 수행합니다. 실제 브라우저 재생 검사에서는 [검증 세션 음소거](../tk-verify/references/browser/workflow.md#media-playback-mute)를 적용합니다. 발음과 음질의 청취 검사는 별도로 수행합니다.
 

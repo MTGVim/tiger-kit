@@ -13,6 +13,10 @@
 {"language":"en","pace":1,"end":0,"captions":false,"music":false,"watermark":false}
 ```
 
+ExplainRoo의 `captions: "auto"`는 세로·정사각형 영상에서 내레이션의 단어별 시각을 바탕으로 하단 자막을 만듭니다. 말풍선과 장면 문구는 `scenes.js`에서 직접 배치합니다. 위처럼 발화란을 비운 한국어 영상은 외부 WAV를 붙여도 ExplainRoo가 자막을 만들지 않습니다.
+
+장면 글로 발화를 모두 전달하거나 최종 조립에서 자막을 넣을 때는 ExplainRoo의 자동 자막을 끕니다. `video.json`의 `captions: false`를 크기별 설정이 덮어쓸 수 있으므로 실제 출력 크기의 설정(예: `sizes.shorts.captions`)과 렌더 결과를 확인합니다. [합성 음성 고지](../video/references/assembly.md#tts-disclosure-gate)는 최종 조립에서 한 번만 넣습니다.
+
 ## 장면과 3D 구현
 
 2D는 장면의 안전 영역인 `s.safe` 안에 글자와 도형을 배치합니다. `s.draw`로 직접 그린 내용은 검사기가 내부 글자까지 확인할 수 없으므로 실제 크기에서 읽어 봅니다.

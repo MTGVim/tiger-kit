@@ -15,7 +15,7 @@
 | `format` | `auto`, `gif`, `mp4` | `auto` |
 | `narration` | boolean | `false` |
 | `ttsEngine`, `voice` | [음성 선호](../../tk-audio/references/tts/references/voice-preferences.md) | 음성 선호의 기본값 |
-| `captions` | `none`, `band`, `overlay`, `overlay-rounded` | 관찰 캡처·카드는 `band`, 설명 모션은 `overlay-rounded` |
+| `captions` | `none`, `band`, `overlay`, `overlay-rounded` | 관찰 캡처는 `band`입니다. [별도 자막이 필요할 때](#caption-choice) 카드는 `band`, 설명 모션은 `overlay-rounded`입니다. |
 | `emphasis` | `in-slide`, `zoom`, `none` | 작성한 슬라이드에는 `in-slide`를, 선택한 캡처 강조 영역에는 `zoom`을 사용합니다. |
 | `callouts` | boolean | `false` |
 | `slideTheme` | `light`, `dark` | `light` |
@@ -43,7 +43,7 @@
 
 현재 요청과 접근성 자막 요구, 이미 정한 방식과 유효한 저장값을 먼저 적용합니다. 별도 선택이 없고 직접 만든 영상에 내레이션·대사·가사가 있으면 다음 기준으로 정합니다.
 
-- 원고의 각 구절을 해당 시점의 화면 문구나 말풍선과 대조합니다. 소리를 꺼도 처음부터 끝까지 모든 구절의 뜻을 읽을 수 있고 읽을 시간이 충분하면 [별도 자막 없이 조립](video/references/assembly.md#narrated-output-bundle)합니다. 최종 영상도 실제 속도로 재생해 확인합니다.
+- 자동 자막을 끈 상태에서 원고의 각 구절을 해당 시점의 장면 문구나 말풍선과 대조합니다. 소리 없이 정상 속도로 재생해도 모든 구절의 뜻을 제때 읽을 수 있으면 [별도 자막 없이 조립](video/references/assembly.md#narrated-output-bundle)합니다. 합성 음성을 썼다면 조립기가 넣은 고지가 장면 글을 가리지 않는지 최종 영상에서 확인합니다.
 - 제목이나 요약만 보이거나, 빠진 내용이 있거나, 가독성과 시점을 확인하기 어려우면 첫 발화부터 자막을 표시합니다.
 
 직접 만든 설명 MP4에 별도 자막을 넣을 때는 기본으로 hard 자막본과 SRT를 제공합니다. 내레이션이 있으면 자막 없는 MP4도 만듭니다.
