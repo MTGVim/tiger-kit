@@ -4,23 +4,25 @@
 독립 자료로 전달하거나 아티팩트에 등록하는 HTML은 공용 전달 셸로 조립합니다. 제작자는 본문과 자료 전용 조작 영역을 만들고, 조립기가 고정된 템플릿에서 테마·피드백·영상 로드 동작을 결합합니다. 영상이나 모션의 최종 결과만 전달할 때 렌더링에 사용한 HTML은 제작 입력으로 보존합니다.
 
 ZIP에는 셸로 조립한 전달본 한 벌과 필요한 공개 자원을 넣습니다. 블라인드 산출물에는 비공개 원고 경로를 넣지 않습니다. 전용 평가·답변 UI는 본문에 유지합니다.
-후처리 스크립트와 셸 자원은 현재 설치된 `tk-explain/references/html`에서 불러옵니다. 빌더 원본은 `python3 <tk-explain>/references/html/scripts/deliver_page.py <원본.html> <전달본.html>`로 셸 주입, 다운로드가 있는 경우의 패키징과 payload 검증, 최종 정적 검사를 한 번에 수행할 수 있습니다. 원본과 전달본에 아래와 같은 원고 정보를 연결하려면 `--owner-skill`과 `--source-path`를 전달합니다.
-
-직접 작성한 원본은 다음 명령으로 같은 셸을 적용합니다. 빌더 원본에 영상 연결 등 별도 주입 옵션이 필요할 때도 사용할 수 있습니다.
+설치된 `tk-explain`의 다음 명령은 새 단일 HTML에 셸을 주입하고 다운로드 패키징과 내장 바이트 대조(버튼이 있을 때), 최종 정적 검사를 마친 뒤 하드 링크로 저장합니다. 빌더 원본은 그대로, 직접 작성한 피드백 원본은 `--profile gallery`를 추가해 실행합니다.
 
 ```sh
-python3 <tk-explain>/references/html/scripts/add_feedback_studio.py --input <evidence/stem.html> --output <delivery/stem.html> --owner-skill <actual-owner> --source-path <editable-source>
-python3 <tk-explain>/references/html/scripts/add_feedback_studio.py --input <evidence/stem.html> --output <delivery/stem.html> --video <image-block-id>=<movie.mp4>
+python3 -B <tk-explain>/references/html/scripts/deliver_page.py <원본.html> <전달본.html>
 ```
 
-`--owner-skill`에는 현재 확인한 생성 담당 스킬을, 원고 경로를 알 때는 `--source-path`에 실제 일반 파일을 넘깁니다. 소유자와 원고는 실제 근거로 확인합니다. 복사 결과는 기존 제목·파일·건수·위치 ID·인용·피드백 순서를 유지하며 머리말에 담당 스킬 로드와 원고 수정 → 재생성·검사 절차를 추가합니다. 원고가 없으면 먼저 찾도록 안내하고 생성 HTML을 직접 편집하지 않습니다. 확인된 원고 경로만 기록합니다. 복사한 경로·안내는 새 세션의 접근·변경·발행 권한을 추가하지 않습니다.
+하드 링크를 쓸 수 없거나 영상 연결·테마 지정·다중 파일·승인된 교체가 필요하면 아래 명령으로 셸만 주입합니다.
+
+```sh
+python3 -B <tk-explain>/references/html/scripts/add_feedback_studio.py --input <evidence/stem.html> --output <delivery/stem.html> --video <image-block-id>=<movie.mp4>
+```
+
+영상이 없으면 `--video`를 뺍니다. 두 명령 모두 `--owner-skill`에는 현재 확인한 생성 담당 스킬을, 원고 경로를 알 때는 `--source-path`에 실제 일반 파일을 넘깁니다. 복사 결과는 기존 제목·파일·건수·위치 ID·인용·피드백 순서를 유지하며 머리말에 담당 스킬 로드와 원고 수정 → 재생성·검사 절차를 추가합니다. 원고가 없으면 먼저 찾도록 안내하고 생성 HTML을 직접 편집하지 않습니다. 복사한 경로·안내는 새 세션의 접근·변경·발행 권한을 추가하지 않습니다.
 
 이미 등록한 산출물을 고쳤다면 [기존 항목 갱신](../../../../tk-artifacts/references/library.md#feedback-update)을 따릅니다. 예전 피드백의 ‘새 studio’는 원고에서 다시 만든 전달본을 뜻합니다. 기존 Page에서 수정된 인용 위치와 다운로드를 확인합니다. 등록하지 않은 자료는 로컬 전달 범위를 유지합니다.
 
-`html.theme`에서 결정한 생성 기본값은 선택적 `--theme system|light|dark`로 넘깁니다. 저장된 유효한 독자 선택이 우선합니다.
+셸만 주입할 때 `html.theme`의 생성 기본값은 선택적 `--theme system|light|dark`로 넘깁니다. 저장된 유효한 독자 선택이 우선합니다.
 
-출력은 필수 `--output <delivery/stem.html>`로 지정하며 전달 폴더에는 이 한 벌만 둡니다.
-채팅에는 확정한 모드의 전달본 경로만 안내하고, 보존한 원본 경로를 함께 안내하지 않습니다.
+전달 폴더에는 확정한 전달본 한 벌만 두고 채팅에는 그 경로만 안내합니다.
 입력 원본과 receipt는 `<state-root>/evidence/<skill>/<run-id>/`에 보존합니다. 원본과 출력은 다른 경로여야 하며,
 `--replace`로도 원본을 덮어쓸 수 없습니다. 기본은 기존 파일·중복 주입·닫는 body 없음·알 수 없는 영상 ID·이미지 없는 대상을 거부합니다.
 같은 작업에서는 전달 이름을 고정하고, 이미 승인된 실행 소유 전달 파일의 교체만 `--replace`로 명시합니다.
@@ -29,9 +31,9 @@ python3 <tk-explain>/references/html/scripts/add_feedback_studio.py --input <evi
 입력과 출력 폴더가 달라도 상대 URL을 자동 수정하거나 자원을 복사하지 않습니다. 원본은 가능한 한 내장 자산으로
 생성하고, 허용된 공개 로컬 자원·링크는 전달 위치를 기준으로 준비합니다. 원본 보존 시 해당 자원과의 대응도 근거에
 기록하고 최종 전달 경로에서 링크·이미지·영상·다운로드를 검사합니다. 근거 폴더로 향하는 링크를 전달물에 남기지 않습니다.
-최종 파일에 다운로드 제어가 있으면 주입 뒤 [패키징과 payload 검사](html-output.md#download-and-file-sharing)를 실행합니다. 다운로드를 호스트가 제공하거나 생략하기로 결정한 페이지에는 해당 버튼과 payload를 두지 않습니다. [최종 정적 검사와 필요한 화면 검사](html-output.md#static-checks-and-render-verification)를 수행하고 원본과 전달본의 결과를 기록합니다.
+셸만 주입했고 다운로드 버튼이 있으면 [패키징과 payload 검사](html-output.md#download-and-file-sharing)를 실행합니다. 다운로드를 호스트가 제공하거나 생략하기로 결정한 페이지에는 해당 버튼과 payload를 두지 않습니다. [최종 정적 검사와 필요한 화면 검사](html-output.md#static-checks-and-render-verification)를 수행하고 원본과 전달본의 결과를 기록합니다.
 
-후처리에 실패하면 검증한 원본과 실패 사유를 보존하고 기존 유효 전달본을 유지합니다. 명시적으로 셸을 제외했거나 원본 한 벌을 전달하는 예외를 선택했다면 누락된 기능을 알립니다. 캡처 전용 HTML에는 후처리를 생략합니다. 영상 피드백 플레이어는 자체 목록을 사용합니다. 기존 archify 원본에서만 해당 receipt의 finalize 결과를 보고합니다.
+후처리에 실패하면 검증한 원본과 실패 사유를 보존하고 기존 유효 전달본을 유지합니다. 저장 후 검사 결과의 출력만 실패했다면 완성된 파일을 다시 검사합니다. 명시적으로 셸을 제외했거나 원본 한 벌을 전달하는 예외를 선택했다면 누락된 기능을 알립니다. 캡처 전용 HTML에는 후처리를 생략합니다. 영상 피드백 플레이어는 자체 목록을 사용합니다. 기존 archify 원본에서만 해당 receipt의 finalize 결과를 보고합니다.
 
 ## 화면 전환이 필요한 위치
 

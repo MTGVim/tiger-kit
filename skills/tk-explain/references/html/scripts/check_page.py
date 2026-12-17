@@ -557,6 +557,13 @@ def browser_summary(browser):
     }
 
 
+def static_result(path, raw, profile, require_studio):
+    """Check exactly the bytes identified by this receipt."""
+    return {'path': str(path.resolve()), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'static_errors': static_check(raw.decode('utf-8'), profile, require_studio),
+            'browser': 'not run', 'studio_behavior': 'not verified by marker check'}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('html', type=Path)
@@ -589,9 +596,7 @@ def main():
             for path in paths
         )
         require_studio = args.require_feedback_studio or (explanation and not args.allow_no_feedback_studio)
-        result = {'path':str(args.html.resolve()),'sha256':hashlib.sha256(raw).hexdigest(),
-                  'static_errors':static_check(raw.decode('utf-8'), args.profile,require_studio),
-                  'browser':'not run','studio_behavior':'not verified by marker check'}
+        result = static_result(args.html, raw, args.profile, require_studio)
         runtime = RUNTIME
         if args.comparison_spec:
             from check_comparison import load_spec, static_errors, browser_runtime

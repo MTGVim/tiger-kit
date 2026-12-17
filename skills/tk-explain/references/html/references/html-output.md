@@ -213,13 +213,13 @@ TigerKit 독립형 HTML 산출물을 쓰기 전에 `${XDG_CONFIG_HOME:-~/.config
 <a id="download-and-file-sharing"></a>
 ## 다운로드와 파일 공유
 
-직접 작성한 HTML에 다운로드·공유를 제공하려면 [공용 내보내기 JavaScript](../assets/html-theme.js)와 필요한 CSS를 인라인으로 포함합니다. 숨긴 `button[data-ht-download]`에 접근성 이름을 붙이고, 공유를 제공할 때는 숨긴 `button[data-ht-share]`를 추가합니다. `[data-ht-export-status]`에 결과를 알립니다. `.ht-document-actions`에서 테마 왼쪽에 다운로드를 둡니다. 공용 전달 셸에서 조작 위치와 표시 여부는 [피드백 studio](feedback-studio.md)를 따릅니다. 아래 명령은 셸 주입 후 실행합니다.
+직접 작성한 HTML에 다운로드·공유를 제공하려면 [공용 내보내기 JavaScript](../assets/html-theme.js)와 필요한 CSS를 인라인으로 포함합니다. 숨긴 `button[data-ht-download]`에 접근성 이름을 붙이고, 공유를 제공할 때는 숨긴 `button[data-ht-share]`를 추가합니다. `[data-ht-export-status]`에 결과를 알립니다. `.ht-document-actions`에서 테마 왼쪽에 다운로드를 둡니다. 공용 전달 셸에서 조작 위치와 표시 여부는 [피드백 studio](feedback-studio.md)를 따릅니다. 셸만 따로 주입했다면 아래 명령을 실행합니다.
 `python3 <tk-explain>/references/html/scripts/package_html.py --root <artifact-directory> --name document.html document.html`.
 `<tk-explain>/references/html`은 호출자가 아니라 현재 설치된 모음의 해당 소유 스킬로 해석합니다.
 연결된 페이지에는 `--name course.zip index.html lessons/one.html`을 사용하고 모든 로컬 의존성을 허용 목록에 넣습니다.
 상대 경로를 보존하고 무관한 파일과 비밀은 제외합니다.
 편집 후 원본을 내장합니다. 한 파일은 HTML로, 여러 파일은 압축 해제 후에도 내보내기 제어가 작동하는 ZIP으로 다운로드합니다.
-문서 빌더는 `deliver_page.py`로 전달본을 만듭니다. 이 도우미는 전달본에서 피드백 기능과 원고 경로만 뺀 HTML을 다운로드에 넣고, 실제 내장 바이트가 공유본과 일치하는지 검사합니다.
+단일 HTML은 [공용 전달 절차](feedback-studio.md)의 `deliver_page.py`로 만들 수 있습니다. 이 도우미는 전달본에서 피드백 기능과 원고 경로만 뺀 HTML을 다운로드에 넣고, 실제 내장 바이트가 공유본과 일치하는지 검사합니다.
 직접 작성한 다중 파일 묶음은 후처리한 최종 파일을 같은 허용 목록으로 패키징한 뒤 위 명령에 `--check`를 추가해 검사합니다.
 `--check`는 읽기 전용이며 각 HTML에 정확히 하나의 디코딩 가능한 payload가 있고 진입 경로·manifest·내장 파일이
 명시한 이름과 최종 허용 목록 바이트에 대응하는지 확인합니다. 누락·손상·중복·불일치이면 전달하지 않습니다.
@@ -266,7 +266,7 @@ TigerKit 독립형 HTML 산출물을 쓰기 전에 `${XDG_CONFIG_HOME:-~/.config
 <a id="comparison-verification"></a>
 [수치 비교표](#comparison-table)가 있는 정적 문서는 아래 검사 명령에 `--comparison-spec <검사.json> --browser --evidence <근거 폴더>`를 추가합니다. 예상한 표·셀·범례가 빠지거나 순위가 다르면 수정합니다. 밝은 테마와 어두운 테마 모두 실제 글자색을 확인해야 전달할 수 있습니다. 표시 숫자와 단위는 원자료와 별도로 대조합니다. 결과 공개 후 동적으로 만든 표는 공개 동작을 실행한 화면에서 같은 기준으로 검사합니다.
 
-빌더와 직접 작성 경로 모두 최종 바이트에서 아래 기준을 확인합니다. `tk-explain/references/html/scripts/check_page.py <최종.html> --require-feedback-studio`를 실행합니다. 빌더 출력에는 기본 `report` 프로필로 빌더의 본문 제목과 목차를 확인합니다. 직접 작성한 공용 셸 전달본에는 빌더 고유 구조를 요구하지 않는 기존 `--profile gallery`를 사용합니다. 명시적 셸 제외 또는 문서화된 원본 전달 분기는 `--allow-no-feedback-studio`로 검사합니다. 다운로드 버튼을 제공하면 [패키징 검사](#download-and-file-sharing)도 수행합니다.
+최종 바이트가 같으면 `deliver_page.py`의 정적 검사와 [패키징 검사](#download-and-file-sharing)를 재사용합니다. 별도 검사에는 `tk-explain/references/html/scripts/check_page.py <최종.html> --require-feedback-studio`를 실행합니다. 빌더 제목과 목차는 기본 `report`로, 직접 작성한 전달본은 `--profile gallery`로 검사합니다. 명시적 셸 제외나 문서화된 원본 전달 예외에는 `--allow-no-feedback-studio`로 바꿉니다. 다운로드가 있으면 패키징 결과도 확인합니다.
 
 선택·평가 기록이나 계측 결과를 제공하는 테스트, 갤러리와 프로토타입에는 `html_controls.py`의 `result_actions(filename, payload)`로 **결과 복사**와 **결과 다운로드**를 나란히 표시합니다. 접힌 메뉴 밖에 배치하고 두 버튼에서 같은 공개 JSON을 제공합니다. 선택 결과처럼 값이 바뀌면 `result_actions(filename)`으로 조립하고 `DOMContentLoaded`에서 `window.bindTigerKitResultActions(controls, readResult)`를 호출합니다. `readResult`는 현재 화면의 공개 결과를 반환합니다. 블라인드 정답 키나 비공개 기록은 결과에 넣지 않습니다. 피드백과 원본 파일 다운로드는 각각의 용도로 유지합니다.
 

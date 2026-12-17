@@ -61,8 +61,10 @@ class ExportPayload(HTMLParser):
         self.parts.append(data)
 
 
-def package(root, names, filename, *, check=False, download_html=None):
+def package(root, names, filename, *, check=False, download_html=None, link_root=None):
     root = Path(root).resolve(strict=True)
+    # Staged files can move. Resolve links where the reader will open them.
+    link_root = root if link_root is None else Path(link_root).resolve(strict=True)
     if not names or len(names) != len(set(names)):
         raise ValueError('provide a non-empty, unique file allowlist')
     sources = {}
@@ -115,9 +117,9 @@ def package(root, names, filename, *, check=False, download_html=None):
                 url = urlsplit(value)
                 if url.scheme or url.netloc or not url.path:
                     continue
-                target = (root / self.name).parent / unquote(url.path)
+                target = (link_root / self.name).parent / unquote(url.path)
                 try:
-                    relative = target.resolve().relative_to(root).as_posix()
+                    relative = target.resolve().relative_to(link_root).as_posix()
                 except ValueError:
                     raise ValueError('local link escapes export root') from None
                 if relative not in sources:
