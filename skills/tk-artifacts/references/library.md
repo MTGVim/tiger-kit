@@ -33,20 +33,6 @@ python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id video
 artifact_source=$(python3 <installed-tk-artifacts>/scripts/artifact_library.py capture-source --cwd "$(pwd -P)")
 ```
 
-<a id="feedback-update"></a>
-### 등록한 산출물의 피드백 반영
-
-등록한 결과를 수정할 때는 원고에서 다시 만든 파일을 검사한 뒤 **기존 항목을 갱신**합니다. 새 작업 폴더는 검증용입니다. 사용자가 별도 사본을 요청한 경우에만 새 ID를 발급합니다.
-
-1. 최초 등록 결과에서 묶음 ID와 `artifact.json`을 찾습니다. 피드백을 보낸 Page의 `art_…`와 `files-…`를 각각 `open_artifacts.url`의 ID와 `revision`에 대조합니다. 프레임 주소가 없으면 해당 작업의 등록 결과와 상세 링크로 대상을 확인합니다. 예전 판의 피드백이면 최신 원고에서 인용 위치와 기존 수정을 먼저 대조합니다. 대상이 불분명할 때는 등록을 보류하고 검증한 파일을 보존합니다.
-2. 기존 `--id`와 확인한 `--update-revision`을 함께 전달합니다. 기존 공개 범위와 파일명, 태그, 검수 조건을 유지합니다. 추가 공개가 필요한 파일은 먼저 승인 범위를 확인합니다.
-
-```bash
-python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id "$id" --update-revision "$revision" --from-dir "$rebuilt" --entry player.html --export player.html
-```
-
-3. 판본이 바뀌었거나 원래 Page가 사라졌다면 최신 상태를 다시 확인합니다. 새 항목 생성으로 우회하지 않습니다. 갱신 후에는 기존 상세 링크에서 새 내용을 확인하고 그 링크를 전달합니다.
-
 ### 등록 옵션과 공개 범위
 
 명령의 ID와 파일명은 예시입니다. 묶음 ID는 유형/안전한 slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 `--tag`를 반복합니다. 묶음의 `artifact.json`은 원본 관리의 정본입니다. 등록은 기존 ID와 생성일을 보존합니다. 최초 등록에는 `--title`이 필요합니다. 같은 ID를 다시 등록할 때 `--title`이나 `--project`를 생략하면 기존 manifest 값이 적용됩니다. 프로젝트를 비우려면 `--project ""`를 전달합니다.
@@ -76,7 +62,21 @@ Page를 만들면 OA ID가 담긴 `url`과 로컬 `view_url`을 manifest에 기�
 
 등록 직전에 최신 사용자 지시와 위임 범위를 대조합니다. 등록 취소 지시가 오면 후속 등록을 멈추고 이미 등록한 항목의 상태를 알립니다. 항목 제거는 기존 권한 절차를 따릅니다.
 
-등록한 `open_artifacts.view_url`을 열고 본문과 필요한 상대 경로를 확인합니다. 로컬 목록과 휴지통을 다룰 때는 [관리 및 피드백](#관리-및-피드백)을 읽습니다. 고아 항목을 정리할 때는 [고아 항목 정리](#고아-항목-정리)를 읽습니다. 영상 Page의 재생과 다운로드를 확인할 때는 [최종 검증](#최종-검증)을 읽습니다.
+등록한 `open_artifacts.view_url`을 열고 본문과 필요한 상대 경로를 확인합니다. 로컬 목록과 휴지통을 다룰 때는 [관리 및 피드백](#관리-및-피드백)을 읽습니다. 고아 항목을 정리할 때는 [고아 항목 정리](#고아-항목-정리)를 읽습니다. 영상 Page의 재생과 다운로드를 확인할 때는 [최종 검증](#최종-검증)을 읽습니다. 이미 등록한 항목을 고칠 때는 [피드백 반영](#feedback-update)을 읽습니다.
+
+<a id="feedback-update"></a>
+## 등록한 산출물의 피드백 반영
+
+등록한 결과를 수정할 때는 원고에서 다시 만든 파일을 검사한 뒤 **기존 항목을 갱신**합니다. 새 작업 폴더는 검증용입니다. 사용자가 별도 사본을 요청한 경우에만 새 ID를 발급합니다.
+
+1. 최초 등록 결과에서 묶음 ID와 `artifact.json`을 찾습니다. 피드백을 보낸 Page의 `art_…`와 `files-…`를 각각 `open_artifacts.url`의 ID와 `revision`에 대조합니다. 프레임 주소가 없으면 해당 작업의 등록 결과와 상세 링크로 대상을 확인합니다. 예전 판의 피드백이면 최신 원고에서 인용 위치와 기존 수정을 먼저 대조합니다. 대상이 불분명할 때는 등록을 보류하고 검증한 파일을 보존합니다.
+2. 기존 `--id`와 확인한 `--update-revision`을 함께 전달합니다. 기존 공개 범위와 파일명, 태그, 검수 조건을 유지합니다. 추가 공개가 필요한 파일은 먼저 승인 범위를 확인합니다.
+
+```bash
+python3 <installed-tk-artifacts>/scripts/artifact_library.py register --id "$id" --update-revision "$revision" --from-dir "$rebuilt" --entry player.html --export player.html
+```
+
+3. 판본이 바뀌었거나 원래 Page가 사라졌다면 최신 상태를 다시 확인합니다. 새 항목 생성으로 우회하지 않습니다. 갱신 후에는 기존 상세 링크에서 새 내용을 확인하고 그 링크를 전달합니다.
 
 <a id="관리-및-피드백"></a>
 ## 관리 및 피드백
