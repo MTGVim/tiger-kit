@@ -55,6 +55,7 @@ python3 -B "$tour" map "$index" --repo "$repo" --head HEAD
 - 개요에서 원본 PR 또는 GitHub 저장소를 엽니다. 로컬 저장소는 확인한 GitHub `origin`이 있을 때만 링크를 표시합니다. 링크를 누를 때만 네트워크가 필요합니다.
 - 공개 GitHub PR에서는 인용 옆 ‘GitHub 원문’으로 변경 전이나 변경 후의 고정 커밋과 해당 줄을 새 탭에서 엽니다.
 
+<a id="verify-and-deliver"></a>
 ## 검증과 전달
 
 ```sh
@@ -74,6 +75,7 @@ python3 -B "$tour" build "$index" "$story" "$bundle/share.html" --share
 python3 -B "$tour" register "$index" "$story" "$output" --source "$artifact_source" --review-status pass
 ```
 
+<a id="feedback-studio"></a>
 ## feedback-studio
 
 [전달 절차](../../tk-explain/references/html/references/feedback-studio.md#deliver-procedure)와 [피드백과 공용 도구](../../tk-explain/references/html/references/feedback-studio.md#shell-tools)에 따라 원고와 색인을 먼저 찾습니다. 기본 ID는 장과 블록 번호로 정합니다. 예를 들어 첫 장의 두 번째 블록은 `read-1-2`입니다. ID, 인용문, 파일과 이전·이후 줄 번호를 대조한 뒤 원고에서 해당 설명과 같은 유형의 오류를 고칩니다. 코드 위치와 순서를 유지합니다. 독자가 재구성을 요청했다면 이전 원고에서 각 블록의 ID를 찾아 바뀐 장의 `ids` 배열에 새 블록 순서대로 넣습니다. 이전 원고에 `ids`가 있으면 그 값을 우선합니다. 각 ID가 가리키는 파일과 줄을 보존하고 인용 위치와 문구를 확인한 뒤 수정한 원고로 `check`와 `build`를 다시 실행합니다. 기본적으로 기존 파일을 보호합니다. 같은 경로의 로컬 투어를 교체할 때만 아래처럼 `--replace`를 붙입니다. 심볼릭 링크와 하드 링크가 여러 개인 파일은 교체할 수 없습니다.

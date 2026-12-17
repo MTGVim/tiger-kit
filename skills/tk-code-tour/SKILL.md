@@ -43,10 +43,10 @@ metadata:
 
 ## 투어 만들기
 
-`diff`·`explore`를 실행할 때는 [제작과 검증](references/production.md)을 먼저 읽습니다. 공개 PR이나 승인된 로컬 저장소의 고정 리비전만 사용합니다. 요청받은 경우에만 등록하고 외부 전송과 PR 게시는 별도 승인을 받습니다.
+`diff`·`explore`를 실행할 때는 [제작과 검증](references/production.md)에서 [검증과 전달](references/production.md#verify-and-deliver)까지 읽습니다. 공개 PR이나 승인된 로컬 저장소의 고정 리비전만 사용합니다. 요청받은 경우에만 등록하고 외부 전송과 PR 게시는 별도 승인을 받습니다.
 
 ## feedback-studio
 
-기존 투어를 고칠 때는 [제작과 검증](references/production.md)의 피드백 처리 절차를 적용합니다. 수정한 원고로 다시 검사하고 빌드합니다.
+기존 투어를 고칠 때는 [피드백 처리](references/production.md#feedback-studio)를 읽습니다. 이 문맥에 검사 규칙이 없으면 [검증과 전달](references/production.md#verify-and-deliver)을 함께 읽습니다. 수정한 원고로 다시 검사하고 빌드합니다.
 
 설계 근거와 유지보수 범위는 [참고한 구현과 선택](references/sources.md)에 정리했습니다.
