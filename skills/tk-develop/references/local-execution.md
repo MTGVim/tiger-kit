@@ -77,7 +77,7 @@ JSDoc을 새로 쓰거나 고치면, 최종 리뷰 또는 수정 후 재리뷰 �
 구현을 포함하는 승인된 실행에서는, 성공한 기준 수집 자식이 `phase: baseline`,
 `baseline_capture: Pass`, `verification_complete: false`, `resume_parent: required`, 실행·근거 식별과 재현
 메타데이터, `next_required: implement candidate, then start fresh runtime resources and capture after with the saved baseline/replay`를 반환하도록 요구합니다. 이를
-중간 결과로 취급하고, direct/no-Seed와 같은 에이전트의 Skill 로딩을 포함하여 담당 SKILL.md의 변경 전 기준 수집 후 계속 진행과 최종 응답 관문을
+중간 결과로 취급하고, direct/no-Seed와 같은 에이전트의 Skill 로딩을 포함하여 [변경 전 기준 수집 후 계속 진행과 최종 응답 관문](local-approval.md#baseline-continuation-and-final-response-gate)을
 적용합니다. 기준 근거를 저장한 뒤에는 구현 전에 소유한 headless 브라우저와 개발 서버의
 정리를 확인합니다. 근거 식별과 재현 절차만 유지합니다.
 구현, 리뷰나 일시 중지된 사용자 단계가 진행되는 동안 서버를 켜 두지 않습니다. 구현 후에는
