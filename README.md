@@ -145,7 +145,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
-| [tk-code-tour](skills/tk-code-tour/SKILL.md) | `hybrid` | `/tk-code-tour explore 로그인 흐름`처럼 호출하면 실제 코드와 설명을 단일 HTML로 만듭니다. |
+| [tk-code-tour](skills/tk-code-tour/SKILL.md) | `hybrid` | `/tk-code-tour`는 현재 작업에 맞는 투어를 제안하고, `/tk-code-tour --help`는 사용법을 보여 줍니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
 | [tk-char](skills/tk-char/SKILL.md) | `hybrid` | 캐릭터를 만들고 표정·동작·코디를 조합해 SVG와 시트로 내보냅니다. |
 | [tk-comics](skills/tk-comics/SKILL.md) | `hybrid` | 4컷 만화, 세로 웹툰, 개념 설명 만화와 요청받은 PR·변경 설명 만화를 만듭니다. |
