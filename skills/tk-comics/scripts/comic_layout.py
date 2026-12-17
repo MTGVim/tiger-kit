@@ -17,6 +17,7 @@ class Region:
     tip: tuple | None = None
     speaker: str | None = None
     dotted: bool = False
+    cell: int | None = None
 
     def tail_x(self):
         offset = (self.tip[0] - self.x) * 0.68
@@ -141,7 +142,8 @@ def inspect_panel(layers, height, scale, minimum):
                 yield f"꼬리가 다른 영역을 가로지릅니다. {r.label} / {other.label}"
         if r.speaker:
             nearest = min(
-                faces, key=lambda f: (x - f.x) ** 2 + (y - f.y) ** 2, default=None
+                (f for f in faces if f.cell == r.cell),
+                key=lambda f: (x - f.x) ** 2 + (y - f.y) ** 2, default=None
             )
             if (
                 nearest is None
@@ -155,7 +157,7 @@ def inspect_panel(layers, height, scale, minimum):
     for a, b in combinations(regions, 2):
         if a.overlaps(b) and (a.size or b.size or a.kind != b.kind):
             yield f"영역이 겹칩니다. {a.label} / {b.label}"
-        if a.kind == b.kind == "talk":
+        if a.kind == b.kind == "talk" and a.cell == b.cell:
             same_row = abs(a.y - b.y) < min(a.h, b.h) / 2
             reversed_order = a.x > b.x if same_row else a.y > b.y
             if reversed_order:

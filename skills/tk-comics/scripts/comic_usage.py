@@ -36,6 +36,9 @@ def check_literals(node, name, target):
         "width",
         "value",
         "intro",
+        "kind",
+        "title",
+        "cols",
         "heading",
     ):
         if key in args:
@@ -50,6 +53,14 @@ def check_literals(node, name, target):
         size = known["size"]
         if type(size) not in (int, float) or not size >= lower:
             raise ValueError(f"{name} 글자 크기는 {lower} 이상입니다.")
+    if name == "say" and isinstance(known.get("value"), str):
+        if all(key not in args or key in known for key in ("width", "size")):
+            comic._balloon(
+                known["value"],
+                known.get("kind", "talk"),
+                known.get("size", params["size"].default),
+                known.get("width"),
+            )
     if name in ("label", "word") and isinstance(known.get("value"), str):
         if all(key not in args or key in known for key in ("width", "size")):
             comic.pr.measure(
@@ -66,10 +77,17 @@ def check_literals(node, name, target):
         ):
             raise ValueError("설명 위치는 top-left, top, bottom 중에서 고르세요.")
     if name in ("save", "render") and isinstance(known.get("intro"), str):
-        if known["intro"] and (
-            known.get("heading") is False or known["intro"].count("|") > 2
-        ):
-            raise ValueError("제목을 표시하고 도입을 세 줄 이내로 쓰세요.")
+        cols = (
+            known.get("cols")
+            if "cols" in args or any(kw.arg is None for kw in node.keywords)
+            else 1
+        )
+        comic._heading(
+            known.get("title", "?"),
+            known["intro"],
+            cols * 620 + 20 if isinstance(cols, int) else None,
+            known.get("heading", True),
+        )
 
 
 def shadowed_names(table):

@@ -334,7 +334,7 @@ def caption(value, position="top", *, size=29):
     if position not in ("top-left", "top", "bottom"):
         raise ValueError("설명 위치는 top-left, top, bottom 중에서 고르세요.")
 
-    def fit(left, top, right, bottom):
+    def fit(left, top, right, bottom, *, corners=None):
         available = right - left - 16
         if available < 64:
             raise ValueError("설명 상자를 놓을 컷 폭을 늘리세요.")
@@ -342,11 +342,22 @@ def caption(value, position="top", *, size=29):
         width = min(available, max(length(t, size) for t in lines.split("|")) + 34)
         x = left + 8 + width / 2 if position == "top-left" else (left + right) / 2
         height = (lines.count("|") + 1) * size * 1.19 + 35
+        if corners:
+            # 사선 위에서 상자 양 끝이 차지하는 구간만큼 여백을 확보한다.
+            def edge_y(a, b, at):
+                return a[1] + (at - a[0]) * (b[1] - a[1]) / (b[0] - a[0])
+
+            ends = (x - width / 2, x + width / 2)
+            top = max(edge_y(corners[0], corners[1], at) for at in ends)
+            bottom = min(edge_y(corners[3], corners[2], at) for at in ends)
         if height + 16 > bottom - top:
             raise ValueError("설명 상자에 맞춰 컷 높이를 늘리세요.")
         y = bottom - 8 - height / 2 if position == "bottom" else top + 8 + height / 2
         layer = say(lines, x, y, kind="caption", size=size, width=width)
-        layer.fit_caption = fit
+        if corners:
+            layer.windows = ((corners, layer.regions),)
+        else:
+            layer.fit_caption = fit
         return layer
 
     return fit(0, 0, 600, 420)
@@ -385,7 +396,8 @@ def row(cells, *, slant=0, gutter=12, gap=22):
             return g(f"translate({x} 0)", art(key))
 
         def shift(r):
-            return replace(r, x=r.x + x, tip=(r.tip[0] + x, r.tip[1]) if r.tip else None)
+            return replace(r, x=r.x + x, cell=i,
+                           tip=(r.tip[0] + x, r.tip[1]) if r.tip else None)
 
         draw.regions = tuple(map(shift, art.regions))
         draw.windows = tuple(
@@ -410,10 +422,8 @@ def tableau(bg, *layers, h=440, shape="rise", caption="", caption_position="top"
     result = [frame(bg, corners, *layers), *over]
     if caption:
         left = max(0, corners[0][0], corners[3][0])
-        top = max(corners[0][1], corners[1][1])
-        bottom = min(corners[2][1], corners[3][1])
         result.append(_caption_layer(caption, caption_position, size=31).fit_caption(
-            left, top, 600, bottom
+            left, 0, 600, h, corners=corners
         ))
     if sound:
         baseline = 81

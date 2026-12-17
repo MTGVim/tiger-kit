@@ -269,20 +269,29 @@ def length(t, size):
     )
 
 
-def say(value, x, y, tip=None, kind="talk", *, size=30, width=None, speaker=None):
-    """Bubble coordinates refer to the center. tip is a point in panel coordinates."""
-
+def _balloon(value, kind, size, width):
     lines = value.split("|")
     if not 1 <= len(lines) <= 4 or min(map(len, lines)) == 0 or size < 22:
         raise ValueError(value)
     longest = max(length(t, size) for t in lines)
-    w = width or max(94, longest + 57)
+    w = max(94, longest + 57) if width is None else width
     if kind == "shout" and width is None:
         w = max(200, longest * 1.66 + 56)
     h = len(lines) * size * 1.19 + 35 + (32 if kind == "shout" else 0)
 
+    if longest > w - 22:
+        raise ValueError("말풍선 폭을 늘리거나 줄을 나누세요. " + value)
+    actual = min(pr.measure(t, size - 1, w - 20)[0] for t in lines)
+    return lines, w, h, actual
+
+
+def say(value, x, y, tip=None, kind="talk", *, size=30, width=None, speaker=None):
+    """Bubble coordinates refer to the center. tip is a point in panel coordinates."""
+
+    lines, w, h, actual = _balloon(value, kind, size, width)
+
     def draw(i):
-        if longest > w - 22 or x - w / 2 < 0 or x + w / 2 > 600 or y - h / 2 < 0:
+        if x - w / 2 < 0 or x + w / 2 > 600 or y - h / 2 < 0:
             raise ValueError("Balloon exceeds frame: " + value)
         a, b = x - w / 2, y - h / 2
         fill = {
@@ -344,7 +353,7 @@ def say(value, x, y, tip=None, kind="talk", *, size=30, width=None, speaker=None
         y,
         w,
         h,
-        min(pr.measure(t, size - 1, w - 20)[0] for t in lines),
+        actual,
         tip if has_tail else None,
         speaker,
         dotted=kind == "think",
@@ -435,7 +444,7 @@ def _heading(title, intro, width, heading):
         return []
     lines = [(title, 42, 59)]
     if intro:
-        body = _wrap(intro, width - 80, 31).split("|")
+        body = (_wrap(intro, width - 80, 31) if width is not None else intro).split("|")
         if not title.strip() or len(body) > 3 or any(not line.strip() for line in body):
             raise ValueError("제목과 세 줄 이내의 도입을 넣으세요.")
         lines.extend((line, 30, 102 + 40 * i) for i, line in enumerate(body))
