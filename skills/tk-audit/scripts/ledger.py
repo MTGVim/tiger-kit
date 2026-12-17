@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 AXES = ("bugs", "security", "perf", "tests", "arch", "deps", "docs", "policy", "usability")
 SEVERITY = ("low", "medium", "high", "critical")
 QUEUED = {"pending", "unverified"}
+PLAN_QUEUES = {"verification": "queue", "tracker": "tracker_queue", "stale": "stale_items"}
 VERDICTS = {"confirmed", "rejected", "uncertain", "unverified"}
 MAX_CELL_FILES = 8
 
@@ -549,11 +550,14 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--ref", help="Local origin remote-tracking ref. Defaults to the target of origin/HEAD.")
     parser.add_argument("--items-only", action="store_true", help="Return only plan identity and requested ID details.")
+    parser.add_argument("--only-queue", choices=PLAN_QUEUES, help="Return plan identity, statistics and one queue.")
     parser.add_argument("--stale-paths", action="store_true", help="List changed evidence paths for all remaining stale items.")
     parser.add_argument("--workload", action="store_true", help="Return statistics and unique queue IDs across plans.")
     parser.add_argument("--with-cells", action="store_true", help="Include each plan's next cells in --workload.")
     parser.add_argument("--fold-observations", action="store_true", help="Mark plan observations identical to their item except for the lens.")
     args = parser.parse_args()
+    if args.only_queue and (args.operation != "plan" or args.items_only or args.workload or args.stale_paths):
+        parser.error("--only-queue requires plan without other selection options.")
     if args.with_cells and not args.workload:
         parser.error("--with-cells requires --workload.")
     if args.stale_paths and (args.operation != "plan" or args.items_only or args.workload or args.fold_observations):
@@ -568,14 +572,19 @@ def main():
         helper = load_state_helper()
         raw = sys.stdin.read()
         payload = object_value(json.loads(raw) if raw.strip() else {}, "input")
+        if args.only_queue:
+            require("ids" not in payload, "--only-queue does not select individual ids.")
         result = run(helper, args, payload)
         if args.items_only:
             require(result["items"], "--items-only requires at least one ID in ids.")
             result = {key: result[key] for key in ("previous_commit", "commit", "ref", "items")}
         if args.fold_observations:
-            for group in ("queue", "tracker_queue", "stale_items", "items"):
+            for group in (*PLAN_QUEUES.values(), "items"):
                 for item in result.get(group, []):
                     fold_observations(item)
+        if args.only_queue:
+            keys = ("previous_commit", "commit", "ref", "statistics", PLAN_QUEUES[args.only_queue])
+            result = {key: result[key] for key in keys}
         result["axis"] = args.axis
         # Keep a single JSON line even for non-UTF-8 terminals and unusual Git paths.
         utf8 = (sys.stdout.encoding or "").lower() in ("utf-8", "utf8")
