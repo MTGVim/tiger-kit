@@ -10,7 +10,7 @@ ZIP에는 셸로 조립한 전달본 한 벌과 필요한 공개 자원을 넣�
 python3 -B <tk-explain>/references/html/scripts/deliver_page.py <원본.html> <전달본.html>
 ```
 
-하드 링크를 쓸 수 없거나 영상 연결·테마 지정·다중 파일·승인된 교체가 필요하면 아래 명령으로 셸만 주입합니다.
+하드 링크를 쓸 수 없거나 영상 연결·다중 파일·승인된 교체가 필요하면 아래 명령으로 셸만 주입합니다.
 
 ```sh
 python3 -B <tk-explain>/references/html/scripts/add_feedback_studio.py --input <evidence/stem.html> --output <delivery/stem.html> --video <image-block-id>=<movie.mp4>
@@ -20,7 +20,7 @@ python3 -B <tk-explain>/references/html/scripts/add_feedback_studio.py --input <
 
 이미 등록한 산출물을 고쳤다면 [기존 항목 갱신](../../../../tk-artifacts/references/library.md#feedback-update)을 따릅니다. 예전 피드백의 ‘새 studio’는 원고에서 다시 만든 전달본을 뜻합니다. 기존 Page에서 수정된 인용 위치와 다운로드를 확인합니다. 등록하지 않은 자료는 로컬 전달 범위를 유지합니다.
 
-셸만 주입할 때 `html.theme`의 생성 기본값은 선택적 `--theme system|light|dark`로 넘깁니다. 저장된 유효한 독자 선택이 우선합니다.
+두 명령 모두 완전한 문서에는 [생성 기본값](html-output.md#shared-theme)을 `--theme system|light|dark`로 넘길 수 있습니다. 이 옵션은 `<html>` 시작 태그가 하나일 때만 쓰고 `--hosted-fragment`에는 생략합니다. 저장된 유효한 독자 선택이 우선합니다.
 
 전달 폴더에는 확정한 전달본 한 벌만 두고 채팅에는 그 경로만 안내합니다.
 입력 원본과 receipt는 `<state-root>/evidence/<skill>/<run-id>/`에 보존합니다. 원본과 출력은 다른 경로여야 하며,

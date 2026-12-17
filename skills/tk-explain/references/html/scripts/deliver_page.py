@@ -19,7 +19,9 @@ from html_controls import WRITING, embed_local_media, write_html
 from package_html import package
 
 
-def share_markup(source, hosted):
+def share_markup(source, hosted, *, theme=None):
+    if hosted and theme is not None:
+        raise ValueError("--theme needs a complete HTML document, not a hosted fragment")
     doc = Document()
     doc.feed(source)
     if doc.export:
@@ -37,7 +39,7 @@ def share_markup(source, hosted):
         )
         if re.search(r'data-ht-(?:download|export|share)', source):
             raise ValueError("hosted copy requires original HTML without an unrecognized export control")
-    share = inject(source, feedback=False)
+    share = inject(source, feedback=False, theme=theme)
     if hosted:
         document = re.fullmatch(
             r'\s*(?:<!doctype html>\s*)?<html\b[^>]*>\s*<head\b[^>]*>(.*?)</head>'
@@ -55,7 +57,7 @@ def share_markup(source, hosted):
 
 
 def deliver(source: Path, output: Path, owner_skill=None, source_path=None, *,
-            no_feedback=False, hosted_fragment=False, profile="report") -> None:
+            no_feedback=False, hosted_fragment=False, profile="report", theme=None) -> None:
     if profile not in ("report", "gallery"):
         raise ValueError("expected report or gallery profile")
     if profile == "gallery":
@@ -82,9 +84,9 @@ def deliver(source: Path, output: Path, owner_skill=None, source_path=None, *,
     editable_source = safe_input(source_path) if source_path is not None else None
     markup = embed_local_media(source.read_text(encoding="utf-8"), source.parent)
     if no_feedback:
-        delivery = share_markup(markup, hosted_fragment)
+        delivery = share_markup(markup, hosted_fragment, theme=theme)
     else:
-        delivery = inject(markup, owner=owner_skill, source=editable_source)
+        delivery = inject(markup, owner=owner_skill, source=editable_source, theme=theme)
     doc = Document()
     doc.feed(delivery)
     if profile == "gallery" and doc.built_report:
@@ -116,6 +118,7 @@ def main():
     parser.add_argument("delivery", type=Path)
     parser.add_argument("--profile", choices=("report", "gallery"), default="report",
                         help="report for builder output, gallery for hand-authored single pages")
+    parser.add_argument("--theme", choices=("system", "light", "dark"), help="generation default for a complete page")
     parser.add_argument("--owner-skill", help="originating tk-* workflow for feedback")
     parser.add_argument("--source-path", type=Path, help="editable manuscript forwarded to feedback studio")
     parser.add_argument("--no-feedback", action="store_true", help="keep the shared controls without feedback or editable source context")
@@ -123,7 +126,7 @@ def main():
     args = parser.parse_args()
     try:
         deliver(args.source, args.delivery, args.owner_skill, args.source_path,
-                no_feedback=args.no_feedback, hosted_fragment=args.hosted_fragment, profile=args.profile)
+                no_feedback=args.no_feedback, hosted_fragment=args.hosted_fragment, profile=args.profile, theme=args.theme)
     except (OSError, ValueError) as error:
         parser.exit(1, f"delivery failed: {error}\n")
     return 0

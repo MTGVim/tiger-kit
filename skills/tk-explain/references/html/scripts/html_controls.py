@@ -55,6 +55,10 @@ def new_tab_tag(tag, attrs, original):
 
 
 class DeliveryShell(HTMLParser):
+    # Older HTMLParser versions report tags inside text-only elements as real markup.
+    if not hasattr(HTMLParser, "RCDATA_CONTENT_ELEMENTS"):
+        CDATA_CONTENT_ELEMENTS = HTMLParser.CDATA_CONTENT_ELEMENTS + ("title", "textarea", "xmp", "iframe", "noembed", "noframes")
+
     def __init__(self, page):
         super().__init__()
         self.count = self.studio = self.template_depth = 0
@@ -63,6 +67,7 @@ class DeliveryShell(HTMLParser):
         self.component_start = None
         self.component_spans = []
         self.link_edits = []
+        self.html_tags = []
         self.line_offsets = [0, *(match.end() for match in re.finditer("\\n", page))]
         self.feed(page)
 
@@ -71,6 +76,8 @@ class DeliveryShell(HTMLParser):
             self.template_depth += 1
         if self.template_depth:
             return
+        if tag == "html":
+            self.html_tags.append((self.absolute_offset(), self.get_starttag_text()))
         attrs = dict(attrs)
         if external_link(tag, attrs) and not safe_link(attrs):
             start = self.absolute_offset()
@@ -270,19 +277,32 @@ document.addEventListener('DOMContentLoaded', () => {
     edits = [(begin, page.index(">", close) + 1, "") for begin, close in parser.component_spans]
     edits += parser.link_edits
     edits += [(end, end, shell), (start, start, "\n" + report_boot + component_assets())]
-    return theme_default(apply_edits(page, edits), theme)
+    if theme is not None:
+        edits.append(theme_edit(parser, theme))
+    return apply_edits(page, edits)
+
+
+def theme_edit(parser, value):
+    if value not in ('system', 'light', 'dark'):
+        raise ValueError('invalid default theme')
+    if len(parser.html_tags) != 1:
+        raise ValueError('an explicit theme requires one html start tag')
+    start, original = parser.html_tags[0]
+    # Keep unrelated attributes byte-for-byte, including quoted '>' and character references.
+    attribute = r"""[ \t\r\n\f]+([^\t\r\n\f />=]+)(?:[ \t\r\n\f]*=[ \t\r\n\f]*(?:"[^"]*"|'[^']*'|[^\t\r\n\f >]+))?"""
+
+    def keep(match):
+        return "" if match[1].lower() in ("data-theme", "data-default-theme") else match[0]
+
+    tag = re.sub(attribute, keep, original[:-1])
+    initial = '' if value == 'system' else f' data-theme="{value}"'
+    return start, start + len(original), f'{tag} data-default-theme="{value}"{initial}>'
 
 
 def theme_default(page, value):
     if value is None:
         return page
-    if value not in ('system', 'light', 'dark'):
-        raise ValueError('invalid default theme')
-    def replace(match):
-        attrs = re.sub(r'\sdata-(?:default-)?theme\s*=\s*("[^"]*"|\x27[^\x27]*\x27|[^\s>]+)', '', match.group(1), flags=re.I)
-        initial = '' if value == 'system' else f' data-theme="{value}"'
-        return '<html' + attrs + f' data-default-theme="{value}"' + initial + '>'
-    return re.sub(r'<html\b([^>]*)>', replace, page, count=1, flags=re.I)
+    return apply_edits(page, [theme_edit(DeliveryShell(page), value)])
 
 
 def download_button():
