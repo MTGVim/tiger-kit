@@ -39,7 +39,7 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top|visual> |
 
 사용자 호출은 **`tk-route`**입니다. `tk-route`는 사용자 모델 대응표와 현재 worktree의 위임 티어 정책을 관리합니다. 위임 티어는 `light`, `standard`, `top`, `visual`입니다. 이름으로 호출할 때는 각 이름 앞에 `tier-`를 붙입니다. 새 세션의 기본 모델·effort는 사용자가 별도로 선택하면 적용합니다.
 
-실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-delegation/references/delegation.md)입니다. 저장된 모델 설정은 사용자 대응표에서 읽습니다. 파일이나 티어 설정이 없으면 미설정으로 표시합니다. 대응표를 조회하거나 추천할 때 [선정 원칙](references/selection.md)을 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-ask-repo/references/output-paths.md)을 확인합니다.
+실제 업무에서 역할별 티어 선택과 독립 리뷰의 정본은 [위임 계약](../tk-delegation/references/delegation.md)입니다. 저장된 모델 설정은 사용자 대응표에서 읽습니다. 파일이나 티어 설정이 없으면 미설정으로 표시합니다. 대응표와 정책만 조회할 때는 아래 [조회 절차](#조회와-추천-절차)를 따릅니다. 위임은 사용자 override와 실효 정책을 따릅니다. 이름으로 선택할 때는 로드된 티어와 해당 프로필의 모델·effort를 사용합니다. 모델 비교·추천, 후보나 effort 상한 평가, 모델 변경안 작성과 적용 전에는 [선정 원칙](references/selection.md)을 읽습니다. 사용자에게 선택·승인을 요청하기 전 [질문 기준](../tk-questioning/references/questions.md)과 [결과 전달](../tk-writing/references/delivery.md#results)을 적용합니다. 비밀을 포함할 수 있는 파일 조회와 백업 전에 [비밀 보호·지속 백업 기준](../tk-ask-repo/references/output-paths.md)을 확인합니다.
 
 ## 모델 비교
 
