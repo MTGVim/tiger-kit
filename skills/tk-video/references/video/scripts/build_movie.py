@@ -929,6 +929,21 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             "tts_receipts": receipt_paths}
 
 
+def compact_check(result):
+    """Write caption fields once while preserving every box and its order."""
+    presentation = result.get("presentation", {})
+    boxes = presentation.get("caption_boxes")
+    if not boxes:
+        return result
+    columns = list(boxes[0])
+    if any(list(box) != columns for box in boxes):
+        return result
+    layout = dict(presentation)
+    del layout["caption_boxes"]
+    layout["caption_table"] = {"columns": columns, "rows": [list(box.values()) for box in boxes]}
+    return {**result, "presentation": layout}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path)
@@ -939,8 +954,11 @@ def main() -> int:
     parser.add_argument("--crf", type=int, help="MP4 H.264 quality, 0-51 (default 18); lower values retain more detail and may increase size")
     parser.add_argument("--caption-size", type=float, help="Nominal hard-caption size in pixels (overlay: 52 at 1920x1080, 44 at 1080x1920; band: 5%% of final height)")
     parser.add_argument("--check-only", action="store_true", help="Validate media tools, timing, fonts and overlay geometry without movie encoding")
+    parser.add_argument("--compact", action="store_true", help="With --check-only, print caption boxes as a JSON table with columns and rows")
     parser.add_argument("--diagnose-ffmpeg", action="store_true", help="Check the installed FFmpeg/FFprobe and video capabilities without installing")
     args = parser.parse_args()
+    if args.compact and not args.check_only:
+        parser.error("--compact requires --check-only")
     if args.diagnose_ffmpeg:
         if any(value is not None for value in (args.manifest, args.output, args.audio, args.fps, args.crf, args.caption_size)) or args.check_only:
             parser.error("--diagnose-ffmpeg accepts only the optional --ffmpeg override")
@@ -952,7 +970,10 @@ def main() -> int:
             print(json.dumps(result))
             return 0 if result["status"] == "ready" else 2
         result = build(args.manifest, args.output, args.audio, args.ffmpeg, args.fps, args.crf, args.caption_size, args.check_only)
-        print(json.dumps(result, ensure_ascii=False))
+        if args.compact:
+            print(json.dumps(compact_check(result), ensure_ascii=False, separators=(",", ":")))
+        else:
+            print(json.dumps(result, ensure_ascii=False))
         return 2 if result["media_status"] == "blocked" else 1 if result["media_status"] == "failed" else 0
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
         print(json.dumps({"media_status": "failed", "error": type(exc).__name__,
