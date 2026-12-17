@@ -81,7 +81,7 @@
     $('project').append('  /  ',link);
   }
   $('intro').textContent = document.title;
-  $('summary').textContent = overview || meta.subject || steps.map(step => step.title).join(' → ');
+  if (!overview) $('summary').textContent = meta.subject || steps.map(step => step.title).join(' → ');
   const refs = steps.reduce((n,step) => n + step.refs.length,0);
   $('metrics').append(el('span',steps.length + '장'),el('span','코드 위치 ' + refs + '곳'),
     el('span',(meta.base ? '변경 파일 ' : '참조 파일 ') + (meta.base ? totals.count : files.length) + '개'));

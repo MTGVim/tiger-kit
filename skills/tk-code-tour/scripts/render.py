@@ -160,7 +160,8 @@ def render(info, title, steps, files, loaded, overview, story, variant):
     js = (ASSETS / "tour.js").read_text(encoding="utf-8")
     for module in ("code", "reader"):
         js = js.replace(f"/* {module}.js */", (ASSETS / f"{module}.js").read_text(encoding="utf-8"))
-    values = dict(title=escape(title), narrative='<p>' + escape(overview) + '</p>' + fallback,
+    summary = re.sub(r"`([^`]+)`", r"<code>\1</code>", escape(overview))
+    values = dict(title=escape(title), summary=summary, narrative=f"<p>{summary}</p>" + fallback,
                   payload=b64encode(gzip.compress(raw, mtime=0)).decode(),
                   css=(ASSETS / "tour.css").read_text(encoding="utf-8"),
                   download=download_button(), export_js=export_script(), js=js)

@@ -141,7 +141,12 @@ class SavedTour(unittest.TestCase):
             page.close()
 
     def test_split_highlights_and_reader_survive_download(self):
+        self.spec['overview'] = '변수 `x`와 `<y>&`를 추가합니다. <b>설명</b> 백틱은 `입니다.'
         self.build()
+        html = self.entry.read_text(encoding='utf-8')
+        fallback = html.split('<article id="fallback"')[1].split('</article>')[0]
+        self.assertIn('<p>변수 <code>x</code>와 <code>&lt;y&gt;&amp;</code>를 추가합니다. '
+                      '&lt;b&gt;설명&lt;/b&gt; 백틱은 `입니다.</p>', fallback)
         entry, note = self.entry, self.note
         root = entry.parent
         saved = root / 'saved.html'
@@ -153,6 +158,8 @@ class SavedTour(unittest.TestCase):
             for path in (entry, saved):
                 page.goto(path.as_uri())
                 expect(page.locator('#overview')).to_be_visible()
+                expect(page.locator('#summary code')).to_have_text(['x', '<y>&'])
+                expect(page.locator('#summary')).to_have_text('변수 x와 <y>&를 추가합니다. <b>설명</b> 백틱은 `입니다.')
                 self.assertEqual(page.locator('.fs-tray-btn').count(), int(path == entry))
                 self.assertEqual(page.locator('body > header, [data-tk-topbar]').count(), 0)
                 self.assertEqual(page.locator('#overview').bounding_box()['height'], 800)
