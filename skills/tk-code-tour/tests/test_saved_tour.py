@@ -49,6 +49,24 @@ class SavedTour(unittest.TestCase):
         self.story.write_text(json.dumps(self.spec), encoding='utf-8')
         return self.tour('build', self.index, self.story, self.entry, *args, check=check)
 
+    def test_test_only_tour_uses_view_settings(self):
+        self.chapter.pop('figure')
+        self.chapter['blocks'] = [['test_example.py:1', '첫 줄'], ['test_example.py:2', '둘째 줄']]
+        self.build()
+        with studio.FeedbackStudioTests().chrome() as (browser, expect):
+            page = browser.new_page(offline=True, viewport={'width': 375, 'height': 760})
+            page.goto(self.entry.as_uri())
+            expect(page.locator('#emptyFilter')).to_be_visible()
+            self.assertEqual(page.locator('.lead button').count(), 0)
+            page.get_by_label('보기 설정').click()
+            hide = page.get_by_label('테스트 파일 숨기기')
+            hide.uncheck()
+            expect(page.locator('#emptyFilter')).to_be_hidden()
+            expect(page.locator('.sourceBlock:visible')).to_have_count(2)
+            hide.check()
+            expect(page.locator('.walk')).to_be_hidden()
+            page.close()
+
     def test_progress_theme_and_feedback_return_after_reload(self):
         self.spec['chapters'].append(dict(title='검증', text='모든 값을 확인합니다.',
                                          blocks=[['test_example.py:1-384', '음수가 아닌지 확인합니다.']]))

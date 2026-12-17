@@ -291,10 +291,6 @@ html.fs-delivery-flow body:has(#tour) {padding-bottom:0}
 #tour.noWrap .snippetCode .drop .num {background:light-dark(#fff0eb,#43292e)}
 #tour.noWrap .snippetCode .add .num {background:light-dark(#e5f7ef,#183a35)}
 #tour #emptyFilter {color:var(--dim);font-size:13px}
-#tour #showTestSources {min-height:44px;margin-bottom:10px;scroll-margin-bottom:var(--tk-dock-clearance);font-size:12px}
-#showTestSources::before {content:attr(aria-label)}
-@media(max-width:430px) {
-}
 
 #readProgress {display:inline-flex;align-items:center;gap:6px}
 #readProgress svg {fill:none;stroke:var(--line);stroke-width:2.5}
