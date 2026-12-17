@@ -28,12 +28,9 @@ metadata:
 
 다른 담당자의 답변이 필요한 질문 초안을 작성합니다. 결과 공유나 공지 문구는 [tk-writing](../tk-writing/SKILL.md)의 일반 글쓰기 기준을 적용합니다. 전송이나 이슈 변경은 해당 행동의 별도 승인이 필요합니다.
 
-<!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
 작성·수정 전에 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 읽고 인계 전에 대조합니다. 같은 작업에서 읽은 기준은 재사용하고 기존 절차와 승인 범위에서 검사합니다. 코드·명령·식별자·인용·고정 문구와 기계 판독 형식은 보호합니다.
-<!-- /tigerkit:universal-authoring-gate -->
-
 
 <a id="stakeholder-inquiry"></a>
 # 이해관계자 질문 작성

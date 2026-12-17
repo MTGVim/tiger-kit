@@ -28,11 +28,9 @@ metadata:
 
 여러 PR을 조사합니다. Draft에 남은 브라우저 검증은 실행 모드에서 PR별로 이어가며 `--report`에서는 대기 항목만 표시합니다. 원격 유지보수는 승인 범위에서 진행하며 단일 PR 리뷰 대응은 tk-pr-respond가 담당합니다.
 
-<!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 같은 기준으로 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구는 보호합니다. 변경·전송·발행은 승인 범위에서만 합니다. 별도 재작성 스킬·에이전트·승인 단계 없이 기존 작성·검증·승인 절차를 따릅니다.
-<!-- /tigerkit:universal-authoring-gate -->
+사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구를 보존합니다. 기존 작성·검증·승인 절차에서 승인된 변경·전송·발행만 합니다.
 
 <a id="multi-pr-cleanup"></a>
 # 여러 PR 정리

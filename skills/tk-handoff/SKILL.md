@@ -27,11 +27,9 @@ metadata:
 
 인자 없는 호출은 인수인계 파일을 작성합니다. 재개 시에는 저장된 승인 범위를 확인합니다.
 
-<!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 같은 기준으로 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구는 보호합니다. 변경·전송·발행은 승인 범위에서만 합니다. 기존 작성·검증·승인 절차를 따릅니다.
-<!-- /tigerkit:universal-authoring-gate -->
+사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구를 보존합니다. 기존 작성·검증·승인 절차에서 승인된 변경·전송·발행만 합니다.
 
 일반 현황 질문·문서 요약·평범한 “계속”에는 자동 적용하지 않습니다. `현황만`, `output`, `strategy`나 주제·경로 안의 단어를 별도 명령으로 해석하지 않습니다.
 <a id="handoff"></a>

@@ -28,12 +28,9 @@ metadata:
 
 구현을 마치면 [완료 보고와 PR 인계](references/continuation.md#pr-handoff)에 따라 PR 준비 여부를 확인합니다. 이미 PR을 요청했다면 바로 [발행 담당자](../tk-pr-open/SKILL.md)에게 인계합니다. 새 PR은 사용자가 지정한 경우에만 Draft로 엽니다. 발행에 필요한 검증과 승인은 그대로 적용합니다.
 
-<!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 같은 기준으로 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구는 보호합니다. 변경·전송·발행은 승인 범위에서만 합니다. 별도 재작성 스킬·에이전트·승인 단계 없이 기존 작성·검증·승인 절차를 따릅니다.
-<!-- /tigerkit:universal-authoring-gate -->
-
+사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구를 보존합니다. 기존 작성·검증·승인 절차에서 승인된 변경·전송·발행만 합니다.
 
 <a id="adaptive-task-preparation"></a>
 # 상황에 맞춘 작업 준비

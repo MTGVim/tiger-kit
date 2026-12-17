@@ -29,11 +29,9 @@ argument-hint: "[compare | recommend | set <inherit|light|standard|top|visual> |
 
 모델 비교, 사용자 대응표와 현재 worktree의 위임 정책을 담당합니다. 실제 역할 선택과 위임은 해당 업무의 tk-delegation 기준을 따릅니다.
 
-<!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 같은 기준으로 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구는 보호합니다. 변경·전송·발행은 승인 범위에서만 합니다. 별도 재작성 스킬·에이전트·승인 단계 없이 기존 작성·검증·승인 절차를 따릅니다.
-<!-- /tigerkit:universal-authoring-gate -->
+사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구를 보존합니다. 기존 작성·검증·승인 절차에서 승인된 변경·전송·발행만 합니다.
 
 # 위임 모델 추천과 worktree 정책
 

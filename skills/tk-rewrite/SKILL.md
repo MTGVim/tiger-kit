@@ -28,12 +28,9 @@ metadata:
 
 기존 글의 의도와 사실을 보존합니다. 새 독립 설명 자료 제작은 tk-artifacts가 담당합니다.
 
-<!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
 작성·수정 전에 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 읽고 인계 전에 대조합니다. 같은 작업에서 읽은 기준은 재사용하고 기존 절차와 승인 범위에서 검사합니다. 코드·명령·식별자·인용·고정 문구와 기계 판독 형식은 보호합니다.
-<!-- /tigerkit:universal-authoring-gate -->
-
 
 <a id="rewrite-text"></a>
 # 글 다시 쓰기

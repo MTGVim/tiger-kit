@@ -26,10 +26,8 @@ metadata:
 /tk-groom Claude Code의 스킬과 훅을 점검해 줘
 ```
 
-<!-- tigerkit:universal-authoring-gate -->
 ## 공통 저작 품질 관문
 
-사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 같은 기준으로 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구는 보호합니다. 변경·전송·발행은 승인 범위에서만 합니다. 별도 재작성 스킬·에이전트·승인 단계 없이 기존 작성·검증·승인 절차를 따릅니다.
-<!-- /tigerkit:universal-authoring-gate -->
+사람이 읽는 글을 쓰거나 고칠 때만 설치된 [저작 관문](../tk-writing/references/authoring-gate.md)과 [명확한 글쓰기](../tk-writing/references/clear-writing.md)를 먼저 읽고 적용합니다. 같은 작업에서 읽은 기준은 재사용하고 인계 전에 검사해 고칩니다. 코드·명령·식별자·기계 판독 형식·인용·고정 문구를 보존합니다. 기존 작성·검증·승인 절차에서 승인된 변경·전송·발행만 합니다.
 
 인자 없는 호출은 호스트와 작업 디렉터리, 현재 로드 범위와 설치 상태를 읽기 전용으로 확인합니다. 확인할 수 없는 값은 미확인으로 남기고, 확인된 문제와 제안되는 조치를 보고합니다. 구체적인 범위나 런타임 증상이 있으면 [감사 절차](references/grooming/workflow.md)를 적용합니다. 호스트 전반의 런타임 감사에 기간이 없으면 최근 7일을 확인합니다. Hermes 설치·로딩·위임 상태는 [Hermes 환경 확인](references/grooming/runtime-evidence.md#hermes-environment-check)을 따릅니다. 외부 스킬의 설치 전 독립 정적 검토는 [tk-skill-vet](../tk-skill-vet/SKILL.md)이 담당합니다.
