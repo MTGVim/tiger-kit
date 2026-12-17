@@ -208,6 +208,7 @@ def main():
             if name in ("build", "register"):
                 p.add_argument("output", type=Path)
             if name == "build":
+                p.add_argument("--replace", action="store_true", help="기존 HTML 파일을 새 빌드로 교체")
                 variants = p.add_mutually_exclusive_group()
                 p.set_defaults(variant="local")
                 variants.add_argument("--share", dest="variant", action="store_const", const="share",
@@ -269,7 +270,7 @@ def main():
     if output.suffix != ".html":
         raise ValueError("출력 파일 확장자는 .html이어야 합니다.")
     if args.command == "build":
-        write_html(output, render(info, *data, args.story, args.variant))
+        write_html(output, render(info, *data, args.story, args.variant), replace=args.replace)
         return
     variants = [(output, "local"), (output.with_name("gallery.html"), "gallery"),
                 (output.with_name("share.html"), "share")]

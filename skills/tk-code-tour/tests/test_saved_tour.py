@@ -1,5 +1,6 @@
 """Build from Git and exercise the actual offline download in Chromium."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -48,6 +49,26 @@ class SavedTour(unittest.TestCase):
     def build(self, *args, check=True):
         self.story.write_text(json.dumps(self.spec), encoding='utf-8')
         return self.tour('build', self.index, self.story, self.entry, *args, check=check)
+
+    def test_build_replaces_only_on_request_and_preserves_links(self):
+        self.build()
+        original = self.entry.read_bytes()
+        self.spec['title'] = '수정한 제목'
+        self.assertNotEqual(self.build(check=False).returncode, 0)
+        self.assertEqual(self.entry.read_bytes(), original)
+        self.build('--replace')
+        self.assertIn('<title>수정한 제목</title>', self.entry.read_text(encoding='utf-8'))
+        other = self.entry.with_name('other.html')
+        self.entry.rename(other)
+        updated = other.read_bytes()
+        self.spec['title'] = '다른 제목'
+        for link in (os.symlink, os.link):
+            with self.subTest(link=link):
+                link(other, self.entry)
+                self.assertNotEqual(self.build('--replace', check=False).returncode, 0)
+                self.assertTrue(self.entry.samefile(other))
+                self.assertEqual(other.read_bytes(), updated)
+                self.entry.unlink()
 
     def test_test_only_tour_uses_view_settings(self):
         self.chapter.pop('figure')
