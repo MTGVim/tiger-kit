@@ -16,7 +16,7 @@
 
 - 설명 모션은 [Explainroo](0029-motion-backend-explainroo.md)를 사용합니다.
 - 캐릭터 모션은 Stickman Video Director Code Engine, 타임라인 편집은 Open Artifacts Motion을 사용합니다. [제작 백엔드 선택](../../skills/tk-video/references/backend-selection.md#모션영상)
-- 효과음은 [tk-sfx](../../skills/tk-sfx/SKILL.md)로 만듭니다.
+- 당시 효과음은 `tk-sfx`가 맡았습니다. 통합 후에는 [tk-audio](../../skills/tk-audio/SKILL.md#오디오-제작)가 담당합니다.
 - 기존 영상의 B-roll 합성과 피사체 분리는 대체 경로 없이 지원 범위에서 뺍니다.
 
 ## 근거
