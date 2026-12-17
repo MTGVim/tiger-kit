@@ -278,15 +278,14 @@ __SHARED_HTML_CONTROLS__
       if (layouts.has(cue)) return layouts.get(cue);
       const lines = wrap(cue).map((text) => ({ text, ...ink(text) })), gap = STYLE.line_gap * H;
       const blockW = Math.max(...lines.map((l) => l.w)), blockH = lines.reduce((a, l) => a + l.h, 0) + gap * (lines.length - 1);
-      const cellH = modern ? Math.max(size, blockH) : blockH;
-      const w = blockW + 2 * pad, h = cellH + 2 * padY, x = centerX - w / 2;
+      const w = blockW + 2 * pad, h = blockH + 2 * padY, x = centerX - w / 2;
       const y = STYLE.top_cues_ms.includes(cue.start_ms) ? STYLE.box_top * H : STYLE.box_bottom * H - h;
       const nodes = [], box = document.createElement('div');
       const alpha = STYLE.box_alpha, rgb = STYLE.box_color.match(/../g).map((x) => parseInt(x, 16));
       Object.assign(box.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px',
         borderRadius: STYLE.radius * H + 'px', background: `rgba(${rgb.join(',')},${alpha})` });
       nodes.push(box);
-      let top = y + (h - blockH) / 2;
+      let top = y + padY;
       for (const l of lines) { // position the measured glyph outline
         const el = document.createElement('div'); el.className = 'cap-line'; el.textContent = l.text;
         Object.assign(el.style, { font, lineHeight: (l.fontAscent + l.fontDescent) + 'px', color: '#' + STYLE.text_color,

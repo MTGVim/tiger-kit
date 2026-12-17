@@ -428,8 +428,10 @@ def caption_events(captions, style, metrics, width, height, size, plans, calls, 
         if units > 2 * g["recommended_chars"] or len(lines) > 1:
             warnings.append(f"caption at {start}ms: {len(lines)} lines, longest {units / 2:g} full-width characters; "
                             f"prefer one spoken phrase per cue (up to {g['recommended_chars']} for Korean)")
+        # One box for the whole cue. Vertical padding is pad_y beyond the measured
+        # glyph ink, not the font em, so the gap above the first line matches the gap below the last.
         w = block["width"] + 2 * g["pad"]
-        h = max(size, block["height"]) + 2 * g["pad_y"]
+        h = block["height"] + 2 * g["pad_y"]
         if h > height*.4: raise ValueError("overlay caption is too tall; split its text or reduce caption size")
         x = width * g["center_x"] - w / 2
         bottom = [x, height * g["box_bottom"] - h, w, h]
@@ -483,3 +485,62 @@ def prepare(data, captions, width, height, end, size, fps, ffmpeg, stage, env, w
                     "text_metrics":"libass-rendered-ink" if calls or boxes else None,
                     "caption_box_color":data.get("caption_box_color","000000") if boxes else None,
                     "caption_box_alpha":data.get("caption_box_alpha",.5) if boxes else None}
+
+
+class _InkMetrics:
+    """Stand-in for libass raster ink. Width follows the line; height is the glyph body."""
+
+    def wrap(self, text, size, limit):
+        lines = []
+        for raw in style_module.caption_body(text).split("\n"):
+            units = sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in raw)
+            ink_w, ink_h = units * size * .5, size * .72
+            if ink_w > limit:
+                raise ValueError("fixture line is wider than the caption wrap")
+            lines.append({"text": raw, "metrics": (ink_w, ink_h, 1.25, 3.5)})
+        gap = size * style_module.LINE_GAP
+        height = sum(line["metrics"][1] for line in lines) + gap * (len(lines) - 1)
+        return {"lines": lines, "width": max(line["metrics"][0] for line in lines),
+                "height": height, "gap": gap, "size": size}
+
+
+def _drawn_boxes(events):
+    boxes = []
+    for row in events:
+        if "\\p1" not in row:
+            continue
+        pos = re.search(r"\\pos\(([0-9.]+),([0-9.]+)\)", row)
+        radius = float(re.search(r"m ([0-9.]+) 0 l", row).group(1))
+        width = float(re.search(r"m [0-9.]+ 0 l ([0-9.]+) 0", row).group(1)) + radius
+        height = float(re.search(rf"l {radius:.3f} ([0-9.]+) b", row).group(1))
+        boxes.append((float(pos.group(1)), float(pos.group(2)), width, height))
+    return boxes
+
+
+def _caption(text, size=52):
+    events, boxes = caption_events(
+        [{"text": text, "start_ms": 0, "end_ms": 1000}],
+        "overlay-rounded", _InkMetrics(), 1920, 1080, size, [], [], 30, [])
+    return _drawn_boxes(events), boxes
+
+
+def selftest():
+    pad_y = 52 * style_module.PAD_Y
+    ink_h = 52 * .72
+    one, receipts = _caption("자넬 기소할 거야")
+    assert len(one) == 1 and receipts[0]["lines"] == 1
+    assert math.isclose(one[0][3], ink_h + 2 * pad_y, abs_tol=.02)
+
+    drawn, receipts = _caption("군사관제위원회에서\n자넬 기소할 거야")
+    assert len(drawn) == 1 and receipts[0]["lines"] == 2, drawn
+    longer = _InkMetrics().wrap("군사관제위원회에서", 52, 10_000)["width"]
+    assert math.isclose(drawn[0][2], longer + 2 * 52 * style_module.PAD_X, abs_tol=.02)
+    gap = 52 * style_module.LINE_GAP
+    assert math.isclose(drawn[0][3], ink_h * 2 + gap + 2 * pad_y, abs_tol=.02)
+    print("selftest ok")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(selftest() if "--selftest" in sys.argv else 0)
