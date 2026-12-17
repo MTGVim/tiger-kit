@@ -1,6 +1,6 @@
 # 구조화된 JSON 대본 규격
 
-기존 `story.json`을 수정하거나 구조화된 코드·비교 보드를 그릴 때 이 형식을 사용합니다. 새 장면을 직접 연출할 때는 [기본 제작 경로](../SKILL.md#제작과-전달)에서 `page.py`를 씁니다.
+기존 `story.json`을 수정하거나 구조화된 코드·비교 보드를 그릴 때 이 형식을 사용합니다. 새 장면을 직접 연출할 때는 [기본 제작 경로](pr-comics.md#제작과-전달)에서 `page.py`를 씁니다.
 
 ```sh
 python3 -B "$SKILL/scripts/pr/build.py" --check "$OUT/story.json"

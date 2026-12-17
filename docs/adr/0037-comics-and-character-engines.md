@@ -6,7 +6,7 @@ PR 만화에서 쓰던 한글 식자와 말풍선을 일반 만화에서도 쓸 
 
 ## 결정
 
-[공통 자원의 단일 소유 원칙](0004-shared-reference-skills.md)과 [독립 호출 기준](0021-model-invocable-cross-skill-capabilities.md)에 따라 TigerKit에 세 스킬을 제공한다. 아래 화살표는 왼쪽이 오른쪽에 의존한다는 뜻이다. 글쓰기와 HTML 전달 등 공통 의존성은 각 스킬의 `dependencies.json`에 둔다.
+[공통 자원의 단일 소유 원칙](0004-shared-reference-skills.md)과 [독립 호출 기준](0021-model-invocable-cross-skill-capabilities.md)에 따라 TigerKit에 두 스킬을 제공한다. 아래 화살표는 왼쪽이 오른쪽에 의존한다는 뜻이다. 글쓰기와 HTML 전달 등 공통 의존성은 각 스킬의 `dependencies.json`에 둔다.
 
 ```text
 tk-comics → tk-char
