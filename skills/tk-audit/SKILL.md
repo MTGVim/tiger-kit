@@ -85,7 +85,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 
 - `show` 또는 “감사 현황 보여줘”, “성능 감사 어디까지 했어?”, “admin 버그 장부 열어줘”처럼 기존 결과만 요청하면 감사 옵션보다 먼저 [장부 다시 보기](references/progressive.md#장부-다시-보기)를 따르고 종료합니다.
 - 인자 없는 명시 호출에만 [저장소와 감사 방식 선택](references/progressive.md#selection)을 적용합니다. 답에서 이미 정한 항목은 다시 묻지 않습니다. `repo`와 `axis`가 유효하면 저장이나 재개 여부도 묻지 않고 같은 저장소의 축별 장부에 자동 누적합니다.
-- 명시한 `axis`를 우선합니다. 빈 값과 미지원 축은 실행 전에 사용법과 함께 알리고 중복 축은 한 번만 처리합니다. 점진 감사는 [축별 장부 절차](references/progressive.md)를 적용하고 그 절차에서 종료합니다. 자동 선택된 일반 조사와 저장을 요청하지 않은 읽기 전용 조사는 기존 일회성 절차를 따릅니다.
+- 명시한 `axis`를 우선합니다. 빈 값과 미지원 축은 실행 전에 사용법과 함께 알리고 중복 축은 한 번만 처리합니다. 점진 감사는 [적용 범위](references/progressive.md#progressive-scope)와 [기준과 범위](references/progressive.md#audit-scope)부터 [종료와 보고](references/progressive.md#round-end)까지 읽고 그 절차에서 종료합니다. 설계 근거는 이 절차를 유지보수할 때만 [설계 근거](references/progressive.md#design-provenance)를 읽습니다. 자동 선택된 일반 조사와 저장을 요청하지 않은 읽기 전용 조사는 기존 일회성 절차를 따릅니다.
 
 <a id="workflow"></a>
 <a id="-checkpoint---stop--ledger-preflight"></a>
