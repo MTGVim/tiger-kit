@@ -1,7 +1,6 @@
 """Prepare safe, line-addressable data and delegate delivery to tk-explain."""
 from base64 import b64encode
 from copy import deepcopy
-from itertools import groupby, zip_longest
 import gzip
 from hashlib import sha256
 from html import escape
@@ -12,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
-from sources import blob, git, github_link, source, test_path
+from sources import aligned_rows, blob, git, github_link, source, test_path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
@@ -64,30 +63,25 @@ def notices(info):
 def excerpts(file, source, refs):
     """Align replacements before cropping so both layouts show the same evidence."""
     left, right, pairs = source
-    bands = []
-    context = set()
-    for changed, group in groupby(pairs, lambda pair: None in pair):
-        if changed:
-            run = list(group)
-            bands.extend(zip_longest([a for a, _ in run if a], [b for _, b in run if b]))
-        else:
-            for pair in group:
-                context.add(len(bands))
-                bands.append(pair)
+    bands, context, positions = aligned_rows(pairs)
 
     # A long insertion inside an old range can leave separate visible windows.
-    positions = [{pair[side]: i for i, pair in enumerate(bands) if pair[side]} for side in (0, 1)]
     visible = set()
     for ref in refs:
         index = positions[ref["side"] == "new"]
         windows = []
+        background = True
         for line in range(ref["start"], ref["end"] + 1):
             center = index[line]
+            if center not in context:
+                background = False
             start, stop = max(0, center - 3), min(len(bands), center + 4)
             if windows and start <= windows[-1][1]:
                 windows[-1][1] = stop
             else:
                 windows.append([start, stop])
+        if background or file["status"] == "=":
+            ref["background"] = True
         ref["windows"] = windows
         ref["plain"] = file["status"] == "=" or all(
             i in context for start, stop in windows for i in range(start, stop)
@@ -151,7 +145,8 @@ def render(info, title, steps, files, loaded, overview, story, variant):
     changed = [f for f in files.values() if f["status"] != "="]
     totals = {key: sum(f.get(key) or 0 for f in changed) for key in ("plus", "minus")}
     totals["count"] = len(changed)
-    data = dict(meta=public, overview=overview, reviewId=review_id, steps=annotated, totals=totals,
+    file_changes = [f for f in changed if "reason" in f or not (f["plus"] or f["minus"])]
+    data = dict(meta=public, fileChanges=file_changes, overview=overview, reviewId=review_id, steps=annotated, totals=totals,
                 files=[excerpt_views(info, files[path], lines, refs[path]) for path, lines in loaded.items()],
                 notices=notices(info))
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()

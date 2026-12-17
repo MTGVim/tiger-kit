@@ -28,10 +28,8 @@ class SavedTour(unittest.TestCase):
         git('add', code.name)
         git('commit', '-qm', 'before')
         code.write_text('a = 1\nx = 4\ny = 5\nb = 2\nc = 3\n', encoding='utf-8')
-        (root / 'test_example.py').write_text(
-            ''.join(f'assert {n} >= 0\n' for n in range(1, 385)), encoding='utf-8')
-        git('add', '.')
-        git('commit', '-qm', 'after')
+        git('commit', '-qam', 'after')
+        self.git = git
         self.index = root / 'map.json'
         self.story = root / 'story.json'
         self.entry = root / 'tour.html'
@@ -49,6 +47,105 @@ class SavedTour(unittest.TestCase):
     def build(self, *args, check=True):
         self.story.write_text(json.dumps(self.spec), encoding='utf-8')
         return self.tour('build', self.index, self.story, self.entry, *args, check=check)
+
+    def add_tests(self, count, *, tests_only=False):
+        root = self.entry.parent
+        (root / 'test_example.py').write_text(
+            ''.join(f'assert {n} >= 0\n' for n in range(1, count+1)), encoding='utf-8')
+        self.git('add', 'test_example.py')
+        self.git('commit', '-qm', 'tests')
+        self.index = root / 'tests.json'
+        self.tour('map', self.index, '--repo', root, '--base', 'HEAD~1' if tests_only else 'HEAD~2')
+
+    def test_diff_requires_all_changes_even_if_nearby_or_filtered(self):
+        self.add_tests(3)
+        self.chapter['blocks'][1][0] = 'example.py:2'
+        result = self.build(check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.entry.exists())
+        self.assertIn('example.py:3', result.stderr)
+        self.assertIn('test_example.py', result.stderr)
+        self.chapter['blocks'].append(['test_example.py:1-3', '테스트'])
+        self.story.write_text(json.dumps(self.spec), encoding='utf-8')
+        result = self.tour('check', self.index, self.story, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('example.py:3', result.stderr)
+        self.chapter['blocks'].append(['example.py:3', '두 번째 변수'])
+        self.build()
+        self.tour('check', self.index, self.story)
+
+    def test_diff_reports_deletions_and_separate_hunks(self):
+        root = self.entry.parent
+        (root / 'example.py').write_text('x = 40\ny = 5\nb = 2\n', encoding='utf-8')
+        self.git('commit', '-qam', 'replace and delete')
+        self.index = root / 'removed.json'
+        self.tour('map', self.index, '--repo', root, '--commit', 'HEAD')
+        self.spec = dict(title='삭제', steps=[dict(title='변경', text='첫 줄', at='example.py:1')])
+        result = self.build(check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('example.py:old:2', result.stderr)
+        self.assertIn('example.py:old:5', result.stderr)
+        self.spec['steps'][0]['also'] = ['example.py:old:2', 'example.py:old:5']
+        self.build()
+        self.index = root / 'explore.json'
+        self.tour('map', self.index, '--repo', root, '--head', 'HEAD')
+        del self.spec['steps'][0]['also']
+        self.build('--replace')
+
+    def test_metadata_and_context_do_not_replace_changed_code(self):
+        root = self.entry.parent
+        (root / 'old.py').write_text('name = 1\n', encoding='utf-8')
+        self.git('add', 'old.py')
+        self.git('commit', '-qm', 'original')
+        self.git('mv', 'old.py', 'moved.py')
+        (root / 'image.bin').write_bytes(b'\0binary')
+        (root / 'new.py').write_text('name = 2\n', encoding='utf-8')
+        (root / 'link').symlink_to('new.py')
+        (root / 'large.txt').write_bytes(b'x' * 600001)
+        (root / 'legacy.txt').write_bytes(b'\xff')
+        self.git('add', 'image.bin', 'new.py', 'link', 'large.txt', 'legacy.txt')
+        head = subprocess.check_output(['git', '-C', root, 'rev-parse', 'HEAD'], text=True).strip()
+        self.git('update-index', '--add', '--cacheinfo', f'160000,{head},module')
+        self.git('commit', '-qm', 'move and add')
+        self.index = root / 'metadata.json'
+        self.tour('map', self.index, '--repo', root, '--commit', 'HEAD')
+        self.chapter.pop('figure')
+        self.chapter['blocks'] = [['example.py:1', '기존 변수']]
+        result = self.build(check=False)
+        self.assertIn('new.py', result.stderr)
+        self.chapter['blocks'].append(['new.py:1', '변수 추가'])
+        self.chapter['blocks'].append(['link:1', '링크'])
+        rejected = self.build(check=False)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn('링크', rejected.stderr)
+        self.chapter['blocks'].pop()
+        self.build()
+        with studio.FeedbackStudioTests().chrome() as (browser, expect):
+            page = browser.new_page(offline=True)
+            page.goto(self.entry.as_uri())
+            for path, reason in [('image.bin', '바이너리'), ('link', '링크'), ('module', '서브모듈'),
+                                 ('large.txt', '600 KB'), ('legacy.txt', 'UTF-8')]:
+                item = page.locator('.fileChanges li').filter(has_text=path)
+                expect(item).to_contain_text(reason)
+            expect(page.locator('.fileChanges')).to_contain_text('old.py → moved.py')
+            expect(page.locator('.loc').first).to_have_text('배경 코드 · 1행')
+            expect(page.locator('.loc').last).to_have_text('변경 후 1행')
+            page.close()
+
+    def test_old_suffix_in_new_filename_is_not_a_revision(self):
+        root = self.entry.parent
+        (root / 'config').write_text('original\n', encoding='utf-8')
+        self.git('add', 'config')
+        self.git('commit', '-qm', 'original')
+        self.git('rm', '-q', 'config')
+        (root / 'config:old').write_text('other file\n', encoding='utf-8')
+        self.git('add', 'config:old')
+        self.git('commit', '-qm', 'new file')
+        self.index = root / 'suffix.json'
+        self.tour('map', self.index, '--repo', root, '--commit', 'HEAD')
+        self.chapter['blocks'] = [['config:old:1', '기존 파일'], ['./config:old:1', '새 파일']]
+        self.build()
+        self.tour('read', self.index, 'config:old:1', './config:old:1')
 
     def test_check_identifies_wrong_figure_side(self):
         self.spec['chapters'] = [dict(self.chapter), dict(self.chapter), self.chapter]
@@ -87,6 +184,7 @@ class SavedTour(unittest.TestCase):
                 self.entry.unlink()
 
     def test_test_only_tour_uses_view_settings(self):
+        self.add_tests(2, tests_only=True)
         self.chapter.pop('figure')
         self.chapter['blocks'] = [['test_example.py:1', '첫 줄'], ['test_example.py:2', '둘째 줄']]
         self.build()
@@ -102,9 +200,15 @@ class SavedTour(unittest.TestCase):
             expect(page.locator('.sourceBlock:visible')).to_have_count(2)
             hide.check()
             expect(page.locator('.walk')).to_be_hidden()
+            hide.uncheck()
+            page.get_by_label('보기 설정').click()
+            page.get_by_role('button', name='파일로 이동').press('Enter')
+            page.locator('.shortcuts button').press('Enter')
+            expect(page.locator('[data-feedback-location="read-1-1"]')).to_be_focused()
             page.close()
 
     def test_progress_theme_and_feedback_return_after_reload(self):
+        self.add_tests(384)
         self.spec['chapters'].append(dict(title='검증', text='모든 값을 확인합니다.',
                                          blocks=[['test_example.py:1-384', '음수가 아닌지 확인합니다.']]))
         self.build()
@@ -118,7 +222,11 @@ class SavedTour(unittest.TestCase):
             expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
             first = page.locator('.walk').first
             done = first.locator('[data-check]')
+            page.locator('#options summary').click()
+            page.locator('#ignoreTests').uncheck()
+            page.locator('#options summary').click()
             done.check()
+            expect(page.locator('.walk').last).to_have_attribute('open', '')
             expect(first).not_to_have_attribute('open', '')
             page.reload()
             expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
@@ -187,7 +295,7 @@ class SavedTour(unittest.TestCase):
                 page.wait_for_function("document.querySelector('#overview').scrollTop === 0", timeout=1500)
                 page.set_viewport_size({'width': 1280, 'height': 800})
                 old = page.locator('[data-feedback-location="read-1-1"]')
-                expect(old.locator('.loc')).to_have_text('변경 전 1–3행')
+                expect(old.locator('.loc')).to_have_text('배경 코드 · 변경 전 1–3행')
                 expect(old.locator('.blockSummary')).to_have_text(note.split('\n')[0])
                 expect(old.locator('.blockNote')).to_have_text(note.split('\n')[-1])
                 self.assertEqual(old.locator('.focus:first-child').count(), 3)

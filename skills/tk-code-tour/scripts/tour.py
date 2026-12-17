@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sources import changes, commit, resolve, source
+from sources import Unquotable, aligned_rows, changes, commit, resolve, revisions, source
 
 
 def unique(pairs):
@@ -66,10 +66,14 @@ def fields(obj, required, optional=()):
 
 
 def location(value):
-    m = re.fullmatch(r"(.+?)(:old)?:([1-9]\d*)(?:-([1-9]\d*))?", text(value, "위치"))
-    if not m or any(p in ("", ".", "..") for p in m[1].split("/")):
+    m = re.fullmatch(r"(.+):([1-9]\d*)(?:-([1-9]\d*))?", text(value, "위치"))
+    path = m[1] if m else ""
+    old = path.endswith(":old") and not path.startswith("./")
+    path = path.removesuffix(":old") if old else path.removeprefix("./")
+    if not m or any(p in ("", ".", "..") for p in path.split("/")):
         raise ValueError(f"위치를 확인하세요. {value} (경로:시작-끝 또는 경로:old:시작-끝)")
-    return dict(path=m[1], side="old" if m[2] else "new", start=int(m[3]), end=int(m[4] or m[3]))
+    return dict(path=path, side="old" if old else "new", start=int(m[2]), end=int(m[3] or m[2]))
+
 
 
 def comparison(value, refs, chapter):
@@ -163,6 +167,47 @@ def read_batches(paths, merge_ranges):
     yield from grouped.items()
 
 
+def check_coverage(info, files, loaded, steps):
+    refs = {path: [] for path in loaded}
+    for step in steps:
+        for ref in step["refs"]:
+            refs[ref["path"]].append(ref)
+
+    missing = []
+    for path, file in files.items():
+        if file["status"] == "=" or not (file["plus"] or file["minus"]):
+            continue
+        if path not in loaded:
+            try:
+                revisions(info, file)
+            except Unquotable as exc:
+                file["reason"] = str(exc)
+                continue
+            missing.append(f"{path} (파일 전체 +{file['plus']} −{file['minus']})")
+            continue
+        rows, context, positions = aligned_rows(loaded[path][2])
+        uncovered = set(range(len(rows))) - context
+        for ref in refs[path]:
+            index = positions[ref["side"] == "new"]
+            uncovered.difference_update(index[n] for n in range(ref["start"], ref["end"] + 1))
+
+        # Either side of a replacement shows both lines. Prefer the new location.
+        ranges = []
+        for i in sorted(uncovered):
+            old, new = rows[i]
+            side, line = ("", new) if new else (":old", old)
+            if ranges and ranges[-1][0] == side and ranges[-1][2] + 1 == line:
+                ranges[-1][2] = line
+            else:
+                ranges.append([side, line, line])
+        for side, start, end in ranges:
+            suffix = f"-{end}" if end != start else ""
+            prefix = "./" if not side and path.endswith(":old") else ""
+            missing.append(f"{prefix}{path}{side}:{start}{suffix}")
+    if missing:
+        raise ValueError("다음 변경 구간을 원고에 추가하세요.\n" + "\n".join(missing))
+
+
 def collect(info, spec):
     title, steps, overview = parse(spec, bool(info["base"]))
     files = changes(info)
@@ -188,6 +233,8 @@ def collect(info, spec):
             limit = len(loaded[path][ref["side"] == "new"])
             if not ref["start"] <= ref["end"] <= limit:
                 raise ValueError(f"{i}장 {path} · {ref['side']} 원본은 {limit}줄입니다.")
+    if info["base"]:
+        check_coverage(info, files, loaded, steps)
     return title, steps, files, loaded, overview
 
 
@@ -269,6 +316,9 @@ def main():
     data = collect(info, read(args.story))
     log = sys.stderr if args.command == "register" else sys.stdout
     print(f"{len(data[1])}장 · 참조 파일 {len(data[3])}개", file=log)
+    for path, file in data[2].items():
+        if "reason" in file:
+            print(f"{path} · 개요에만 표시 · {file['reason']}", file=log)
     if args.command == "check":
         return
     from render import render, write_html

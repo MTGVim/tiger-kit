@@ -1,4 +1,5 @@
 """Resolve immutable Git objects. No checkout, filters or repository scripts."""
+from itertools import groupby, zip_longest
 import json
 from pathlib import Path
 import re
@@ -97,28 +98,36 @@ def changes(info):
     return files
 
 
+class Unquotable(ValueError):
+    """The object exists but its content cannot be included in a tour."""
+
+
 def blob(repo, sha, path):
     record = git(repo, "ls-tree", "-zl", sha, "--", path)
     attrs, _, actual = record.partition(b"\t")
     if not record or actual != path.encode() + b"\0":
         raise ValueError(f"{sha[:8]}에서 파일을 찾을 수 없습니다.")
     mode, kind, oid, size = attrs.split()
+    if mode == b"120000":
+        raise Unquotable("심볼릭 링크")
+    if mode == b"160000":
+        raise Unquotable("서브모듈")
     if kind != b"blob" or mode not in (b"100644", b"100755"):
-        raise ValueError("링크·디렉터리·서브모듈")
+        raise Unquotable("일반 파일 아님")
     if int(size) > 600_000:
-        raise ValueError("600 KB 초과")
+        raise Unquotable("600 KB 초과")
     raw = git(repo, "cat-file", "blob", oid)
     if b"\0" in raw:
-        raise ValueError("바이너리")
+        raise Unquotable("바이너리")
     try:
         text = raw.decode()
     except UnicodeDecodeError:
-        raise ValueError("UTF-8 이외의 인코딩") from None
+        raise Unquotable("UTF-8 이외의 인코딩") from None
     lines = text.split("\n")
     if not lines[-1]:
         lines.pop()
     if len(lines) > 16000 or any(len(line) > 4000 for line in lines):
-        raise ValueError("16,000줄 또는 한 줄 4,000자 초과")
+        raise Unquotable("16,000줄 또는 한 줄 4,000자 초과")
     return oid, [line.removesuffix("\r") for line in lines]
 
 
@@ -152,15 +161,36 @@ def align(repo, before, after, *, ignore_space=False):
     return rows
 
 
-def source(info, file, *, ignore_space=False):
+def aligned_rows(pairs):
+    bands = []
+    context = set()
+    for changed, group in groupby(pairs, lambda pair: None in pair):
+        if changed:
+            run = list(group)
+            bands.extend(zip_longest([a for a, _ in run if a], [b for _, b in run if b]))
+        else:
+            for pair in group:
+                context.add(len(bands))
+                bands.append(pair)
+    positions = [{row[side]: i for i, row in enumerate(bands) if row[side]} for side in (0, 1)]
+    return bands, context, positions
+
+
+def revisions(info, file):
     repo, base, head = (info[k] for k in ("repo", "base", "head"))
     path, status = file["path"], file["status"]
     if file.get("plus", 0) is None:
-        raise ValueError("바이너리")
+        raise Unquotable("바이너리")
     absent = (None, [])
     before = blob(repo, base, file["oldPath"]) if base and status not in ("A", "=") else absent
     after = blob(repo, head, path) if status != "D" else absent
-    pairs = align(repo, before, after, ignore_space=ignore_space)
+    return before, after
+
+
+def source(info, file, *, ignore_space=False):
+    before, after = revisions(info, file)
+    status = file["status"]
+    pairs = align(info["repo"], before, after, ignore_space=ignore_space)
     if status != "=" and not ignore_space:
         counts = sum(a is None for a, _ in pairs), sum(b is None for _, b in pairs)
         if counts != (file["plus"], file["minus"]):

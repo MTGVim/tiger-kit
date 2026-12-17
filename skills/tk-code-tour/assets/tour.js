@@ -3,12 +3,12 @@
   const $ = id => document.getElementById(id);
   const bytes = Uint8Array.from(atob($('bundle').textContent), c => c.charCodeAt(0));
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const {meta, steps, files, totals, notices, overview, reviewId} = await new Response(stream).json();
+  const {meta, steps, files, fileChanges, totals, notices, overview, reviewId} = await new Response(stream).json();
   const name = path => path.split('/').pop();
   const pad = n => String(n).padStart(2,'0');
   function range(r) {
     const side = !meta.base || byPath.get(r.path).status === '=' ? '' : r.side === 'old' ? '변경 전 ' : '변경 후 ';
-    return side + r.start + (r.end === r.start ? '' : '–' + r.end) + '행';
+    return (meta.base && r.background ? '배경 코드 · ' : '') + side + r.start + (r.end === r.start ? '' : '–' + r.end) + '행';
   }
   const el = (tag, text = '', cls = '') => {
     const node = document.createElement(tag);
@@ -141,6 +141,17 @@
   }
   /* code.js */
   /* reader.js */
+  if (fileChanges.length) {
+    const list = el('ul','','fileChanges');
+    for (const file of fileChanges) {
+      const reason = file.reason || (file.plus == null ? '바이너리 파일' : '줄 변경 없음');
+      const item = el('li');
+      item.append(...fileIcon(file),filePath(file),' · ' + reason);
+      if (file.reason) item.append(stats(file));
+      list.append(item);
+    }
+    $('metrics').after(list);
+  }
   updateProgress();
   $('credits').onclick = () => {
     $('results').replaceChildren(el('strong',project),el('p',meta.subject || document.title),
