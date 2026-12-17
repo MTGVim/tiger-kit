@@ -3,7 +3,7 @@
 <a id="adaptive-execution-shape"></a>
 ## 상황에 맞춘 실행 형태
 
-저장소 조사로 구체적인 구현 구성이 확인되면 [실행 형태](execution-shape.md)를 읽습니다. 티켓 길이나 파일 수가 아니라 실제 판단 경계와 인계 필요에 따라 `direct | sdd | handoff`와 지속 맥락 `none | seed`를 선택합니다. SDD와 인계에는 Ready Seed가 필요합니다. Direct/no-Seed는 기존 Seed를 보존하며 SDD 지침을 읽지 않습니다. 복잡성이 커지면 안전장치를 높이고, 조용히 낮추지 않습니다. 사용자에게 실질적인 영향을 설명합니다.
+저장소 조사로 구체적인 구현 구성이 확인되면 [실행 형태](execution-shape.md)에서 `direct | sdd | handoff`와 지속 맥락을 정합니다. 형태를 고르는 이유, Seed 필요성, Direct/no-Seed의 읽기 경계는 그 문서가 소유합니다. 사용자에게 실질적인 영향을 설명합니다.
 
 직접 실행과 SDD는 편집 전에 [요건별 커밋](local-execution.md#requirement-commits) 기준으로 커밋 경계를 정합니다.
 
@@ -15,7 +15,7 @@
 
 - 항상: [질문 라운드](../../tk-questioning/references/questions.md)
 - 로컬 구현이 포함될 수 있으면: [로컬 실행](local-execution.md), [의미 기반 리뷰 계획](../../tk-review/references/review-planning.md)
-- 코드를 바꾸는 준비이면: [행동 우선 테스트](testing.md)
+- 코드를 바꾸는 준비이면: [엔지니어링과 테스트 준비](preparation.md#engineering-and-testing-readiness)에 적힌 절 가운데 아직 읽지 않은 절
 - 런타임 UI에 영향이 있으면: [런타임 UI 계획](runtime-verification.md)
 - 사실을 단정하는 코드 주석·JSDoc을 추가하거나 바꾸면: [커밋되는 주장의 근거](artifact-claims.md)
 - 완료 보고를 전달할 때: [대화 전달](../../tk-writing/references/delivery.md)
@@ -66,4 +66,4 @@ push, merge, 발행·릴리즈, 파괴적 정리, 비밀, 무관한 작업은 �
 
 기준 수집 전에 승인된 실행 형태와 다음 구현 행동을 유지합니다. 기준 검증 뒤 같은 턴에서 그 행동을 재개하고, 최종 리뷰나 커밋 전에 짝이 맞는 변경 후 비교를 확보합니다. 검증자의 단계 결과는 담당 작업을 완료하지 않습니다.
 
-기준 실행이나 최종 완료 전에 [계속 진행과 완료](continuation.md)를 읽습니다. 실행 가능한 모든 승인된 구현·검증·리뷰·커밋 의무를 계속합니다. 중대한 이탈, 실제로 누락된 결정이나 권한, 확보할 수 없는 필수 근거, 사용자의 명시적 중단이 있을 때만 일시 중지합니다. 원격 권한을 보존하고 검증된 발행만 보고합니다.
+기준 실행이나 최종 완료 전에 [계속 진행과 완료](continuation.md)를 읽습니다. 재개 조건과 중단 사유는 그 문서가 소유합니다. 원격 권한을 보존하고 검증된 발행만 보고합니다.
