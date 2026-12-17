@@ -33,6 +33,21 @@ function occupiedRects(clip) {
     'menuitemradio', 'option', 'radio', 'scrollbar', 'searchbox', 'slider', 'spinbutton', 'switch',
     'tab', 'textbox', 'treeitem', 'img',
   ])
+  const transparent = new WeakMap()
+  function composedParent(node) {
+    return node.assignedSlot ?? node.parentElement ?? node.parentNode?.host
+  }
+  function isTransparent(element) {
+    if (!element) return false
+    if (!transparent.has(element)) {
+      const { display, opacity } = getComputedStyle(element)
+      transparent.set(element, (display !== 'contents' && opacity === '0') || isTransparent(composedParent(element)))
+    }
+    return transparent.get(element)
+  }
+  function isVisible(element) {
+    return element && getComputedStyle(element).visibility === 'visible' && !isTransparent(element)
+  }
   function add({ x, y, width, height }) {
     x -= clip.x
     y -= clip.y
@@ -45,15 +60,15 @@ function occupiedRects(clip) {
     while (walker.nextNode()) {
       const node = walker.currentNode
       if (node.nodeType === Node.TEXT_NODE) {
-        if (!node.textContent.trim()) continue
+        if (!node.textContent.trim() || !isVisible(composedParent(node))) continue
         range.selectNodeContents(node)
         for (const rect of range.getClientRects()) add(rect)
       } else {
         // 일반 구역의 포커스 이동용 tabindex="-1"은 구역 안의 빈 공간까지 차지하지 않습니다.
         const roles = node.getAttribute('role')?.toLowerCase().split(/\s+/)
-        if (node.matches('button, input, textarea, select, a[href], label, summary, [contenteditable]:not([contenteditable=false]), [onclick], img, video, canvas, iframe, svg') ||
-          (node.hasAttribute('tabindex') && node.tabIndex >= 0) || roles?.some(role => controls.has(role)))
-          add(node.getBoundingClientRect())
+        const isControl = node.matches('button, input, textarea, select, a[href], label, summary, [contenteditable]:not([contenteditable=false]), [onclick], img, video, canvas, iframe, svg') ||
+          (node.hasAttribute('tabindex') && node.tabIndex >= 0) || roles?.some(role => controls.has(role))
+        if (isControl && isVisible(node)) add(node.getBoundingClientRect())
         if (node.shadowRoot) scan(node.shadowRoot)
       }
     }
@@ -146,17 +161,15 @@ function render({ panels, format, title, steps, sheet, mock, clip, positions }) 
       const row = el(document.body, 'div', undefined, 'row')
       for (const side of panels) {
         const section = panel(row, side), mark = side.marks[i]
-        if (!mark) continue
         const scale = Math.min(2.5, section.clientWidth / width)
-        shot(section, side, { x, y, width, height }, scale, [pad(mark.box, 4)])
-        el(section, 'div', mark.label, 'caption')
+        shot(section, side, { x, y, width, height }, scale, mark ? [pad(mark.box, 4)] : [])
+        if (mark) el(section, 'div', mark.label, 'caption')
       }
     })
   }
   function context(side, index) {
     const section = panel(document.body, side)
     el(section, 'h2', side.name + ' · ' + (side.marks.length ? side.result : '없음'))
-    if (!side.marks.length) return
     const frames = side.marks.map(m => pad(m.box, 4))
     const canvas = el(section, 'div', undefined, 'canvas')
     const picture = shot(canvas, side, area, 1, frames)
@@ -219,7 +232,7 @@ function render({ panels, format, title, steps, sheet, mock, clip, positions }) 
     })
   }
   if (format === 'zoom') zoom()
-  else body.style.width = Math.max(680, ...panels.map((side, i) => context(side, i) || 0)) + 48 + 'px'
+  else body.style.width = Math.max(680, ...panels.map(context)) + 48 + 'px'
   el(body, 'footer', panels.map(s => s.name + ' ' + s.commit).join(' · ') + (mock ? ' · 모의 데이터' : ' · 모의 데이터 미사용'))
   return body.offsetWidth
 }
