@@ -59,6 +59,21 @@ unknown
 안전하게 해석할 수 없다면 내부 디렉터리 구조 지식이나 느슨한 파서로 보완하지 말고
 `unknown`으로 분류합니다.
 
+`gh api`를 쓸 수 있으면 `gh extension list` 읽기, 태그 해석과 분류를 설치된 도우미 한 번으로 수행합니다. 도우미는 확장 기능을 실행하지 않습니다.
+
+```sh
+python3 /absolute/installed-skills/tk-pr-media/scripts/attach_trust.py
+```
+
+출력 JSON의 필드는 다음과 같습니다.
+
+- `class`: 위 다섯 분류 중 하나입니다. 목록이나 태그를 읽지 못하면 `unknown`입니다.
+- `repo`·`version`: 목록의 `gh attach` 행입니다. `commit`은 annotated tag를 벗겨 얻은 커밋입니다.
+- `reason`: `unknown`과 `unreviewed-upstream`으로 분류한 근거입니다.
+- `upstream_install.offer`: 검토된 두 분류가 아닐 때만 나옵니다. 검토된 upstream 태그가 아직 고정 커밋으로 해석되는지 알려 줍니다. `false`이면 아래 고정 설치를 제안하지 않습니다.
+
+설치 후나 설치 상태가 바뀐 뒤 근거를 다시 확인할 때 도우미를 다시 호출합니다. 도우미를 쓸 수 없으면 이 절을 직접 수행합니다.
+
 `reviewed-fork`와 `reviewed-upstream`은 추가 신뢰 질문, 경고,
 재설치나 fork 교체 없이 사용합니다. `unreviewed-upstream`이면 공급망
 위험을 간단히 설명하고, 실행 전에 현재 턴에서 다음 중 하나를 명시적으로 선택받아야 합니다.
