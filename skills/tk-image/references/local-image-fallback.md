@@ -20,11 +20,11 @@ TigerKit의 로컬 텍스트→이미지 폴백은 MOSS 4-step v2.0의 `sd-cli` 
 |---|---|
 | 실행기 | [stable-diffusion.cpp Metal 0d71f96](https://github.com/leejet/stable-diffusion.cpp/tree/0d71f96) · [825c96f](https://github.com/leejet/stable-diffusion.cpp/tree/825c96f)에서 실행 스크립트 확인 |
 | 확산 모델 | [MOSS 4-step v2.0 병합 Q4_0](https://huggingface.co/mischiefaudio/MOSS-Image-SFT-4step-merged-GGUF/blob/14f3b3b547e1a72bc91bf5fd753fac57d7a8cae2/MOSS-Image-SFT-4step-v2.0-merged-Q4_0.gguf) |
-| 텍스트 인코더 | [Qwen3.5-9B Q4_K_M](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/blob/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf) |
+| 텍스트 인코더 | [MOSS-Image-Text-Encoder-Heretic Q4_K_M](https://huggingface.co/mradermacher/MOSS-Image-Text-Encoder-Heretic-GGUF/blob/main/MOSS-Image-Text-Encoder-Heretic.Q4_K_M.gguf). Heretic으로 손본 Qwen3.5-9B. SHA-256 `58c092c14e87e79303e8d3999c4fbacbe630719061a1ff415372854e0e0972b8`, 5,780,091,296바이트. 이전 기본값인 stock Qwen3.5-9B Q4_K_M은 이 파일이 `sd-cli`에서 거부되면 되돌리는 파일이다. |
 | 토크나이저 | [MOSS-Image-SFT tokenizer.json](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/blob/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/tokenizer/tokenizer.json) |
 | VAE | [FLUX.2 VAE](../scripts/moss-4step-files.json)의 `flux2-vae.safetensors` |
 
-모델과 토크나이저 파일의 합계는 9,364,123,881바이트입니다. 실행에 필요한 파일이 빠진 경우 정확한 파일, revision, 해시, 용량과 라이선스, 설치 위치를 확인하고 [외부 도구 준비](../../tk-skill-vet/references/external-tools.md)에 따라 기존 권한을 넘어서는 범위만 승인받습니다. 승인한 revision의 파일을 받으면 로드 전에 SHA-256을 대조하고 기존 파일과 캐시는 보존합니다. 런타임과 모델을 스킬 패키지나 Git에 넣지 않습니다.
+모델과 토크나이저 파일의 합계는 9,463,692,713바이트입니다. 실행에 필요한 파일이 빠진 경우 정확한 파일, revision, 해시, 용량과 라이선스, 설치 위치를 확인하고 [외부 도구 준비](../../tk-skill-vet/references/external-tools.md)에 따라 기존 권한을 넘어서는 범위만 승인받습니다. 승인한 revision의 파일을 받으면 로드 전에 SHA-256을 대조하고 기존 파일과 캐시는 보존합니다. 런타임과 모델을 스킬 패키지나 Git에 넣지 않습니다.
 
 ## 생성과 자원 경계
 
@@ -32,7 +32,7 @@ TigerKit의 로컬 텍스트→이미지 폴백은 MOSS 4-step v2.0의 `sd-cli` 
 
 ```bash
 python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" \
-  --sd-cli "$SD_CLI" --diffusion-model "$MOSS_GGUF" --llm "$QWEN_GGUF" \
+  --sd-cli "$SD_CLI" --diffusion-model "$MOSS_GGUF" --llm "$HERETIC_GGUF" \
   --tokenizer "$MOSS_TOKENIZER" --vae "$FLUX2_VAE" \
   --prompt-file "$PROMPT_FILE" --seed 42 --width 768 --height 768 \
   --output "$OUTPUT_PNG"
