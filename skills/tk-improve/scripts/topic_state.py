@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 
 
 def check_path(path: Path, directory: bool) -> bool:
@@ -171,6 +172,57 @@ def write_ledger(topic: str, state: dict, owner: str, data: bytes) -> dict:
         os.close(folder)
 
 
+def source_check(topic: str, state: dict, data: bytes, tolerance: int, project) -> dict:
+    # Mechanical part of 「등록과 조회」 예약 출처 대조. Exit 1 unless every check passes.
+    if not state["registered"]:
+        raise ValueError("등록한 주제에서만 예약 출처를 대조할 수 있습니다.")
+    lines = (Path(state["path"]) / "topic.md").read_text(encoding="utf-8").splitlines()
+    ids = [i for line in lines if line.startswith("- 예약:") for i in re.findall(r"scheduled-task:[0-9a-f-]{36}", line)]
+    result = {"source": "mismatch", "task_id": ids[0] if len(set(ids)) == 1 else None, "problems": []}
+    problems = result["problems"]
+    if result["task_id"] is None:
+        problems.append("topic.md의 「- 예약:」 줄에 예약 식별자가 정확히 하나 있어야 합니다.")
+        return result
+    try:
+        tasks = json.loads(data or b"null")["tasks"]
+        task = next(t for t in tasks if t.get("scheduledTaskId") == result["task_id"])
+    except (ValueError, KeyError, TypeError, AttributeError, StopIteration):
+        problems.append(f"표준 입력에 {result['task_id']}의 list_scheduled_tasks 결과가 없습니다.")
+        return result
+    if task.get("prompt") != f"tk-improve {topic}":
+        problems.append("예약 프롬프트가 현재 주제 호출과 다릅니다.")
+    if not project or task.get("projectId") != project:
+        problems.append("예약 프로젝트가 --project-id로 넘긴 현재 프로젝트와 다릅니다.")
+    if task.get("enabled") is not True:
+        problems.append("예약이 비활성 상태입니다.")
+    try:
+        schedule = task.get("schedule") or {}
+        if task.get("lastRunAt"):
+            started = datetime.fromisoformat(task["lastRunAt"].replace("Z", "+00:00"))
+        elif schedule.get("type") == "interval" and int(schedule["everyMs"]) > 0:
+            started = datetime.fromisoformat(task["nextRunAt"].replace("Z", "+00:00")) - timedelta(
+                milliseconds=int(schedule["everyMs"]))
+        else:
+            raise ValueError
+        if started.tzinfo is None:
+            raise ValueError
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        problems.append("lastRunAt이나 nextRunAt·everyMs로 이번 실행 시각을 구할 수 없습니다.")
+        return result
+    created = datetime.fromtimestamp(getattr(git_path("--git-dir").stat(), "st_birthtime", 0), timezone.utc)
+    if created.timestamp() == 0:
+        problems.append("이 파일시스템에서 worktree 생성 시각을 읽을 수 없습니다.")
+        return result
+    delta = round((created - started).total_seconds())
+    result.update(project_id=task.get("projectId"), expected_start=started.astimezone().isoformat(timespec="seconds"),
+                  worktree_created=created.astimezone().isoformat(timespec="seconds"), delta_seconds=delta)
+    if abs(delta) > tolerance:
+        problems.append(f"worktree 생성 시각이 예약 실행 시각과 {delta}초 차이 납니다(허용 {tolerance}초).")
+    if not problems:
+        result["source"] = "scheduled"
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("topic", help="등록한 주제 전체")
@@ -179,6 +231,10 @@ def main() -> None:
     actions.add_argument("--release", metavar="RUN_ID")
     actions.add_argument("--inspect", action="store_true")
     actions.add_argument("--write-ledger", metavar="RUN_ID", help="표준 입력의 장부 전체로 ledger.md를 원자적으로 교체")
+    actions.add_argument("--source-check", action="store_true",
+                         help="표준 입력의 list_scheduled_tasks 결과로 이 worktree가 등록 예약의 실행인지 대조")
+    parser.add_argument("--tolerance", type=int, default=300, metavar="SECONDS")
+    parser.add_argument("--project-id", help="--source-check에서 대조할 현재 호스트 프로젝트 ID")
     parser.add_argument("--delivery", action="store_true")
     parser.add_argument("--recover", metavar="PREVIOUS_RUN_ID")
     args = parser.parse_args()
@@ -190,6 +246,10 @@ def main() -> None:
             if args.delivery or args.recover is not None:
                 parser.error("--write-ledger는 다른 옵션과 함께 쓰지 않습니다.")
             result = write_ledger(args.topic, result, args.write_ledger, sys.stdin.buffer.read())
+        elif args.source_check:
+            result = source_check(args.topic, result, sys.stdin.buffer.read(), args.tolerance, args.project_id)
+            print(json.dumps(result, ensure_ascii=False))
+            sys.exit(0 if result["source"] == "scheduled" else 1)
         elif args.claim is not None or args.release is not None or args.inspect:
             result = change_lock(args.topic, result, args.delivery, args.claim, args.release, args.recover)
         print(json.dumps(result, ensure_ascii=False))
