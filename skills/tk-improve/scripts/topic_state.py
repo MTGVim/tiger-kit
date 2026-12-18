@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 
 
@@ -138,6 +139,38 @@ def change_lock(topic: str, state: dict, delivery: bool, claim, release, recover
         os.close(folder)
 
 
+def write_ledger(topic: str, state: dict, owner: str, data: bytes) -> dict:
+    # Mechanical part of 「반영과 회차 기록」: only the run holding .run.lock replaces ledger.md.
+    if not state["registered"]:
+        raise ValueError("등록한 주제에서만 장부를 쓸 수 있습니다.")
+    if not data.strip():
+        raise ValueError("빈 장부는 쓰지 않습니다.")
+    data.decode("utf-8")
+    topic_path = Path(state["path"])
+    ledger = topic_path / "ledger.md"
+    folder = os.open(topic_path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(folder, fcntl.LOCK_EX)
+        run = read_lock(topic_path / ".run.lock")
+        if run is None or run["owner"] != owner or run["topic"] != topic:
+            raise ValueError("이 실행 ID가 보유한 주제 잠금이 필요합니다.")
+        check_path(ledger, directory=False)
+        handle, pending = tempfile.mkstemp(prefix=".ledger-", dir=topic_path)
+        try:
+            with os.fdopen(handle, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(pending, ledger)
+        finally:
+            Path(pending).unlink(missing_ok=True)
+        if ledger.read_bytes() != data:
+            raise ValueError(f"쓴 장부를 다시 읽은 내용이 다릅니다: {ledger}")
+        return {"path": str(ledger), "sha256": hashlib.sha256(data).hexdigest()}
+    finally:
+        os.close(folder)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("topic", help="등록한 주제 전체")
@@ -145,6 +178,7 @@ def main() -> None:
     actions.add_argument("--claim", metavar="RUN_ID")
     actions.add_argument("--release", metavar="RUN_ID")
     actions.add_argument("--inspect", action="store_true")
+    actions.add_argument("--write-ledger", metavar="RUN_ID", help="표준 입력의 장부 전체로 ledger.md를 원자적으로 교체")
     parser.add_argument("--delivery", action="store_true")
     parser.add_argument("--recover", metavar="PREVIOUS_RUN_ID")
     args = parser.parse_args()
@@ -152,7 +186,11 @@ def main() -> None:
         parser.error("--recover에는 새 실행의 --claim이 필요합니다.")
     try:
         result = resolve(args.topic)
-        if args.claim is not None or args.release is not None or args.inspect:
+        if args.write_ledger is not None:
+            if args.delivery or args.recover is not None:
+                parser.error("--write-ledger는 다른 옵션과 함께 쓰지 않습니다.")
+            result = write_ledger(args.topic, result, args.write_ledger, sys.stdin.buffer.read())
+        elif args.claim is not None or args.release is not None or args.inspect:
             result = change_lock(args.topic, result, args.delivery, args.claim, args.release, args.recover)
         print(json.dumps(result, ensure_ascii=False))
     except (ValueError, OSError, subprocess.SubprocessError) as error:
