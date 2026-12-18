@@ -10,46 +10,10 @@
 없으면 자동 설치하지 않고 중단합니다.
 
 ```bash
-python3 scripts/skill_dependencies.py validate \
-  --root . --catalog scripts/tk_sync/install-catalog.json
-# Codex 표시명 재정의 검사
-python3 - <<'PYTHON'
-from pathlib import Path
-import yaml
-
-for path in sorted(Path('skills').glob('tk-*/agents/openai.yaml')):
-    metadata = yaml.safe_load(path.read_text(encoding='utf-8')) or {}
-    if 'display_name' in (metadata.get('interface') or {}):
-        raise SystemExit(f'{path}에서 interface.display_name을 제거하세요.')
-print('Codex 스킬 표시명 검사 통과')
-PYTHON
-(
-  pycache_dir=$(mktemp -d) || exit
-  trap 'rm -rf -- "$pycache_dir"' EXIT
-  PYTHONPYCACHEPREFIX="$pycache_dir" python3 -m compileall -q skills scripts
-)
-find skills -type f \( -name '*.mjs' -o -name '*.js' \) \
-  -exec bash -c 'for file; do node --check "$file" || exit; done' bash {} +
-git diff --check
-# 확장자별 파일명 규칙: 위반 시 exit 1
-python3 - <<'PY'
-import re
-import subprocess
-from pathlib import PurePosixPath
-
-paths = subprocess.check_output(['git', 'ls-files', '-z']).decode('utf-8').split('\0')
-patterns = {
-    '.py': re.compile(r'[a-z0-9]+(?:_[a-z0-9]+)*\.py'),
-    **{ext: re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*' + re.escape(ext))
-       for ext in ('.js', '.mjs', '.css', '.html', '.json')},
-}
-bad = [path for path in paths if path and (pat := patterns.get(PurePosixPath(path).suffix))
-       and not pat.fullmatch(PurePosixPath(path).name)]
-if bad:
-    raise SystemExit('파일명 규칙 위반:\n' + '\n'.join(bad))
-print('파일명 규칙: PASS')
-PY
+python3 scripts/release_check.py
 ```
+
+도우미는 의존성 메타데이터 검사, Codex 스킬 표시명(`interface.display_name`) 재정의 검사, `skills`·`scripts`의 Python 구문 검사, `skills` 아래 `.js`·`.mjs`의 `node --check`, `git diff --check`, 확장자별 파일명 규칙 검사를 모두 실행합니다. 검사마다 `PASS` 또는 `FAIL`을 출력하고 실패한 검사의 출력을 함께 보여 줍니다. 하나라도 실패하면 종료 코드 1로 끝납니다. PyYAML이 없는 Python으로 실행하면 앞의 두 검사가 `FAIL`로 나오므로 PyYAML이 있는 승인된 Python으로 다시 실행합니다.
 
 `dependencies.json`을 바꿨으면 동일한 실제 설치 도우미로 bundled catalog를 갱신한 후 위 검사를 실행합니다.
 
