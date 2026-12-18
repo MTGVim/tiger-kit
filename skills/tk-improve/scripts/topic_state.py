@@ -223,6 +223,65 @@ def source_check(topic: str, state: dict, data: bytes, tolerance: int, project) 
     return result
 
 
+def adopted_check(state: dict, base: str) -> dict:
+    # Mechanical part of 「시작할 때」 2단계와 「직전 채택본 확인」. Exit 1 unless every adoption is live in base.
+    if not state["has_ledger"]:
+        raise ValueError("장부가 있는 등록 주제에서만 채택 SHA를 대조할 수 있습니다.")
+    lines = (Path(state["path"]) / "ledger.md").read_text(encoding="utf-8").splitlines()
+    # ASCII boundaries so a Korean particle right after a SHA still ends it.
+    tokens = [t for line in lines if line.startswith("- 유효 채택 SHA")
+              for t in re.findall(r"(?<![0-9A-Za-z])[0-9a-f]{7,40}(?![0-9A-Za-z])", line[len("- 유효 채택 SHA"):])]
+    base_sha = git("rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}")
+    reverted_by = {}
+    for entry in git("log", "-z", "--format=%H%n%B", base_sha).split("\0"):
+        head, _, body = entry.partition("\n")
+        for target in re.findall(r"This reverts commit ([0-9a-f]{40})", body):
+            reverted_by.setdefault(target, []).append(head)
+
+    def live_revert(sha, seen=()):
+        # A revert that was itself reverted (reapplied) no longer counts.
+        for revert in reverted_by.get(sha, []):
+            if revert not in seen and not live_revert(revert, (*seen, sha)):
+                return revert
+        return None
+    result = {"base": base_sha, "last_adopted": None, "keep_base": False, "problems": []}
+    problems, checked = result["problems"], []
+    if not tokens:
+        problems.append("ledger.md의 「- 유효 채택 SHA」 줄에서 커밋을 찾지 못했습니다.")
+    for token in tokens:
+        try:
+            sha = git("rev-parse", "--verify", "--end-of-options", f"{token}^{{commit}}")
+        except subprocess.CalledProcessError:
+            if not token.isdigit():  # an unresolved digit-only token is a date like 20261219, not a SHA
+                problems.append(f"{token}: 커밋을 찾을 수 없습니다.")
+            continue
+        try:
+            git("merge-base", "--is-ancestor", sha, base_sha)
+            item = {"sha": sha, "in_base": True}
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 1:
+                raise
+            item = {"sha": sha, "in_base": False}
+        if not item["in_base"]:
+            # "-" means an equivalent patch is already in base.
+            limit = [f"{sha}^"] if len(git("rev-list", "--parents", "-n", "1", sha).split()) > 1 else []
+            item["equivalent"] = git("cherry", base_sha, sha, *limit).startswith("-")
+            if not item["equivalent"]:
+                problems.append(f"{token}: 기준에 없습니다(통합 필요).")
+        revert = live_revert(sha)
+        if revert:
+            item["reverted_by"] = revert
+            problems.append(f"{token}: {revert[:8]}에서 철회됐습니다.")
+        checked.append(item)
+    if checked:
+        result["last_adopted"] = checked[-1]["sha"]
+        result["keep_base"] = checked[-1]["in_base"] or checked[-1].get("equivalent", False)
+    result["checked"] = len(checked)
+    # Only adoptions outside base or reverted are listed; problems says why.
+    result["attention"] = [i for i in checked if not i["in_base"] or "reverted_by" in i]
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("topic", help="등록한 주제 전체")
@@ -233,6 +292,8 @@ def main() -> None:
     actions.add_argument("--write-ledger", metavar="RUN_ID", help="표준 입력의 장부 전체로 ledger.md를 원자적으로 교체")
     actions.add_argument("--source-check", action="store_true",
                          help="표준 입력의 list_scheduled_tasks 결과로 이 worktree가 등록 예약의 실행인지 대조")
+    actions.add_argument("--adopted-check", metavar="BASE_REF",
+                         help="장부의 유효 채택 SHA가 BASE_REF에 남아 있는지(포함·동등 패치·철회) 대조")
     parser.add_argument("--tolerance", type=int, default=300, metavar="SECONDS")
     parser.add_argument("--project-id", help="--source-check에서 대조할 현재 호스트 프로젝트 ID")
     parser.add_argument("--delivery", action="store_true")
@@ -250,6 +311,10 @@ def main() -> None:
             result = source_check(args.topic, result, sys.stdin.buffer.read(), args.tolerance, args.project_id)
             print(json.dumps(result, ensure_ascii=False))
             sys.exit(0 if result["source"] == "scheduled" else 1)
+        elif args.adopted_check is not None:
+            result = adopted_check(result, args.adopted_check)
+            print(json.dumps(result, ensure_ascii=False))
+            sys.exit(1 if result["problems"] else 0)
         elif args.claim is not None or args.release is not None or args.inspect:
             result = change_lock(args.topic, result, args.delivery, args.claim, args.release, args.recover)
         print(json.dumps(result, ensure_ascii=False))
