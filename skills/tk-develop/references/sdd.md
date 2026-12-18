@@ -48,7 +48,7 @@ Execution shape: SDD
 읽고 실제 소비 경계의 테스트와 fixture를 후속 Unit 및 최종 검증에 이어 씁니다. 충분한 기존 근거가
 있으면 같은 확인을 위한 별도 Unit이나 prototype을 만들지 않습니다.
 
-안전하다면 `Wide migration`을 `expand → migrate batch(es) → contract`로 나누고 마이그레이션 배치 크기를 `blast radius`와 검증 가능성에 맞춥니다. 모든 단계를 `green`으로 유지합니다. 독립적인 `green`이 구조적으로 불가능할 때만 `Seed`에 통합과 최종 검증 경계를 명시합니다. 이를 일반적인 예외로 만들지 않습니다.
+Seed나 Unit 분할이 `Wide migration`을 포함하면 Unit을 나누거나 다시 나누기 전에 [Wide migration 분할](sdd-conditional.md#wide-migration)을 읽고 따릅니다.
 
 <a id="controller-and-leaf-roles"></a>
 ## 컨트롤러와 리프 역할
@@ -102,7 +102,7 @@ Seed, 현재 맥락과 로컬 commit이 일반적인 복구 소스입니다. 일
 
 기본적으로 컨트롤러 상태에 유지합니다. 영구 장부가 실제로 활성화된 경우에만 미해결 항목이나 복구 관련 항목을 기록합니다. 모두 문제없다는 사실을 적기 위해 표나 장부를 만들지 않습니다. 목표, 범위, 승인된 결정, AC, 보안 또는 필수 검증을 바꾸는 충돌은 준비 담당자와 재승인으로 돌아갑니다. 컨트롤러는 틀렸을 때의 비용을 포함하는 `Ruling:`으로 가역적 엔지니어링 모호함만 해결할 수 있습니다.
 
-승인된 런타임 검증 계획에 편집 전 기준선이 필요하면 첫 Unit 구현 전에 계획된 검증자(`tk-verify`)를 호출합니다. 성공한 기준선 결과는 `phase: baseline`, `baseline_capture: Pass`, `verification_complete: false`, `resume_parent: required`, 실행·재현 식별 정보와 `next_required`를 담아야 합니다. 재개와 중단은 [계속 진행](continuation.md)을 따릅니다. 이는 완료된 Unit이나 완료된 SDD 결과가 아닙니다.
+승인된 런타임 검증 계획에 편집 전 기준선이 필요하면 첫 Unit 구현 전에 [런타임 기준선](sdd-conditional.md#runtime-baseline)을 읽고 따릅니다.
 구현 Unit 이후 전체 변경 리뷰, 구속력 있는 검증 또는 완료 전에 대응하는 변경 후 비교를 확보합니다.
 
 <a id="host-and-semantic-routing"></a>
