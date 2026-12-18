@@ -59,7 +59,7 @@
 
 소스 브랜치는 복구 산출물입니다. 사후 분할의 일부로 reset, rebase, 이름 변경, 강제 push나 삭제를 하지 않습니다.
 
-다음을 기록합니다.
+base ref를 fetch한 뒤 소스 worktree에서 설치된 `tk-pr-open/scripts/stack_verify.py`로 다음 값을 기록합니다. 출력 JSON을 `<state-root>/stack-snapshot.json`에 저장합니다.
 
 ```text
 SOURCE_BRANCH=<current branch>
@@ -70,7 +70,12 @@ BASE_TIP=<fresh base tip used to prove target drift>
 BASE_ANCHOR=<git merge-base "$ORIGINAL_HEAD" "$BASE_REF">
 ```
 
-재구성 직전에 이 값을 재검증합니다. 소스 `HEAD`, base ref나 base tip에 변동이 있으면 승인은 무효가 됩니다. 더 최신 base tip이 아니라 `BASE_ANCHOR`에서 재구성합니다. 이렇게 하면 기능 브랜치가 갈라진 뒤 대상 브랜치가 앞서 나갔더라도 이미 검증된 정확한 소스 트리를 보존합니다.
+```bash
+python3 /absolute/installed-skills/tk-pr-open/scripts/stack_verify.py snapshot \
+  --source <current branch> --base-ref <approved base ref> > <state-root>/stack-snapshot.json
+```
+
+종료 코드가 0이 아니면 base ref가 없거나 모호하거나 조회에 실패한 것이므로 스냅샷 없이 중단합니다. 출력의 `original_head`가 승인한 `HEAD`와 다르면 승인은 무효가 됩니다. 재구성 직전에 다시 fetch하고 `stack_verify.py verify --snapshot <state-root>/stack-snapshot.json`으로 이 값을 재검증합니다. `status`가 `Pass`가 아니면 소스 `HEAD`, base ref나 base tip에 변동이 있거나 조회에 실패한 것이므로 승인은 무효가 됩니다. 더 최신 base tip이 아니라 `BASE_ANCHOR`에서 재구성합니다. 이렇게 하면 기능 브랜치가 갈라진 뒤 대상 브랜치가 앞서 나갔더라도 이미 검증된 정확한 소스 트리를 보존합니다.
 
 <a id="design-the-layers"></a>
 ## 계층 설계
@@ -159,19 +164,18 @@ git commit -m "<approved layer commit subject>"
 
 각 계층을 커밋한 뒤 다음을 수행합니다.
 
-1. 브랜치 부모와 staged·커밋된 경로의 소유권을 확인합니다.
+1. 브랜치 부모와 staged·커밋된 경로의 소유권을 확인합니다. 커밋 뒤에는 `--final` 없이 `stack_verify.py verify --snapshot <state-root>/stack-snapshot.json --layers <layer-1> ... <현재 계층>`을 실행합니다. `status: Pass`를 확인하고 `layers[].parent`와 `layers[].paths`를 승인된 부모·소유 경로와 대조합니다. 빈 `paths`도 승인과 대조합니다.
 2. 검증된 작업·Seed·현재 저장소 계약에서 계층이 의도적으로 고장 난 상태가 아님을 입증하는 최소한의 관련 저장소 검사를 실행합니다.
 3. 계층이 독립적으로 성립할 수 없다면 고장 난 중간 PR임을 알면서 발행하지 말고 인접한 관심사와 합칩니다.
 
-원격 쓰기 전에 손실 없는 최종 불변 조건을 입증합니다.
+원격 쓰기 전에 base ref를 다시 fetch하고, 승인된 모든 계층을 하위→상위 순서로 `--final`과 함께 넘겨 손실 없는 최종 불변 조건을 입증합니다.
 
 ```bash
-STACK_TIP=<top reconstructed branch>
-test "$(git rev-parse "$STACK_TIP^{tree}")" = "$ORIGINAL_TREE"
-git diff --exit-code "$ORIGINAL_HEAD" "$STACK_TIP" --
+python3 /absolute/installed-skills/tk-pr-open/scripts/stack_verify.py verify \
+  --snapshot <state-root>/stack-snapshot.json --final --layers <layer-1> <layer-2> <layer-3>
 ```
 
-두 검사 모두 통과해야 합니다. 트리 동일성이 주요 불변 조건이며 빈 diff는 읽기 쉬운 확인 수단입니다. 실패하면 `Blocked`로 중단하고 소스 브랜치를 그대로 둡니다.
+도우미는 소스 스냅샷 재검증, `BASE_ANCHOR`부터 이어지는 merge 없는 선형 계층 사슬, 최상위 계층 트리와 `ORIGINAL_TREE`의 동일성을 함께 확인합니다. 트리가 같으면 `ORIGINAL_HEAD`와의 diff도 비어 있습니다. 종료 코드 0, `status: Pass`, `tree_checked: true`이고 `layers[].branch` 목록이 승인된 계층 기록과 같을 때만 통과입니다. 종료 코드 1의 `failures`나 종료 코드 2의 `Blocked`이면 `Blocked`로 중단하고 소스 브랜치를 그대로 둡니다.
 
 <a id="adopt-and-submit-with-gh-stack"></a>
 ## `gh-stack`으로 편입하고 제출
