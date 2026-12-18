@@ -2,7 +2,7 @@
 <a id="worktree-state-migration"></a>
 ## 레거시 Worktree 상태 이전과 복구
 
-레거시 worktree 자료의 이전·정리·복원은 [worktree 상태 경로](skills/tk-ask-repo/references/repository/references/worktree-state.md)의 읽기 전용 미리보기와 승인된 적용 명령을 사용합니다. 이전 전에 관련 스킬을 같은 판본으로 갱신하고 기존 writer를 종료합니다. Git 추적 파일, 독립 Artifact Library와 Lab은 기존 범위에 둡니다. 전역 회고는 [tk-retro](skills/tk-retro/SKILL.md#레거시-전역-회고-정리)에서 정리합니다.
+레거시 worktree 자료의 이전·정리·복원은 [레거시 상태 이전과 정리](skills/tk-ask-repo/references/repository/references/legacy-state.md)의 읽기 전용 미리보기와 승인된 적용 명령을 사용합니다. 이전 전에 관련 스킬을 같은 판본으로 갱신하고 기존 writer를 종료합니다. Git 추적 파일, 독립 Artifact Library와 Lab은 기존 범위에 둡니다. 전역 회고는 [tk-retro](skills/tk-retro/SKILL.md#레거시-전역-회고-정리)에서 정리합니다.
 
 ## #584 설치 전환과 보관
 
