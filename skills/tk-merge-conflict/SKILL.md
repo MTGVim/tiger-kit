@@ -69,7 +69,7 @@ metadata:
 
 아래 명령 근거를 확인하고 검증 직전과 계속 명령 직전에 각각 작업 최신성 관문을 적용합니다. 앞 단계 결과가 없으면 멈추고, 새 충돌이 생기면 `conflict inventory`부터 다시 시작합니다.
 
-1. `operation state`와 `conflict inventory`에서 활성 작업 종류·단계, `git status`, 미병합 index, 모든 충돌 경로·마커·hunk와 기존 staged 경로를 확인합니다.
+1. `operation state`와 `conflict inventory`에서 활성 작업 종류·단계, `git status`, 미병합 index, 모든 충돌 경로·마커·hunk와 기존 staged 경로를 확인합니다. 설치된 도우미의 `snapshot` 출력을 [산출물 경로](#artifact-paths)에 따른 실행 소유 임시 파일에 저장해 최신성 기준점으로 고정하고 hunk는 직접 읽습니다.
 2. `intent evidence`에서 작업 메타데이터와 커밋 내용을 읽고 index stage 1/2/3을 실제 base·현재 커밋·작업 대상 또는 재적용 커밋에 대응시켜 ID와 경로를 기록합니다. `ours`와 `theirs`만으로 의도나 사용자 브랜치를 추정하지 않습니다.
 3. 각 hunk의 양쪽 1차 출처(커밋 메시지, issue/PR, spec/ticket, 인접 테스트, 기존 브랜치 동작)로 의도를 확인합니다. `resolution`에서는 근거가 있는 충돌 파일만 수정해 양쪽 의도를 보존합니다. 양립하지 않으면 목표와 근거로 선택하고 절충을 기록·보고합니다. 새 동작은 만들지 않습니다.
 4. `stage and verify`에서 마커 검사, 정확한 경로의 stage, 미병합 index 0건과 staged diff 확인, 관련 검증을 마친 뒤에만 `continue`를 실행합니다.
@@ -120,6 +120,21 @@ stage합니다. 새 경로는 그 이유와 의도 근거를 목록에 기록한
 이전 해결은 오래된 상태입니다. 목록, 근거와 검증을 다시 구성합니다.
 원인을 알 수 없는 변동은 `Unverifiable`입니다. 사라진 작업을 이번 실행에서 완료했다고
 주장하지 않습니다.
+
+도우미의 `verify`가 이 재확인과 마커 검사를 한 번에 수행합니다.
+
+```sh
+python3 /absolute/installed-skills/tk-merge-conflict/scripts/conflict_state.py snapshot --repo <worktree> > <snapshot.json>
+python3 /absolute/installed-skills/tk-merge-conflict/scripts/conflict_state.py verify --repo <worktree> --snapshot <snapshot.json> [--allow <의도를 기록한 새 경로>]
+```
+
+`snapshot`은 작업 종류(`merge`, `rebase`, `am`, `cherry-pick`, `revert`), rebase·am 단계, 대상 커밋, HEAD, 경로별 미병합 stage, 기존 `staged` 경로의 blob과 충돌 경로의 `<<<<<<<`·`>>>>>>>` 줄 수를 JSON으로 출력합니다. 하위 디렉터리에서 실행해도 worktree 최상위 기준으로 읽습니다. `verify`는 다음 순서로 판정합니다.
+
+- `Stale`(종료 코드 1): 작업이 사라졌거나 종류·단계·HEAD가 바뀌었거나, stage가 달라졌거나 새로 나타난 미병합 경로가 있거나, 처음 충돌 경로와 `--allow` 밖의 `staged` 경로·내용이 새로 생겼습니다. 목록부터 다시 구성합니다.
+- `Fail`(종료 코드 1): 처음 충돌 경로의 작업 트리나 stage된 blob에 마커 줄이 남았거나 미병합 경로가 남았습니다.
+- `Fresh`(종료 코드 0): 위 두 조건이 모두 없습니다.
+
+`snapshot`에서 활성 작업이 없거나, 어느 명령에서든 작업이 둘 이상이거나 Git·기준점 파일을 읽지 못하면 `Blocked` JSON을 표준 오류로 내고 종료 코드 2를 반환하므로 위 실패 경로를 따릅니다. 마커는 기본 7자 크기만 셉니다. `conflict-marker-size`를 바꾼 저장소, `=======` 줄, hunk 내용과 의도는 직접 확인합니다.
 
 <a id="completion-report"></a>
 ## 완료 보고
