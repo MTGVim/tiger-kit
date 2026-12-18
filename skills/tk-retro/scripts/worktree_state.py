@@ -755,6 +755,67 @@ def run_seed_write(args):
     print(json.dumps(published, indent=2))
 
 
+def state_target(root, relative):
+    parts = Path(relative).parts
+    if (Path(relative).is_absolute() or len(parts) < 2 or parts[0] not in LEGACY_DIRS
+            or any(part in ("", ".", "..") or part.startswith(".") for part in parts)):
+        raise StateError(f"--path must be a relative file under one of {sorted(LEGACY_DIRS)}: {relative}")
+    return root.joinpath(*parts)
+
+
+def run_state_write(args):
+    # Locked, no-clobber write of one record under the worktree state root (evidence, handoffs, ...).
+    if args.expect != "absent" and not re.fullmatch(r"[0-9a-f]{64}", args.expect):
+        raise StateError("--expect must be a SHA-256 hex digest or 'absent'")
+    data = sys.stdin.buffer.read()
+    if not data:
+        raise StateError("Refusing to write an empty record from standard input")
+    def prepared_root():
+        current = identity(args.repo)
+        root = local_state_root(current["worktree"], is_git=True)
+        if info(root / ".gitignore") is None or local_workspace_metadata(root, current) is None:
+            raise StateError(f"State root is not prepared; run create --scope {Path(args.path).parts[0]} first: {root}")
+        local_ignore(root)
+        return root
+
+    state_target(Path("/"), args.path)
+    root = prepared_root()
+    with exclusive(root / WRITER_LOCK):
+        # Re-resolve inside the lock: the worktree identity or state root may have moved.
+        if prepared_root() != root:
+            raise StateError(f"State root changed while acquiring the writer lock: {root}")
+        target = state_target(root, args.path)
+        directory = root
+        for part in target.relative_to(root).parts[:-1]:
+            directory = directory / part
+            if info(directory) is None:
+                directory.mkdir(mode=0o700)
+            checked_directory(directory, private=False)
+        before = seed_observation(target)
+        if (before or {}).get("sha256", "absent") != args.expect:
+            raise StateError(f"{target} does not match --expect: {(before or {}).get('sha256', 'absent')}")
+        fd, temporary = tempfile.mkstemp(prefix=".state-", dir=directory)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                os.fchmod(handle.fileno(), 0o600)
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if seed_observation(target) != before:
+                raise StateError(f"{target} changed before publish")
+            if before is None:
+                os.link(temporary, target)  # fails instead of clobbering a file that appeared
+            else:
+                os.replace(temporary, target)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+        after = seed_observation(target)
+        if after is None or after["sha256"] != hashlib.sha256(data).hexdigest():
+            raise StateError(f"Written record does not match the input: {target}")
+    print(json.dumps({"path": str(target), "sha256": after["sha256"],
+                      "replaced": (before or {}).get("sha256")}, indent=2))
+
+
 def prepare_secret_directory(args, current):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", args.run_id):
         raise StateError("Run ID must have 1–128 ASCII letters, digits, underscores or hyphens and start with a letter or digit")
@@ -1141,6 +1202,11 @@ def main():
     sub.add_argument("--expect-head", required=True,
                      help="checkout HEAD the caller verified, or 'unborn'")
     sub.set_defaults(handler=run_seed_write)
+    sub = commands.add_parser("state-write", help="write standard input to one state record under the writer lock")
+    sub.add_argument("--repo", required=True, type=Path)
+    sub.add_argument("--path", required=True, help="path under the state root, e.g. evidence/<task>/<run>/start.md")
+    sub.add_argument("--expect", default="absent", help="current record SHA-256 to replace, or 'absent' (default)")
+    sub.set_defaults(handler=run_state_write)
     commands.add_parser("inventory").set_defaults(handler=lambda _: inventory())
     for name in ("cleanup-plan", "cleanup-apply", "restore-plan", "restore-apply"):
         sub = commands.add_parser(name)
