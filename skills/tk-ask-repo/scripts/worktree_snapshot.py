@@ -6,6 +6,8 @@ digest over the top-level path, HEAD, branch, porcelain status, the staged binar
 worktree bytes of every unstaged-changed or untracked (non-ignored) path.
 Read-only: writes no files, not even an index refresh (plain `git diff` would).
 verify --expect DIGEST [--repo DIR]: recompute and compare.
+--index-bytes (both commands, same on each): also digest the raw index file bytes, so even a
+stat-only index refresh reads as Stale. Off by default: a refresh by another tool is not a change.
 Exit 0: Snapshot / Fresh. Exit 1: Stale (digest differs). Exit 2: Blocked
 (not a work tree, active merge/rebase/cherry-pick/revert/am/bisect/sequencer,
 held index.lock, unmerged paths, dirty submodule, unreadable changed path,
@@ -40,7 +42,7 @@ def git(repo, *args):
     return done.stdout
 
 
-def snapshot(repo):
+def snapshot(repo, index_bytes=False):
     if git(repo, "rev-parse", "--is-inside-work-tree").strip() != b"true":
         raise Blocked("not inside a work tree")
     top = os.fsdecode(git(repo, "rev-parse", "--show-toplevel").strip())
@@ -84,6 +86,15 @@ def snapshot(repo):
             hashed.append(path)
             entries.append({"xy": "??", "path": path})
     digest.update(hashlib.sha256(git(top, "diff", "--cached", *DIFF)).digest())
+    if index_bytes:
+        index = Path(top, git(top, "rev-parse", "--git-path", "index").decode().strip())
+        try:
+            raw = index.read_bytes()
+        except FileNotFoundError:
+            raw = None
+        except OSError as error:
+            raise Blocked(f"unreadable index: {error.strerror}")
+        digest.update(b"index\0" + (hashlib.sha256(raw).digest() if raw is not None else b"missing"))
     for path in hashed:
         file = Path(top, path)
         try:
@@ -101,7 +112,8 @@ def snapshot(repo):
         except OSError as error:
             raise Blocked(f"unreadable changed path: {path} ({error.strerror})")
         digest.update(os.fsencode(path) + b"\0" + content.digest())
-    return {"repo": top, "head": head, "branch": branch, "entries": entries, "digest": digest.hexdigest()}
+    return {"repo": top, "head": head, "branch": branch, "entries": entries, "index_bytes": index_bytes,
+            "digest": digest.hexdigest()}
 
 
 def main():
@@ -109,11 +121,12 @@ def main():
     parser.add_argument("command", choices=("snapshot", "verify"))
     parser.add_argument("--repo", default=".")
     parser.add_argument("--expect", help="digest printed by snapshot (verify only)")
+    parser.add_argument("--index-bytes", action="store_true", help="also digest the raw index file bytes")
     args = parser.parse_args()
     if args.command == "verify" and not args.expect:
         parser.error("verify requires --expect")
     try:
-        result = snapshot(args.repo)
+        result = snapshot(args.repo, args.index_bytes)
     except Exception as error:  # any failure is Blocked (2), never Stale (1)
         print(json.dumps({"status": "Blocked", "reason": f"{type(error).__name__}: {error}"}))
         return 2
