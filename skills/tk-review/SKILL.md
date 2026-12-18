@@ -77,7 +77,7 @@ worktree는 초기 상태·경로 집합과 내용 지문을 메모리에 고정
 <a id="judgment"></a>
 ## 판단
 
-`tk-develop`에서 위임받은 첫 탐색 역할에 [짧은 리뷰어 지침](references/review-protocol.md#brief-for-first-direct-review)이 적용되면 그 절의 읽기 조건을 따릅니다. 그 외 리뷰에서는 [독립 리뷰 절차](references/review-protocol.md)와 [발견 사항 품질](references/finding-quality.md)을 읽습니다. JavaScript/TypeScript 의미가 범위에 있을 때만 [TypeScript](references/typescript.md)를 읽고, React component/hook/JSX/RSC 의미가 범위에 있을 때만 [React](references/react.md)를 읽습니다. diff가 인증·인가 경계, 공격자 통제 입력이나 파일·경로·명령·URL, 비밀이나 민감한 데이터, API endpoint, 결제, webhook, 외부 연동 또는 보안 설정에 닿을 때만 [보안](references/security.md)을 읽습니다.
+`tk-develop`에서 위임받은 첫 탐색 역할에 [짧은 리뷰어 지침](references/direct-review-brief.md)이 적용되면 그 문서의 읽기 조건을 따릅니다. 그 외 리뷰에서는 [독립 리뷰 절차](references/review-protocol.md)와 [발견 사항 품질](references/finding-quality.md)을 읽습니다. JavaScript/TypeScript 의미가 범위에 있을 때만 [TypeScript](references/typescript.md)를 읽고, React component/hook/JSX/RSC 의미가 범위에 있을 때만 [React](references/react.md)를 읽습니다. diff가 인증·인가 경계, 공격자 통제 입력이나 파일·경로·명령·URL, 비밀이나 민감한 데이터, API endpoint, 결제, webhook, 외부 연동 또는 보안 설정에 닿을 때만 [보안](references/security.md)을 읽습니다.
 
 저장소의 기존 OpenAPI 명세가 변경되면 비교 입력 확보 여부와 관계없이
 [OpenAPI 호환성](references/openapi-compatibility.md)을 읽고 제공된 실행 근거를 검토합니다.
