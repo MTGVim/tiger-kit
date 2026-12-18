@@ -3,10 +3,15 @@
 
 Covers only the mechanical "fresh evidence" and "base assessment" steps of
 references/rebase-readiness.md. Purpose (Update/Rework/Close) stays a judgment.
-Exit 0: assessed. Exit 2: Blocked (gh/API failure, PR not open) or usage error.
+With --workspace/--old-head it also checks the rebase workspace guards of
+SKILL.md "최신 신원과 워크스페이스" (linked worktree, outside the main checkout,
+clean, no active Git operation, HEAD == remote PR head == old_head, objects fetched).
+Exit 0: assessed. Exit 2: Blocked (gh/API failure, PR not open, workspace guard
+failed) or usage error.
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -72,13 +77,73 @@ def assess(repo, number, wait=3.0):
     return report
 
 
+ACTIVE_OPS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD", "rebase-merge", "rebase-apply")
+
+
+def git(path, *args):
+    result = subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, check=False)
+    return result.returncode, result.stdout.strip()
+
+
+def inside(path, root):
+    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+
+
+def workspace(path, old_head, head_sha, base_sha, fetched=False):
+    """Read-only guards for a dedicated rebase workspace. Returns (facts, problems)."""
+    code, out = git(path, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir")
+    if code:
+        return {"path": path}, ["not a Git worktree"]
+    top, git_dir, common = (os.path.realpath(p) for p in out.splitlines())
+    _, superproject = git(path, "rev-parse", "--show-superproject-working-tree")
+    _, head = git(path, "rev-parse", "HEAD")
+    _, branch = git(path, "symbolic-ref", "-q", "--short", "HEAD")
+    _, status = git(path, "--no-optional-locks", "status", "--porcelain", "--untracked-files=all")
+    _, listing = git(path, "worktree", "list", "--porcelain")
+    first = listing.split("\n\n", 1)[0].splitlines()
+    # ponytail: trusts Git's own main-worktree record; --separate-git-dir without core.worktree reports the git dir.
+    main_top = None if "bare" in first else os.path.realpath(first[0].split(" ", 1)[1])
+    active = [op for op in ACTIVE_OPS if os.path.exists(os.path.join(git_dir, op))]
+    facts = {"path": top, "branch": branch or None, "head": head, "git_dir": git_dir,
+             "git_common_dir": common, "main_checkout": main_top}
+    problems = []
+    if superproject:
+        problems.append("submodule, not a linked worktree")
+    elif git_dir == common:
+        problems.append("main checkout, not a linked worktree")
+    if inside(top, common) or (main_top and git_dir != common and inside(top, main_top)):
+        problems.append("worktree path is inside the main checkout or shared Git directory")
+    if active:
+        problems.append("active Git operation: " + ", ".join(active))
+    if status:
+        problems.append(f"not clean: {len(status.splitlines())} changed or untracked paths")
+    if head != old_head:
+        problems.append(f"local HEAD {head} != old_head")
+    if head_sha != old_head:
+        problems.append(f"remote PR head {head_sha} != old_head")
+    for name, sha in (("old_head", old_head),) + ((("base.current_sha", base_sha),) if fetched else ()):
+        if git(path, "cat-file", "-e", f"{sha}^{{commit}}")[0]:
+            problems.append(f"{name} {sha} not fetched into the workspace")
+    return facts, problems
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--repo", required=True, help="<owner>/<repo> of the PR")
     ap.add_argument("--number", required=True, type=int)
+    ap.add_argument("--workspace", help="dedicated rebase worktree to check (needs --old-head)")
+    ap.add_argument("--old-head", help="PR head SHA fixed at the start (full SHA)")
+    ap.add_argument("--fetched", action="store_true", help="pre-rebase call: also require the current base SHA locally")
     args = ap.parse_args()
+    if bool(args.workspace) != bool(args.old_head):
+        ap.error("--workspace and --old-head go together")
     try:
         report = assess(args.repo, args.number)
+        if args.workspace and report["status"] == "Assessed":
+            facts, problems = workspace(args.workspace, args.old_head, report["head"]["sha"], report["base"]["current_sha"], args.fetched)
+            report["workspace"] = dict(facts, problems=problems)
+            if problems:
+                report["status"] = "Blocked"
     except (OSError, RuntimeError, KeyError, ValueError) as error:
         report = {"status": "Blocked", "error": str(error)}
     print(json.dumps(report, ensure_ascii=False, indent=2))

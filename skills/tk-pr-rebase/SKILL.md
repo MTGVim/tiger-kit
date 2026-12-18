@@ -66,6 +66,14 @@ PR 하나의 정확한 `base/head rebase`, `conflict resolution`, `verification`
 
 생성·재사용 후 경로, 브랜치 또는 detached 상태와 HEAD를 다시 읽습니다. 전용 격리와 깨끗한 상태, 로컬 `HEAD == old_head`를 입증할 수 없으면 변경 전에 `Blocked`를 반환합니다.
 
+생성·재사용 직후와 rebase 직전의 워크스페이스 재확인은 설치된 도우미 한 번으로 수행합니다. 도우미는 PR을 다시 읽고, linked worktree 여부(submodule 제외), 메인 checkout·Git 공통 디렉터리 밖의 경로, 깨끗한 작업 트리, 활성 Git 작업 없음, 로컬 HEAD와 원격 PR head가 모두 `old_head`인지, `old_head`가 워크스페이스에 있는지 확인합니다. rebase 직전 호출에는 `--fetched`를 붙여 현재 base ref SHA도 fetch돼 있는지 확인합니다.
+
+```sh
+python3 /absolute/installed-skills/tk-pr-rebase/scripts/base_readiness.py --repo <owner>/<repo> --number <PR> --workspace <path> --old-head <full-sha> [--fetched]
+```
+
+`status`가 `Blocked`이면(종료 코드 2) 변경 전에 `Blocked`를 반환합니다. 워크스페이스 관문 실패는 `workspace.problems`에, PR 조회 실패나 닫힌 PR은 `error`에 이유가 있습니다. 출력의 `workspace.branch`, `workspace.head`와 `base.current_sha`를 기록하고 `base.current_sha`를 `base_sha`로 씁니다. 출력의 `verdict`가 직전 평가와 다르면 준비 상태를 다시 평가합니다. 이 도우미는 신원·리뷰·스레드·검사와 워크스페이스의 PR 소유권을 판정하지 않으므로 이 항목들은 따로 확인합니다. 도우미를 쓸 수 없으면 아래 확인을 직접 수행합니다.
+
 격리를 확인한 뒤 승인된 전용 공간에서 정확한 원격 head와 최신 base를 fetch합니다. 최초 `old_head`는 유지하고 `base_sha`, 전체 head ref, remote와 예상 force-with-lease를 고정합니다. rebase 직전에 시작 시 확인한 신원·열린 PR·양쪽 ref와 SHA·리뷰·스레드·검사·로컬 상태를 새로 읽습니다. fetch한 head·현재 로컬 HEAD·원격 PR head가 모두 최초 `old_head`와 같고, fetch한 `base_sha`가 최신 PR base인지 확인합니다. base가 바뀌면 준비 상태도 다시 평가합니다. 값이 다르거나 최신성·승인 범위를 입증하지 못하면 변경 전에 `Blocked`를 반환합니다.
 
 <a id="rebase-and-conflict"></a>
