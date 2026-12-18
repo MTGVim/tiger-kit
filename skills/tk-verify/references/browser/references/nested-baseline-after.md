@@ -40,7 +40,7 @@
 실행 소유 브라우저/서버만 열고 헤드리스를 재확인합니다. 민감한 화면의 선택자를 원시
 스크린샷 없이 DOM/사전 계획으로 식별합니다. README를 처음 작성하기 전에 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)을 읽습니다. **첫 캡처 전에** [공통 worktree 상태 경로](../../../../tk-ask-repo/references/repository/references/worktree-state.md)의
 `worktree_state.py create --scope evidence`로 상태 루트를 준비합니다. 새 근거 및 단계 디렉터리를 만들 때 공통 쓰기 잠금을 획득하고 소유권과 심볼릭 링크 여부를 확인합니다. 근거
-`<state-root>/evidence/tk-browser-verify/<run-id>/README.md`를 생성하고,
+`<state-root>/evidence/tk-browser-verify/<run-id>/README.md`를 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)의 `state-write`로 잠금 밖에서 생성하고,
 **첫 줄**을 `sensitive_regions: <selector 목록 | none(이유)>`의 실제 값으로 씁니다.
 없음을 확인한 경우에만 구체적인 `none(확인 근거)`를 사용합니다. 누락·불확실·무효 값은
 계약 위반이므로 **캡처하지 않고** `Unverifiable`로 중단합니다. 이후 화면이 달라지면
