@@ -19,7 +19,7 @@
 이 경우 실행 형태는 direct로 유지하고 [단일 worker 위임](direct-worker.md) 경계를 적용합니다.
 
 첫 작업의 순서는 근거가 부족하고 틀렸을 때 재작업 비용이 큰 연결을 작은 실행으로 확인할 수
-있는지에 따라 정합니다. 해당할 때 [불확실한 연결 검증](testing.md#uncertain-contract-check)을
+있는지에 따라 정합니다. 해당할 때 [불확실한 연결 검증](testing-conditional.md#uncertain-contract-check)을
 읽고 기존 작업의 테스트 주기에 포함하되, 선행 의존성과 안전한 순서를 보존합니다. 충분한 기존
 근거가 있거나 명확한 작은 수정이면 추가 준비나 별도 prototype 없이 기존 direct 경로를 유지합니다.
 

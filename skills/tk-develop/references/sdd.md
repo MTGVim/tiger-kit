@@ -44,7 +44,7 @@ Execution shape: SDD
 자연스러운 동작 단위가 있으면 독립적으로 리뷰하고 검증할 수 있는 수직 `Unit`을 우선합니다. 이는 `vertical-first`이지 `vertical-only`가 아닙니다. `Cross-cutting refactor`나 `wide migration`을 인위적인 동작 단위로 강제하지 않습니다.
 
 선행 의존성과 안전한 순서 안에서, 근거가 부족하고 가정이 틀렸을 때 재작업 비용이 큰 연결을
-작은 실행으로 확인할 수 있는 Unit을 먼저 선택합니다. 해당할 때 [불확실한 연결 검증](testing.md#uncertain-contract-check)을
+작은 실행으로 확인할 수 있는 Unit을 먼저 선택합니다. 해당할 때 [불확실한 연결 검증](testing-conditional.md#uncertain-contract-check)을
 읽고 실제 소비 경계의 테스트와 fixture를 후속 Unit 및 최종 검증에 이어 씁니다. 충분한 기존 근거가
 있으면 같은 확인을 위한 별도 Unit이나 prototype을 만들지 않습니다.
 

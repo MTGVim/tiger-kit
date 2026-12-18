@@ -56,9 +56,9 @@
 조사 → 개선 → 재평가를 수행한 다음, 공백·위험·완화책을 설명하고 실제로 필요한 경우 예외 승인을 받습니다.
 리팩터링에 따른 사용자 경험 저하를 수용 위험으로 제안하기 전에 같은 컴포넌트와 인접 코드의 로딩·비활성·오류 표시 선례를 조사하고 적용 가능한 완화 선택지를 함께 제시합니다.
 
-코드를 바꾸는 모든 경로에서는 승인 전에 실제 테스트를 조사하고 [준비 상태](testing.md#readiness), [`N/A`와 엔지니어링 예외](testing.md#na-and-engineering-exception), [좋은 테스트 판정](testing.md#good-test-gate), [근거 계약](testing.md#evidence-contract)을 읽습니다. 동작 변경과 버그 수정은 [RED 주기](testing.md#red-green-refactor)를, 동작 보존 리팩터링은 [편집 전 GREEN](testing.md#behavior-preserving-refactoring)을 읽습니다. 불확실한 연결은 [작은 실행](testing.md#uncertain-contract-check), 문자열로 식별 정보를 만들면 [문자열 식별](testing.md#string-derived-identity), 예시만으로 성질을 보호하기 어려우면 [성질 기반 테스트](testing.md#conditional-property-based-testing)를 읽습니다. 조건이 겹치면 해당 절을 모두 읽고, 어디를 읽을지 불명확하면 테스트 문서 전체를 읽습니다. 관찰 가능한 동작, 집중 실행 명령, 필수 테스트 모음, 변경 위험, `N/A`와 엔지니어링 예외의 구별을 확정합니다.
+코드를 바꾸는 모든 경로에서는 승인 전에 실제 테스트를 조사하고 [준비 상태](testing.md#readiness), [`N/A`와 엔지니어링 예외](testing.md#na-and-engineering-exception), [좋은 테스트 판정](testing.md#good-test-gate), [근거 계약](testing.md#evidence-contract)을 읽습니다. 동작 변경과 버그 수정은 [RED 주기](testing.md#red-green-refactor)를, 동작 보존 리팩터링은 [편집 전 GREEN](testing.md#behavior-preserving-refactoring)을 읽습니다. 불확실한 연결은 [작은 실행](testing-conditional.md#uncertain-contract-check), 문자열로 식별 정보를 만들면 [문자열 식별](testing-conditional.md#string-derived-identity), 예시만으로 성질을 보호하기 어려우면 [성질 기반 테스트](testing-conditional.md#conditional-property-based-testing)를 읽습니다. 조건이 겹치면 해당 절을 모두 읽고, 어디를 읽을지 불명확하면 테스트 문서와 [조건부 테스트 기준](testing-conditional.md) 전체를 읽습니다. 관찰 가능한 동작, 집중 실행 명령, 필수 테스트 모음, 변경 위험, `N/A`와 엔지니어링 예외의 구별을 확정합니다.
 사소하거나 문장만 바꾸는 작업에 형식적인 테스트를 추가하지 않습니다. 런타임 검증은 자동 보호를 대체하지 않습니다.
-실행형 Agent Skill/plugin의 실행 구현이나 공개 계약을 바꾸면 [공개 입력과 실행 계약](testing.md#executable-skill-contract)의 조건부 기준을 계획에 반영합니다. 문서·script 중 한쪽만 바꾸더라도 기존 공개 계약의 보존 여부를 확인합니다.
+실행형 Agent Skill/plugin의 실행 구현이나 공개 계약을 바꾸면 [공개 입력과 실행 계약](testing-conditional.md#executable-skill-contract)의 조건부 기준을 계획에 반영합니다. 문서·script 중 한쪽만 바꾸더라도 기존 공개 계약의 보존 여부를 확인합니다.
 저장소의 기존 OpenAPI 명세가 변경되면 비교 입력 확보 여부와 관계없이
 [OpenAPI 호환성](../../tk-review/references/openapi-compatibility.md)을 읽고 조건부 검증을 계획합니다.
 직접 실행이나 SDD의 모든 코드 리뷰에는 [독립 리뷰 프로토콜](../../tk-review/references/review-protocol.md)과
