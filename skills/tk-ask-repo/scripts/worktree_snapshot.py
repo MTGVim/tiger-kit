@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Fingerprint a current-worktree review target and re-check it before the verdict.
+"""Fingerprint a worktree (review target, approved local commit input) and re-check it later.
 
 snapshot [--repo DIR]: print JSON with HEAD, branch, status entries and one
-digest over HEAD, branch, porcelain status, the staged binary diff and the
+digest over the top-level path, HEAD, branch, porcelain status, the staged binary diff and the
 worktree bytes of every unstaged-changed or untracked (non-ignored) path.
 Read-only: writes no files, not even an index refresh (plain `git diff` would).
 verify --expect DIGEST [--repo DIR]: recompute and compare.
 Exit 0: Snapshot / Fresh. Exit 1: Stale (digest differs). Exit 2: Blocked
-(not a work tree, active merge/rebase/cherry-pick/revert/am, unmerged paths,
-dirty submodule, unreadable changed path, Git failure).
+(not a work tree, active merge/rebase/cherry-pick/revert/am/bisect/sequencer,
+held index.lock, unmerged paths, dirty submodule, unreadable changed path,
+Git failure).
 """
 import argparse
 import hashlib
@@ -18,7 +19,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-OPERATIONS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")
+OPERATIONS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply",
+              "sequencer", "BISECT_LOG", "index.lock")
 DIFF = ("--no-ext-diff", "--no-textconv", "--no-color", "--binary", "--full-index", "--no-renames")
 
 
@@ -52,7 +54,7 @@ def snapshot(repo):
                             capture_output=True, env=ENV).stdout.decode().strip() or None
     status = git(top, "status", "--porcelain=v2", "-z", "--untracked-files=all", "--ignore-submodules=none")
     digest = hashlib.sha256()
-    for part in (head or "", branch or ""):
+    for part in (top, head or "", branch or ""):
         digest.update(part.encode() + b"\0")
     digest.update(status)
     entries, hashed = [], []

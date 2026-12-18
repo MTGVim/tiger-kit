@@ -58,7 +58,8 @@ def read_package(base, name, *, validate_cli=False):
         if entry.is_symlink():
             raise DependencyError(f'symlink boundary is not supported: {entry}')
     required = {
-        'tk-ask-repo': ('references/repository/references/worktree-state.md', 'scripts/worktree_state.py'),
+        'tk-ask-repo': ('references/repository/references/worktree-state.md', 'scripts/worktree_state.py',
+                        'scripts/worktree_snapshot.py'),
         'tk-questioning': ('references/overview.md', 'references/questions.md', 'references/visual-questions.md',
                            'scripts/check_chat_questions.py'),
         'tk-skill-vet': ('references/workflow.md', 'references/sources.md', 'scripts/skill_manifest.py'),
