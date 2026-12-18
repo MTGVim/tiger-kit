@@ -686,6 +686,75 @@ def run_local_workspace(args, current):
     print(root)
 
 
+def seed_observation(target):
+    entry = info(target)
+    if entry is None:
+        return None
+    safe_entry(target, entry, directory=False, private=False)
+    return {"device": entry.st_dev, "inode": entry.st_ino, "size": entry.st_size,
+            "mode": stat.S_IMODE(entry.st_mode), "sha256": file_hash(target)}
+
+
+def seed_root(args):
+    current = identity(args.repo)
+    root = local_state_root(current["worktree"], is_git=True)
+    if info(root / ".gitignore") is None or local_workspace_metadata(root, current) is None:
+        raise StateError(f"State root is not prepared; run create --scope SEED.md first: {root}")
+    local_ignore(root)
+    if (current["head"] or "unborn") != args.expect_head:
+        raise StateError(f"HEAD changed: {current['head'] or 'unborn'}")
+    return current, root
+
+
+def run_seed_write(args):
+    # Mechanical part of the Seed write contract; the caller judges task, owner and approval.
+    if args.expect != "absent" and not re.fullmatch(r"[0-9a-f]{64}", args.expect):
+        raise StateError("--expect must be a SHA-256 hex digest or 'absent'")
+    data = args.input.read_bytes()
+    _, root = seed_root(args)
+    target = root / "SEED.md"
+    published = None
+    try:
+        with exclusive(root / WRITER_LOCK), exclusive(root / ".seed-write.lock"):
+            current, root = seed_root(args)
+            if "seed.md" in os.listdir(root):
+                raise StateError(f"Legacy seed.md is present; migrate it with approval first: {root}")
+            home = store("worktrees") / current["key"]
+            if any(info(home / name) is not None for name in ("SEED.md", "seed.md")):
+                raise StateError(f"Home-store Seed copy exists; reconcile it with approval first: {home}")
+            before = seed_observation(target)
+            if (before or {}).get("sha256", "absent") != args.expect:
+                raise StateError(f"SEED.md does not match --expect: {(before or {}).get('sha256', 'absent')}")
+            fd, temporary = tempfile.mkstemp(prefix=".seed-", dir=root)
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    if before:
+                        os.fchmod(handle.fileno(), before["mode"])
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                if seed_observation(target) != before:
+                    raise StateError("SEED.md changed before publish")
+                if before is None:
+                    os.link(temporary, target)  # fails instead of clobbering a new file
+                else:
+                    os.replace(temporary, target)
+                published = {"path": str(target), "before": before}
+            finally:
+                Path(temporary).unlink(missing_ok=True)
+            published["after"] = after = seed_observation(target)
+            if after is None or after["sha256"] != hashlib.sha256(data).hexdigest():
+                raise StateError("Published SEED.md does not match the input")
+    except (StateError, OSError) as error:
+        if published is None:
+            raise
+        # Exit 3: SEED.md was already replaced; the caller must re-read it before any retry.
+        print(json.dumps(published, indent=2), flush=True)
+        print(f"worktree_state: PUBLISHED, then failed: {error}", file=sys.stderr)
+        sys.exit(3)
+    print(json.dumps(published, indent=2))
+
+
 def prepare_secret_directory(args, current):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", args.run_id):
         raise StateError("Run ID must have 1–128 ASCII letters, digits, underscores or hyphens and start with a letter or digit")
@@ -1065,6 +1134,13 @@ def main():
     sub.add_argument("--repo", required=True, type=Path)
     sub.add_argument("--run-id", required=True)
     sub.set_defaults(handler=run_workspace)
+    sub = commands.add_parser("seed-write")
+    sub.add_argument("--repo", required=True, type=Path)
+    sub.add_argument("--input", required=True, type=Path)
+    sub.add_argument("--expect", required=True, help="current SEED.md SHA-256 or 'absent'")
+    sub.add_argument("--expect-head", required=True,
+                     help="checkout HEAD the caller verified, or 'unborn'")
+    sub.set_defaults(handler=run_seed_write)
     commands.add_parser("inventory").set_defaults(handler=lambda _: inventory())
     for name in ("cleanup-plan", "cleanup-apply", "restore-plan", "restore-apply"):
         sub = commands.add_parser(name)

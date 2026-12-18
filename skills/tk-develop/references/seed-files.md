@@ -18,9 +18,23 @@
 
 ## 같은 checkout의 writer 조정
 
-Seed를 생성·수정하는 writer는 **최종 재확인부터 임시 파일 publish와 결과 확인까지** 같은 worktree의 배타 lock을 사용합니다. 같은 worktree 상태 루트를 공유하는 `tk-develop`, SDD와 PR follow-up writer는 같은 lock 경로를 사용하며 대화 턴·worker 분리·개별 스킬 실행 순서를 상호 배제로 취급하지 않습니다. 새 runtime이나 공용 상태 관리자를 만들지 않습니다.
+Seed를 생성·수정하는 writer는 **최종 재확인부터 임시 파일 publish와 결과 확인까지** 같은 worktree의 배타 lock을 사용합니다. 정본 `SEED.md` 쓰기는 `create --scope SEED.md`로 상태 루트를 준비한 뒤 설치된 `tk-ask-repo/scripts/worktree_state.py`의 `seed-write` 한 번으로 수행합니다.
 
-승인 전 읽기는 제안 근거로만 사용하며 lock을 잡고 기다리지 않습니다. 그때 읽은 기존 파일 ID·hash·내용·소유권과 작업 정보는 승인된 writer의 snapshot으로 넘기지 않습니다. 실제 writer는 승인을 받은 뒤 안전한 상태 경로를 확인하고 공통 worktree write lock을 획득한 상태에서 `<state-root>/.seed-write.lock` 디렉터리를 원자적으로 `mkdir`하여 획득합니다. lock을 얻은 뒤에만 writer의 모든 기존 파일 존재·identity·hash 조회, task/scope/owner/approval 대조와 쓰기 전 재확인을 시작합니다. 현재 호스트·파일시스템에서 서로 다른 process가 같은 lock을 상호 배타적으로 관찰할 수 있음을 입증할 수 없으면 쓰기를 `Blocked`로 멈춥니다. lock 경로가 이미 있거나 심볼릭 링크·예상 밖 항목·identity 충돌이 있으면 기다리며 덮어쓰거나 lock을 지우지 않고 `Blocked`를 반환합니다. direct/no-Seed와 진단 전용 흐름은 lock 경로를 포함해 홈과 레거시 위치의 Seed 상태에 접근하지 않습니다.
+```sh
+python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py seed-write \
+  --repo /absolute/worktree --input <승인된-새-내용-파일> \
+  --expect <승인 후 읽은 SEED.md의 SHA-256 | absent> --expect-head <확인한 checkout HEAD | unborn>
+```
+
+1. 승인 뒤 writer는 정본을 읽어 SHA-256을 계산하고 그 내용과 현재 task ID, PR head로 task, scope, owner와 approval을 대조합니다.
+2. 도우미는 공통 writer lock과 `.seed-write.lock`을 차례로 `mkdir`로 획득합니다. lock 안에서 상태 루트와 Git 제외 설정, worktree 식별과 `--expect-head`를 다시 확인합니다. 디렉터리 항목 이름이 `seed.md`인 레거시 파일이나 홈 상태 사본이 있으면 차단합니다. 대소문자 비구분 파일시스템에서 같은 파일이어도 이름이 `seed.md`이면 승인된 이전이 먼저 필요합니다.
+3. 정본이 일반 파일·현재 사용자 소유·단일 링크인지와 `--expect` hash를 확인합니다. 같은 상태 루트의 임시 파일에 기존 권한으로 쓰고, publish 직전에 identity·크기·권한·hash를 재대조합니다. 정본이 없으면 덮어쓰지 않는 link로, 있으면 `os.replace`로 publish합니다. 교체한 파일의 hash를 다시 읽어 입력과 대조하고 두 lock의 identity를 확인한 뒤 해제합니다.
+
+종료 코드 0이면 출력의 `before`·`after`를 기록하고 새 파일의 Ready 마커와 작업 식별 정보를 확인합니다. 종료 코드 1은 publish 전에 멈춘 `Blocked`이며 아무 파일도 바뀌지 않았습니다. 출력된 사유를 보고하고 갱신된 근거와 필요한 승인으로 준비를 다시 합니다. 종료 코드 3은 `SEED.md`가 이미 교체된 뒤 확인이나 lock 해제에 실패한 상태입니다. 출력된 `after`와 실제 파일을 다시 읽고, 남은 lock 경로를 보고하며 같은 내용을 다시 쓰지 않습니다.
+
+hash 대조는 lock 안의 `SEED.md` 바이트가 writer가 판단한 바이트와 같음을 보장합니다. 따라서 그 내용에서 읽은 task·owner·scope·approval 판단은 lock 안 재확인과 동등합니다. 같은 내용으로 다시 만든 파일은 inode가 달라도 통과하며, 내용이 같으므로 판단에 영향이 없습니다. 현재 task ID와 PR head는 lock 밖 판단이므로 도우미 호출 직전에 다시 확인하고, checkout HEAD는 `--expect-head`로 lock 안에서 대조합니다. 같은 worktree 상태 루트를 공유하는 `tk-develop`, SDD와 PR follow-up writer는 같은 lock 경로를 사용하며 대화 턴·worker 분리·개별 스킬 실행 순서를 상호 배제로 취급하지 않습니다. 새 runtime이나 공용 상태 관리자를 만들지 않습니다.
+
+승인 전 읽기는 제안 근거로만 사용하며 lock을 잡고 기다리지 않습니다. 그때 읽은 기존 파일 ID·hash·내용·소유권과 작업 정보는 승인된 writer의 snapshot으로 넘기지 않습니다. 실제 writer는 승인을 받은 뒤 안전한 상태 경로를 확인하고 공통 worktree write lock을 획득한 상태에서 `<state-root>/.seed-write.lock` 디렉터리를 원자적으로 `mkdir`하여 획득합니다. lock을 얻은 뒤에만 writer의 모든 기존 파일 존재·identity·hash 조회, task/scope/owner/approval 대조와 쓰기 전 재확인을 시작합니다. `seed-write`는 위의 hash 대조로 이 순서를 동등하게 대체합니다. 현재 호스트·파일시스템에서 서로 다른 process가 같은 lock을 상호 배타적으로 관찰할 수 있음을 입증할 수 없으면 쓰기를 `Blocked`로 멈춥니다. lock 경로가 이미 있거나 심볼릭 링크·예상 밖 항목·identity 충돌이 있으면 기다리며 덮어쓰거나 lock을 지우지 않고 `Blocked`를 반환합니다. direct/no-Seed와 진단 전용 흐름은 lock 경로를 포함해 홈과 레거시 위치의 Seed 상태에 접근하지 않습니다.
 
 lock을 획득한 뒤 현재 checkout, PR/head, task, scope, Seed 소유권, 해당 파일의 `lstat` identity, 크기와 SHA-256 및 승인 대상 내용을 다시 읽습니다. 승인 대기 전 스냅샷을 이미 가지고 있으면 같은 항목과 byte hash가 여전히 일치할 때만 사용합니다. 하나라도 달라지면 아무 파일도 publish·rename·삭제하지 않고 실행 소유 임시 파일만 정리한 뒤, lock을 해제하고 `Blocked`로 돌아가 갱신된 근거와 필요한 승인으로 준비를 다시 합니다. 오래된 승인이나 snapshot을 새 내용에 자동 재적용하지 않습니다.
 
