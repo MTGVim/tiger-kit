@@ -16,7 +16,7 @@
 작고 명확하며 메인이 필요한 맥락을 이미 가진 작업은 direct를 유지합니다. 메인의 구현 자체를 금지하지 않습니다.
 긴 탐색·큰 출력을 격리할 이점이 브리프 작성·디스패치·결과 대조 비용보다 클 때만 단일 worker 위임을 검토합니다.
 하나의 일관된 작업을 위임한다는 이유만으로 다중 Unit·Seed·SDD나 추가 리뷰 단계를 만들지 않습니다.
-이 경우 실행 형태는 direct로 유지하고 [로컬 실행](local-execution.md#direct-execution-and-completion)의 단일 worker 경계를 적용합니다.
+이 경우 실행 형태는 direct로 유지하고 [단일 worker 위임](direct-worker.md) 경계를 적용합니다.
 
 첫 작업의 순서는 근거가 부족하고 틀렸을 때 재작업 비용이 큰 연결을 작은 실행으로 확인할 수
 있는지에 따라 정합니다. 해당할 때 [불확실한 연결 검증](testing.md#uncertain-contract-check)을
