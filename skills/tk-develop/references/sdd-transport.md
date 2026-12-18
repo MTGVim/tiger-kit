@@ -8,7 +8,14 @@
 
 파일 전달에는 평면적인 `<state-root>/sdd-tmp/`를 사용합니다. 처음 쓰기 전에 [산출물 경로](../../tk-ask-repo/references/output-paths.md)에 따라 현재 worktree에 귀속된 실행 소유 경로를 확인합니다. 필요한 파일이 안전하게 쓰일 수 없거나 자식에게 보이지 않으면 디스패치 전에 `Blocked | Unverifiable`을 반환합니다.
 
-실행별 또는 계획별 계층을 만들지 않습니다. 작업 식별자(있는 경우 Seed·`Unit`)와 범위를 포함한 고유 파일명을 사용합니다. 저장소·작업·정확한 revision/변경 범위와 자식 환경에서 접근 가능한 경로를 브리프에 결합합니다. 미커밋 변경은 HEAD만으로 식별하지 않고 staged·unstaged 전체 diff와 관련 untracked 자료의 해시도 결합합니다. 자식이 읽는 동안 원본을 그대로 보존합니다.
+실행별 또는 계획별 계층을 만들지 않습니다. 작업 식별자(있는 경우 Seed·`Unit`)와 범위를 포함한 고유 파일명을 사용합니다. 저장소·작업·정확한 revision/변경 범위와 자식 환경에서 접근 가능한 경로를 브리프에 결합합니다. 미커밋 변경은 HEAD만으로 식별하지 않습니다. 설치된 `tk-ask-repo` 도우미의 `snapshot`을 한 번 실행해 HEAD·브랜치·상태와 staged·unstaged diff, 무시되지 않은 모든 untracked 내용을 묶은 `digest`를 브리프에 결합합니다. 자식이 읽는 동안 원본을 그대로 보존합니다. 컨트롤러는 읽기만 하는 자식의 판정을 채택하기 전에 같은 `digest`로 `verify`를 실행합니다.
+
+```sh
+python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_snapshot.py snapshot --repo <worktree>
+python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_snapshot.py verify --repo <worktree> --expect <digest>
+```
+
+`snapshot`이 종료 코드 2(`Blocked`: 진행 중인 Git 작업, 충돌, dirty submodule, 중첩 저장소처럼 읽을 수 없는 경로)를 반환하면 디스패치 전에 `Blocked | Unverifiable`을 반환합니다. `verify`가 1(`Stale`)이나 2를 반환하면 그 자식 판정을 `Unverifiable`로 다룹니다. 범위 밖 untracked 파일의 변경도 `Stale`로 셉니다.
 
 자식은 [diff 파일 분할 읽기](../../tk-review/references/diff-file-reading.md) 기준으로 필요한 전체 근거를 확인합니다. 경로 접근 실패·잘림·revision/범위 불일치는 성공이 아닙니다. 원본을 보존하고 권한 안에서 누락된 부분을 충실하게 분할 전달하거나 같은 후보의 접근 가능한 묶음으로 복구합니다. 확인하지 못한 범위는 `Unverifiable`로 남깁니다. 파일 전달은 검토 범위를 줄이거나 새 접근 권한을 부여하지 않습니다.
 

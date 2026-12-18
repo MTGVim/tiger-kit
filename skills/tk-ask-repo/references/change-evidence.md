@@ -3,11 +3,12 @@
 
 변경 모드에서는 초안을 작성하기 전에 저장소와 요청 대상을 확정합니다. 전체
 base/head SHA와 비교 의미를 고정합니다. PR/브랜치는 보통 merge base를 사용하고, 명시적인
-범위는 그 양 끝점을 사용합니다. worktree는 HEAD와 별도의 staged/unstaged diff,
-관련 untracked 파일의 해시를 사용합니다. PR에 접근할 수 없으면 PR 근거의 공백을 별도로 기록합니다.
+범위는 그 양 끝점을 사용합니다. worktree는 `python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_snapshot.py snapshot --repo <worktree>`
+한 번으로 HEAD·staged/unstaged diff·untracked 내용을 묶은 `digest`를 고정합니다. 초안을 넘기기 전에
+`verify --expect <digest>`로 다시 확인합니다. `Stale`이면 새로 고정해 근거를 다시 읽고, `Blocked`이면 해당 근거를 `Unverifiable`로 기록합니다. PR에 접근할 수 없으면 PR 근거의 공백을 별도로 기록합니다.
 두 스냅샷에서 주변 호출자, 모델, 테스트와 설정을 읽습니다. 삭제된
-코드는 base 행으로, 새 코드는 head 행으로 인용합니다. 커밋하지 않은 파일은 기록된 콘텐츠
-해시와 스냅샷 행 번호로 검사한 원본을 식별합니다.
+코드는 base 행으로, 새 코드는 head 행으로 인용합니다. 커밋하지 않은 파일은 고정한 `digest`와
+그 스냅샷에서 읽은 행 번호로 검사한 원본을 식별합니다.
 변경된 행만이 아니라 동작, 보존된 불변 조건과 중요한 경계 사례를 추적합니다.
 참조된 issue/RFC/ADR의 의도는 코드로 확인한 동작과 별도로 읽습니다. 깨졌거나
 검증되지 않은 불변 조건은 설명의 한계로 공개한 상태를 유지합니다. 결함 판정은 `tk-review`가 담당합니다.
