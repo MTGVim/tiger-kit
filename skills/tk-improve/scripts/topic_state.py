@@ -140,6 +140,45 @@ def change_lock(topic: str, state: dict, delivery: bool, claim, release, recover
         os.close(folder)
 
 
+def patch_ledger(text: str, patch: str) -> str:
+    # Line edits for ledger.md so a run need not regenerate the whole file:
+    #   "- 라벨: 내용" replaces the one "- 라벨:" line (appends it if absent),
+    #   "+ 라벨: 항목" appends ", 항목" to that one line, "! 라벨" deletes it.
+    lines = text.splitlines(True)
+    if lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
+    ops = [raw for raw in patch.splitlines() if raw.strip()]
+    if not ops:
+        raise ValueError("장부 변경이 비었습니다.")
+    for raw in ops:
+        op, _, rest = raw.partition(" ")
+        label = rest.partition(":")[0].strip() if op != "!" else rest.strip()
+        value = rest.partition(":")[2].strip()
+        if op not in ("-", "+", "!") or not label or (op != "!" and (":" not in rest or not value)):
+            raise ValueError(f"장부 변경 줄을 해석할 수 없습니다: {raw}")
+        hits = [i for i, line in enumerate(lines) if line.startswith(f"- {label}:")]
+        if len(hits) > 1:
+            raise ValueError(f"라벨이 여러 줄에 있습니다: {label}")
+        if op == "-":
+            if hits and label.startswith("유효 채택 SHA"):
+                raise ValueError("채택 SHA 줄은 교체하지 않습니다. `+`로 항목을 더하세요.")
+            if hits:
+                lines[hits[0]] = f"- {label}: {value}\n"
+            else:
+                lines.append(f"- {label}: {value}\n")
+        elif not hits:
+            raise ValueError(f"장부에 라벨이 없습니다: {label}")
+        elif op == "!":
+            del lines[hits[0]]
+        else:
+            line = lines[hits[0]].rstrip()
+            end = "." if line.endswith(".") and not line.endswith("..") else ""
+            line = line.removesuffix(end)
+            sep = ", " if not line.endswith(":") else " "
+            lines[hits[0]] = f"{line}{sep}{value.removesuffix('.') if end else value}{end}\n"
+    return "".join(lines)
+
+
 def write_ledger(topic: str, state: dict, owner: str, data: bytes) -> dict:
     # Mechanical part of 「반영과 회차 기록」: only the run holding .run.lock replaces ledger.md.
     if not state["registered"]:
@@ -290,6 +329,8 @@ def main() -> None:
     actions.add_argument("--release", metavar="RUN_ID")
     actions.add_argument("--inspect", action="store_true")
     actions.add_argument("--write-ledger", metavar="RUN_ID", help="표준 입력의 장부 전체로 ledger.md를 원자적으로 교체")
+    actions.add_argument("--patch-ledger", metavar="RUN_ID",
+                         help="표준 입력의 줄 변경(- 교체, + 항목 추가, ! 삭제)을 ledger.md에 적용해 원자적으로 교체")
     actions.add_argument("--source-check", action="store_true",
                          help="표준 입력의 list_scheduled_tasks 결과로 이 worktree가 등록 예약의 실행인지 대조")
     actions.add_argument("--adopted-check", metavar="BASE_REF",
@@ -307,6 +348,12 @@ def main() -> None:
             if args.delivery or args.recover is not None:
                 parser.error("--write-ledger는 다른 옵션과 함께 쓰지 않습니다.")
             result = write_ledger(args.topic, result, args.write_ledger, sys.stdin.buffer.read())
+        elif args.patch_ledger is not None:
+            if args.delivery or args.recover is not None:
+                parser.error("--patch-ledger는 다른 옵션과 함께 쓰지 않습니다.")
+            current = (Path(result["path"]) / "ledger.md").read_text(encoding="utf-8")
+            patched = patch_ledger(current, sys.stdin.buffer.read().decode("utf-8"))
+            result = write_ledger(args.topic, result, args.patch_ledger, patched.encode("utf-8"))
         elif args.source_check:
             result = source_check(args.topic, result, sys.stdin.buffer.read(), args.tolerance, args.project_id)
             print(json.dumps(result, ensure_ascii=False))
