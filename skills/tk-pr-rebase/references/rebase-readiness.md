@@ -10,6 +10,14 @@
 
 merge 가능 상태만으로 base 상태를 확정할 수 없다면 현재 base ref SHA를 읽고, base 저장소에서 그 정확한 SHA를 정확한 PR head SHA와 비교합니다. GitHub가 두 커밋 모두의 근거를 반환한 경우에만 비교를 사용합니다. fork 간 비교이거나 비교가 불가능한 경우에는 브랜치가 최신이라는 근거가 되지 않습니다.
 
+인증된 `gh`가 있으면 이 절과 아래 [base 평가](#base-assessment)의 상태 분류를 설치된 도우미 한 번으로 수행합니다.
+
+```sh
+python3 /absolute/installed-skills/tk-pr-rebase/scripts/base_readiness.py --repo <owner>/<repo> --number <PR>
+```
+
+도우미는 PR을 읽고 merge 가능성이 `null`이나 `unknown`이면 3초 뒤 한 번 다시 읽습니다. 출력 JSON에는 base·head의 저장소/ref/SHA, 현재 base ref SHA(`base.current_sha`), `mergeable`, `mergeable_state`, 검증된 비교(`compare`)가 들어 있습니다. GitHub가 두 커밋을 모두 돌려주지 않은 비교는 `compare`를 비우고 `compare_error`에 이유를 남깁니다. 250개를 넘는 head 커밋처럼 응답이 잘린 경우도 여기에 해당합니다. `verdict`는 `conflict`(`dirty`), `behind`, `no_rebase_evidence`, `unverifiable` 중 하나입니다. `clean`은 PR의 base SHA가 현재 base ref와 같거나 검증된 비교의 `behind_by`가 0일 때만 `no_rebase_evidence`입니다. fork 비교에서는 `behind_by > 0`만 판정 근거로 씁니다. 종료 코드 2는 PR이 열려 있지 않거나 GitHub를 읽지 못한 `Blocked`와 인자 오류입니다. 아래 목적 확인은 도우미 결과와 별도로 수행합니다. 도우미를 쓸 수 없으면 이 절을 직접 수행합니다.
+
 <a id="purpose-before-refresh"></a>
 ## 갱신 전 목적 확인
 
