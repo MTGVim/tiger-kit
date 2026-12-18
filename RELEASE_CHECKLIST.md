@@ -13,7 +13,7 @@
 python3 scripts/release_check.py
 ```
 
-도우미는 의존성 메타데이터 검사, Codex 스킬 표시명(`interface.display_name`) 재정의 검사, `skills`·`scripts`의 Python 구문 검사, `skills` 아래 `.js`·`.mjs`의 `node --check`, `git diff --check`, 확장자별 파일명 규칙 검사를 모두 실행합니다. 검사마다 `PASS` 또는 `FAIL`을 출력하고 실패한 검사의 출력을 함께 보여 줍니다. 하나라도 실패하면 종료 코드 1로 끝납니다. PyYAML이 없는 Python으로 실행하면 앞의 두 검사가 `FAIL`로 나오므로 PyYAML이 있는 승인된 Python으로 다시 실행합니다.
+도우미는 의존성 메타데이터 검사, Codex 스킬 표시명(`interface.display_name`) 재정의 검사, `skills`·`scripts`의 Python 구문 검사, `skills` 아래 `.js`·`.mjs`의 `node --check`, `git diff --check`, 확장자별 파일명 규칙 검사, Git 추적 Markdown의 상대 링크 대상과 `#anchor` 검사를 모두 실행합니다. 링크 검사는 코드 블록과 인라인 코드 안의 링크를 건너뜁니다. 앵커는 제목의 코드 표기와 링크 글자를 살린 GitHub 제목 slug(중복 제목의 `-1` 접미사 포함), 제목 끝의 `{#id}`, `<a id>`·`<a name>`으로 판정합니다. 참조형 링크, 4칸 들여쓴 코드, 밑줄 강조가 든 제목은 판정하지 않거나 다르게 볼 수 있습니다. 검사마다 `PASS` 또는 `FAIL`을 출력하고 실패한 검사의 출력을 함께 보여 줍니다. 하나라도 실패하면 종료 코드 1로 끝납니다. PyYAML이 없는 Python으로 실행하면 앞의 두 검사가 `FAIL`로 나오므로 PyYAML이 있는 승인된 Python으로 다시 실행합니다.
 
 `dependencies.json`을 바꿨으면 동일한 실제 설치 도우미로 bundled catalog를 갱신한 후 위 검사를 실행합니다.
 
@@ -26,7 +26,7 @@ python3 scripts/skill_dependencies.py build-catalog \
 
 - [ADR 0008](docs/adr/0008-unify-source-filenames.md)에 따라 **저장소 전체 Git 추적 파일**을 검사합니다. `.py`는 `snake_case`, `.js`·`.mjs`·`.css`·`.html`·`.json`은 `kebab-case`입니다. 추가 점·밑줄·대문자 등 위반이 있으면 `main` 반영을 중단합니다. 고정 파일명 예외는 근거와 범위를 먼저 문서화합니다.
 - 이름을 바꾼 파일마다 과거 경로 참조가 남았는지 `git grep -n -F '<이전 파일명>' -- .`으로 확인합니다. 결과가 있으면 서로 다른 소유자의 동명 파일인지 실제로 확인합니다. 새 파일의 정확한 경로 존재, Python·JS import, 설치·패키징 명령과 생성물의 상대 자원을 확인합니다.
-- 변경된 Markdown 상대 링크는 원본 파일 위치를 기준으로 해석하여 대상 파일과 `#anchor`를 확인합니다. 파일명 검사나 문자열 검색만으로 링크·런타임 검증을 대신하지 않습니다. 실제 빌드와 실행이 불가능하면 미검증으로 보고하고 통과를 선언하지 않습니다.
+- Markdown 상대 링크의 대상 파일과 `#anchor`는 기본 명령의 `Markdown 링크` 검사가 원본 파일 위치를 기준으로 확인합니다. HTML 등 다른 형식 안의 링크와 런타임 자원은 직접 확인하고, 파일명 검사나 문자열 검색만으로 링크·런타임 검증을 대신하지 않습니다. 실제 빌드와 실행이 불가능하면 미검증으로 보고하고 통과를 선언하지 않습니다.
 
 ## 변경에 맞는 실행 확인
 
