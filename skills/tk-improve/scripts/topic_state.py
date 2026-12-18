@@ -242,20 +242,69 @@ def round_start(topic: str, state: dict, owner: str, body: str) -> dict:
         f"- 호출·실행 worktree: {worktree} (브랜치 {branch})\n- 최초 기준 SHA: {head}\n"
         f"{body.rstrip()}\n"
     )
-    helper = Path(__file__).resolve().parents[2] / "tk-ask-repo" / "scripts" / "worktree_state.py"
-    for args, data in (
-        (["create", "--repo", worktree, "--scope", "evidence"], None),
-        (["state-write", "--repo", worktree, "--path", f"evidence/tk-improve/{round_id}/start.md"], text),
-    ):
-        done = subprocess.run([sys.executable, str(helper), *args], input=data, capture_output=True, text=True,
-                              timeout=60)
-        if done.returncode:
-            raise ValueError(f"worktree_state.py {args[0]} 실패: {done.stderr.strip() or done.stdout.strip()}")
-    record = json.loads(done.stdout)
+    worktree_state(["create", "--repo", worktree, "--scope", "evidence"])
+    record = json.loads(worktree_state(
+        ["state-write", "--repo", worktree, "--path", f"evidence/tk-improve/{round_id}/start.md"], text))
     patch = f"- 진행 중 회차: {round_id} (실행 {owner}), 실행 worktree {worktree}, 시작 {record['path']}\n"
     write_ledger(topic, state, owner, patch_ledger(ledger, patch).encode("utf-8"))
     return {"round": round_id, "start": record["path"], "sha256": record["sha256"], "base": head,
             "branch": branch, "worktree": worktree}
+
+
+def worktree_state(args: list, data=None) -> str:
+    helper = Path(__file__).resolve().parents[2] / "tk-ask-repo" / "scripts" / "worktree_state.py"
+    done = subprocess.run([sys.executable, str(helper), *args], input=data, capture_output=True, text=True,
+                          timeout=60)
+    if done.returncode:
+        raise ValueError(f"worktree_state.py {args[0]} 실패: {done.stderr.strip() or done.stdout.strip()}")
+    return done.stdout
+
+
+def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
+    # Mirror of round_start: write the round result.md and close the ledger's 진행 중 회차 from lock/Git facts.
+    if not state["registered"]:
+        raise ValueError("등록한 주제에서만 회차를 끝낼 수 있습니다.")
+    if not body.strip():
+        raise ValueError("표준 입력에 회차 결과를 적으세요.")
+    run = read_lock(Path(state["path"]) / ".run.lock")
+    if run is None or run["owner"] != owner or run["topic"] != topic:
+        raise ValueError("이 실행 ID가 보유한 주제 잠금이 필요합니다.")
+    worktree = run["worktree"]
+    if worktree != str(git_path("--show-toplevel")):
+        raise ValueError(f"잠금의 실행 worktree에서 실행하세요: {worktree}")
+    if git("-C", worktree, "status", "--porcelain", "--untracked-files=normal"):
+        raise ValueError(f"실행 worktree가 깨끗하지 않아 마지막 HEAD를 확정할 수 없습니다: {worktree}")
+    ledger = (Path(state["path"]) / "ledger.md").read_text(encoding="utf-8")
+    open_rounds = [line for line in ledger.splitlines() if line.startswith("- 진행 중 회차:")]
+    match = re.fullmatch(r"- 진행 중 회차: (\d{8}T\d{6}) \(실행 (.+)\), 실행 worktree (.+), 시작 (.+)",
+                         open_rounds[0], re.ASCII) if len(open_rounds) == 1 else None
+    if not match or match[2] != owner or match[3] != worktree:
+        raise ValueError("장부에 이 실행·worktree의 진행 중 회차 줄이 하나 있어야 합니다.")
+    round_id, start = match[1], Path(match[4])
+    if start != Path(worktree) / ".tigerkit" / "evidence" / "tk-improve" / round_id / "start.md":
+        raise ValueError(f"진행 중 회차의 start.md 경로가 이 회차의 기록 위치가 아닙니다: {start}")
+    base = [line.split(":", 1)[1].strip() for line in start.read_text(encoding="utf-8").splitlines()
+            if line.startswith("- 최초 기준 SHA:")]
+    if len(base) != 1:
+        raise ValueError(f"start.md에서 최초 기준 SHA를 읽을 수 없습니다: {start}")
+    head = git("-C", worktree, "rev-parse", "HEAD")
+    branch = git("-C", worktree, "branch", "--show-current") or "(detached)"
+    previous = [line.split(":", 1)[1].strip().split(" (", 1)[0] for line in ledger.splitlines()
+                if line.startswith("- 결과 파일:")]
+    tail = f" (이전: {previous[0]}; 그 이전은 해당 결과 파일과 git log 참조)" if len(previous) == 1 else ""
+
+    def patch(result_path: str) -> str:
+        return (
+            f"- 마지막 회차: {owner}(회차 {round_id}), 실행 worktree {worktree} "
+            f"(브랜치 {branch}, 기준 {base[0][:8]}, HEAD {head})\n"
+            f"- 결과 파일: {result_path}{tail}\n! 진행 중 회차\n"
+        )
+
+    patch_ledger(ledger, patch("-"))  # fail before result.md exists if the ledger cannot take the patch
+    record = json.loads(worktree_state(
+        ["state-write", "--repo", worktree, "--path", f"evidence/tk-improve/{round_id}/result.md"], body.rstrip() + "\n"))
+    write_ledger(topic, state, owner, patch_ledger(ledger, patch(record["path"])).encode("utf-8"))
+    return {"round": round_id, "result": record["path"], "sha256": record["sha256"], "base": base[0], "head": head}
 
 
 def source_check(topic: str, state: dict, data: bytes, tolerance: int, project) -> dict:
@@ -380,6 +429,8 @@ def main() -> None:
                          help="표준 입력의 줄 변경(- 교체, + 항목 추가, ! 삭제)을 ledger.md에 적용해 원자적으로 교체")
     actions.add_argument("--round-start", metavar="RUN_ID",
                          help="잠금·Git의 고정 사실과 표준 입력의 시험 순서로 회차 start.md를 쓰고 장부에 진행 중 회차를 표시")
+    actions.add_argument("--round-end", metavar="RUN_ID",
+                         help="표준 입력의 회차 결과로 result.md를 쓰고 장부의 마지막 회차·결과 파일을 갱신하고 진행 중 회차를 지움")
     actions.add_argument("--source-check", action="store_true",
                          help="표준 입력의 list_scheduled_tasks 결과로 이 worktree가 등록 예약의 실행인지 대조")
     actions.add_argument("--adopted-check", metavar="BASE_REF",
@@ -407,6 +458,10 @@ def main() -> None:
             if args.delivery or args.recover is not None:
                 parser.error("--round-start는 다른 옵션과 함께 쓰지 않습니다.")
             result = round_start(args.topic, result, args.round_start, sys.stdin.buffer.read().decode("utf-8"))
+        elif args.round_end is not None:
+            if args.delivery or args.recover is not None:
+                parser.error("--round-end는 다른 옵션과 함께 쓰지 않습니다.")
+            result = round_end(args.topic, result, args.round_end, sys.stdin.buffer.read().decode("utf-8"))
         elif args.source_check:
             result = source_check(args.topic, result, sys.stdin.buffer.read(), args.tolerance, args.project_id)
             print(json.dumps(result, ensure_ascii=False))
