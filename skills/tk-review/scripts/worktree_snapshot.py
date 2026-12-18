@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Fingerprint a current-worktree review target and re-check it before the verdict.
+
+snapshot [--repo DIR]: print JSON with HEAD, branch, status entries and one
+digest over HEAD, branch, porcelain status, the staged binary diff and the
+worktree bytes of every unstaged-changed or untracked (non-ignored) path.
+Read-only: writes no files, not even an index refresh (plain `git diff` would).
+verify --expect DIGEST [--repo DIR]: recompute and compare.
+Exit 0: Snapshot / Fresh. Exit 1: Stale (digest differs). Exit 2: Blocked
+(not a work tree, active merge/rebase/cherry-pick/revert/am, unmerged paths,
+dirty submodule, unreadable changed path, Git failure).
+"""
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+OPERATIONS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")
+DIFF = ("--no-ext-diff", "--no-textconv", "--no-color", "--binary", "--full-index", "--no-renames")
+
+
+class Blocked(Exception):
+    pass
+
+
+# Keep status from refreshing the index; ignore a caller's repository overrides.
+ENV = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+ENV["GIT_OPTIONAL_LOCKS"] = "0"
+
+
+def git(repo, *args):
+    done = subprocess.run(["git", "-C", repo, *args], capture_output=True, env=ENV)
+    if done.returncode:
+        raise Blocked(f"git {args[0]} failed: {done.stderr.decode(errors='replace').strip()}")
+    return done.stdout
+
+
+def snapshot(repo):
+    if git(repo, "rev-parse", "--is-inside-work-tree").strip() != b"true":
+        raise Blocked("not inside a work tree")
+    top = os.fsdecode(git(repo, "rev-parse", "--show-toplevel").strip())
+    active = [n for n in OPERATIONS
+              if Path(top, git(top, "rev-parse", "--git-path", n).decode().strip()).exists()]
+    if active:
+        raise Blocked(f"active Git operation: {active}")
+    head = subprocess.run(["git", "-C", top, "rev-parse", "--verify", "-q", "HEAD"],
+                          capture_output=True, env=ENV).stdout.decode().strip() or None
+    branch = subprocess.run(["git", "-C", top, "symbolic-ref", "-q", "HEAD"],
+                            capture_output=True, env=ENV).stdout.decode().strip() or None
+    status = git(top, "status", "--porcelain=v2", "-z", "--untracked-files=all", "--ignore-submodules=none")
+    digest = hashlib.sha256()
+    for part in (head or "", branch or ""):
+        digest.update(part.encode() + b"\0")
+    digest.update(status)
+    entries, hashed = [], []
+    tokens = status.split(b"\0")
+    i = 0
+    while i < len(tokens):
+        token = tokens[i].decode(errors="surrogateescape")
+        i += 1
+        if not token:
+            continue
+        kind = token[0]
+        if kind == "u":
+            raise Blocked(f"unmerged path: {token.split(' ', 10)[-1]}")
+        if kind in "12":
+            fields = token.split(" ", 8 if kind == "1" else 9)
+            path = fields[-1]
+            if kind == "2":
+                i += 1  # original path of a rename/copy follows
+            sub = fields[2]
+            if sub.startswith("S") and sub != "S...":
+                raise Blocked(f"dirty submodule: {path} ({sub})")
+            entries.append({"xy": fields[1], "path": path})
+            if fields[1][1] != ".":
+                hashed.append(path)
+        elif kind == "?":
+            path = token[2:]
+            hashed.append(path)
+            entries.append({"xy": "??", "path": path})
+    digest.update(hashlib.sha256(git(top, "diff", "--cached", *DIFF)).digest())
+    for path in hashed:
+        file = Path(top, path)
+        try:
+            if file.is_symlink():
+                content = hashlib.sha256(b"link:" + os.fsencode(os.readlink(file)))
+            elif not file.exists():
+                content = hashlib.sha256(b"deleted")
+            elif file.is_dir():
+                raise Blocked(f"untracked directory, likely a nested repository: {path}")
+            else:
+                content = hashlib.sha256(oct(file.stat().st_mode).encode() + b":")
+                with file.open("rb") as handle:
+                    for chunk in iter(lambda: handle.read(1 << 20), b""):
+                        content.update(chunk)
+        except OSError as error:
+            raise Blocked(f"unreadable changed path: {path} ({error.strerror})")
+        digest.update(os.fsencode(path) + b"\0" + content.digest())
+    return {"repo": top, "head": head, "branch": branch, "entries": entries, "digest": digest.hexdigest()}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("command", choices=("snapshot", "verify"))
+    parser.add_argument("--repo", default=".")
+    parser.add_argument("--expect", help="digest printed by snapshot (verify only)")
+    args = parser.parse_args()
+    if args.command == "verify" and not args.expect:
+        parser.error("verify requires --expect")
+    try:
+        result = snapshot(args.repo)
+    except Exception as error:  # any failure is Blocked (2), never Stale (1)
+        print(json.dumps({"status": "Blocked", "reason": f"{type(error).__name__}: {error}"}))
+        return 2
+    if args.command == "snapshot":
+        print(json.dumps({"status": "Snapshot", **result}))
+        return 0
+    fresh = result["digest"] == args.expect
+    print(json.dumps({"status": "Fresh" if fresh else "Stale", "expected": args.expect, **result}))
+    return 0 if fresh else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
