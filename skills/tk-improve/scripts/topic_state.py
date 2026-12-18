@@ -211,6 +211,53 @@ def write_ledger(topic: str, state: dict, owner: str, data: bytes) -> dict:
         os.close(folder)
 
 
+def round_start(topic: str, state: dict, owner: str, body: str) -> dict:
+    # Mechanical part of 「반영과 회차 기록」: fixed round facts come from the lock and Git, not hand-typed.
+    if not state["registered"]:
+        raise ValueError("등록한 주제에서만 회차를 시작할 수 있습니다.")
+    if not body.strip():
+        raise ValueError("표준 입력에 시험 순서와 근거를 적으세요.")
+    run = read_lock(Path(state["path"]) / ".run.lock")
+    if run is None or run["owner"] != owner or run["topic"] != topic:
+        raise ValueError("이 실행 ID가 보유한 주제 잠금이 필요합니다.")
+    worktree = run["worktree"]
+    if worktree != str(git_path("--show-toplevel")):
+        raise ValueError(f"잠금의 실행 worktree에서 실행하세요(복구·재개한 잠금은 쓰지 않습니다): {worktree}")
+    if git("-C", worktree, "status", "--porcelain", "--untracked-files=normal"):
+        raise ValueError(f"실행 worktree가 깨끗하지 않아 기준 SHA를 확정할 수 없습니다: {worktree}")
+    head = git("-C", worktree, "rev-parse", "HEAD")
+    branch = git("-C", worktree, "branch", "--show-current") or "(detached)"
+    stamp = owner.rsplit("-", 1)[-1]
+    round_id = stamp if re.fullmatch(r"\d{8}T\d{6}", stamp, re.ASCII) else datetime.now().strftime("%Y%m%dT%H%M%S")
+    ledger_path = Path(state["path"]) / "ledger.md"
+    ledger = ledger_path.read_text(encoding="utf-8") if check_path(ledger_path, directory=False) else ""
+    if any(line.startswith("- 진행 중 회차:") for line in ledger.splitlines()):
+        raise ValueError("장부에 끝나지 않은 진행 중 회차가 있습니다. 먼저 확인하고 복구하세요.")
+    target = "".join(line + "\n" for line in (Path(state["path"]) / "topic.md").read_text(encoding="utf-8")
+                     .splitlines() if line.startswith("- 대상:"))
+    if not target:
+        raise ValueError("topic.md에 「- 대상:」 줄이 없습니다.")
+    text = (
+        f"# 회차 {round_id} 시작\n\n- 실행 ID: {owner}\n- 주제: {topic}\n{target}"
+        f"- 호출·실행 worktree: {worktree} (브랜치 {branch})\n- 최초 기준 SHA: {head}\n"
+        f"{body.rstrip()}\n"
+    )
+    helper = Path(__file__).resolve().parents[2] / "tk-ask-repo" / "scripts" / "worktree_state.py"
+    for args, data in (
+        (["create", "--repo", worktree, "--scope", "evidence"], None),
+        (["state-write", "--repo", worktree, "--path", f"evidence/tk-improve/{round_id}/start.md"], text),
+    ):
+        done = subprocess.run([sys.executable, str(helper), *args], input=data, capture_output=True, text=True,
+                              timeout=60)
+        if done.returncode:
+            raise ValueError(f"worktree_state.py {args[0]} 실패: {done.stderr.strip() or done.stdout.strip()}")
+    record = json.loads(done.stdout)
+    patch = f"- 진행 중 회차: {round_id} (실행 {owner}), 실행 worktree {worktree}, 시작 {record['path']}\n"
+    write_ledger(topic, state, owner, patch_ledger(ledger, patch).encode("utf-8"))
+    return {"round": round_id, "start": record["path"], "sha256": record["sha256"], "base": head,
+            "branch": branch, "worktree": worktree}
+
+
 def source_check(topic: str, state: dict, data: bytes, tolerance: int, project) -> dict:
     # Mechanical part of 「등록과 조회」 예약 출처 대조. Exit 1 unless every check passes.
     if not state["registered"]:
@@ -331,6 +378,8 @@ def main() -> None:
     actions.add_argument("--write-ledger", metavar="RUN_ID", help="표준 입력의 장부 전체로 ledger.md를 원자적으로 교체")
     actions.add_argument("--patch-ledger", metavar="RUN_ID",
                          help="표준 입력의 줄 변경(- 교체, + 항목 추가, ! 삭제)을 ledger.md에 적용해 원자적으로 교체")
+    actions.add_argument("--round-start", metavar="RUN_ID",
+                         help="잠금·Git의 고정 사실과 표준 입력의 시험 순서로 회차 start.md를 쓰고 장부에 진행 중 회차를 표시")
     actions.add_argument("--source-check", action="store_true",
                          help="표준 입력의 list_scheduled_tasks 결과로 이 worktree가 등록 예약의 실행인지 대조")
     actions.add_argument("--adopted-check", metavar="BASE_REF",
@@ -354,6 +403,10 @@ def main() -> None:
             current = (Path(result["path"]) / "ledger.md").read_text(encoding="utf-8")
             patched = patch_ledger(current, sys.stdin.buffer.read().decode("utf-8"))
             result = write_ledger(args.topic, result, args.patch_ledger, patched.encode("utf-8"))
+        elif args.round_start is not None:
+            if args.delivery or args.recover is not None:
+                parser.error("--round-start는 다른 옵션과 함께 쓰지 않습니다.")
+            result = round_start(args.topic, result, args.round_start, sys.stdin.buffer.read().decode("utf-8"))
         elif args.source_check:
             result = source_check(args.topic, result, sys.stdin.buffer.read(), args.tolerance, args.project_id)
             print(json.dumps(result, ensure_ascii=False))
