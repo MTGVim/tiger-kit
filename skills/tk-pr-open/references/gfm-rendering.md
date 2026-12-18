@@ -10,17 +10,31 @@ PR·댓글, 업로드, 인증 설정이나 외부 서비스 사용 권한을 부
 1. 기존 대상의 원시 Markdown과 적용되는 템플릿을 읽고, 승인된 변경만 반영한 최종 UTF-8
    후보를 준비합니다. 제목·섹션 순서·HTML 주석·체크리스트와 무관한 본문 바이트를 보존합니다.
    의도한 취소선과 코드로 표시할 리터럴을 해당 후보에서 식별합니다.
-2. 지원되는 GitHub 경로로 [Markdown API](https://docs.github.com/en/rest/markdown/markdown)의
-   `POST /markdown`을 호출합니다. `text`에는 후보 파일에서 읽은 정확한 본문,
-   `mode`에는 `gfm`, `context`에는 실제 `<owner>/<repo>`를 넣습니다. `markdown` 모드나
-   `/markdown/raw`로 대체하지 않습니다. 이미 지원되는 `gh`를 쓴다면 요청 JSON 파일을
-   만든 뒤 `gh api --method POST markdown --input <request.json>`으로 HTML을 받습니다.
-   본문을 shell 문자열에 끼워 넣거나 백틱·달러·줄바꿈이 재해석되는 방식으로 전달하지 않습니다.
-3. 응답 HTML의 요소와 표시 텍스트를 확인합니다. 의도하지 않은 `<del>`이 없어야 합니다.
-   의도한 취소선은 유지하고, 코드로 표시할 각 리터럴은 HTML entity를 해석한 하나의 `<code>`
-   요소 안에 온전히 있어야 합니다. 실제로 렌더링된 요소만 집계하고 코드 문자열은 구분합니다.
-   코드가 중간에 끝나거나 일부가 본문으로 빠져나온 경우는 실패입니다. 표·체크리스트·링크도
-   의도한 구조인지 확인하며, 렌더링 HTML을 원래 Markdown 대신 발행하지 않습니다.
+2. 지원되는 GitHub 경로가 인증된 `gh`이면 설치된 `tk-pr-open/scripts/gfm_check.py`에 후보 파일과 실제
+   `<owner>/<repo>`를 전달합니다. 의도한 취소선 텍스트마다 `--del`, 코드로 표시할 리터럴마다
+   `--code`를 반복합니다. API는 `context`의 저장소 존재를 검사하지 않으므로 실제 PR 저장소를 그대로 넣습니다. 표·체크리스트·링크나 `<details>`를 확인해야 하면 아직 없는 파일
+   경로를 `--html-out`에 지정합니다.
+
+   ```sh
+   python3 /absolute/installed-skills/tk-pr-open/scripts/gfm_check.py \
+     --repo <owner>/<repo> --body <candidate.md> --code '<리터럴>' --del '<의도한 취소선>'
+   ```
+
+   도우미는 후보 파일의 바이트를 그대로 [Markdown API](https://docs.github.com/en/rest/markdown/markdown)의
+   `POST /markdown`에 `mode: gfm`과 저장소 `context`로 보내고, 렌더링된 `<del>`·`<code>` 요소의
+   entity를 해석한 텍스트로 판정합니다. 출력 JSON의 `sha256`이 후보 식별 정보입니다. 종료 코드
+   0은 `Pass`, 1은 `Fail`(`unexpected_del`, `missing_del`, `missing_code`에 위치)이고, 2는
+   후보를 읽지 못했거나 렌더링·인자 오류로 `Blocked`입니다. 도우미를 쓸 수 없으면 같은 요청을
+   지원되는 GitHub 경로로 보냅니다. `gh`라면 요청 JSON 파일을 만들어
+   `gh api --method POST markdown --input <request.json>`을 사용합니다. `markdown` 모드나
+   `/markdown/raw`로 대체하지 않고, 본문을 shell 문자열에 끼워 넣거나 백틱·달러·줄바꿈이
+   재해석되는 방식으로 전달하지 않습니다.
+3. 판정 기준은 다음과 같습니다. 의도하지 않은 `<del>`이 없어야 하고 의도한 취소선은 유지합니다.
+   코드로 표시할 각 리터럴은 하나의 `<code>` 요소 안에 온전히 있어야 합니다. 언어를 지정한 코드 블록은 GitHub가 `<code>` 없이
+   `<pre>`로 렌더링하므로 도우미는 `<pre>` 텍스트도 코드로 집계합니다. 코드가 중간에
+   끝나거나 일부가 본문으로 빠져나온 경우는 실패입니다. 표·체크리스트·링크·`<details>` 구조는
+   도우미가 판정하지 않으므로 저장한 HTML에서 직접 확인합니다. 렌더링 HTML을 원래 Markdown
+   대신 발행하지 않습니다.
 4. 정확한 후보의 식별 정보, 저장소 context와 실제 검사 결과를 호출자의 기존 실행 근거에
    결합합니다. 후보를 수정했거나 원격 본문과 병합해 바이트가 달라지면 다시 렌더링합니다.
    검사한 후보와 실제 쓰기 입력이 같은지 확인한 뒤 쓰고, 완료 전에 원격 Markdown을 다시 읽어
