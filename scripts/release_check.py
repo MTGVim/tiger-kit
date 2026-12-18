@@ -142,6 +142,51 @@ def markdown_links():
     return not bad, '\n'.join(bad)
 
 
+def other_path(prefix, suffix, skill, name_only):
+    # URL(고정 링크 포함)과 다른 스킬 이름(tk-x/) 뒤의 일치는 다른 파일을 가리킨다.
+    # 이름만 찾을 때는 더 긴 이름(clear-writing.md, story.mdx)의 일부도 제외한다. 한글 조사는 이름에 넣지 않는다.
+    if name_only and (re.search(r'[A-Za-z0-9_.-]$', prefix) or re.match(r'[A-Za-z0-9_]', suffix)):
+        return True
+    return bool('://' in re.search(r'[^\s(\[<"\'`]*$', prefix).group()
+                or (match := re.search(r'(?<![A-Za-z0-9_-])(tk-[\w-]+)/$', prefix)) and match.group(1) != skill)
+
+
+def renamed_references():
+    # RELEASE_CHECKLIST: 이름을 바꾼 파일의 이전 경로가 남았는지. 판정은 사람이 하므로 실패로 세지 않는다.
+    ok, base = run('git', 'merge-base', 'HEAD', 'origin/main')
+    if not ok:
+        return True, f'origin/main과의 merge-base를 찾지 못해 건너뜁니다: {base}'
+    ok, renames = run('git', 'diff', '-M', '--diff-filter=R', '--name-status', '-z', base.strip())
+    ok_files, files = run('git', 'ls-files', '-z')
+    if not ok or not ok_files:
+        return False, renames if not ok else files
+    basenames = {PurePosixPath(name).name for name in files.split('\0') if name}
+    found = []
+    # --name-status -z는 이름 변경마다 "R<유사도>\0이전\0새\0"을 낸다.
+    for old in renames.split('\0')[1::3]:
+        if (ROOT / old).exists():
+            continue
+        parts = PurePosixPath(old).parts
+        skill = parts[1] if len(parts) > 2 and parts[0] == 'skills' else None
+        searches = [(old, '.')]
+        if skill:
+            searches.append(('/'.join(parts[2:]), f'skills/{skill}'))
+        if parts[-1] not in basenames:
+            # 같은 이름의 파일이 더 없으면 이름만 쓴 참조도 이전 파일을 가리킨다.
+            searches.append((parts[-1], '.'))
+        for needle, scope in searches:
+            ok, hits = run('git', 'grep', '-n', '-F', '-e', needle, '--', scope)
+            if not ok and hits:
+                return False, hits
+            for hit in hits.splitlines() if ok else []:
+                path, _, rest = hit.partition(':')
+                number, _, line = rest.partition(':')
+                if any(not other_path(line[:match.start()], line[match.end():], skill, needle == parts[-1])
+                       for match in re.finditer(re.escape(needle), line)):
+                    found.append(f'{path}:{number}: {old}')
+    return True, '\n'.join(dict.fromkeys(found))
+
+
 CHECKS = [
     ('의존성 메타데이터', dependencies),
     ('Codex 표시명', display_names),
@@ -150,16 +195,21 @@ CHECKS = [
     ('git diff --check', diff_whitespace),
     ('파일명 규칙', filenames),
     ('Markdown 링크', markdown_links),
+    ('이전 경로 참조', renamed_references),
 ]
+
+# 결과가 있어도 실패로 세지 않고 WARN과 위치만 보여 주는 검사.
+ADVISORY = {renamed_references}
 
 
 def main():
     failed = 0
     for label, check in CHECKS:
         ok, detail = check()
-        print(f'{"PASS" if ok else "FAIL"} {label}')
-        if not ok:
-            failed += 1
+        warn = ok and detail and check in ADVISORY
+        print(f'{"WARN" if warn else "PASS" if ok else "FAIL"} {label}')
+        if warn or not ok:
+            failed += not ok
             if detail:
                 print('  ' + detail.replace('\n', '\n  '))
     return 1 if failed else 0
