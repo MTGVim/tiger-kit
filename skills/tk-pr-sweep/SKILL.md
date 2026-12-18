@@ -67,16 +67,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 
 두 모드 모두 이번에 명시한 `--repo`를 우선하고, 없으면 `$XDG_CONFIG_HOME/tigerkit/pr-triage.json`의 `repositories`를 사용합니다. 둘 다 없으면 검증한 현재 checkout의 origin을 알리고 이번에만 사용합니다. 설정에는 저장소 목록, 선택적 마커와 설명 어조·질문 표현에만 쓰는 `policy` 문자열을 둡니다. 모델·selector·effort·배정·동시 실행 설정이나 작업 상태는 저장하지 않습니다.
 
-```json
-{
-  "repositories": ["owner/repository"],
-  "toolAuthoredCommentMarkers": ["<!-- review-tool:"],
-  "informationalCommentMarkers": ["<!-- status-report:"],
-  "policy": "Focus on review requests and blocked CI; describe project decisions in concise Korean."
-}
-```
-
-저장소의 보고 도구가 출력하는 HTML 주석 접두사만 마커로 설정합니다. `toolAuthoredCommentMarkers`는 일치한 댓글만 도구 작성으로 분류합니다. 마커가 없으면 계정 유형과 `[bot]` 접미사를 확인합니다. `informationalCommentMarkers`는 해당 댓글만 답글 검토에서 제외합니다. 계정 유형·검토자·리뷰 결정·재검토 대상은 그대로 유지합니다.
+댓글 마커는 `scripts/triage.mjs`가 설정에서 읽어 적용합니다. 작성 분류는 [코멘트별 작성 근거](../tk-pr-respond/references/comment-authorship.md)를 따르고, `informationalCommentMarkers`와 일치한 댓글은 답글 검토에서만 제외하고 검토자·리뷰 결정·재검토 대상 판정에는 그대로 포함합니다. 설정을 저장하거나 고칠 때 [triage 설정 형식](references/triage-config.md)을 읽습니다.
 
 실행 모드에서만 범위나 댓글 분류가 불명확하면 결과를 바꿀 결정 하나를 질문 도구로 묻습니다. 실행 모드에서 설정 저장을 요청받은 경우에만 후보와 권한을 확인한 뒤 기록합니다. 원격 행동에는 일괄 승인 경계를 적용합니다.
 
