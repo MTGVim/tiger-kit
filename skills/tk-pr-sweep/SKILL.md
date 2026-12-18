@@ -111,7 +111,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 <a id="summary-body-verification"></a>
 ## PR별 처리와 발행 확인
 
-승인된 행을 처리하기 전에 [PR별 처리와 발행](references/batch.md#per-pr-handling)을 읽습니다. 자식이 돌아오면 GitHub에서 최신 head와 필수 발행 결과를 다시 확인하고, 근거가 없거나 재구성할 수 없으면 `Unverifiable`로 표시합니다.
+승인된 행을 처리하기 전에 [PR별 처리와 발행](references/per-pr-handling.md)을 읽습니다. 자식이 돌아오면 GitHub에서 최신 head와 필수 발행 결과를 다시 확인하고, 근거가 없거나 재구성할 수 없으면 `Unverifiable`로 표시합니다.
 
 <a id="completion-response"></a>
 ## 완료 응답
