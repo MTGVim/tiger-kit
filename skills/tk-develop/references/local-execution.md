@@ -10,6 +10,12 @@
 최종 승인 전에 저장소 루트, 현재 브랜치·HEAD, 기본 브랜치, 연결된 worktree 상태,
 서브모듈 상태, 스테이징된 경로·스테이징되지 않은 경로·미추적 경로, 무관한 사용자 작업, 필요한 테스트·브라우저·서버의 준비 상태를 확인합니다.
 현재 작업에는 승인된 범위만 포함하며 무관한 변경과 상태를 그대로 보존합니다.
+Git 상태는 설치된 `tk-ask-repo/scripts/worktree_snapshot.py snapshot --repo <checkout>` 한 번으로 읽습니다.
+출력에는 루트(`repo`), 브랜치(`refs/heads/<이름>` 형식)·HEAD, 기본 브랜치(`default_branch`, `origin/<이름>` 형식이며 `origin/HEAD`가 없으면 `null`),
+연결된 worktree 여부(`linked_worktree`, 서브모듈 제외), 상위 저장소 경로(`submodule`), worktree 수(`worktrees`, 현재 worktree 포함),
+같은 브랜치를 쓰는 다른 worktree(`branch_elsewhere`)와 경로별 상태(`entries`)가 들어 있습니다. `git worktree list` 전체 목록은 출력하지 않습니다.
+진행 중인 Git 작업, 충돌, 변경된 서브모듈, 중첩 저장소처럼 보이는 미추적 디렉터리, 읽을 수 없는 경로가 있으면
+이유(`reason`)만 담은 `Blocked`와 종료 코드 2로 끝납니다. `Blocked`이거나 사실 항목 대신 `facts_error`가 나오면 빠진 항목을 Git 명령으로 확인합니다.
 
 기본 브랜치가 아닌 작업 체크아웃은 작업 식별과 HEAD가 입증된 경우에만 재사용합니다. `GIT_DIR != GIT_COMMON`은
 `git rev-parse --show-superproject-working-tree`나 동등한 근거로 서브모듈을 제외한 뒤에만
