@@ -15,7 +15,7 @@
 
 1. Git, Python 3.9 이상, [상태 경로 도우미](../../tk-ask-repo/references/repository/references/worktree-state.md), 독립 위임과 트래커 읽기 수단을 확인합니다. [위임 기준](../../tk-delegation/references/delegation.md)과 [티어 정책](../../tk-route/SKILL.md)을 적용합니다. 도구 누락은 함께 알립니다. 트래커 부재는 중복 확인에만 영향을 줍니다.
 2. 기본은 현재 저장소입니다. `repo`는 로컬 경로, 이름, 소유자/이름 또는 origin URL로 기존 checkout을 찾습니다. 같은 Git 공통 디렉터리의 worktree는 하나로 묶습니다. 대상이 모호하거나 없으면 필요한 대상만 확인합니다. 임의로 복제하지 않습니다.
-3. `git ls-remote --symref origin HEAD`로 기본 브랜치와 SHA를 확인합니다. 해당 원격 추적 ref를 fetch하고 같은 SHA인지 확인합니다. 확인 실패나 불일치 시 멈춥니다. 이번 실행의 모든 담당자는 해당 SHA에서 `git ls-tree -r -z`, `git show <SHA>:<경로>`, `git grep -e <패턴> <SHA> -- <경로>`로만 코드를 읽습니다. 도중에 ref가 바뀌면 이미 저장한 결과를 유지하고 다음 실행에서 다시 계획합니다.
+3. `git ls-remote --symref origin HEAD`로 기본 브랜치와 SHA를 확인합니다. 해당 원격 추적 ref를 fetch하고 같은 SHA인지 확인합니다. 확인 실패나 불일치 시 멈춥니다. 이 세 단계는 설치된 tk-audit 디렉터리(`$audit`)의 `python3 "$audit/scripts/ledger.py" base --repo "$repo"` 한 번으로 수행합니다. 출력 JSON의 `branch`와 `commit`은 아래 명령의 `branch`와 `sha`이고, `ref`는 `--ref`에 넘길 전체 값입니다. 종료 코드 1은 원격 조회·fetch 실패나 불일치이므로 멈춥니다. 이번 실행의 모든 담당자는 해당 SHA에서 `git ls-tree -r -z`, `git show <SHA>:<경로>`, `git grep -e <패턴> <SHA> -- <경로>`로만 코드를 읽습니다. 도중에 ref가 바뀌면 이미 저장한 결과를 유지하고 다음 실행에서 다시 계획합니다.
 4. [도메인 맥락](../../tk-ask-repo/references/domain-context.md)과 진입점·호출 관계로 범위를 해석합니다. 경로와 과업을 실제 추적 파일 목록으로 풀고 보고에 포함합니다. 바이너리, 생성물, 외부 사본과 민감 자료는 제외하고 이유를 밝힙니다. 빈 범위를 전체로 확대하지 않습니다. 범위 밖의 방어 코드나 호출자는 근거 확인에만 읽습니다.
 5. 이전 `audit.md`는 원래 worktree와 ID를 유지합니다. 같은 원인이 입증되면 새 후보의 근거에 출처와 기존 ID를 남기고 독립 검증을 거칩니다. 원본을 자동 이전하거나 삭제하지 않습니다.
 

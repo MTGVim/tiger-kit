@@ -77,6 +77,26 @@ def verify_base(repo, ref, commit):
     return active_ref
 
 
+def pin_base(repo):
+    """Resolve origin's default branch, fetch it and require the tracking ref to match."""
+    branch = sha = None
+    for line in os.fsdecode(git(repo, "ls-remote", "--symref", "origin", "HEAD")).splitlines():
+        target, _, name = line.partition("\t")
+        if name != "HEAD":
+            continue
+        if target.startswith("ref: refs/heads/"):
+            branch = target[len("ref: refs/heads/"):]
+        elif re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", target):
+            sha = target
+    require(branch and sha, "origin did not report its default branch and commit.")
+    ref = f"refs/remotes/origin/{branch}"
+    git(repo, "check-ref-format", ref)
+    git(repo, "fetch", "--quiet", "--no-tags", "origin", f"+refs/heads/{branch}:{ref}")
+    actual = git(repo, "rev-parse", "--verify", ref + "^{commit}").decode("ascii").strip()
+    require(actual == sha, "origin moved during the fetch. Pin the base again.")
+    return {"branch": branch, "commit": sha, "ref": ref}
+
+
 def tree_blobs(repo, commit):
     files = {}
     for row in git(repo, "ls-tree", "-rz", "--full-tree", commit).split(b"\0"):
@@ -565,10 +585,10 @@ def print_result(result):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=OPERATIONS)
+    parser.add_argument("operation", choices=[*OPERATIONS, "base"])
     parser.add_argument("--axis", choices=AXES, default="bugs")
     parser.add_argument("--repo", required=True, type=Path)
-    parser.add_argument("--commit", required=True)
+    parser.add_argument("--commit", help="Full commit ID. Required by every operation except base.")
     parser.add_argument("--ref", help="Local origin remote-tracking ref. Defaults to the target of origin/HEAD.")
     parser.add_argument("--items-only", action="store_true", help="Return only plan identity and requested ID details.")
     parser.add_argument("--only-queue", choices=PLAN_QUEUES, help="Return plan identity, statistics and one queue.")
@@ -577,6 +597,14 @@ def main():
     parser.add_argument("--with-cells", action="store_true", help="Include each plan's next cells in --workload.")
     parser.add_argument("--fold-observations", action="store_true", help="Mark plan observations identical to their item except for the lens.")
     args = parser.parse_args()
+    if args.operation == "base":
+        try:
+            print_result(pin_base(args.repo))
+        except (LedgerError, OSError, ValueError) as error:
+            parser.exit(1, f"{error}\n")
+        return
+    if not args.commit:
+        parser.error("--commit is required.")
     if args.only_queue and (args.operation != "plan" or args.items_only or args.workload or args.stale_paths):
         parser.error("--only-queue requires plan without other selection options.")
     if args.with_cells and not args.workload:
