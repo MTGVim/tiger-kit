@@ -7,13 +7,13 @@
 ## 기본 명령
 
 저장소 루트에서 승인된 Python 환경을 사용합니다. 메타데이터 검사는 `Python 3.9+`와 `PyYAML`이 필요하며
-없으면 자동 설치하지 않고 중단합니다.
+없으면 자동 설치하지 않고 중단합니다. 도우미를 실행한 Python에 PyYAML이 없고 uv가 고른 Python에 맞는 PyYAML이 `uv` 캐시에 있으면, 도우미가 `INFO`를 출력하고 `uv run --offline --no-project --with PyYAML`로 스스로 다시 실행합니다. `--offline`이라 내려받거나 설치하지 않고, 이때 구문 검사를 포함한 모든 검사는 uv가 고른 Python 버전으로 실행됩니다.
 
 ```bash
 python3 scripts/release_check.py
 ```
 
-도우미는 의존성 메타데이터 검사, Codex 스킬 표시명(`interface.display_name`) 재정의 검사, `skills`·`scripts`의 Python 구문 검사, `skills` 아래 `.js`·`.mjs`의 `node --check`, `git diff --check`, 확장자별 파일명 규칙 검사, Git 추적 Markdown의 상대 링크 대상과 `#anchor` 검사, 이전 경로 참조 검사를 모두 실행합니다. 링크 검사는 코드 블록과 인라인 코드 안의 링크를 건너뜁니다. 앵커는 제목의 코드 표기와 링크 글자를 살린 GitHub 제목 slug(중복 제목의 `-1` 접미사 포함), 제목 끝의 `{#id}`, `<a id>`·`<a name>`으로 판정합니다. 참조형 링크, 4칸 들여쓴 코드, 밑줄 강조가 든 제목은 판정하지 않거나 다르게 볼 수 있습니다. 검사마다 `PASS` 또는 `FAIL`을 출력하고 실패한 검사의 출력을 함께 보여 줍니다. 하나라도 실패하면 종료 코드 1로 끝납니다. 이전 경로 참조 검사는 `origin/main`과의 merge-base 대비 이름을 바꾼 파일(커밋했거나 `git add`로 index에 올린 변경)마다, 지금은 없는 이전 전체 경로를 Git 추적 파일 전체에서, `skills/<스킬>/` 뒤의 상대 경로를 같은 스킬 안에서 찾습니다. 같은 이름의 파일이 더 없으면 이전 파일 이름도 저장소 전체에서 찾되 더 긴 이름의 일부(`clear-writing.md`의 `writing.md`)는 건너뜁니다. URL 안의 일치(고정 링크 포함)와 다른 스킬 이름 바로 뒤의 일치(`tk-ask-repo/scripts/…`)도 건너뜁니다. 결과가 있으면 `WARN`과 `파일:줄: 이전 경로`를 출력하고 종료 코드는 바꾸지 않습니다. `origin/main`이 없으면 건너뛴 이유를 `WARN`으로 출력합니다. PyYAML이 없는 Python으로 실행하면 앞의 두 검사가 `FAIL`로 나오므로 PyYAML이 있는 승인된 Python으로 다시 실행합니다.
+도우미는 의존성 메타데이터 검사, Codex 스킬 표시명(`interface.display_name`) 재정의 검사, `skills`·`scripts`의 Python 구문 검사, `skills` 아래 `.js`·`.mjs`의 `node --check`, `git diff --check`, 확장자별 파일명 규칙 검사, Git 추적 Markdown의 상대 링크 대상과 `#anchor` 검사, 이전 경로 참조 검사를 모두 실행합니다. 링크 검사는 코드 블록과 인라인 코드 안의 링크를 건너뜁니다. 앵커는 제목의 코드 표기와 링크 글자를 살린 GitHub 제목 slug(중복 제목의 `-1` 접미사 포함), 제목 끝의 `{#id}`, `<a id>`·`<a name>`으로 판정합니다. 참조형 링크, 4칸 들여쓴 코드, 밑줄 강조가 든 제목은 판정하지 않거나 다르게 볼 수 있습니다. 검사마다 `PASS` 또는 `FAIL`을 출력하고 실패한 검사의 출력을 함께 보여 줍니다. 하나라도 실패하면 종료 코드 1로 끝납니다. 이전 경로 참조 검사는 `origin/main`과의 merge-base 대비 이름을 바꾼 파일(커밋했거나 `git add`로 index에 올린 변경)마다, 지금은 없는 이전 전체 경로를 Git 추적 파일 전체에서, `skills/<스킬>/` 뒤의 상대 경로를 같은 스킬 안에서 찾습니다. 같은 이름의 파일이 더 없으면 이전 파일 이름도 저장소 전체에서 찾되 더 긴 이름의 일부(`clear-writing.md`의 `writing.md`)는 건너뜁니다. URL 안의 일치(고정 링크 포함)와 다른 스킬 이름 바로 뒤의 일치(`tk-ask-repo/scripts/…`)도 건너뜁니다. 결과가 있으면 `WARN`과 `파일:줄: 이전 경로`를 출력하고 종료 코드는 바꾸지 않습니다. `origin/main`이 없으면 건너뛴 이유를 `WARN`으로 출력합니다. PyYAML을 Python에서도 uv 캐시에서도 찾지 못하면 앞의 두 검사가 `FAIL`로 나오므로 PyYAML이 있는 승인된 Python으로 다시 실행합니다.
 
 `dependencies.json`을 바꿨으면 동일한 실제 설치 도우미로 bundled catalog를 갱신한 후 위 검사를 실행합니다.
 

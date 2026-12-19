@@ -202,7 +202,27 @@ CHECKS = [
 ADVISORY = {renamed_references}
 
 
+def rerun_with_cached_yaml():
+    """Without PyYAML, rerun under uv's offline cache (no download); None if unavailable."""
+    try:
+        import yaml  # noqa: F401
+        return None
+    except ImportError:
+        pass
+    uv = ['uv', 'run', '--offline', '--no-project', '--with', 'PyYAML', 'python', '-B']
+    if os.environ.get('RELEASE_CHECK_RERUN') or not shutil.which('uv'):
+        return None
+    if subprocess.run([*uv, '-c', 'import yaml'], cwd=ROOT, capture_output=True).returncode:
+        return None
+    print('INFO PyYAML이 없어 로컬 uv 캐시(--offline)의 PyYAML로 다시 실행합니다.', flush=True)
+    env = {**os.environ, 'RELEASE_CHECK_RERUN': '1'}
+    return subprocess.run([*uv, str(Path(__file__).resolve())], cwd=ROOT, env=env).returncode
+
+
 def main():
+    code = rerun_with_cached_yaml()
+    if code is not None:
+        return code
     failed = 0
     for label, check in CHECKS:
         ok, detail = check()
