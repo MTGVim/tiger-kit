@@ -352,10 +352,44 @@ def source_check(topic: str, state: dict, data: bytes, tolerance: int, project) 
     result.update(project_id=task.get("projectId"), expected_start=started.astimezone().isoformat(timespec="seconds"),
                   worktree_created=created.astimezone().isoformat(timespec="seconds"), delta_seconds=delta)
     if abs(delta) > tolerance:
-        problems.append(f"worktree 생성 시각이 예약 실행 시각과 {delta}초 차이 납니다(허용 {tolerance}초).")
+        # A thread-bound schedule reuses its worktree; inside that thread the agent session started by this run
+        # is the anchor instead.
+        bound = task.get("boundThreadId")
+        session = session_start(created) if bound and os.environ.get("T3CODE_THREAD_ID") == bound else None
+        if session is not None:
+            result.update(session_process=session[1], session_started=session[0].isoformat(timespec="seconds"),
+                          session_delta_seconds=round((session[0] - started).total_seconds()))
+        if session is None or abs(result["session_delta_seconds"]) > tolerance:
+            problems.append(f"worktree 생성 시각이 예약 실행 시각과 {delta}초 차이 납니다(허용 {tolerance}초). "
+                            "예약에 묶인 스레드 안에서 이 worktree 생성 뒤 시작한 가장 오래된 상위 프로세스도 맞지 않습니다.")
     if not problems:
         result["source"] = "scheduled"
     return result
+
+
+def session_start(after: datetime):
+    """(start, command) of the oldest ancestor process started at or after `after` (the agent session), or None."""
+    try:
+        table = subprocess.check_output(["ps", "-A", "-o", "pid=,ppid=,lstart=,comm="], text=True, timeout=15,
+                                        env={**os.environ, "LC_ALL": "C"})
+    except (OSError, subprocess.SubprocessError):
+        return None
+    procs = {}
+    for row in table.splitlines():
+        try:
+            pid, ppid, *fields = row.split(None, 7)  # lstart is five fields; comm may contain spaces
+            start = datetime.strptime(" ".join(fields[:5]), "%a %b %d %H:%M:%S %Y").astimezone()
+            procs[int(pid)] = (int(ppid), start, " ".join(fields[5:]))
+        except ValueError:
+            continue
+    found, pid, seen = None, os.getppid(), set()
+    while pid in procs and pid not in seen and pid > 1:
+        seen.add(pid)
+        ppid, start, command = procs[pid]
+        if start >= after.replace(microsecond=0):
+            found = (start, Path(command).name)
+        pid = ppid
+    return found
 
 
 def adopted_check(state: dict, base: str) -> dict:
