@@ -11,7 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 
 def check_path(path: Path, directory: bool) -> bool:
@@ -307,91 +307,6 @@ def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
     return {"round": round_id, "result": record["path"], "sha256": record["sha256"], "base": base[0], "head": head}
 
 
-def source_check(topic: str, state: dict, data: bytes, tolerance: int, project) -> dict:
-    # Mechanical part of 「등록과 조회」 예약 출처 대조. Exit 1 unless every check passes.
-    if not state["registered"]:
-        raise ValueError("등록한 주제에서만 예약 출처를 대조할 수 있습니다.")
-    lines = (Path(state["path"]) / "topic.md").read_text(encoding="utf-8").splitlines()
-    ids = [i for line in lines if line.startswith("- 예약:") for i in re.findall(r"scheduled-task:[0-9a-f-]{36}", line)]
-    result = {"source": "mismatch", "task_id": ids[0] if len(set(ids)) == 1 else None, "problems": []}
-    problems = result["problems"]
-    if result["task_id"] is None:
-        problems.append("topic.md의 「- 예약:」 줄에 예약 식별자가 정확히 하나 있어야 합니다.")
-        return result
-    try:
-        tasks = json.loads(data or b"null")["tasks"]
-        task = next(t for t in tasks if t.get("scheduledTaskId") == result["task_id"])
-    except (ValueError, KeyError, TypeError, AttributeError, StopIteration):
-        problems.append(f"표준 입력에 {result['task_id']}의 list_scheduled_tasks 결과가 없습니다.")
-        return result
-    if task.get("prompt") != f"tk-improve {topic}":
-        problems.append("예약 프롬프트가 현재 주제 호출과 다릅니다.")
-    if not project or task.get("projectId") != project:
-        problems.append("예약 프로젝트가 --project-id로 넘긴 현재 프로젝트와 다릅니다.")
-    if task.get("enabled") is not True:
-        problems.append("예약이 비활성 상태입니다.")
-    try:
-        schedule = task.get("schedule") or {}
-        if task.get("lastRunAt"):
-            started = datetime.fromisoformat(task["lastRunAt"].replace("Z", "+00:00"))
-        elif schedule.get("type") == "interval" and int(schedule["everyMs"]) > 0:
-            started = datetime.fromisoformat(task["nextRunAt"].replace("Z", "+00:00")) - timedelta(
-                milliseconds=int(schedule["everyMs"]))
-        else:
-            raise ValueError
-        if started.tzinfo is None:
-            raise ValueError
-    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
-        problems.append("lastRunAt이나 nextRunAt·everyMs로 이번 실행 시각을 구할 수 없습니다.")
-        return result
-    created = datetime.fromtimestamp(getattr(git_path("--git-dir").stat(), "st_birthtime", 0), timezone.utc)
-    if created.timestamp() == 0:
-        problems.append("이 파일시스템에서 worktree 생성 시각을 읽을 수 없습니다.")
-        return result
-    delta = round((created - started).total_seconds())
-    result.update(project_id=task.get("projectId"), expected_start=started.astimezone().isoformat(timespec="seconds"),
-                  worktree_created=created.astimezone().isoformat(timespec="seconds"), delta_seconds=delta)
-    if abs(delta) > tolerance:
-        # A thread-bound schedule reuses its worktree; inside that thread the agent session started by this run
-        # is the anchor instead.
-        bound = task.get("boundThreadId")
-        session = session_start(created) if bound and os.environ.get("T3CODE_THREAD_ID") == bound else None
-        if session is not None:
-            result.update(session_process=session[1], session_started=session[0].isoformat(timespec="seconds"),
-                          session_delta_seconds=round((session[0] - started).total_seconds()))
-        if session is None or abs(result["session_delta_seconds"]) > tolerance:
-            problems.append(f"worktree 생성 시각이 예약 실행 시각과 {delta}초 차이 납니다(허용 {tolerance}초). "
-                            "예약에 묶인 스레드 안에서 이 worktree 생성 뒤 시작한 가장 오래된 상위 프로세스도 맞지 않습니다.")
-    if not problems:
-        result["source"] = "scheduled"
-    return result
-
-
-def session_start(after: datetime):
-    """(start, command) of the oldest ancestor process started at or after `after` (the agent session), or None."""
-    try:
-        table = subprocess.check_output(["ps", "-A", "-o", "pid=,ppid=,lstart=,comm="], text=True, timeout=15,
-                                        env={**os.environ, "LC_ALL": "C"})
-    except (OSError, subprocess.SubprocessError):
-        return None
-    procs = {}
-    for row in table.splitlines():
-        try:
-            pid, ppid, *fields = row.split(None, 7)  # lstart is five fields; comm may contain spaces
-            start = datetime.strptime(" ".join(fields[:5]), "%a %b %d %H:%M:%S %Y").astimezone()
-            procs[int(pid)] = (int(ppid), start, " ".join(fields[5:]))
-        except ValueError:
-            continue
-    found, pid, seen = None, os.getppid(), set()
-    while pid in procs and pid not in seen and pid > 1:
-        seen.add(pid)
-        ppid, start, command = procs[pid]
-        if start >= after.replace(microsecond=0):
-            found = (start, Path(command).name)
-        pid = ppid
-    return found
-
-
 def adopted_check(state: dict, base: str) -> dict:
     # Mechanical part of 「시작할 때」 2단계와 「직전 채택본 확인」. Exit 1 unless every adoption is live in base.
     if not state["has_ledger"]:
@@ -465,12 +380,8 @@ def main() -> None:
                          help="잠금·Git의 고정 사실과 표준 입력의 시험 순서로 회차 start.md를 쓰고 장부에 진행 중 회차를 표시")
     actions.add_argument("--round-end", metavar="RUN_ID",
                          help="표준 입력의 회차 결과로 result.md를 쓰고 장부의 마지막 회차·결과 파일을 갱신하고 진행 중 회차를 지움")
-    actions.add_argument("--source-check", action="store_true",
-                         help="표준 입력의 list_scheduled_tasks 결과로 이 worktree가 등록 예약의 실행인지 대조")
     actions.add_argument("--adopted-check", metavar="BASE_REF",
                          help="장부의 유효 채택 SHA가 BASE_REF에 남아 있는지(포함·동등 패치·철회) 대조")
-    parser.add_argument("--tolerance", type=int, default=300, metavar="SECONDS")
-    parser.add_argument("--project-id", help="--source-check에서 대조할 현재 호스트 프로젝트 ID")
     parser.add_argument("--delivery", action="store_true")
     parser.add_argument("--recover", metavar="PREVIOUS_RUN_ID")
     args = parser.parse_args()
@@ -496,10 +407,6 @@ def main() -> None:
             if args.delivery or args.recover is not None:
                 parser.error("--round-end는 다른 옵션과 함께 쓰지 않습니다.")
             result = round_end(args.topic, result, args.round_end, sys.stdin.buffer.read().decode("utf-8"))
-        elif args.source_check:
-            result = source_check(args.topic, result, sys.stdin.buffer.read(), args.tolerance, args.project_id)
-            print(json.dumps(result, ensure_ascii=False))
-            sys.exit(0 if result["source"] == "scheduled" else 1)
         elif args.adopted_check is not None:
             result = adopted_check(result, args.adopted_check)
             print(json.dumps(result, ensure_ascii=False))
