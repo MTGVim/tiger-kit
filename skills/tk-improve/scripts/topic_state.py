@@ -61,8 +61,9 @@ def resolve(topic: str) -> dict:
     identity = repo.stat()
     root = Path.home().resolve(strict=True) / ".tigerkit"
     registry = root / "tk-improve"
+    # st_dev는 macOS 재부팅마다 바뀔 수 있어 저장소 식별에서 뺀다.
     repository = registry / key(json.dumps([
-        str(repo), identity.st_dev, identity.st_ino, getattr(identity, "st_birthtime", None), origin_key(),
+        str(repo), identity.st_ino, getattr(identity, "st_birthtime", None), origin_key(),
     ]))
     path = repository / key(topic)
     for parent in (root, registry, repository, path):

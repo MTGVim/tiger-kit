@@ -70,7 +70,8 @@ def info(path):
 
 def fingerprint(path):
     entry = Path(path).stat()
-    identity = {"device": entry.st_dev, "inode": entry.st_ino}
+    # st_dev는 macOS 재부팅마다 바뀔 수 있어 저장 신원에서 뺀다.
+    identity = {"inode": entry.st_ino}
     birth = getattr(entry, "st_birthtime", None)
     if birth is None and sys.platform.startswith("linux"):
         try:
@@ -191,6 +192,8 @@ def checked_metadata(root, *, local=False):
             or (meta.get("anchor") is not None
                 and not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", str(meta["anchor"])))):
         raise StateError(f"Invalid workspace identity: {root}")
+    for name in ("common_identity", "worktree_identity", "worktree_parent_identity", "git_dir_identity"):
+        meta[name].pop("device", None)  # 장치 번호를 저장하던 이전 기록
     return meta
 
 
