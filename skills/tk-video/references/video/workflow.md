@@ -70,7 +70,7 @@ python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 \
 <a id="return"></a>
 ## 반환
 
-유튜브, 쇼츠와 메신저에 공유하는 최종 영상은 기본적으로 [공유용 MP4로 압축](references/assembly.md#compressed-video-delivery)해 전달합니다. 사용자가 GIF 등 다른 형식을 지정하면 그 형식을 검증해 전달합니다. 모션은 백엔드의 편집 원본과 최종 조립본을 함께 전달합니다. 아래 독립 파일용 미리보기와 플레이어는 모션과 캡처 조립 모두에 적용합니다. MP4에는 [미리보기 이미지](references/assembly.md#영상-미리보기-이미지)를 함께 만듭니다. 새 자막을 만드는 기본 묶음에서는 [영상 조립 계약](references/assembly.md#피드백-플레이어)에 따라 피드백 HTML에서 자막 없는 MP4와 native 트랙을 재생하고 libass 자막 MP4를 함께 전달합니다. 원본에 자막이 입혀져 있으면 합성 음성 고지만 처리합니다. 명시적 soft/off 선택에서는 실제 선택한 최종 MP4와 생성된 SRT를 사용합니다. `<stem>.player.html`은 압축하고 검증한 공유용 MP4와 자막 및 포스터를 내장합니다. MP4에는 SRT 유무와 관계없이 [피드백 플레이어](references/assembly.md#feedback-player)를 같은 폴더에 만듭니다. GIF에는 생략합니다. 부가 HTML 생성이 실패하면 이유를 보고하고 검증된 MP4는 보존합니다.
+유튜브, 쇼츠와 메신저에 공유하는 최종 영상은 기본적으로 [공유용 MP4로 압축](references/assembly.md#compressed-video-delivery)해 전달합니다. 사용자가 GIF 등 다른 형식을 지정하면 그 형식을 검증해 전달합니다. 모션은 백엔드의 편집 원본과 최종 조립본을 함께 전달합니다. 아래 독립 파일용 미리보기와 플레이어는 모션과 캡처 조립 모두에 적용합니다. MP4에는 [썸네일과 미리보기 이미지](references/assembly.md#영상-미리보기-이미지)를 함께 만듭니다. 새 자막을 만드는 기본 묶음에서는 [영상 조립 계약](references/assembly.md#피드백-플레이어)에 따라 피드백 HTML에서 자막 없는 MP4와 native 트랙을 재생하고 libass 자막 MP4를 함께 전달합니다. 원본에 자막이 입혀져 있으면 합성 음성 고지만 처리합니다. 명시적 soft/off 선택에서는 실제 선택한 최종 MP4와 생성된 SRT를 사용합니다. `<stem>.player.html`은 압축하고 검증한 공유용 MP4와 자막 및 포스터를 내장합니다. MP4에는 SRT 유무와 관계없이 [피드백 플레이어](references/assembly.md#feedback-player)를 같은 폴더에 만듭니다. GIF에는 생략합니다. 부가 HTML 생성이 실패하면 이유를 보고하고 검증된 MP4는 보존합니다.
 
 독립 영상은 원본과 공유본을 작업공간에 보관합니다. 개인 라이브러리 등록을 요청받으면 [통합 라이브러리](../../../tk-artifacts/references/library.md#등록-및-전달)에서 피드백 플레이어를 `--entry`와 `--export`에 지정합니다. Page에서 포스터, 재생, 자막과 다운로드를 확인하고 `open_artifacts.view_url`을 전달합니다. 등록에 실패하면 기존 플레이어와 미디어의 절대 경로 및 실패 원인을 전달합니다.
 
