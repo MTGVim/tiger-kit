@@ -354,6 +354,78 @@ def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
     return {"round": round_id, "result": record["path"], "sha256": record["sha256"], "base": base[0], "head": head}
 
 
+def deliver(topic: str, state: dict, owner: str, push: str, install: bool) -> dict:
+    # Fast-forward delivery only: a non-ff remote means the agent runs the 통합 절차 first. Never forces.
+    if not state["has_ledger"]:
+        raise ValueError("장부가 있는 등록 주제에서만 반영할 수 있습니다.")
+    topic_path = Path(state["path"])
+    ledger = (topic_path / "ledger.md").read_text(encoding="utf-8")
+    patch_ledger(ledger, "- 원격·설치: -\n")  # fail before pushing if the ledger cannot take the line
+    run = read_lock(topic_path / ".run.lock")
+    held = read_lock(topic_path.parent / ".delivery.lock")
+    if any(lock is None or lock["owner"] != owner or lock["topic"] != topic for lock in (run, held)):
+        raise ValueError("이 실행 ID가 보유한 주제 잠금과 반영 잠금이 필요합니다.")
+    worktree = run["worktree"]
+    if worktree != str(git_path("--show-toplevel")):
+        raise ValueError(f"잠금의 실행 worktree에서 실행하세요: {worktree}")
+    if git("-C", worktree, "status", "--porcelain", "--untracked-files=normal"):
+        raise ValueError(f"실행 worktree가 깨끗하지 않습니다: {worktree}")
+    remote, _, branch = push.partition("/")
+    if not branch or remote not in git("-C", worktree, "remote").split():
+        raise ValueError(f"--push는 <원격>/<브랜치> 형식이어야 합니다: {push}")
+    head = git("-C", worktree, "rev-parse", "HEAD")
+
+    def remote_sha():
+        out = subprocess.run(["git", "-C", worktree, "ls-remote", "--exit-code", remote, f"refs/heads/{branch}"],
+                             capture_output=True, text=True, timeout=120)
+        if out.returncode == 2:
+            return None  # branch does not exist yet; the first push creates it
+        if out.returncode:
+            raise ValueError(f"원격 {remote}을 읽지 못했습니다: {out.stderr.strip()}")
+        return out.stdout.split()[0]
+
+    before = remote_sha()
+    if before is not None and before != head:
+        subprocess.run(["git", "-C", worktree, "fetch", "-q", remote, f"refs/heads/{branch}"],
+                       check=True, capture_output=True, timeout=120)
+        try:
+            git("-C", worktree, "merge-base", "--is-ancestor", before, head)
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 1:
+                raise
+            raise ValueError(f"{push}({before[:8]})가 HEAD의 조상이 아닙니다. 통합 절차로 최신 기준 위에 옮기세요.") from None
+    result = {"push": push, "before": before, "head": head, "pushed": before != head}
+    if before != head:
+        done = subprocess.run(["git", "-C", worktree, "push", "--porcelain", remote, f"HEAD:refs/heads/{branch}"],
+                              capture_output=True, text=True, timeout=300)
+        if done.returncode:
+            raise ValueError(f"push가 거절됐습니다(원격을 다시 읽고 통합 절차): {done.stderr.strip()}")
+    if remote_sha() != head:
+        raise ValueError(f"push 뒤 {push}가 HEAD {head[:8]}와 다릅니다.")
+    summary = (f"{push} {before[:8] if before else '(새 브랜치)'}..{head[:8]} push" if before != head
+               else f"{push} 이미 {head[:8]}")
+    if install:
+        skills = Path(__file__).resolve().parents[2]
+        check = [sys.executable, str(skills / "tk-improve" / "scripts" / "install_check.py"), "--repo", worktree,
+                 "--rev", head]
+        first = subprocess.run(check, capture_output=True, text=True, timeout=300)
+        result["updated"] = first.returncode != 0
+        if result["updated"]:
+            update = subprocess.run(["bash", str(skills / "tk-update" / "scripts" / "tk-update.sh")],
+                                    capture_output=True, text=True, timeout=1800)
+            if update.returncode:
+                raise ValueError(f"tk-update 실패(push는 완료): {(update.stderr or update.stdout).strip()[-500:]}")
+            first = subprocess.run(check, capture_output=True, text=True, timeout=300)
+        if first.returncode:
+            raise ValueError(f"설치본이 {head[:8]}와 다릅니다(push는 완료):\n{(first.stdout or first.stderr).strip()}")
+        summary += f", {'tk-update 후 ' if result['updated'] else ''}install_check 일치"
+    else:
+        summary += ", 설치 갱신 없음(--install 없음)"
+    write_ledger(topic, state, owner, patch_ledger(ledger, f"- 원격·설치: {summary} ({owner}).\n").encode("utf-8"))
+    result["ledger"] = summary
+    return result
+
+
 def adopted_check(state: dict, base: str) -> dict:
     # Mechanical part of 「시작할 때」 2단계와 「직전 채택본 확인」. Exit 1 unless every adoption is live in base.
     if not state["has_ledger"]:
@@ -433,11 +505,18 @@ def main() -> None:
                          help="마지막 후보의 result.md를 기준 SHA·종료 HEAD·커밋 목록과 표준 입력의 결과로 씀")
     actions.add_argument("--adopted-check", metavar="BASE_REF",
                          help="장부의 유효 채택 SHA가 BASE_REF에 남아 있는지(포함·동등 패치·철회) 대조")
+    actions.add_argument("--deliver", metavar="RUN_ID",
+                         help="HEAD를 --push 대상에 fast-forward push하고 원격을 재확인, --install이면 설치 대조·갱신, "
+                              "장부의 「- 원격·설치:」 줄을 씀")
+    parser.add_argument("--push", metavar="REMOTE/BRANCH")
+    parser.add_argument("--install", action="store_true", help="대상이 설치본의 출처 브랜치일 때만")
     parser.add_argument("--delivery", action="store_true")
     parser.add_argument("--recover", metavar="PREVIOUS_RUN_ID")
     args = parser.parse_args()
     if args.recover is not None and args.claim is None:
         parser.error("--recover에는 새 실행의 --claim이 필요합니다.")
+    if (args.deliver is None) != (args.push is None) or (args.install and args.deliver is None):
+        parser.error("--deliver에는 --push <원격>/<브랜치>가 필요하고, --push·--install은 --deliver와만 씁니다.")
     try:
         result = resolve(args.topic)
         if args.write_ledger is not None:
@@ -463,6 +542,10 @@ def main() -> None:
                 parser.error("--candidate-start·--candidate-end는 다른 옵션과 함께 쓰지 않습니다.")
             result = candidate(args.topic, result, args.candidate_start or args.candidate_end,
                                sys.stdin.buffer.read().decode("utf-8"), args.candidate_end is not None)
+        elif args.deliver is not None:
+            if args.delivery or args.recover is not None:
+                parser.error("--deliver는 --push·--install 밖의 옵션과 함께 쓰지 않습니다.")
+            result = deliver(args.topic, result, args.deliver, args.push, args.install)
         elif args.adopted_check is not None:
             result = adopted_check(result, args.adopted_check)
             print(json.dumps(result, ensure_ascii=False))
