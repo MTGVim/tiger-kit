@@ -56,7 +56,7 @@ PR 하나의 정확한 `base/head rebase`, `conflict resolution`, `verification`
 
 시작할 때 저장소·인증 신원·열린 PR 번호, base와 head 각각의 저장소/ref/SHA, 리뷰·스레드·검사, 로컬 브랜치·HEAD·활성 Git 작업과 워크스페이스 출처를 새로 읽습니다. base 업데이트 권고·실행 전 [PR base와 rebase 준비 상태](references/rebase-readiness.md)를 적용합니다. 신원·소유권이 모호하거나 fork 발행 경계의 안전성을 입증할 수 없으면 변경 전에 `Blocked`로 중단합니다.
 
-생성 전에 저장소 루트, 브랜치·HEAD, `GIT_DIR`, `GIT_COMMON`과 `git rev-parse --show-superproject-working-tree` 또는 동등한 정보를 확인합니다. `GIT_DIR != GIT_COMMON`은 submodule을 배제해야 linked worktree를 뜻하며 PR 소유권은 별도로 입증합니다.
+생성 전에 저장소 루트, 브랜치·HEAD, linked worktree 여부와 submodule 상태를 설치된 `tk-ask-repo/scripts/worktree_snapshot.py snapshot --repo <checkout>` 한 번으로 확인합니다. 출력의 `linked_worktree`는 submodule을 제외한 판정이며 PR 소유권은 별도로 입증합니다. 출력 항목과 `Blocked`·`facts_error`일 때 Git 명령으로 확인하는 방법은 [작업 공간 안전](../tk-develop/references/local-execution.md#workspace-safety)에 있습니다.
 
 확인한 PR head SHA를 `old_head`로 두고 해당 PR/head에 새로 할당된 전용 격리 워크스페이스에서만 rebase합니다.
 

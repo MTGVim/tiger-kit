@@ -9,7 +9,7 @@
 자식 담당자의 `tk-pr-respond` 코드 변경 실행에서 명시적으로 승인된 index-only 경로도 격리로 인정합니다. 정확한 PR/head/행 식별 정보와 실행 소유권을 전달하고, workspace 경로를 요구하지 않은 채 해당 담당자가 보호 조건을 입증하게 합니다.
 다른 코드 변경 및 Git 변경 자식에는 새로 확립한 전용 workspace가 필요합니다. 답글만 수행하는 자식은 격리만을 위해 workspace를 만들지 않습니다. 부모의 `main` 또는 `develop` 작업 파일, 실제 index, HEAD와 로컬 branch ref를 보존합니다. index-only는 담당자의 worktree 외부 실행 파일과 object store 쓰기만 허용합니다.
 
-workspace를 만들기 전에 행의 Git 상태를 조사합니다. `git rev-parse --show-superproject-working-tree`로 submodule을 제외한 뒤에만 `GIT_DIR != GIT_COMMON`을 linked-worktree 신호로 취급합니다. 이것은 행 소유권을 입증하지 않습니다. 호스트가 만든 workspace는 경로, 정확한 PR head, 행 식별 정보와 전용 출처가 최신이고 모호하지 않을 때만 재사용합니다.
+workspace를 만들기 전에 행의 Git 상태를 설치된 `tk-ask-repo/scripts/worktree_snapshot.py snapshot --repo <행의 checkout>` 한 번으로 조사합니다. 출력의 `linked_worktree`는 submodule을 제외한 판정입니다. 출력 항목과 `Blocked`·`facts_error`일 때 Git 명령으로 확인하는 방법은 [작업 공간 안전](../../tk-develop/references/local-execution.md#workspace-safety)에 있습니다. linked worktree라는 사실은 행 소유권을 입증하지 않습니다. 호스트가 만든 workspace는 경로, 정확한 PR head, 행 식별 정보와 전용 출처가 최신이고 모호하지 않을 때만 재사용합니다.
 
 workspace를 만들거나 자식을 배정하기 전에 아래 **자원 제한**에 따라 setup과 실행 동시성 범위를 선택합니다.
 새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../../tk-develop/references/workspace-setup.md)를 읽습니다. Orca가 설치되어 있으면 [저장소 workspace 설정](workspace-setup.md)도 읽습니다. 수동 생성에는 [공통 폴백](../../tk-develop/references/workspace-setup.md#workspace-setup-fallback)을 적용하고, 계획에 명시된 준비와 권한을 재사용합니다. 등록 hook은 호스트에 맡기고 준비된 의존성을 재사용하며 호스트의 수명 주기를 지킵니다.

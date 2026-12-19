@@ -8,7 +8,7 @@
 
 Sweep 아래에 중첩되어 있으면 Sweep이 제공한 setup 담당자, 준비 상태 근거와 실행 동시성 범위를 따릅니다. 초기화를 반복하지 말고 준비된 workspace를 재사용합니다. 계획하지 않은 무거운 setup이나 검사를 추가하기 전에 부모에게 돌아갑니다.
 
-branch/HEAD, linked-worktree 상태, 무관한 작업과 submodule 상태를 조사합니다. `git rev-parse --show-superproject-working-tree`로 submodule을 제외한 뒤에만 `GIT_DIR != GIT_COMMON`을 linked-worktree 신호로 취급합니다. 이것은 checkout이 해당 PR 소유임을 입증하지 않습니다.
+branch/HEAD, linked-worktree 상태, 무관한 작업과 submodule 상태는 설치된 `tk-ask-repo/scripts/worktree_snapshot.py snapshot --repo <checkout>` 한 번으로 조사합니다. 출력의 `linked_worktree`는 submodule을 제외한 판정입니다. 출력 항목과 `Blocked`·`facts_error`일 때 Git 명령으로 확인하는 방법은 [작업 공간 안전](../../tk-develop/references/local-execution.md#workspace-safety)에 있습니다. linked worktree라는 사실은 checkout이 해당 PR 소유임을 입증하지 않습니다.
 
 조건에 맞는 텍스트 전용 작업에서는 아래의 승인된 index-only 경로도 Sweep 아래를 포함하여 격리를 입증합니다.
 새 workspace의 생성·초기화 경로를 선택하기 전에 [호스트 workspace와 setup 경계](../../tk-develop/references/workspace-setup.md)를 읽습니다. 호스트 경로를 쓸 수 없으면 [공통 폴백](../../tk-develop/references/workspace-setup.md#workspace-setup-fallback)을 적용합니다. Sweep 아래에서는 해당 행의 기존 결정을 재사용하며 누락된 결정이나 권한만 부모에게 돌려보냅니다.
