@@ -423,8 +423,8 @@ def deliver(topic: str, state: dict, owner: str, push: str, install: bool) -> di
     patch_ledger(ledger, "- 원격·설치: -\n")  # fail before pushing if the ledger cannot take the line
     run = read_lock(topic_path / ".run.lock")
     held = read_lock(topic_path.parent / ".delivery.lock")
-    if any(lock is None or lock["owner"] != owner or lock["topic"] != topic for lock in (run, held)):
-        raise ValueError("이 실행 ID가 보유한 주제 잠금과 반영 잠금이 필요합니다.")
+    if run is None or any(lock["owner"] != owner or lock["topic"] != topic for lock in (run, held) if lock):
+        raise ValueError("이 실행 ID가 보유한 주제 잠금과 반영 잠금(비어 있으면 이 실행이 잡음)이 필요합니다.")
     worktree = run["worktree"]
     if worktree != str(git_path("--show-toplevel")):
         raise ValueError(f"잠금의 실행 worktree에서 실행하세요: {worktree}")
@@ -434,6 +434,9 @@ def deliver(topic: str, state: dict, owner: str, push: str, install: bool) -> di
     if not branch or remote not in git("-C", worktree, "remote").split():
         raise ValueError(f"--push는 <원격>/<브랜치> 형식이어야 합니다: {push}")
     head = git("-C", worktree, "rev-parse", "HEAD")
+    if held is None:
+        # Claimed under the repository flock; fails if another run took it since the read above.
+        change_lock(topic, state, True, owner, None)
 
     def remote_sha():
         out = subprocess.run(["git", "-C", worktree, "ls-remote", "--exit-code", remote, f"refs/heads/{branch}"],
@@ -567,7 +570,7 @@ def main() -> None:
     actions.add_argument("--adopted-check", metavar="BASE_REF",
                          help="장부의 유효 채택 SHA가 BASE_REF에 남아 있는지(포함·동등 패치·철회) 대조")
     actions.add_argument("--deliver", metavar="RUN_ID",
-                         help="HEAD를 --push 대상에 fast-forward push하고 원격을 재확인, --install이면 설치 대조·갱신, "
+                         help="비어 있는 반영 잠금을 이 실행으로 잡고 HEAD를 --push 대상에 fast-forward push하고 원격을 재확인, --install이면 설치 대조·갱신, "
                               "장부의 「- 원격·설치:」 줄을 씀")
     parser.add_argument("--push", metavar="REMOTE/BRANCH")
     parser.add_argument("--install", action="store_true", help="대상이 설치본의 출처 브랜치일 때만")
