@@ -29,11 +29,14 @@ def key(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def git_env() -> dict:
+    return {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+
+
 def git(*args: str) -> str:
-    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
     return subprocess.check_output(
         ["git", "--no-replace-objects", *args],
-        env=env,
+        env=git_env(),
         stderr=subprocess.DEVNULL,
         text=True,
         timeout=15,
@@ -506,6 +509,19 @@ def adopted_check(state: dict, base: str) -> dict:
     # ASCII boundaries so a Korean particle right after a SHA still ends it.
     tokens = [t for line in lines if line.startswith("- 유효 채택 SHA")
               for t in re.findall(r"(?<![0-9A-Za-z])[0-9a-f]{7,40}(?![0-9A-Za-z])", line[len("- 유효 채택 SHA"):])]
+    # 「시작할 때」 1단계의 ref 갱신: a stale tracking ref hides new reverts and keeps a stale base.
+    remotes = [r for r in git("remote").split() if base.startswith(f"{r}/")]
+    remote = max(remotes, key=len, default=None)  # longest, so a remote named a/b wins over a
+    branch = base[len(remote) + 1:] if remote else ""
+    try:
+        tracking = bool(branch) and branch != "HEAD" and git("show-ref", "--verify", f"refs/remotes/{base}") != ""
+    except subprocess.CalledProcessError:
+        tracking = False
+    if tracking:
+        out = subprocess.run(["git", "fetch", "-q", remote, f"+refs/heads/{branch}:refs/remotes/{base}"],
+                             env=git_env(), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+        if out.returncode:
+            raise ValueError(f"{base}를 원격에서 갱신하지 못했습니다: {out.stderr.strip()}")
     base_sha = git("rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}")
     reverted_by = {}
     for entry in git("log", "-z", "--format=%H%n%B", base_sha).split("\0"):
@@ -577,7 +593,8 @@ def main() -> None:
     actions.add_argument("--candidate-end", metavar="RUN_ID",
                          help="마지막 후보의 result.md를 기준 SHA·종료 HEAD·커밋 목록과 표준 입력의 결과로 씀")
     actions.add_argument("--adopted-check", metavar="BASE_REF",
-                         help="장부의 유효 채택 SHA가 BASE_REF에 남아 있는지(포함·동등 패치·철회) 대조")
+                         help="장부의 유효 채택 SHA가 BASE_REF에 남아 있는지(포함·동등 패치·철회) 대조, "
+                              "BASE_REF가 <원격>/<브랜치> 추적 ref이면 먼저 fetch")
     actions.add_argument("--deliver", metavar="RUN_ID",
                          help="비어 있는 반영 잠금을 이 실행으로 잡고 HEAD를 --push 대상에 fast-forward push하고 원격을 재확인, --install이면 설치 대조·갱신, "
                               "장부의 「- 원격·설치:」 줄을 씀")
