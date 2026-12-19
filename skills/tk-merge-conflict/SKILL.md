@@ -69,7 +69,7 @@ metadata:
 
 아래 명령 근거를 확인하고 검증 직전과 계속 명령 직전에 각각 작업 최신성 관문을 적용합니다. 앞 단계 결과가 없으면 멈추고, 새 충돌이 생기면 `conflict inventory`부터 다시 시작합니다.
 
-1. `operation state`와 `conflict inventory`에서 활성 작업 종류·단계, `git status`, 미병합 index, 모든 충돌 경로·마커·hunk와 기존 staged 경로를 확인합니다. 설치된 도우미의 `snapshot` 출력을 [산출물 경로](#artifact-paths)에 따른 실행 소유 임시 파일에 저장해 최신성 기준점으로 고정하고 hunk는 직접 읽습니다.
+1. `operation state`와 `conflict inventory`에서 활성 작업 종류·단계, 미병합 index, 모든 충돌 경로·마커·hunk와 기존 staged 경로를 확인합니다. 설치된 도우미의 `snapshot` 출력을 [산출물 경로](#artifact-paths)에 따른 실행 소유 임시 파일에 저장해 최신성 기준점으로 고정하고 hunk는 직접 읽습니다.
 2. `intent evidence`에서 작업 메타데이터와 커밋 내용을 읽고 index stage 1/2/3을 실제 base·현재 커밋·작업 대상 또는 재적용 커밋에 대응시켜 ID와 경로를 기록합니다. `ours`와 `theirs`만으로 의도나 사용자 브랜치를 추정하지 않습니다.
 3. 각 hunk의 양쪽 1차 출처(커밋 메시지, issue/PR, spec/ticket, 인접 테스트, 기존 브랜치 동작)로 의도를 확인합니다. `resolution`에서는 근거가 있는 충돌 파일만 수정해 양쪽 의도를 보존합니다. 양립하지 않으면 목표와 근거로 선택하고 절충을 기록·보고합니다. 새 동작은 만들지 않습니다.
 4. `stage and verify`에서 마커 검사, 정확한 경로의 stage, 미병합 index 0건과 staged diff 확인, 관련 검증을 마친 뒤에만 `continue`를 실행합니다.
@@ -101,10 +101,9 @@ Status: Pass | Fail | Blocked | Unverifiable
 
 | 근거 | 명령 계약 | 완료 신호 | 실패 경로 |
 |---|---|---|---|
-| 작업 상태 | `git rev-parse --git-path`로 `MERGE_HEAD`, `rebase-merge`, `rebase-apply`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`를 확인한 뒤, 해석된 경로만 살펴봅니다. | 정확히 하나의 활성 작업 종류와 단계가 status·worktree 메타데이터와 일치합니다. | 마커가 충돌하거나 읽을 수 없으면 `Unverifiable`입니다. `.git/` 경로에서 추론하지 않습니다. |
-| 작업/index | `git status --short --branch`, `git diff --name-only --diff-filter=U`, `git ls-files -u`를 함께 확인합니다. | 종류, 단계와 HEAD가 최신성 기준점과 일치하며, 검토하지 않은 경로가 없습니다. | 목록을 다시 구성합니다. 설명되지 않은 상태는 `Unverifiable`입니다. |
-| 마커 | 추적되는 모든 충돌 경로에서 `^(<<<<<<<\|=======\|>>>>>>>)`를 검색합니다. | 실제 충돌 마커가 남아 있지 않습니다. 정상적인 Markdown 구분선은 충돌이 아니므로 일치 항목을 맥락 속에서 확인합니다. | 충돌 hunk가 남아 있으면 `Fail`이며 계속하지 않습니다. |
-| stage | `git add -- <supported-path...>`를 실행한 뒤 `staged diff`와 병합되지 않은 index를 다시 확인합니다. | 근거가 뒷받침하는 경로만 stage되어 있으며, 병합되지 않은 항목 수가 0입니다. | stage 실패나 남은 항목이 있으면 `Fail`이며 계속하지 않습니다. |
+| 작업 상태·작업/index | [도우미](#operation-freshness-gate)의 `snapshot` 한 번으로 작업 마커(`git rev-parse --git-path`로 해석), 종류·단계·대상, HEAD, 미병합 stage, 기존 `staged` 경로와 충돌 경로의 마커 줄 수를 읽습니다. `snapshot`이 성공했으면 `git status`·`ls-files -u`를 따로 다시 조회하지 않습니다. `snapshot`이 `no active operation`으로 끝났을 때만 `git ls-files -u`를 한 번 실행합니다. | 정확히 하나의 활성 작업 종류와 단계가 출력되고, 출력된 미병합 경로를 모두 검토 목록에 올렸습니다. | 종료 코드 2의 JSON `status`는 늘 `Blocked`이므로 그대로 옮기지 않습니다. `no active operation`이고 `ls-files -u` 출력도 없을 때만 `Blocked: no active conflict`입니다. 작업 없이 미병합 항목만 있거나, 작업이 둘 이상이거나, Git·기준점 파일을 읽지 못하면 `Unverifiable`입니다. `.git/` 경로에서 추론하지 않습니다. |
+| 마커 | `verify`가 처음 충돌 경로의 작업 트리와 stage된 blob에서 `<<<<<<<`·`>>>>>>>` 줄을 셉니다. `=======` 줄, `--allow`로 더한 경로, `conflict-marker-size`를 바꾼 저장소와 CRLF 파일은 hunk를 직접 읽어 확인합니다. | `markers_left`가 비었고 직접 확인한 hunk에 실제 충돌 마커가 없습니다. `markers_left` 항목이 문서·테스트 픽스처의 의도된 문자열이면 맥락과 근거를 기록하고 충돌 마커에서 제외합니다. 정상적인 Markdown 구분선은 충돌이 아닙니다. | 실제 충돌 마커가 남으면 `Fail`이며 계속하지 않습니다. |
+| stage | `git add -- <supported-path...>`를 실행한 뒤 `verify`(근거를 기록한 새 경로만 `--allow`)로 다시 읽습니다. | `Fresh`(종료 코드 0): 근거가 뒷받침하는 경로만 stage되어 있고 `unmerged_left`가 비었습니다. | stage 실패나 `Fail`이면 계속하지 않고, `Stale`(작업이 사라진 경우 포함)이면 목록부터 다시 구성합니다. |
 | 검증 | 관련 테스트, 빌드와 정적 검사를 실행합니다. | 명령, 결과와 범위를 기록하며, 변경과 관련된 실패가 없습니다. | 실행 불가능하면 `Unverifiable`, 실패하면 `Fail`입니다. |
 | 계속 | 작업에 맞는 `git merge --continue`, `git rebase --continue`, `git cherry-pick --continue`, `git revert --continue` 중 정확히 하나를 실행합니다. | 새 충돌 없이 의도대로 작업이 끝납니다. | 실패·새 목록을 기록하고 다시 시작합니다. |
 
@@ -115,7 +114,7 @@ Status: Pass | Fail | Blocked | Unverifiable
 병합되지 않은 경로와 기존 `staged` 경로를 고정합니다. 해결 근거에 포함된 경로만
 stage합니다. 새 경로는 그 이유와 의도 근거를 목록에 기록한 뒤에만 추가합니다.
 
-검증·계속 전에 메타데이터, HEAD, status와 index를 다시 읽습니다. 작업이
+검증·계속 전에 메타데이터, HEAD와 index를 다시 읽습니다. 작업이
 사라지거나 종류·단계·HEAD가 바뀌거나 검토하지 않은 미병합 내용 또는 `staged` 내용이 나타나면,
 이전 해결은 오래된 상태입니다. 목록, 근거와 검증을 다시 구성합니다.
 원인을 알 수 없는 변동은 `Unverifiable`입니다. 사라진 작업을 이번 실행에서 완료했다고
