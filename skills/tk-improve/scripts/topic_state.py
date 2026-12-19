@@ -267,6 +267,7 @@ def round_start(topic: str, state: dict, owner: str, body: str) -> dict:
                      .splitlines() if line.startswith("- 대상:"))
     if not target:
         raise ValueError("topic.md에 「- 대상:」 줄이 없습니다.")
+    reject_owned(body, "최초 기준 SHA")
     text = (
         f"# 회차 {round_id} 시작\n\n- 실행 ID: {owner}\n- 주제: {topic}\n{target}"
         f"- 호출·실행 worktree: {worktree} (브랜치 {branch})\n- 최초 기준 SHA: {head}\n"
@@ -288,6 +289,13 @@ def worktree_state(args: list, data=None) -> str:
     if done.returncode:
         raise ValueError(f"worktree_state.py {args[0]} 실패: {done.stderr.strip() or done.stdout.strip()}")
     return done.stdout
+
+
+def reject_owned(body: str, *labels: str) -> None:
+    # The helper writes these lines itself; a copy in stdin breaks the later exactly-one read or makes the record ambiguous.
+    found = [label for label in labels if any(line.startswith(f"- {label}:") for line in body.splitlines())]
+    if found:
+        raise ValueError("도우미가 쓰는 줄은 표준 입력에서 빼세요: " + ", ".join(f"「- {label}:」" for label in found))
 
 
 def open_round(topic: str, state: dict, owner: str, body: str, what: str):
@@ -319,6 +327,7 @@ def open_round(topic: str, state: dict, owner: str, body: str, what: str):
 def candidate(topic: str, state: dict, owner: str, body: str, end: bool) -> dict:
     # Per-candidate start.md/result.md: number and base SHA come from the round folder and Git, not hand-typed.
     worktree, _, round_id, start = open_round(topic, state, owner, body, "후보 결과" if end else "기준과 비교 조건")
+    reject_owned(body, "기준 SHA", "종료 HEAD")
     folder = start.parent
     numbers = sorted(int(p.name[10:]) for p in folder.glob("candidate-[0-9][0-9]") if p.name[10:].isdigit())
     last = folder / f"candidate-{numbers[-1]:02d}" if numbers else None

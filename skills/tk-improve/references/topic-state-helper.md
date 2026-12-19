@@ -18,12 +18,12 @@
 <a id="round-start"></a>
 ## `--round-start`
 
-도우미는 이 실행 ID가 주제 잠금을 보유했는지, 현재 worktree가 잠금에 기록된 worktree와 같고 깨끗한지, 장부에 `- 진행 중 회차:` 줄이 없는지, `topic.md`에 `- 대상:` 줄이 있는지 확인합니다. 실행 ID의 마지막 `-` 뒤 조각이 `YYYYMMDDTHHMMSS`이면 회차 ID로 삼고 아니면 현재 시각을 씁니다. 실행 ID·주제·`topic.md`의 `- 대상:` 줄·worktree·브랜치와 HEAD(최초 기준 SHA)를 적은 제목 아래에 입력을 붙여, 설치된 `tk-ask-repo/scripts/worktree_state.py`의 `create --scope evidence`와 `state-write`(`--expect absent`)로 씁니다. 이어 장부에 `- 진행 중 회차:` 줄을 씁니다. 위 확인이 하나라도 실패하거나 입력이 비었거나 같은 회차의 `start.md`가 있으면 `start.md`와 장부를 쓰지 않고 1로 끝납니다. `start.md`를 쓴 뒤 장부 쓰기만 실패하면 출력된 오류를 확인하고 `--patch-ledger`로 `- 진행 중 회차:` 줄만 씁니다.
+도우미는 이 실행 ID가 주제 잠금을 보유했는지, 현재 worktree가 잠금에 기록된 worktree와 같고 깨끗한지, 장부에 `- 진행 중 회차:` 줄이 없는지, `topic.md`에 `- 대상:` 줄이 있는지, 입력에 도우미가 쓰는 `- 최초 기준 SHA:` 줄이 없는지 확인합니다. 실행 ID의 마지막 `-` 뒤 조각이 `YYYYMMDDTHHMMSS`이면 회차 ID로 삼고 아니면 현재 시각을 씁니다. 실행 ID·주제·`topic.md`의 `- 대상:` 줄·worktree·브랜치와 HEAD(최초 기준 SHA)를 적은 제목 아래에 입력을 붙여, 설치된 `tk-ask-repo/scripts/worktree_state.py`의 `create --scope evidence`와 `state-write`(`--expect absent`)로 씁니다. 이어 장부에 `- 진행 중 회차:` 줄을 씁니다. 위 확인이 하나라도 실패하거나 입력이 비었거나 같은 회차의 `start.md`가 있으면 `start.md`와 장부를 쓰지 않고 1로 끝납니다. `start.md`를 쓴 뒤 장부 쓰기만 실패하면 출력된 오류를 확인하고 `--patch-ledger`로 `- 진행 중 회차:` 줄만 씁니다.
 
 <a id="candidate-records"></a>
 ## `--candidate-start`와 `--candidate-end`
 
-도우미는 `--round-end`와 같은 잠금·worktree 깨끗함·진행 중 회차 확인을 합니다. 시작은 앞 후보의 `result.md`가 없으면 거절하고, 다음 `candidate-NN/start.md`에 현재 HEAD를 기준 SHA로 적습니다. 결과는 start.md만 있는 마지막 후보의 `result.md`에 기준 SHA, 종료 HEAD와 그 사이 커밋을 적고, 기준 SHA가 커밋이 아니거나 HEAD의 조상이 아니면 거절합니다. 둘 다 `state-write`(`--expect absent`)로 쓰고, 확인이 실패하거나 입력이 비면 쓰지 않고 1로 끝납니다.
+도우미는 `--round-end`와 같은 잠금·worktree 깨끗함·진행 중 회차 확인을 합니다. 시작은 앞 후보의 `result.md`가 없으면 거절하고, 다음 `candidate-NN/start.md`에 현재 HEAD를 기준 SHA로 적습니다. 결과는 start.md만 있는 마지막 후보의 `result.md`에 기준 SHA, 종료 HEAD와 그 사이 커밋을 적고, 기준 SHA가 커밋이 아니거나 HEAD의 조상이 아니면 거절합니다. 둘 다 `state-write`(`--expect absent`)로 쓰고, 확인이 실패하거나 입력이 비거나 입력에 도우미가 쓰는 `- 기준 SHA:`·`- 종료 HEAD:` 줄이 있으면 쓰지 않고 1로 끝납니다.
 
 <a id="round-end"></a>
 ## `--round-end`
