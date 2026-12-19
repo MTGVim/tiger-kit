@@ -260,12 +260,12 @@ def worktree_state(args: list, data=None) -> str:
     return done.stdout
 
 
-def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
-    # Mirror of round_start: write the round result.md and close the ledger's 진행 중 회차 from lock/Git facts.
+def open_round(topic: str, state: dict, owner: str, body: str, what: str):
+    # Shared checks for writes inside an open round: lock owner, lock worktree is here and clean, one matching 진행 중 회차.
     if not state["registered"]:
-        raise ValueError("등록한 주제에서만 회차를 끝낼 수 있습니다.")
+        raise ValueError("등록한 주제에서만 회차 기록을 쓸 수 있습니다.")
     if not body.strip():
-        raise ValueError("표준 입력에 회차 결과를 적으세요.")
+        raise ValueError(f"표준 입력이 비었습니다(적을 내용: {what}).")
     run = read_lock(Path(state["path"]) / ".run.lock")
     if run is None or run["owner"] != owner or run["topic"] != topic:
         raise ValueError("이 실행 ID가 보유한 주제 잠금이 필요합니다.")
@@ -273,7 +273,7 @@ def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
     if worktree != str(git_path("--show-toplevel")):
         raise ValueError(f"잠금의 실행 worktree에서 실행하세요: {worktree}")
     if git("-C", worktree, "status", "--porcelain", "--untracked-files=normal"):
-        raise ValueError(f"실행 worktree가 깨끗하지 않아 마지막 HEAD를 확정할 수 없습니다: {worktree}")
+        raise ValueError(f"실행 worktree가 깨끗하지 않아 HEAD를 확정할 수 없습니다: {worktree}")
     ledger = (Path(state["path"]) / "ledger.md").read_text(encoding="utf-8")
     open_rounds = [line for line in ledger.splitlines() if line.startswith("- 진행 중 회차:")]
     match = re.fullmatch(r"- 진행 중 회차: (\d{8}T\d{6}) \(실행 (.+)\), 실행 worktree (.+), 시작 (.+)",
@@ -283,6 +283,53 @@ def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
     round_id, start = match[1], Path(match[4])
     if start != Path(worktree) / ".tigerkit" / "evidence" / "tk-improve" / round_id / "start.md":
         raise ValueError(f"진행 중 회차의 start.md 경로가 이 회차의 기록 위치가 아닙니다: {start}")
+    return worktree, ledger, round_id, start
+
+
+def candidate(topic: str, state: dict, owner: str, body: str, end: bool) -> dict:
+    # Per-candidate start.md/result.md: number and base SHA come from the round folder and Git, not hand-typed.
+    worktree, _, round_id, start = open_round(topic, state, owner, body, "후보 결과" if end else "기준과 비교 조건")
+    folder = start.parent
+    numbers = sorted(int(p.name[10:]) for p in folder.glob("candidate-[0-9][0-9]") if p.name[10:].isdigit())
+    last = folder / f"candidate-{numbers[-1]:02d}" if numbers else None
+    open_last = last is not None and (last / "start.md").exists() and not (last / "result.md").exists()
+    head = git("-C", worktree, "rev-parse", "HEAD")
+    if end:
+        if not open_last:
+            raise ValueError("결과를 쓸 후보가 없습니다(마지막 후보에 start.md만 있어야 합니다).")
+        base = [line.split(":", 1)[1].strip() for line in (last / "start.md").read_text(encoding="utf-8").splitlines()
+                if line.startswith("- 기준 SHA:")]
+        if len(base) != 1:
+            raise ValueError(f"후보 start.md에서 기준 SHA를 읽을 수 없습니다: {last / 'start.md'}")
+        try:
+            base_sha = git("-C", worktree, "rev-parse", "--verify", "--end-of-options", f"{base[0]}^{{commit}}")
+        except subprocess.CalledProcessError:
+            raise ValueError(f"후보 start.md의 기준 SHA가 커밋이 아닙니다: {base[0]}") from None
+        try:
+            git("-C", worktree, "merge-base", "--is-ancestor", base_sha, head)
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 1:
+                raise
+            raise ValueError(f"기준 SHA {base_sha[:8]}가 HEAD의 조상이 아닙니다. 결과를 state-write로 직접 쓰세요.") from None
+        commits = git("-C", worktree, "rev-list", "--reverse", f"{base_sha}..{head}").split()
+        text = (f"# {last.name} 결과\n\n- 기준 SHA: {base_sha}\n- 종료 HEAD: {head} "
+                f"(기준 뒤 커밋 {len(commits)}건{': ' + ', '.join(c[:8] for c in commits) if commits else ''})\n"
+                f"{body.rstrip()}\n")
+        target = last / "result.md"
+    else:
+        if open_last:
+            raise ValueError(f"앞 후보의 result.md를 먼저 쓰세요: {last}")
+        target = folder / f"candidate-{(numbers[-1] if numbers else 0) + 1:02d}" / "start.md"
+        text = f"# {target.parent.name} 시작\n\n- 기준 SHA: {head}\n{body.rstrip()}\n"
+    record = json.loads(worktree_state(
+        ["state-write", "--repo", worktree, "--path", str(target.relative_to(Path(worktree) / ".tigerkit"))], text))
+    return {"round": round_id, "candidate": target.parent.name, "path": record["path"], "sha256": record["sha256"],
+            "head": head}
+
+
+def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
+    # Mirror of round_start: write the round result.md and close the ledger's 진행 중 회차 from lock/Git facts.
+    worktree, ledger, round_id, start = open_round(topic, state, owner, body, "회차 결과")
     base = [line.split(":", 1)[1].strip() for line in start.read_text(encoding="utf-8").splitlines()
             if line.startswith("- 최초 기준 SHA:")]
     if len(base) != 1:
@@ -380,6 +427,10 @@ def main() -> None:
                          help="잠금·Git의 고정 사실과 표준 입력의 시험 순서로 회차 start.md를 쓰고 장부에 진행 중 회차를 표시")
     actions.add_argument("--round-end", metavar="RUN_ID",
                          help="표준 입력의 회차 결과로 result.md를 쓰고 장부의 마지막 회차·결과 파일을 갱신하고 진행 중 회차를 지움")
+    actions.add_argument("--candidate-start", metavar="RUN_ID",
+                         help="진행 중 회차의 다음 candidate-NN/start.md를 현재 HEAD(기준 SHA)와 표준 입력의 비교 조건으로 씀")
+    actions.add_argument("--candidate-end", metavar="RUN_ID",
+                         help="마지막 후보의 result.md를 기준 SHA·종료 HEAD·커밋 목록과 표준 입력의 결과로 씀")
     actions.add_argument("--adopted-check", metavar="BASE_REF",
                          help="장부의 유효 채택 SHA가 BASE_REF에 남아 있는지(포함·동등 패치·철회) 대조")
     parser.add_argument("--delivery", action="store_true")
@@ -407,6 +458,11 @@ def main() -> None:
             if args.delivery or args.recover is not None:
                 parser.error("--round-end는 다른 옵션과 함께 쓰지 않습니다.")
             result = round_end(args.topic, result, args.round_end, sys.stdin.buffer.read().decode("utf-8"))
+        elif args.candidate_start is not None or args.candidate_end is not None:
+            if args.delivery or args.recover is not None:
+                parser.error("--candidate-start·--candidate-end는 다른 옵션과 함께 쓰지 않습니다.")
+            result = candidate(args.topic, result, args.candidate_start or args.candidate_end,
+                               sys.stdin.buffer.read().decode("utf-8"), args.candidate_end is not None)
         elif args.adopted_check is not None:
             result = adopted_check(result, args.adopted_check)
             print(json.dumps(result, ensure_ascii=False))
