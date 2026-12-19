@@ -53,25 +53,50 @@ def origin_key() -> str:
         return ""
 
 
+SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
+
+
+def topic_line(profile: Path) -> str:
+    lines = [line[len("- 주제:"):].strip() for line in profile.read_text(encoding="utf-8").splitlines()
+             if line.startswith("- 주제:")]
+    if len(lines) != 1 or not lines[0]:
+        raise ValueError(f"topic.md에 「- 주제:」 줄이 하나 있어야 합니다: {profile}")
+    return lines[0]
+
+
+def registered(repository: Path) -> dict:
+    """등록된 주제 폴더 이름(slug) → topic.md의 「- 주제:」 문장."""
+    if not check_path(repository, directory=True):
+        return {}
+    return {entry.name: topic_line(entry / "topic.md") for entry in sorted(repository.iterdir())
+            if SLUG.fullmatch(entry.name) and check_path(entry, directory=True)
+            and check_path(entry / "topic.md", directory=False)}
+
+
 def resolve(topic: str) -> dict:
     if not topic or topic != topic.strip() or not topic.isprintable():
         return {"path": None, "registered": False, "has_ledger": False}
     git_path("--show-toplevel")
     repo = git_path("--git-common-dir")
-    identity = repo.stat()
     root = Path.home().resolve(strict=True) / ".tigerkit"
     registry = root / "tk-improve"
-    # st_dev는 macOS 재부팅마다 바뀔 수 있어 저장소 식별에서 뺀다.
-    repository = registry / key(json.dumps([
-        str(repo), identity.st_ino, getattr(identity, "st_birthtime", None), origin_key(),
-    ]))
-    path = repository / key(topic)
-    for parent in (root, registry, repository, path):
+    # 같은 경로에 다른 저장소가 생기면 아래 repository.commit 대조가 막는다.
+    repository = registry / key(json.dumps([str(repo), origin_key()]))
+    for parent in (root, registry):
         check_path(parent, directory=True)
+    topics = registered(repository)
+    names = [name for name, text in topics.items() if topic in (name, text)]
+    if len(names) > 1:
+        raise ValueError(f"여러 주제와 일치합니다: {', '.join(names)}")
+    if not names:
+        # 새 등록은 주제 폴더 이름(slug)으로 한다. 요청에 맞는 기존 주제는 topics에서 고른다.
+        path = repository / topic if SLUG.fullmatch(topic) else None
+        if path is not None and check_path(path, directory=True) and check_path(path / "ledger.md", directory=False):
+            raise ValueError(f"장부에 대응하는 주제 설정이 없습니다: {path}")
+        return {"path": str(path) if path else None, "registered": False, "has_ledger": False, "topics": topics}
+    path = repository / names[0]
     profile = check_path(path / "topic.md", directory=False)
     ledger = check_path(path / "ledger.md", directory=False)
-    if ledger and not profile:
-        raise ValueError(f"장부에 대응하는 주제 설정이 없습니다: {path}")
     if profile:
         anchor = repository / "repository.commit"
         if not check_path(anchor, directory=False):
@@ -79,7 +104,7 @@ def resolve(topic: str) -> dict:
         commit = anchor.read_text(encoding="utf-8").strip()
         if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit) or git("cat-file", "-t", commit) != "commit":
             raise ValueError(f"등록 당시 커밋과 현재 저장소를 대조할 수 없습니다: {anchor}")
-    return {"path": str(path), "registered": profile, "has_ledger": ledger}
+    return {"path": str(path), "registered": profile, "has_ledger": ledger, "slug": names[0], "topic": topics[names[0]]}
 
 
 def read_lock(path: Path):
@@ -488,7 +513,7 @@ def adopted_check(state: dict, base: str) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("topic", help="등록한 주제 전체")
+    parser.add_argument("topic", help="등록한 주제의 폴더 이름(slug) 또는 「- 주제:」 문장 전체")
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--claim", metavar="RUN_ID")
     actions.add_argument("--release", metavar="RUN_ID")
@@ -520,6 +545,8 @@ def main() -> None:
         parser.error("--deliver에는 --push <원격>/<브랜치>가 필요하고, --push·--install은 --deliver와만 씁니다.")
     try:
         result = resolve(args.topic)
+        # 잠금·기록은 slug로 불러도 등록 문장으로 대조한다.
+        args.topic = result.get("topic", args.topic)
         if args.write_ledger is not None:
             if args.delivery or args.recover is not None:
                 parser.error("--write-ledger는 다른 옵션과 함께 쓰지 않습니다.")
@@ -527,6 +554,8 @@ def main() -> None:
         elif args.patch_ledger is not None:
             if args.delivery or args.recover is not None:
                 parser.error("--patch-ledger는 다른 옵션과 함께 쓰지 않습니다.")
+            if not result["has_ledger"]:
+                raise ValueError("장부가 있는 등록 주제에서만 장부를 고칠 수 있습니다.")
             current = (Path(result["path"]) / "ledger.md").read_text(encoding="utf-8")
             patched = patch_ledger(current, sys.stdin.buffer.read().decode("utf-8"))
             result = write_ledger(args.topic, result, args.patch_ledger, patched.encode("utf-8"))
