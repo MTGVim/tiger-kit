@@ -156,9 +156,13 @@ def change_lock(topic: str, state: dict, delivery: bool, claim, release, recover
             if current is None or current["owner"] != release or current["topic"] != topic:
                 raise ValueError("현재 잠금과 해제할 주제·실행 ID가 일치해야 합니다.")
             if not delivery:
-                delivery_owner = read_lock(parent.parent / ".delivery.lock")
+                # The same run's delivery lock goes with its topic lock; one it does not hold is left for --inspect.
+                delivery_lock = parent.parent / ".delivery.lock"
+                delivery_owner = read_lock(delivery_lock)
                 if delivery_owner is not None and delivery_owner["topic"] == topic:
-                    raise ValueError("반영 잠금을 먼저 해제하세요.")
+                    if delivery_owner["owner"] != release:
+                        raise ValueError(f"이 실행이 보유하지 않은 이 주제의 반영 잠금이 있습니다. --delivery --inspect로 확인하세요: {delivery_lock}")
+                    delivery_lock.unlink()
             lock.unlink()
             current = None
         return {"path": str(lock), "lock": current}
