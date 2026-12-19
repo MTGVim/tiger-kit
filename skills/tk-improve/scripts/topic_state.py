@@ -375,11 +375,14 @@ def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
     hex_token = r"(?<![0-9A-Za-z])[0-9a-f]{7,40}(?![0-9A-Za-z])"
     sha_lines = [line for line in ledger.splitlines() if line.startswith("- 유효 채택 SHA")]
     adopted = None
-    if len(sha_lines) <= 1 and all(":" in line for line in sha_lines) and subprocess.run(
-            ["git", "-C", worktree, "merge-base", "--is-ancestor", base[0], head], capture_output=True).returncode == 0:
+    commits = None
+    if subprocess.run(["git", "-C", worktree, "merge-base", "--is-ancestor", base[0], head],
+                      capture_output=True).returncode == 0:
+        commits = git("-C", worktree, "rev-list", "--reverse", f"{base[0]}..{head}").split()
+    if len(sha_lines) <= 1 and all(":" in line for line in sha_lines) and commits is not None:
         named = re.findall(hex_token, sha_lines[0]) if sha_lines else []
         adopted = []
-        for commit in git("-C", worktree, "rev-list", "--reverse", f"{base[0]}..{head}").split():
+        for commit in commits:
             if not any(commit.startswith(token) for token in named):
                 subject = git("-C", worktree, "log", "-1", "--format=%s", commit).split(". ", 1)[0]
                 subject = re.sub(r"\s+", " ", re.sub(hex_token, "", subject)).strip(" ,") or "-"
@@ -387,6 +390,14 @@ def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
                 adopted.append(f"{commit[:8]} {subject}")
     label = sha_lines[0][2:].split(":", 1)[0] if sha_lines else "유효 채택 SHA"
     additions = "".join(f"{'+' if sha_lines or i else '-'} {label}: {item}\n" for i, item in enumerate(adopted or []))
+    # An existing 「- 연속 채택 0건 회차: N …」 line (end-condition counter) follows this round: 0 after any
+    # commit on the base, N+1 after none. Left alone (streak: null) without one such line or a readable N.
+    streak = None
+    streak_lines = [line for line in ledger.splitlines() if line.startswith("- 연속 채택 0건 회차:")]
+    count = re.match(r"\s*(\d+)(?:\s|$)", streak_lines[0].split(":", 1)[1]) if len(streak_lines) == 1 else None
+    if count and commits is not None:
+        streak = 0 if commits else int(count[1]) + 1
+        additions += f"- 연속 채택 0건 회차: {streak} (회차 {round_id} 채택 {len(commits)}건)\n"
 
     def patch(result_path: str) -> str:
         return (
@@ -400,7 +411,7 @@ def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
         ["state-write", "--repo", worktree, "--path", f"evidence/tk-improve/{round_id}/result.md"], body.rstrip() + "\n"))
     write_ledger(topic, state, owner, patch_ledger(ledger, patch(record["path"])).encode("utf-8"))
     return {"round": round_id, "result": record["path"], "sha256": record["sha256"], "base": base[0], "head": head,
-            "adopted": None if adopted is None else [item.split(" ", 1)[0] for item in adopted]}
+            "adopted": None if adopted is None else [item.split(" ", 1)[0] for item in adopted], "streak": streak}
 
 
 def deliver(topic: str, state: dict, owner: str, push: str, install: bool) -> dict:
@@ -548,7 +559,7 @@ def main() -> None:
                          help="잠금·Git의 고정 사실과 표준 입력의 시험 순서로 회차 start.md를 쓰고 장부에 진행 중 회차를 표시")
     actions.add_argument("--round-end", metavar="RUN_ID",
                          help="표준 입력의 회차 결과로 result.md를 쓰고 장부의 마지막 회차·결과 파일을 갱신하고 진행 중 회차를 지움, "
-                              "회차 기준 뒤 커밋 중 「- 유효 채택 SHA」 줄에 없는 것을 덧붙임")
+                              "회차 기준 뒤 커밋 중 「- 유효 채택 SHA」 줄에 없는 것을 덧붙임, 「- 연속 채택 0건 회차:」 줄이 있으면 그 수를 갱신")
     actions.add_argument("--candidate-start", metavar="RUN_ID",
                          help="진행 중 회차의 다음 candidate-NN/start.md를 현재 HEAD(기준 SHA)와 표준 입력의 비교 조건으로 씀")
     actions.add_argument("--candidate-end", metavar="RUN_ID",
