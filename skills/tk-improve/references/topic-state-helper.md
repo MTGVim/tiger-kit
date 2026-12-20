@@ -23,7 +23,7 @@
 <a id="candidate-records"></a>
 ## `--candidate-start`와 `--candidate-end`
 
-도우미는 `--round-end`와 같은 잠금·worktree 깨끗함·진행 중 회차 확인을 합니다. 시작은 앞 후보의 `result.md`가 없으면 거절하고, 다음 `candidate-NN/start.md`에 현재 HEAD를 기준 SHA로 적습니다. 결과는 start.md만 있는 마지막 후보의 `result.md`에 기준 SHA, 종료 HEAD와 그 사이 커밋을 적고, 기준 SHA가 커밋이 아니거나 HEAD의 조상이 아니면 거절합니다. 둘 다 `state-write`(`--expect absent`)로 쓰고, 확인이 실패하거나 입력이 비거나 입력에 도우미가 쓰는 `- 기준 SHA:`·`- 종료 HEAD:` 줄이 있으면 쓰지 않고 1로 끝납니다.
+도우미는 `--round-end`와 같은 잠금·worktree 깨끗함·진행 중 회차 확인을 합니다. 시작은 앞 후보의 `result.md`가 없으면 거절하고, 다음 `candidate-NN/start.md`에 현재 HEAD를 기준 SHA로 적습니다. 결과는 start.md만 있는 마지막 후보의 `result.md`에 기준 SHA, 종료 HEAD와 그 사이 커밋을 적고, 기준 SHA가 커밋이 아니거나 HEAD의 조상이 아니면 거절합니다. 그 사이 커밋의 제목(`git log --format=%s`, 메시지의 첫 문단)이 100자를 넘어도 거절합니다. `git log --oneline`과 세션 시작의 최근 커밋 목록이 제목 전체를 싣기 때문입니다. 이때는 제목을 한 문장으로 줄이고 나머지를 본문으로 옮긴 뒤(HEAD면 `git commit --amend`, 아니면 rebase의 reword) 다시 실행합니다. 제목을 고치면 SHA가 바뀌므로 커밋 뒤의 부모·전체 변경·SHA 대조도 새 SHA로 다시 합니다. 둘 다 `state-write`(`--expect absent`)로 쓰고, 확인이 실패하거나 입력이 비거나 입력에 도우미가 쓰는 `- 기준 SHA:`·`- 종료 HEAD:` 줄이 있으면 쓰지 않고 1로 끝납니다.
 
 <a id="round-end"></a>
 ## `--round-end`

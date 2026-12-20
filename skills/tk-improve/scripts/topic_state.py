@@ -57,6 +57,7 @@ def origin_key() -> str:
 
 
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
+SUBJECT_LIMIT = 100  # `git log --oneline` and the session-start commit list print every subject in full
 
 
 def topic_line(profile: Path) -> str:
@@ -354,6 +355,10 @@ def candidate(topic: str, state: dict, owner: str, body: str, end: bool) -> dict
                 raise
             raise ValueError(f"기준 SHA {base_sha[:8]}가 HEAD의 조상이 아닙니다. 결과를 state-write로 직접 쓰세요.") from None
         commits = git("-C", worktree, "rev-list", "--reverse", f"{base_sha}..{head}").split()
+        long = [c[:8] for c in commits if len(git("-C", worktree, "log", "-1", "--format=%s", c)) > SUBJECT_LIMIT]
+        if long:
+            raise ValueError(f"커밋 제목이 {SUBJECT_LIMIT}자를 넘습니다: {', '.join(long)}. 제목은 한 문장으로 줄이고 "
+                             "근거·검증은 빈 줄 뒤 본문으로 옮긴 뒤(HEAD면 git commit --amend, 아니면 rebase의 reword) 다시 실행하세요.")
         text = (f"# {last.name} 결과\n\n- 기준 SHA: {base_sha}\n- 종료 HEAD: {head} "
                 f"(기준 뒤 커밋 {len(commits)}건{': ' + ', '.join(c[:8] for c in commits) if commits else ''})\n"
                 f"{body.rstrip()}\n")
