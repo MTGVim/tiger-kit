@@ -112,6 +112,8 @@ class CountsAndMasking(unittest.TestCase):
         fixture.log("-x-probe-repo/s1/subagents", "a", record(
             "assistant", [use("t6", "Read", file_path=f"{repo}/AGENTS.md"), use("t7", "Skill", skill="tk-kid-only")],
             repo, "m9", (7, 70, 700, 3)))
+        (fixture.projects / "-x-probe-repo/s1/subagents/a.meta.json").write_text(
+            json.dumps({"description": 'review "SECRETQUOTED" part 2'}))
         fixture.log("-x-probe-repo", "s2", record(
             "assistant", [use("t1", "Read", file_path=f"{repo}/AGENTS.md"), use("t7", "Skill", skill="tk-zeta"),
                           use("t8", "Skill", skill="tk-a"),      # loads skills/tk-a/SKILL.md whole
@@ -259,8 +261,8 @@ class CountsAndMasking(unittest.TestCase):
     def test_calls_lists_one_session_in_order(self):
         result = self.fixture.run("--calls", "s1")
         self.assertEqual(result.returncode, 0, result.stderr)
-        rows = [line.split(None, 4) for line in result.stdout.split("## 호출 순서 s1")[1].splitlines()[1:]
-                if line.strip()]
+        rows = [line.split(None, 4)
+                for line in result.stdout.split("## 호출 순서 s1")[1].split("\n### ")[0].splitlines()[1:] if line.strip()]
         self.assertEqual([row[:2] for row in rows],
                          [["1", "Read"], ["2", "Read"], ["3", "Bash"], ["4", "Read"], ["5", "Bash"]])
         # result characters: the first logged result of a call, text parts added up, none when there is no result
@@ -278,6 +280,34 @@ class CountsAndMasking(unittest.TestCase):
         self.assertEqual(every.count("## 호출 순서"), 5)
         for hidden in (*HIDDEN, str(self.fixture.home)):
             self.assertNotIn(hidden, result.stdout + every)
+
+    def test_calls_lists_the_subagent_records_of_the_session(self):
+        below = self.fixture.run("--calls", "s1").stdout.split("\n### 하위 에이전트 기록 ")[1:]
+        self.assertEqual(len(below), 1)
+        # what the session called the record (masked like a command), its responses and tokens, then its calls
+        self.assertEqual(below[0].splitlines()[0], "1 review '…' part N: 모델 응답 1번, 캐시 읽기 700, 출력 3")
+        self.assertEqual([line.split() for line in below[0].splitlines()[1:]],
+                         [["1", "Read", str(len(json.dumps({"file_path": f"{self.fixture.repo}/AGENTS.md"}))), "0",
+                           "AGENTS.md"], ["2", "Skill", str(len(json.dumps({"skill": "tk-kid-only"}))), "0", "tk-kid-only"]])
+        # --match marks the calls whose input it finds, in the session and in its records
+        marked = self.fixture.run("--calls", "s1", "--match", "tk-kid-only|guide").stdout
+        self.assertIn("*는 --match에 맞는 호출", marked)
+        self.assertEqual([line.split()[0] for line in marked.splitlines() if line.lstrip().startswith("*")],
+                         ["*3", "*5", "*2"])
+        self.assertNotIn("*", self.fixture.run("--calls", "s1").stdout)
+
+    def test_a_record_without_a_description_goes_by_its_file_name(self):
+        fixture = Fixture(self.addCleanup)
+        fixture.log("-x-probe-repo", "s1", record("assistant", [use("t1", "Agent", prompt="go")], fixture.repo, "m1",
+                                                  (1, 1, 1, 1)))
+        for name, note in (("agent-a", None), ("agent-b", "[not json"), ("agent-c", json.dumps({"description": " "})),
+                           ("agent-d", json.dumps(["description"]))):
+            log = fixture.log("-x-probe-repo/s1/subagents", name, record(
+                "assistant", [use(name, "Read", file_path="/x")], fixture.repo, name, (1, 1, 1, 1)))
+            if note is not None:
+                log.with_suffix(".meta.json").write_text(note)
+        heads = [part.split(":")[0] for part in fixture.run("--calls", "s1").stdout.split("### 하위 에이전트 기록 ")[1:]]
+        self.assertEqual(heads, ["1 agent-a", "2 agent-b", "3 agent-c", "4 agent-d"])
 
     def test_writes_nothing(self):
         def listing():
@@ -465,8 +495,10 @@ class CodexRecords(unittest.TestCase):
         self.assertIn("3개(응답 1", " ".join(line[7:]))
         calls = self.fixture.run("--calls", self.main[:8]).stdout
         self.assertIn(f"## 호출 순서 {self.main}", calls)
-        rows = [line.split() for line in calls.split("## 호출 순서")[1].splitlines()[1:]]
+        rows = [line.split() for line in calls.split("## 호출 순서")[1].split("\n\n### ")[0].splitlines()[1:]]
         self.assertEqual([row[1] for row in rows], ["exec", "exec", "exec", "spawn_agent"])
+        # its three subagent threads follow by number: a Codex thread keeps no description
+        self.assertEqual(re.findall(r"(?m)^### 하위 에이전트 기록 (\d+): 모델 응답", calls), ["1", "2", "3"])
         self.assertEqual(rows[0][4:], ["cat", "skills/tk-a/SKILL.md"])
         self.assertEqual(rows[2][4:], ["tee", "f", "<<'…'"])  # the first part that starts like a program
         self.assertGreater(int(rows[0][2]), 150)  # the whole script, not only the strings read from it

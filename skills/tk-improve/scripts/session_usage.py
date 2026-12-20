@@ -343,6 +343,17 @@ def about(tool, data: dict, roots: list) -> str:
     return masked(unquote(text).split())[:100]
 
 
+def named(log: Path) -> str:
+    # What its session called a subagent, masked like a command: the description Claude Code keeps beside the
+    # log, else the log's file name.
+    try:
+        note = json.loads(log.with_suffix(".meta.json").read_text(encoding="utf-8", errors="replace"))
+        text = note.get("description") if isinstance(note, dict) else None
+    except (OSError, ValueError):
+        text = None
+    return masked(unquote(text).split())[:100] if isinstance(text, str) and text.strip() else log.stem
+
+
 def tokens(label: str, logs: list) -> str:
     total = spent(logs)
     turns = [len(usage) for usage in logs]
@@ -357,10 +368,11 @@ def main() -> None:
     parser.add_argument("--repo", default=".", help="집계할 저장소의 worktree(기본 현재 폴더)")
     parser.add_argument("--days", type=float, default=3, help="최근 며칠 안에 바뀐 세션 기록(기본 3)")
     parser.add_argument("--top", type=int, default=15, help="표마다 보여 줄 줄 수(기본 15)")
-    parser.add_argument("--match", help="도구 호출 입력(명령·경로·스킬 이름)에 이 정규식이 있는 세션만(예: topic_state)")
+    parser.add_argument("--match", help="도구 호출 입력(명령·경로·스킬 이름)에 이 정규식이 있는 세션만(예: topic_state). "
+                                        "--calls와 함께 쓰면 맞는 호출의 번호 앞에 *")
     parser.add_argument("--sessions", action="store_true",
                         help="표 대신 세션마다 한 줄(최근 기록부터 --top줄): 모델 응답 수, 토큰, 쓴 글자 수, 하위 에이전트")
-    parser.add_argument("--calls", metavar="ID", help="표 대신 ID로 시작하는 세션의 도구 호출을 순서대로")
+    parser.add_argument("--calls", metavar="ID", help="표 대신 ID로 시작하는 세션과 그 하위 에이전트 기록의 도구 호출을 순서대로")
     args = parser.parse_args()
     try:
         top, common, _ = checkout(args.repo)
@@ -394,7 +406,8 @@ def main() -> None:
                     continue
                 # A subagent's calls count toward the session that started it, for --match too. Call inputs
                 # only: the skill list in every session's context would match any skill name.
-                kids = [read_log(child) for child in sorted((folder / log.stem / "subagents").glob("*.jsonl"))]
+                kids = [(*read_log(child), named(child))
+                        for child in sorted((folder / log.stem / "subagents").glob("*.jsonl"))]
                 if wanted and not any(wanted.search(str(value)) for part in (found, *kids)
                                       for _, data in part[0].values() for value in data.values()):
                     continue
@@ -449,7 +462,8 @@ def main() -> None:
     picked = [stem for stem in sessions if stem.startswith(args.calls)] if args.calls else []
     if args.calls is not None and not picked:
         parser.exit(1, f"tk-improve: ID가 '{args.calls}'로 시작하는 세션이 범위에 없습니다. "
-                       "--sessions로 ID를 확인하세요.\n")
+                       + ("--match에 맞는 호출이 없는 세션은 범위에서 빠집니다. " if wanted else "")
+                       + "--sessions로 ID를 확인하세요.\n")
 
     longest = sorted(roots, key=len, reverse=True)
     docs, commands, errors = (collections.defaultdict(list) for _ in range(3))
@@ -498,11 +512,21 @@ def main() -> None:
                   + (f"{len(kids)}개(응답 {sum(map(len, kids))}, 캐시 읽기 {short(below['cache_read_input_tokens'])}, "
                      f"출력 {short(below['output_tokens'])})" if kids else "-"))
     for stem in picked:
-        found, results = sessions[stem][0], sessions[stem][4]
-        print(f"\n## 호출 순서 {stem}: 번호, 도구, 입력 글자, 결과 글자, 설명(없으면 경로·스킬 이름·명령 앞 6단어)")
-        for at, (call, (tool, data)) in enumerate(found.items(), 1):
-            print(f"{at:>4} {tool!s:<8} {typed(data):>6} {results.get(call, 0):>7}  "
-                  f"{about(tool, data, longest)}")
+        # The session, then each subagent record it started: numbered in file-name order and, for Claude Code,
+        # named as the session described it.
+        for record, (found, _, usage, _, results, _, *name) in enumerate(
+                (sessions[stem], *(kid for owner, kid in children if owner == stem))):
+            if record:
+                cost = spent([usage])
+                print(f"\n### 하위 에이전트 기록 {' '.join(map(str, (record, *name)))}: 모델 응답 {len(usage)}번, "
+                      f"캐시 읽기 {short(cost['cache_read_input_tokens'])}, 출력 {short(cost['output_tokens'])}")
+            else:
+                print(f"\n## 호출 순서 {stem}: 번호, 도구, 입력 글자, 결과 글자, 설명(없으면 경로·스킬 이름·명령 앞 6단어)"
+                      + (", *는 --match에 맞는 호출" if wanted else ""))
+            for at, (call, (tool, data)) in enumerate(found.items(), 1):
+                hit = wanted and any(wanted.search(str(value)) for value in data.values())
+                print(f"{'*' * bool(hit) + str(at):>4} {tool!s:<8} {typed(data):>6} {results.get(call, 0):>7}  "
+                      f"{about(tool, data, longest)}")
     if args.sessions or picked:
         return
     tables = (
