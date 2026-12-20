@@ -398,13 +398,9 @@ def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
         commits = git("-C", worktree, "rev-list", "--reverse", f"{base[0]}..{head}").split()
     if len(sha_lines) <= 1 and all(":" in line for line in sha_lines) and commits is not None:
         named = re.findall(hex_token, sha_lines[0]) if sha_lines else []
-        adopted = []
-        for commit in commits:
-            if not any(commit.startswith(token) for token in named):
-                subject = git("-C", worktree, "log", "-1", "--format=%s", commit).split(". ", 1)[0]
-                subject = re.sub(r"\s+", " ", re.sub(hex_token, "", subject)).strip(" ,") or "-"
-                subject = subject if len(subject) <= 60 else re.sub(hex_token, "", subject[:60]).rstrip(" ,") + "…"
-                adopted.append(f"{commit[:8]} {subject}")
+        # SHA only: --adopted-check reads nothing else on this line and `git log` has the subjects,
+        # so the line every round reads grows by 10 bytes per adoption instead of about 100.
+        adopted = [commit[:8] for commit in commits if not any(commit.startswith(token) for token in named)]
     label = sha_lines[0][2:].split(":", 1)[0] if sha_lines else "유효 채택 SHA"
     additions = "".join(f"{'+' if sha_lines or i else '-'} {label}: {item}\n" for i, item in enumerate(adopted or []))
     # An existing 「- 연속 채택 0건 회차: N …」 line (end-condition counter) follows this round: 0 after any
@@ -428,7 +424,7 @@ def round_end(topic: str, state: dict, owner: str, body: str) -> dict:
         ["state-write", "--repo", worktree, "--path", f"evidence/tk-improve/{round_id}/result.md"], body.rstrip() + "\n"))
     write_ledger(topic, state, owner, patch_ledger(ledger, patch(record["path"])).encode("utf-8"))
     return {"round": round_id, "result": record["path"], "sha256": record["sha256"], "base": base[0], "head": head,
-            "adopted": None if adopted is None else [item.split(" ", 1)[0] for item in adopted], "streak": streak}
+            "adopted": adopted, "streak": streak}
 
 
 def deliver(topic: str, state: dict, owner: str, push: str, install: bool) -> dict:
