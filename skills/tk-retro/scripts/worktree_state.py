@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import stat
 import subprocess
 import sys
@@ -766,6 +767,15 @@ def state_target(root, relative):
     return root.joinpath(*parts)
 
 
+def prepared_root(repo, scope):
+    current = identity(repo)
+    root = local_state_root(current["worktree"], is_git=True)
+    if info(root / ".gitignore") is None or local_workspace_metadata(root, current) is None:
+        raise StateError(f"State root is not prepared; run create --scope {scope} first: {root}")
+    local_ignore(root)
+    return root
+
+
 def run_state_write(args):
     # Locked, no-clobber write of one record under the worktree state root (evidence, handoffs, ...).
     if args.expect != "absent" and not re.fullmatch(r"[0-9a-f]{64}", args.expect):
@@ -773,19 +783,12 @@ def run_state_write(args):
     data = sys.stdin.buffer.read()
     if not data:
         raise StateError("Refusing to write an empty record from standard input")
-    def prepared_root():
-        current = identity(args.repo)
-        root = local_state_root(current["worktree"], is_git=True)
-        if info(root / ".gitignore") is None or local_workspace_metadata(root, current) is None:
-            raise StateError(f"State root is not prepared; run create --scope {Path(args.path).parts[0]} first: {root}")
-        local_ignore(root)
-        return root
-
     state_target(Path("/"), args.path)
-    root = prepared_root()
+    scope = Path(args.path).parts[0]
+    root = prepared_root(args.repo, scope)
     with exclusive(root / WRITER_LOCK):
         # Re-resolve inside the lock: the worktree identity or state root may have moved.
-        if prepared_root() != root:
+        if prepared_root(args.repo, scope) != root:
             raise StateError(f"State root changed while acquiring the writer lock: {root}")
         target = state_target(root, args.path)
         directory = root
@@ -817,6 +820,34 @@ def run_state_write(args):
             raise StateError(f"Written record does not match the input: {target}")
     print(json.dumps({"path": str(target), "sha256": after["sha256"],
                       "replaced": (before or {}).get("sha256")}, indent=2))
+
+
+def run_state_run(args):
+    # One command under the writer lock, for work that writes more than the one record state-write takes:
+    # what callers otherwise spell as mkdir lock, resolve again, run, rmdir.
+    command = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
+    if not command:
+        raise StateError("state-run needs a command after --")
+
+    def checked_root():
+        root = prepared_root(args.repo, args.scope[0])
+        for scope in args.scope:  # the checks `resolve --scope` makes
+            entry = info(root / scope)
+            if entry is not None:
+                safe_entry(root / scope, entry, directory=True, private=False)
+        return root
+
+    # An interrupted run keeps the lock, as any interrupted writer does: what the command started may still
+    # be writing. So Ctrl-C ends this process the way other signals do, without the release that unwinding
+    # a KeyboardInterrupt would run. A SIGINT that was ignored at the start stays ignored.
+    if signal.getsignal(signal.SIGINT) is signal.default_int_handler:
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+    root = checked_root()
+    with exclusive(root / WRITER_LOCK):
+        if checked_root() != root:
+            raise StateError(f"State root changed while acquiring the writer lock: {root}")
+        code = subprocess.run(command, env={**os.environ, "TIGERKIT_STATE_ROOT": str(root)}).returncode
+    sys.exit(code if code >= 0 else 128 - code)
 
 
 def prepare_secret_directory(args, current):
@@ -1210,6 +1241,13 @@ def main():
     sub.add_argument("--path", required=True, help="path under the state root, e.g. evidence/<task>/<run>/start.md")
     sub.add_argument("--expect", default="absent", help="current record SHA-256 to replace, or 'absent' (default)")
     sub.set_defaults(handler=run_state_write)
+    sub = commands.add_parser("state-run", help="run one command under the writer lock; exits with its code")
+    sub.add_argument("--repo", required=True, type=Path)
+    sub.add_argument("--scope", action="append", required=True, choices=sorted(LEGACY_DIRS),
+                     help="state directory the command writes under; repeat for more than one")
+    sub.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- command",
+                     help="the command and its arguments; it gets the state root as TIGERKIT_STATE_ROOT")
+    sub.set_defaults(handler=run_state_run)
     commands.add_parser("inventory").set_defaults(handler=lambda _: inventory())
     for name in ("cleanup-plan", "cleanup-apply", "restore-plan", "restore-apply"):
         sub = commands.add_parser(name)
