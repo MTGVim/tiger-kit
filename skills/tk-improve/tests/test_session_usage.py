@@ -29,6 +29,10 @@ def failed(ident, content):
     return {"type": "tool_result", "tool_use_id": ident, "is_error": True, "content": content}
 
 
+def said(kind, body):
+    return {"type": kind, kind: body}
+
+
 def record(kind, content, cwd=None, ident=None, usage=None):
     message = {"content": content}
     if ident:
@@ -86,13 +90,23 @@ class CountsAndMasking(unittest.TestCase):
                                  use("t2", "Read", file_path=f"{repo}/skills/tk-a/SKILL.md", offset=10)],
                    repo, "m1", (10, 100, 1000, 5)),
             record("api-request-blob", [use("t1", "Read", file_path=f"{repo}/AGENTS.md")]),  # the same call again
-            record("assistant", [use("t3", "Bash", command=first)], repo, "m1", (10, 100, 1000, 5)),  # same message
+            record("assistant", [use("t3", "Bash", command=first, description=" ")], repo, "m1",
+                   (10, 100, 1000, 5)),  # same message; an empty description names nothing
             record("api-request-blob", [use("t3", "Bash", command="cd /somewhere && " + first)]),
             record("user", [failed("t3", "Exit code 1\nsome output\nls: nope: No such file or directory")], repo),
             record("api-request-blob", [failed("t3", "Exit code 1\nls: nope: No such file or directory")]),
             record("assistant", [use("t4", "Read", file_path="/elsewhere/other/README.md"),
-                                 use("t5", "Bash", command="cat SKILL.md guide.md")], repo, "m2", (1, 2, 3, 4)),
+                                 use("t5", "Bash", command="cat SKILL.md guide.md", description=(
+                                     'look at "SECRETQUOTED" on https://example.invalid/urlsecret for 5ea2b6e --api-token shortpw1'))],
+                   repo, "m2", (1, 2, 3, 4)),
             record("user", [failed("t5", [{"type": "text", "text": "Exit code 2\nplain words"}])], repo),
+            # What the model wrote counts once per message: the same line logged again, and the copy without
+            # a message id that the request log keeps.
+            *[record("assistant", [said("thinking", "t" * 12), said("text", "가나다라마바사")], repo, "m2", (1, 2, 3, 4))] * 2,
+            record("api-request-blob", [said("thinking", "t" * 12), said("text", "가나다라마바사")]),
+            record("user", [{"type": "tool_result", "tool_use_id": "t1", "content": "r" * 40},
+                            {"type": "tool_result", "tool_use_id": "t2", "content": [{"type": "text", "text": "r" * 7}]}],
+                   repo),
             "not json", json.dumps([1, 2]), json.dumps({"type": "user", "message": "tool_use text only"}),
         )
         fixture.log("-x-probe-repo/s1/subagents", "a", record(
@@ -105,6 +119,7 @@ class CountsAndMasking(unittest.TestCase):
                           use("t10", "Skill", skill=["tk-b"])],  # not a name
             repo, "m3", (1, 1, 1, 1)),
             record("api-request-blob", [use("t8", "Skill", skill="tk-a")]))  # the same call again
+        os.utime(cls.fixture.projects / "-x-probe-repo" / "s2.jsonl", (time.time() - 3600,) * 2)  # older than the rest
         old = fixture.log("-x-probe-repo", "old", record(
             "assistant", [use("t1", "Read", file_path=f"{repo}/AGENTS.md")], repo, "m4", (9, 9, 9, 9)))
         os.utime(old, (time.time() - 10 * 86400,) * 2)
@@ -222,6 +237,48 @@ class CountsAndMasking(unittest.TestCase):
         self.assertIn("세션 1개와 하위 에이전트 기록 0개", self.fixture.run("--match", "tk-zeta").stdout)
         self.assertIn("세션 1개와 하위 에이전트 기록 1개", self.fixture.run("--match", "tk-kid-only").stdout)
 
+    def test_sessions_lists_each_session_once(self):
+        result = self.fixture.run("--sessions", "--top", "100")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [line.split() for line in result.stdout.split("## 세션별")[1].splitlines()[1:] if line.strip()]
+        self.assertEqual(sorted(row[0] for row in rows), ["s1", "s2", "s3", "s4", "s7"])
+        self.assertEqual(rows[-1][0], "s2")  # the oldest log last
+        s1 = next(row for row in rows if row[0] == "s1")
+        # responses, cache read, cache write, output, tool calls; written characters thinking/text/tool input
+        self.assertEqual(s1[1:6], ["2", "1.0k", "102", "9", "5"])
+        self.assertEqual(s1[6].split("/")[:2], ["12", "7"])
+        self.assertEqual(" ".join(s1[7:]), "1개(응답 1, 캐시 읽기 700, 출력 3)")  # its subagent log
+        repo = self.fixture.repo
+        typed = sum(len(json.dumps(data, ensure_ascii=False)) for data in (
+            {"file_path": f"{repo}/AGENTS.md"}, {"skill": "tk-zeta"}, {"skill": "tk-a"}, {"skill": "x:tk-b"},
+            {"skill": ["tk-b"]}))
+        self.assertEqual(rows[-1][1:], ["1", "1", "1", "1", "5", f"0/0/{typed}", "-"])
+        self.assertNotIn("## 문서 전체 읽기", result.stdout)  # in place of the tables
+        self.assertEqual(len(self.fixture.run("--sessions", "--top", "1").stdout.split("## 세션별")[1].splitlines()), 2)
+
+    def test_calls_lists_one_session_in_order(self):
+        result = self.fixture.run("--calls", "s1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [line.split(None, 4) for line in result.stdout.split("## 호출 순서 s1")[1].splitlines()[1:]
+                if line.strip()]
+        self.assertEqual([row[:2] for row in rows],
+                         [["1", "Read"], ["2", "Read"], ["3", "Bash"], ["4", "Read"], ["5", "Bash"]])
+        # result characters: the first logged result of a call, text parts added up, none when there is no result
+        self.assertEqual([row[3] for row in rows],
+                         ["40", "7", str(len("Exit code 1\nsome output\nls: nope: No such file or directory")), "0",
+                          str(len("Exit code 2\nplain words"))])
+        self.assertEqual(rows[0][2], str(len(json.dumps({"file_path": f"{self.fixture.repo}/AGENTS.md"}))))
+        # a path below a checkout by its path there, a command without a description by its first words, and
+        # a description masked like a command
+        self.assertEqual([row[4] for row in rows],
+                         ["AGENTS.md", "skills/tk-a/SKILL.md", "cat ~/.claude/skills/tk-a/references/guide.md",
+                          "/elsewhere/other/README.md", "look at '…' on <url> for <sha> --api-token '…'"])
+        self.assertNotIn("## 문서 전체 읽기", result.stdout)
+        every = self.fixture.run("--calls", "s").stdout  # every session the prefix names, masked like the tables
+        self.assertEqual(every.count("## 호출 순서"), 5)
+        for hidden in (*HIDDEN, str(self.fixture.home)):
+            self.assertNotIn(hidden, result.stdout + every)
+
     def test_writes_nothing(self):
         def listing():
             return sorted((str(path), path.lstat().st_size, path.lstat().st_mtime_ns)
@@ -244,7 +301,9 @@ class FailurePaths(unittest.TestCase):
         silent = fixture.run()
         self.assertEqual((silent.returncode, silent.stdout), (1, ""))
         self.assertIn("도구 호출을 찾지 못했습니다", silent.stderr)
-        for failing in (fixture.run(repo=fixture.base), fixture.run("--match", "(")):
+        fixture.log("-x-probe-repo", "s1", record("assistant", [use("t1", "Read", file_path="/x")], fixture.repo))
+        for failing in (fixture.run(repo=fixture.base), fixture.run("--match", "("), fixture.run("--calls", "zz"),
+                        fixture.run("--calls", "")):
             self.assertEqual(failing.returncode, 1)
             self.assertTrue(failing.stderr.startswith("tk-improve:"), failing.stderr)
 

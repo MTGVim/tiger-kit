@@ -26,6 +26,7 @@ HEREDOC = re.compile(r"(<<-?\s*\\?(['\"]?)([\w.-]+)\2[^\n]*)\n(?:.*?\n)?[ \t]*\3
 GUARDED = re.compile(r"--?[\w-]*(?:pass|token|secret|key|auth|cred)[\w-]*", re.I)
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
 SHA = re.compile(r"(?<![0-9A-Za-z])(?=[a-f]*[0-9])(?=[0-9]*[a-f])[0-9a-f]{7,40}(?![0-9A-Za-z])", re.I)
+FIELDS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 ERROR = re.compile(r"(?:traceback|usage:|fatal:|error:|tk-[a-z-]+:|\w+Error:"
                    r"|\S+: .*(?:error|not found|no such file|denied|cannot|invalid|unknown))", re.I)
 
@@ -87,6 +88,10 @@ def mask(word: str) -> str:
     return lead + re.sub(r"(?<![A-Za-z])\d+|\d{3,}", "N", SHA.sub("<sha>", UUID.sub("<id>", last)))
 
 
+def masked(words: list) -> str:
+    return " ".join("'…'" if at and GUARDED.fullmatch(words[at - 1]) else mask(word) for at, word in enumerate(words))
+
+
 def shapes(command: str):
     # Heredoc bodies, quoted text and comments are data, not commands. Of a pipeline only its first command
     # counts (the `| head`, `| cut` after it are output trimming), and the first six words name the command.
@@ -97,8 +102,7 @@ def shapes(command: str):
         while words and re.match(r"\w+=", words[0]):
             words.pop(0)
         if words and words[0] not in SKIP:
-            yield " ".join("'…'" if at and GUARDED.fullmatch(words[at - 1]) else mask(word)
-                           for at, word in enumerate(words[:6]))
+            yield masked(words[:6])
 
 
 def full_reads(name, data: dict):
@@ -135,9 +139,13 @@ def tracked_doc(path: str, sizes: dict, roots: list):
     return None
 
 
+def plain(content) -> str:
+    return content if isinstance(content, str) else "\n".join(
+        item.get("text", "") for item in content or [] if isinstance(item, dict) and isinstance(item.get("text"), str))
+
+
 def error_line(content) -> str:
-    text = content if isinstance(content, str) else "\n".join(
-        item.get("text", "") for item in content or [] if isinstance(item, dict))
+    text = plain(content)
     # The first line that reads like an error, else the first line (`Exit code N` for a failed command).
     lines = [line.strip() for line in text.splitlines() if line.strip()] or ["(출력 없음)"]
     hit = next((line for line in lines if ERROR.match(line)), lines[0])
@@ -146,8 +154,9 @@ def error_line(content) -> str:
 
 def read_log(path: Path):
     # The same call is logged twice (assistant line and api-request-blob line), so calls key on the tool_use id
-    # and usage on the message id.
-    calls, failures, usage, cwds = {}, {}, {}, set()
+    # and usage on the message id. What the model wrote (thinking, text) has no id of its own: it counts
+    # once per message id and body, and the copy without a message id not at all.
+    calls, failures, usage, cwds, results, written, said = {}, {}, {}, set(), {}, collections.Counter(), set()
     with path.open(encoding="utf-8", errors="replace") as stream:
         for line in stream:
             if '"tool_use"' not in line and '"tool_result"' not in line and '"usage"' not in line:
@@ -170,9 +179,17 @@ def read_log(path: Path):
                 if block.get("type") == "tool_use" and block.get("id"):
                     data = block.get("input")
                     calls.setdefault(block["id"], (block.get("name"), data if isinstance(data, dict) else {}))
-                elif block.get("type") == "tool_result" and block.get("is_error") and block.get("tool_use_id"):
-                    failures.setdefault(block["tool_use_id"], error_line(block.get("content")))
-    return calls, failures, usage, cwds
+                elif block.get("type") == "tool_result" and block.get("tool_use_id"):
+                    results.setdefault(block["tool_use_id"], len(plain(block.get("content"))))
+                    if block.get("is_error"):
+                        failures.setdefault(block["tool_use_id"], error_line(block.get("content")))
+                elif block.get("type") in ("thinking", "text") and message.get("id"):
+                    body = block.get(block["type"])
+                    key = (message["id"], block["type"], body)
+                    if isinstance(body, str) and key not in said:
+                        said.add(key)
+                        written[block["type"]] += len(body)
+    return calls, failures, usage, cwds, results, written
 
 
 def owned(cwds: set, common: str, cache: dict, roots: set):
@@ -203,12 +220,32 @@ def short(number: int) -> str:
     return f"{number / 1e6:.2f}M" if number >= 1e6 else f"{number / 1e3:.1f}k" if number >= 1e3 else str(number)
 
 
-def tokens(label: str, logs: list) -> str:
+def spent(logs) -> collections.Counter:
     total = collections.Counter()
     for usage in logs:
         for item in usage.values():
-            for field in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"):
+            for field in FIELDS:
                 total[field] += item.get(field) or 0
+    return total
+
+
+def typed(data: dict) -> int:
+    return len(json.dumps(data, ensure_ascii=False))
+
+
+def about(data: dict, roots: list) -> str:
+    # What a call was for, masked like a command: its description, else the file (below a checkout by its
+    # path there) or skill it names, else the first words of its command.
+    text = next((data[key] for key in ("description", "file_path", "skill")
+                 if isinstance(data.get(key), str) and data[key].strip()), None)
+    if text is None:
+        return next(shapes(data["command"]), "") if isinstance(data.get("command"), str) else ""
+    text = next((text[len(root) + 1:] for root in roots if text.startswith(root + "/")), text)
+    return masked(unquote(text).split())[:100]
+
+
+def tokens(label: str, logs: list) -> str:
+    total = spent(logs)
     turns = [len(usage) for usage in logs]
     middle = statistics.median(turns) if turns else 0
     return (f"{label} {len(logs)}개: 모델 응답 {sum(turns)}번(기록당 중앙값 {middle:g}), "
@@ -222,6 +259,9 @@ def main() -> None:
     parser.add_argument("--days", type=float, default=3, help="최근 며칠 안에 바뀐 세션 기록(기본 3)")
     parser.add_argument("--top", type=int, default=15, help="표마다 보여 줄 줄 수(기본 15)")
     parser.add_argument("--match", help="도구 호출 입력(명령·경로·스킬 이름)에 이 정규식이 있는 세션만(예: topic_state)")
+    parser.add_argument("--sessions", action="store_true",
+                        help="표 대신 세션마다 한 줄(최근 기록부터 --top줄): 모델 응답 수, 토큰, 쓴 글자 수, 하위 에이전트")
+    parser.add_argument("--calls", metavar="ID", help="표 대신 ID로 시작하는 세션의 도구 호출을 순서대로")
     args = parser.parse_args()
     try:
         top, common, _ = checkout(args.repo)
@@ -241,7 +281,7 @@ def main() -> None:
     base = Path.home() / ".claude" / "projects"
     projects = sorted({folder for pattern in (f"*{name}*", *(encode(path) + "*" for path in checkouts))
                        for folder in base.glob(pattern) if folder.is_dir()})
-    roots, sessions, children, cache, elsewhere, unchecked = set(checkouts), {}, [], {}, 0, 0
+    roots, sessions, children, cache, elsewhere, unchecked, stamps = set(checkouts), {}, [], {}, 0, 0, {}
     codex = Path.home() / ".codex" / "sessions"
     try:
         other = sum(1 for log in codex.rglob("*.jsonl") if log.stat().st_mtime >= since) if codex.is_dir() else 0
@@ -265,7 +305,7 @@ def main() -> None:
                     # as the repository's. Drop these roots if such sessions turn up.
                     unchecked += 1
                     roots |= found[3]
-                sessions[log.stem] = found
+                sessions[log.stem], stamps[log.stem] = found, log.stat().st_mtime
                 children += [(log.stem, kid) for kid in kids]
     except OSError as error:
         parser.exit(1, f"tk-improve: 세션 기록을 읽지 못했습니다: {error}\n")
@@ -275,9 +315,14 @@ def main() -> None:
         parser.exit(1, "tk-improve: 세션 기록에서 도구 호출을 찾지 못했습니다. "
                        "기록 형식이 바뀌었을 수 있으니 직접 확인하세요.\n")
 
+    picked = [stem for stem in sessions if stem.startswith(args.calls)] if args.calls else []
+    if args.calls is not None and not picked:
+        parser.exit(1, f"tk-improve: ID가 '{args.calls}'로 시작하는 세션이 범위에 없습니다. "
+                       "--sessions로 ID를 확인하세요.\n")
+
     longest = sorted(roots, key=len, reverse=True)
     docs, commands, errors = (collections.defaultdict(list) for _ in range(3))
-    for session, (found, failures, _, _) in logs:
+    for session, (found, failures, *_) in logs:
         for tool, data in found.values():
             reads = {tracked_doc(path, sizes, longest) for path in full_reads(tool, data)}
             if tool == "Skill":  # loads the whole body; only a skill this repository tracks, by its exact name
@@ -303,6 +348,26 @@ def main() -> None:
           "따옴표 없이 쓴 짧은 인자는 그대로 나오므로 기록에 옮길 때 비밀을 뺍니다.")
     if other:
         print(f"세지 않음: 같은 기간 Codex 세션 기록 {other}개(~/.codex/sessions 전체, 형식이 달라 읽지 않음)")
+    if args.sessions:
+        print("\n## 세션별(최근 기록부터): 세션, 모델 응답, 캐시 읽기, 캐시 쓰기, 출력, 도구 호출, "
+              "쓴 글자 수 생각/글/도구 입력, 하위 에이전트 기록")
+        for stem in sorted(sessions, key=stamps.get, reverse=True)[:args.top]:
+            found, _, usage, _, _, written = sessions[stem]
+            kids = [kid[2] for owner, kid in children if owner == stem]
+            own, below = spent([usage]), spent(kids)
+            print(f"{stem[:8]:<8} {len(usage):>5} {short(own['cache_read_input_tokens']):>8} "
+                  f"{short(own['cache_creation_input_tokens']):>8} {short(own['output_tokens']):>8} {len(found):>5}  "
+                  f"{short(written['thinking'])}/{short(written['text'])}/"
+                  f"{short(sum(typed(data) for _, data in found.values()))}  "
+                  + (f"{len(kids)}개(응답 {sum(map(len, kids))}, 캐시 읽기 {short(below['cache_read_input_tokens'])}, "
+                     f"출력 {short(below['output_tokens'])})" if kids else "-"))
+    for stem in picked:
+        found, results = sessions[stem][0], sessions[stem][4]
+        print(f"\n## 호출 순서 {stem}: 번호, 도구, 입력 글자, 결과 글자, 설명(없으면 경로·스킬 이름·명령 앞 6단어)")
+        for at, (call, (tool, data)) in enumerate(found.items(), 1):
+            print(f"{at:>4} {tool!s:<8} {typed(data):>6} {results.get(call, 0):>7}  {about(data, longest)}")
+    if args.sessions or picked:
+        return
     tables = (
         ("문서 전체 읽기: 세션 수, 횟수, 현재 바이트, 횟수×바이트, 경로", docs,
          lambda doc, hits: (len(hits) * sizes[doc],),
