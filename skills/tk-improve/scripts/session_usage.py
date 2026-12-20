@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Count what recent Claude Code sessions of this repository read, ran, failed on and spent. Read-only."""
+"""Count what recent Claude Code and Codex sessions of this repository read, ran, failed on and spent. Read-only."""
 import argparse
 import collections
 import json
@@ -27,6 +27,11 @@ GUARDED = re.compile(r"--?[\w-]*(?:pass|token|secret|key|auth|cred)[\w-]*", re.I
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
 SHA = re.compile(r"(?<![0-9A-Za-z])(?=[a-f]*[0-9])(?=[0-9]*[a-f])[0-9a-f]{7,40}(?![0-9A-Za-z])", re.I)
 FIELDS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+SHELL = ("Bash", "exec")  # the tools whose calls fill the command table: Claude Code's shell, Codex's scripts
+JS_STRING = re.compile(r"""`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S)
+CMD_KEY = re.compile(r"""\bcmd["']?\s*:\s*\Z""")
+# What a program is called: a name, or a path to one (`./x`, `~/x`, `$S/x`). Not a quote, a brace or `.method`.
+PROGRAM = re.compile(r"(?:[A-Za-z_~/$]|\.[\w.]*/)[\w.+~/$-]*", re.ASCII)
 ERROR = re.compile(r"(?:traceback|usage:|fatal:|error:|tk-[a-z-]+:|\w+Error:"
                    r"|\S+: .*(?:error|not found|no such file|denied|cannot|invalid|unknown))", re.I)
 
@@ -92,25 +97,50 @@ def masked(words: list) -> str:
     return " ".join("'…'" if at and GUARDED.fullmatch(words[at - 1]) else mask(word) for at, word in enumerate(words))
 
 
-def shapes(command: str):
+def shapes(command: str, strict: bool = False):
     # Heredoc bodies, quoted text and comments are data, not commands. Of a pipeline only its first command
     # counts (the `| head`, `| cut` after it are output trimming), and the first six words name the command.
     # ponytail: split on separators (`$(`, parentheses and backticks too), not a shell grammar; `case` arms
-    # and arithmetic give odd shapes.
+    # and arithmetic give odd shapes. strict (text that is only probably shell: js_commands) keeps a part only
+    # when its first word reads like a program.
     for part in re.split(r"&&|\|\||\$\(|[;\n()`]", unquote(no_heredocs(command))):
         words = part.split("|")[0].split()
         while words and re.match(r"\w+=", words[0]):
             words.pop(0)
-        if words and words[0] not in SKIP:
+        if words and words[0] not in SKIP and (not strict or PROGRAM.fullmatch(words[0])):
             yield masked(words[:6])
+
+
+def js_commands(source: str) -> str:
+    # Codex runs shell text from a JavaScript program. Taken as shell text: the string right after a `cmd:` key
+    # (`tools.exec_command({cmd:"…"})`) and every template literal (a runner stored earlier is called with one).
+    # Any other string is data (a message, a replacement, a heredoc body added piece by piece) and is left out.
+    # ponytail: no JavaScript grammar. A template literal that holds a Python body or prose still reads as
+    # commands (shapes(strict) drops the parts that do not start like a program), a command kept in a variable
+    # is missed, and a quote in a comment can pair up wrongly.
+    parts = []
+    for found in JS_STRING.finditer(source):
+        if found[0][0] == "`" or CMD_KEY.search(source, max(0, found.start() - 16), found.start()):
+            # escapes read as JavaScript reads them in either kind of string, so a heredoc written with `\n`
+            # has its lines and no_heredocs() can drop its body
+            parts.append(re.sub(r"\\(.)", lambda escaped: {"n": "\n", "t": "\t"}.get(escaped[1], escaped[1]),
+                                found[0][1:-1]))
+    return "\n".join(parts)
+
+
+def shell(tool, data: dict):
+    # The shell text of a call, or None: its command as written, or what js_commands() reads from the script
+    # of a Codex exec call (only probably shell, so its shapes are read strict).
+    text = data.get("input") if tool == "exec" else data.get("command")
+    return None if not isinstance(text, str) else js_commands(text) if tool == "exec" else text
 
 
 def full_reads(name, data: dict):
     # Whole-file reads only: Read without offset/limit, and `cat <file>.md` outside quoted text.
     if name == "Read" and isinstance(data.get("file_path"), str) and not data.get("offset") and not data.get("limit"):
         yield data["file_path"]
-    if name == "Bash" and isinstance(data.get("command"), str):
-        for found in re.finditer(r"\bcat\s+([^|;&<>\n]+)", unquote(no_heredocs(data["command"]))):
+    if name in SHELL and shell(name, data) is not None:
+        for found in re.finditer(r"\bcat\s+([^|;&<>\n]+)", unquote(no_heredocs(shell(name, data)))):
             yield from (word for word in found[1].split() if word.endswith(".md"))
 
 
@@ -192,6 +222,75 @@ def read_log(path: Path):
     return calls, failures, usage, cwds, results, written
 
 
+def codex_failure(text: str):
+    # What the first command that ended non-zero printed, as error_line() reads it; None when all ended zero.
+    code = re.search(r'"exit_code":\s*(-?[1-9]\d*)', text)
+    if not code:
+        return None
+    printed = re.search(r'"output":\s*("(?:\\.|[^"\\])*")', text[code.end():])
+    try:
+        printed = json.loads(printed[1]) if printed else ""
+    except ValueError:
+        printed = ""
+    return error_line(printed if printed.strip() else f"Exit code {code[1]}")
+
+
+def read_codex(path: Path):
+    # One rollout file is one thread: a session, or a subagent of the session it names. Returns what read_log()
+    # returns, then that session's id and whether this thread is a subagent's. A call counts once per call id
+    # and a response once per response id; the copy of earlier calls a compacted thread keeps is not a
+    # `response_item` and is skipped. Reasoning is stored encrypted, so only the text the model wrote is counted.
+    # A forked subagent thread repeats its parent's `session_meta` and calls after its own first line: the first
+    # `session_meta` says whose thread this is, and main() counts a call id once a session.
+    calls, failures, usage, cwds, results, written, said = {}, {}, {}, set(), {}, collections.Counter(), set()
+    session, child, met = path.stem[-36:], False, False
+    with path.open(encoding="utf-8", errors="replace") as stream:
+        for line in stream:
+            if not any(kind in line for kind in ('"response_item"', '"token_usage_record"', '"session_meta"',
+                                                 '"turn_context"')):
+                continue
+            try:
+                record = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(record, dict) or not isinstance(record.get("payload"), dict):
+                continue
+            kind, payload = record.get("type"), record["payload"]
+            if kind == "turn_context" or kind == "session_meta" and not met:
+                if isinstance(payload.get("cwd"), str):
+                    cwds.add(payload["cwd"].rstrip("/"))
+                if kind == "session_meta":
+                    session, met = str(payload.get("session_id") or payload.get("id") or session), True
+                    child = bool(payload.get("parent_thread_id"))
+            elif (kind == "token_usage_record" and isinstance(payload.get("usage"), dict)
+                  and payload.get("response_id")):
+                # input_tokens includes what was read from and written to the cache
+                sent, read, made, wrote = (payload["usage"].get(field) or 0 for field in (
+                    "input_tokens", "cached_input_tokens", "cache_write_input_tokens", "output_tokens"))
+                usage[payload["response_id"]] = dict(zip(FIELDS, (sent - read - made, made, read, wrote)))
+            elif kind == "response_item" and payload.get("call_id"):
+                call = payload["call_id"]
+                if payload.get("type") == "custom_tool_call":
+                    calls.setdefault(call, (payload.get("name"), {"input": str(payload.get("input") or "")}))
+                elif payload.get("type") == "function_call":
+                    try:
+                        data = json.loads(payload.get("arguments") or "{}")
+                    except (ValueError, TypeError):
+                        data = {}
+                    calls.setdefault(call, (payload.get("name"), data if isinstance(data, dict) else {}))
+                elif payload.get("type") in ("custom_tool_call_output", "function_call_output"):
+                    text = plain(payload.get("output"))
+                    results.setdefault(call, len(text))
+                    failure = codex_failure(text)
+                    if failure:
+                        failures.setdefault(call, failure)
+            elif (kind == "response_item" and payload.get("type") == "message" and payload.get("role") == "assistant"
+                  and (payload.get("id") is None or payload["id"] not in said)):
+                said.add(payload.get("id"))
+                written["text"] += len(plain(payload.get("content")))
+    return (calls, failures, usage, cwds, results, written), session, child
+
+
 def owned(cwds: set, common: str, cache: dict, roots: set):
     # True when a recorded working directory is a checkout of this repository, False when every directory that
     # still exists belongs elsewhere, None when none is left to check. A checkout joins roots both as git names
@@ -233,13 +332,13 @@ def typed(data: dict) -> int:
     return len(json.dumps(data, ensure_ascii=False))
 
 
-def about(data: dict, roots: list) -> str:
+def about(tool, data: dict, roots: list) -> str:
     # What a call was for, masked like a command: its description, else the file (below a checkout by its
     # path there) or skill it names, else the first words of its command.
     text = next((data[key] for key in ("description", "file_path", "skill")
                  if isinstance(data.get(key), str) and data[key].strip()), None)
     if text is None:
-        return next(shapes(data["command"]), "") if isinstance(data.get("command"), str) else ""
+        return next(shapes(shell(tool, data) or "", tool == "exec"), "")
     text = next((text[len(root) + 1:] for root in roots if text.startswith(root + "/")), text)
     return masked(unquote(text).split())[:100]
 
@@ -282,9 +381,8 @@ def main() -> None:
     projects = sorted({folder for pattern in (f"*{name}*", *(encode(path) + "*" for path in checkouts))
                        for folder in base.glob(pattern) if folder.is_dir()})
     roots, sessions, children, cache, elsewhere, unchecked, stamps = set(checkouts), {}, [], {}, 0, 0, {}
-    codex = Path.home() / ".codex" / "sessions"
+    codex, threads, other = Path.home() / ".codex" / "sessions", collections.defaultdict(list), 0
     try:
-        other = sum(1 for log in codex.rglob("*.jsonl") if log.stat().st_mtime >= since) if codex.is_dir() else 0
         for folder in projects:
             for log in sorted(folder.glob("*.jsonl")):
                 if log.stat().st_mtime < since:
@@ -307,8 +405,41 @@ def main() -> None:
                     roots |= found[3]
                 sessions[log.stem], stamps[log.stem] = found, log.stat().st_mtime
                 children += [(log.stem, kid) for kid in kids]
+        # Codex keeps every project's threads in one tree, so each is checked by its working directories alone.
+        # One whose directories are all gone is kept only if a path holds the main checkout's folder name.
+        for log in sorted(codex.rglob("*.jsonl")) if codex.is_dir() else ():
+            if log.stat().st_mtime < since:
+                continue
+            found, session, child = read_codex(log)
+            mine = owned(found[3], common, cache, roots)
+            if mine is False or mine is None and not any(name in encode(cwd) for cwd in found[3]):
+                other += 1
+                continue
+            threads[session].append((child, found, log.stat().st_mtime, mine is None))
     except OSError as error:
         parser.exit(1, f"tk-improve: 세션 기록을 읽지 못했습니다: {error}\n")
+    claude = (len(sessions), len(children))
+    for session, parts in threads.items():
+        # As with Claude Code: a subagent thread counts under its session only, so not when that session is out
+        # of range or another repository's, and --match reads the session and its subagents together.
+        if all(child for child, *_ in parts) or wanted and not any(
+                wanted.search(str(value)) for _, found, *_ in parts
+                for _, data in found[0].values() for value in data.values()):
+            continue
+        seen = set()
+        for child, found, stamp, unseen in sorted(parts, key=lambda part: part[0]):
+            for call in seen & found[0].keys():  # the copy of its parent's calls a forked thread starts with
+                for table in (found[0], found[1], found[4]):
+                    table.pop(call, None)
+            seen |= found[0].keys()
+            if unseen:
+                unchecked += 1
+                roots |= found[3]
+            if child or session in sessions:  # a second thread of one session keeps its calls, as a subagent's
+                children.append((session, found))
+            else:
+                sessions[session], stamps[session] = found, stamp
+    hosted = (len(sessions) - claude[0], len(children) - claude[1])  # Codex sessions, Codex subagent threads
     logs = [*sessions.items(), *children]
     calls = sum(len(found[0]) for _, found in logs)
     if sessions and not calls:
@@ -329,35 +460,40 @@ def main() -> None:
                 reads.add(f"skills/{data.get('skill')}/SKILL.md")
             for doc in reads & sizes.keys():
                 docs[doc].append(session)
-            if tool == "Bash" and isinstance(data.get("command"), str):
-                for shape in set(shapes(data["command"])):
-                    commands[shape].append(session)
+            for shape in set(shapes(shell(tool, data) or "", tool == "exec")) if tool in SHELL else ():
+                commands[shape].append(session)
         for call, line in failures.items():
             tool, data = found.get(call, ("?", {}))
-            first = next(shapes(data["command"]), "") if isinstance(data.get("command"), str) else ""
+            first = next(shapes(shell(tool, data) or "", tool == "exec"), "")
             errors[f"{tool}: {first + ' → ' if first else ''}{line}"].append(session)
 
-    print(f"범위: Claude Code 세션 {len(sessions)}개와 하위 에이전트 기록 {len(children)}개, 최근 {args.days:g}일, "
+    print(f"범위: Claude Code 세션 {claude[0]}개와 하위 에이전트 기록 {claude[1]}개, "
+          + (f"Codex 세션 {hosted[0]}개와 하위 에이전트 기록 {hosted[1]}개, " if any(hosted) else "")
+          + f"최근 {args.days:g}일, "
           f"현재 worktree의 프로젝트 폴더와 이름에 '{name}'이 든 폴더 {len(projects)}개, 도구 호출 {calls}건"
           + (f", --match {args.match}" if args.match else "")
           + (f", 다른 저장소의 세션 {elsewhere}개 제외" if elsewhere else "")
+          + (f", 다른 저장소의 Codex 기록 {other}개 제외" if other else "")
           + (f", 작업 폴더가 없어 폴더 이름으로만 고른 세션 {unchecked}개 포함" if unchecked else ""))
     print("세는 법: 같은 호출이 기록에 두 번 남으므로 도구 호출 ID와 메시지 ID로 한 번만 셉니다. "
           "Skill 도구 호출은 그 스킬 SKILL.md의 전체 읽기로 셉니다.")
     print("가림: 따옴표 속 문자열, 주석, heredoc 본문, URL, SHA·ID, 긴 값과 = 뒤의 값만 가립니다. "
           "따옴표 없이 쓴 짧은 인자는 그대로 나오므로 기록에 옮길 때 비밀을 뺍니다.")
-    if other:
-        print(f"세지 않음: 같은 기간 Codex 세션 기록 {other}개(~/.codex/sessions 전체, 형식이 달라 읽지 않음)")
+    if any(hosted):
+        print("Codex 기록: exec 스크립트에서 cmd: 값과 템플릿 문자열을 명령으로 읽으므로 명령이 아닌 글이 섞이거나 "
+              "변수에 담아 둔 명령이 빠질 수 있고, 종료 코드가 0이 아닌 명령을 실패로 셉니다. "
+              "생각은 암호화되어 있어 글자 수를 세지 못합니다(-).")
     if args.sessions:
         print("\n## 세션별(최근 기록부터): 세션, 모델 응답, 캐시 읽기, 캐시 쓰기, 출력, 도구 호출, "
               "쓴 글자 수 생각/글/도구 입력, 하위 에이전트 기록")
         for stem in sorted(sessions, key=stamps.get, reverse=True)[:args.top]:
             found, _, usage, _, _, written = sessions[stem]
+            thought = "-" if stem in threads else short(written["thinking"])
             kids = [kid[2] for owner, kid in children if owner == stem]
             own, below = spent([usage]), spent(kids)
             print(f"{stem[:8]:<8} {len(usage):>5} {short(own['cache_read_input_tokens']):>8} "
                   f"{short(own['cache_creation_input_tokens']):>8} {short(own['output_tokens']):>8} {len(found):>5}  "
-                  f"{short(written['thinking'])}/{short(written['text'])}/"
+                  f"{thought}/{short(written['text'])}/"
                   f"{short(sum(typed(data) for _, data in found.values()))}  "
                   + (f"{len(kids)}개(응답 {sum(map(len, kids))}, 캐시 읽기 {short(below['cache_read_input_tokens'])}, "
                      f"출력 {short(below['output_tokens'])})" if kids else "-"))
@@ -365,7 +501,8 @@ def main() -> None:
         found, results = sessions[stem][0], sessions[stem][4]
         print(f"\n## 호출 순서 {stem}: 번호, 도구, 입력 글자, 결과 글자, 설명(없으면 경로·스킬 이름·명령 앞 6단어)")
         for at, (call, (tool, data)) in enumerate(found.items(), 1):
-            print(f"{at:>4} {tool!s:<8} {typed(data):>6} {results.get(call, 0):>7}  {about(data, longest)}")
+            print(f"{at:>4} {tool!s:<8} {typed(data):>6} {results.get(call, 0):>7}  "
+                  f"{about(tool, data, longest)}")
     if args.sessions or picked:
         return
     tables = (
@@ -384,8 +521,11 @@ def main() -> None:
         if not table:
             print("(없음)")
     print("\n## 토큰: 메시지 ID 기준 합계")
-    print(tokens("세션", [found[2] for found in sessions.values()]))
-    print(tokens("하위 에이전트 기록", [found[2] for _, found in children]))
+    print(tokens("세션", [found[2] for stem, found in sessions.items() if stem not in threads]))
+    print(tokens("하위 에이전트 기록", [found[2] for owner, found in children if owner not in threads]))
+    if any(hosted):
+        print(tokens("Codex 세션", [found[2] for stem, found in sessions.items() if stem in threads]))
+        print(tokens("Codex 하위 에이전트 기록", [found[2] for owner, found in children if owner in threads]))
 
 
 if __name__ == "__main__":

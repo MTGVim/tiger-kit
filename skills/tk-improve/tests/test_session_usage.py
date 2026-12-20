@@ -308,5 +308,175 @@ class FailurePaths(unittest.TestCase):
             self.assertTrue(failing.stderr.startswith("tk-improve:"), failing.stderr)
 
 
+def codex(kind, **payload):
+    return json.dumps({"timestamp": "t", "type": kind, "payload": payload}, ensure_ascii=False, separators=(",", ":"))
+
+
+def script(call, source):
+    return codex("response_item", type="custom_tool_call", name="exec", call_id=call, input=source)
+
+
+def output(call, value):
+    text = "Script completed\nWall time 0.1 seconds\nOutput:\n" + json.dumps(value)
+    return codex("response_item", type="custom_tool_call_output", call_id=call,
+                 output=[{"type": "input_text", "text": text}])
+
+
+def spent(response, *numbers):
+    names = ("input_tokens", "cached_input_tokens", "cache_write_input_tokens", "output_tokens")
+    return codex("token_usage_record", response_id=response, usage=dict(zip(names, numbers)))
+
+
+class CodexRecords(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fixture = fixture = Fixture(cls.addClassCleanup)
+        repo, days = fixture.repo, fixture.home / ".codex" / "sessions" / "2026" / "12" / "20"
+        days.mkdir(parents=True)
+        cls.main, kid, away = (f"0{digit}a2834a-ed62-78c3-82ea-06e2cd32dc26" for digit in "123")
+        direct = ('text(await Promise.allSettled([tools.exec_command({cmd:"cat skills/tk-a/SKILL.md; '
+                  'git status --short"}),tools.exec_command({cmd:"deploy --token hunter2x \\"SECRETQUOTED\\""})]))')
+        stored = ("await eval(load('run'))(`cat skills/tk-a/references/guide.md | head -3\n"
+                  "python3 - <<'PY'\nprint('heredocbody')\nPY\nprobe-tool --opt=plainsecret1`)")
+        (days / f"rollout-2026-12-20T10-00-00-{cls.main}.jsonl").write_text("\n".join((
+            codex("session_meta", id=cls.main, session_id=cls.main, cwd=str(repo), source="vscode"),
+            script("c1", direct), script("c1", direct),  # the same call again
+            output("c1", [{"status": "fulfilled", "value": {"exit_code": 0, "output": "fine"}},
+                          {"status": "fulfilled", "value": {"exit_code": 2, "output": "deploy: no such target\n"}}]),
+            script("c2", stored), output("c2", {"exit_code": 0, "output": "x" * 40}),
+            # not shell text: a quoted list, a stored command, a message, a path, a heredoc body added piece by
+            # piece (its closing word is a string of its own)
+            script("c3", """store('obs',load('observe').replace('"three four","five six"',`${load('cut')} --flag v`));"""
+                         """text("password hunter2zzz");tools.read_file("skills/tk-topic/SKILL.md");"""
+                         """tools.exec_command({cmd:"tee f <<'EOF'\\n"+"secret hunter2abc\\nline two\\n"+"EOF"});"""
+                         """tools.exec_command({"cmd":`tee g <<'END'\n`+`dashbody line\n`+`END`})"""),
+            codex("response_item", type="function_call", name="spawn_agent", call_id="c4",
+                  arguments=json.dumps({"task_name": "probe-task", "message": "gAAAAsecretglob"})),
+            codex("response_item", type="message", role="assistant", id="msg1",
+                  content=[{"type": "output_text", "text": "y" * 30}]),
+            spent("r1", 1000, 900, 0, 7), spent("r1", 1000, 900, 0, 7), spent("r2", 50, 0, 20, 3),
+            # a copy of earlier calls kept when the thread was compacted is not a call
+            codex("compacted", replacement_history=[{"type": "custom_tool_call", "call_id": "c9",
+                                                     "input": "tools.exec_command({cmd:\"compacted-only x\"})"}]),
+        )) + "\n")
+        (days / f"rollout-2026-12-20T10-05-00-{kid}.jsonl").write_text("\n".join((
+            codex("session_meta", id=kid, session_id=cls.main, parent_thread_id=cls.main, cwd=str(repo),
+                  source={"subagent": {"thread_spawn": {"parent_thread_id": cls.main}}}),
+            codex("turn_context", cwd=str(repo / "skills")),
+            script("k1", 'text(await tools.exec_command({cmd:"cat ../AGENTS.md"}))'), spent("r3", 9, 4, 0, 1),
+        )) + "\n")
+        elsewhere = fixture.base / "elsewhere"
+        elsewhere.mkdir()
+        (days / f"rollout-2026-12-20T10-09-00-{away}.jsonl").write_text("\n".join((
+            codex("session_meta", id=away, session_id=away, cwd=str(elsewhere), source="vscode"),
+            script("a1", 'text(await tools.exec_command({cmd:"cat AGENTS.md; other-repo-only --flag"}))'),
+        )) + "\n")
+        # A forked subagent thread starts with a copy of its parent's first line and calls: it is still a
+        # subagent's, and the copied call (and its failure) counts once.
+        fork, second = "06" + away[2:], "07" + away[2:]
+        (days / f"rollout-2026-12-20T10-12-00-{fork}.jsonl").write_text("\n".join((
+            codex("session_meta", id=fork, session_id=cls.main, parent_thread_id=cls.main, forked_from_id=cls.main,
+                  cwd=str(repo)),
+            codex("session_meta", id=cls.main, session_id=cls.main, cwd=str(repo), source="vscode"),
+            script("c1", direct),
+            output("c1", [{"status": "fulfilled", "value": {"exit_code": 2, "output": "deploy: no such target\n"}}]),
+            # a heredoc whose lines are written as `\n` inside a template literal
+            script("f1", "tools.exec_command({cmd:`tee h <<'EOF'\\nTOKENLINE hunter2yyy more\\nEOF\\n"
+                         "fork-only-command --flag`})"),
+        )) + "\n")
+        # A second thread of the same session that is nobody's subagent keeps its calls, as a subagent record.
+        (days / f"rollout-2026-12-20T10-13-00-{second}.jsonl").write_text("\n".join((
+            codex("session_meta", id=second, session_id=cls.main, cwd=str(repo), source="vscode"),
+            script("s1", 'tools.exec_command({cmd:"second-thread-command --flag"})'),
+        )) + "\n")
+        # A subagent thread in this repository whose session is another repository's counts nowhere, also a
+        # forked one that repeats its parent's first line.
+        (days / f"rollout-2026-12-20T10-10-00-04{away[2:]}.jsonl").write_text("\n".join((
+            codex("session_meta", id="04" + away[2:], session_id=away, parent_thread_id=away, cwd=str(repo)),
+            codex("session_meta", id=away, session_id=away, cwd=str(elsewhere), source="vscode"),
+            script("p1", 'tools.exec_command({cmd:"orphan-only --flag"})'), spent("r9", 77, 0, 0, 77),
+        )) + "\n")
+        # A thread whose working directory is gone is kept by the folder name in its path, and reported.
+        cls.gone = "05" + away[2:]
+        (days / f"rollout-2026-12-20T10-11-00-{cls.gone}.jsonl").write_text("\n".join((
+            codex("session_meta", id=cls.gone, session_id=cls.gone, cwd="/gone/probe-repo", source="vscode"),
+            script("g1", 'tools.exec_command({cmd:"gone-folder-command /gone/probe-repo/README.md"})'),
+        )) + "\n")
+        old = days / f"rollout-2026-12-01T10-00-00-0{away[1:]}.jsonl"
+        old.write_text(codex("session_meta", id="x", session_id="x", cwd=str(repo)) + "\n"
+                       + script("o1", 'tools.exec_command({cmd:"too-old-command --flag"})') + "\n")
+        os.utime(old, (time.time() - 30 * 86400,) * 2)
+        fixture.log("-x-probe-repo", "s1", record("assistant", [use("t1", "Read", file_path=f"{repo}/AGENTS.md")],
+                                                  repo, "m1", (10, 100, 1000, 5)))
+        cls.result = fixture.run("--top", "100")
+        cls.out = cls.result.stdout
+
+    def row(self, needle):
+        return next(line.split() for line in self.out.splitlines() if needle in line)
+
+    def test_scope_names_both_hosts(self):
+        self.assertEqual(self.result.returncode, 0, self.result.stderr)
+        self.assertIn("Claude Code 세션 1개와 하위 에이전트 기록 0개, Codex 세션 2개와 하위 에이전트 기록 3개", self.out)
+        # c1 once (not the fork's copy), c2, c3, c4, one each of the subagent, the fork, the second thread and
+        # the gone folder, and Claude's
+        self.assertIn("도구 호출 9건", self.out)
+        self.assertIn("다른 저장소의 Codex 기록 1개 제외", self.out)
+        self.assertIn("폴더 이름으로만 고른 세션 1개 포함", self.out)
+        self.assertNotIn("세지 않음", self.out)
+        for absent in ("other-repo-only", "too-old-command", "compacted-only", "orphan-only"):
+            self.assertNotIn(absent, self.out)
+        # a session --match leaves out adds neither its folder nor a count
+        unmatched = self.fixture.run("--match", "probe-tool").stdout
+        self.assertIn("Codex 세션 1개와 하위 에이전트 기록 3개", unmatched)
+        self.assertNotIn("폴더 이름으로만", unmatched)
+
+    def test_reads_and_commands_join_the_same_tables(self):
+        self.assertEqual(self.row("  AGENTS.md")[:2], ["1", "1"])  # Claude's; the subagent's `../` cannot be placed
+        self.assertEqual(self.row("skills/tk-a/SKILL.md")[:2], ["1", "1"])
+        self.assertEqual(self.row("references/guide.md")[:2], ["1", "1"])
+        self.assertEqual(self.row(" git status --short")[:2], ["1", "1"])
+        self.assertEqual(self.row(" probe-tool")[2:], ["probe-tool", "--opt=…"])
+        self.assertEqual(self.row(" deploy")[2:], ["deploy", "--token", "'…'", "'…'"])
+        for hidden in ("hunter2x", "SECRETQUOTED", "heredocbody", "plainsecret1", "secretglob", "hunter2zzz",
+                       "hunter2abc", "line two", "dashbody", "hunter2yyy", "TOKENLINE"):
+            self.assertNotIn(hidden, self.out)
+        firsts = {line.split()[2] for line in self.out.split("## 반복 명령")[1].split("## 실패")[0].splitlines()[1:]
+                  if line.strip()}
+        # of c3 only the two commands that open a heredoc
+        self.assertEqual(firsts, {"cat", "git", "deploy", "python3", "probe-tool", "tee", "gone-folder-command",
+                                  "fork-only-command", "second-thread-command"})
+
+    def test_a_command_that_ended_non_zero_is_a_failure(self):
+        self.assertIn("exec: cat skills/tk-a/SKILL.md → deploy: no such target", self.out)
+        self.assertEqual(self.out.split("## 실패한 도구 호출")[1].split("## 토큰")[0].count("exec:"), 1)
+
+    def test_tokens_once_per_response(self):
+        self.assertIn("세션 1개: 모델 응답 1번(기록당 중앙값 1), 입력 10, 캐시 쓰기 100, 캐시 읽기 1.0k, 출력 5", self.out)
+        self.assertIn("Codex 세션 2개: 모델 응답 2번(기록당 중앙값 1), 입력 130, 캐시 쓰기 20, 캐시 읽기 900, 출력 10",
+                      self.out)
+        self.assertIn("Codex 하위 에이전트 기록 3개: 모델 응답 1번(기록당 중앙값 0), 입력 5, 캐시 쓰기 0, 캐시 읽기 4, 출력 1",
+                      self.out)
+
+    def test_sessions_and_calls(self):
+        listed = self.fixture.run("--sessions").stdout
+        line = next(line.split() for line in listed.splitlines() if line.startswith(self.main[:8]))
+        self.assertEqual(line[1:6], ["2", "900", "20", "10", "4"])
+        self.assertEqual(line[6].split("/")[:2], ["-", "30"])  # reasoning is stored encrypted: not counted
+        self.assertIn("3개(응답 1", " ".join(line[7:]))
+        calls = self.fixture.run("--calls", self.main[:8]).stdout
+        self.assertIn(f"## 호출 순서 {self.main}", calls)
+        rows = [line.split() for line in calls.split("## 호출 순서")[1].splitlines()[1:]]
+        self.assertEqual([row[1] for row in rows], ["exec", "exec", "exec", "spawn_agent"])
+        self.assertEqual(rows[0][4:], ["cat", "skills/tk-a/SKILL.md"])
+        self.assertEqual(rows[2][4:], ["tee", "f", "<<'…'"])  # the first part that starts like a program
+        self.assertGreater(int(rows[0][2]), 150)  # the whole script, not only the strings read from it
+
+    def test_match_keeps_a_session_with_its_subagents(self):
+        self.assertIn("Codex 세션 1개와 하위 에이전트 기록 3개", self.fixture.run("--match", "probe-tool").stdout)
+        # the whole script is searched, also a string that is not read as a command
+        self.assertIn("Codex 세션 1개와 하위 에이전트 기록 3개", self.fixture.run("--match", "tk-topic").stdout)
+        self.assertNotIn("Codex 세션", self.fixture.run("--match", "no-such-thing-anywhere").stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
