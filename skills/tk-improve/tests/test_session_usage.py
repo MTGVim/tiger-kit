@@ -99,8 +99,12 @@ class CountsAndMasking(unittest.TestCase):
             "assistant", [use("t6", "Read", file_path=f"{repo}/AGENTS.md"), use("t7", "Skill", skill="tk-kid-only")],
             repo, "m9", (7, 70, 700, 3)))
         fixture.log("-x-probe-repo", "s2", record(
-            "assistant", [use("t1", "Read", file_path=f"{repo}/AGENTS.md"), use("t7", "Skill", skill="tk-zeta")],
-            repo, "m3", (1, 1, 1, 1)))
+            "assistant", [use("t1", "Read", file_path=f"{repo}/AGENTS.md"), use("t7", "Skill", skill="tk-zeta"),
+                          use("t8", "Skill", skill="tk-a"),      # loads skills/tk-a/SKILL.md whole
+                          use("t9", "Skill", skill="x:tk-b"),    # another plugin's skill of the same name
+                          use("t10", "Skill", skill=["tk-b"])],  # not a name
+            repo, "m3", (1, 1, 1, 1)),
+            record("api-request-blob", [use("t8", "Skill", skill="tk-a")]))  # the same call again
         old = fixture.log("-x-probe-repo", "old", record(
             "assistant", [use("t1", "Read", file_path=f"{repo}/AGENTS.md")], repo, "m4", (9, 9, 9, 9)))
         os.utime(old, (time.time() - 10 * 86400,) * 2)
@@ -160,20 +164,24 @@ class CountsAndMasking(unittest.TestCase):
     def test_scope_and_ownership(self):
         self.assertEqual(self.result.returncode, 0, self.result.stderr)
         self.assertIn("세션 5개와 하위 에이전트 기록 1개", self.out)
-        self.assertIn("도구 호출 21건", self.out)
+        self.assertIn("도구 호출 24건", self.out)
         self.assertIn("다른 저장소의 세션 1개 제외", self.out)
         self.assertIn("폴더 이름으로만 고른 세션 1개 포함", self.out)
         self.assertNotIn("twin-only-command", self.out)
 
     def test_whole_reads_of_tracked_documents_only(self):
-        documents = self.out.split("## 반복 명령")[0]
+        documents = self.out.split("## 문서 전체 읽기")[1].split("## 반복 명령")[0]
         # once per call id, the subagent's read under its session, the symlinked and the vanished directory
         self.assertEqual(self.row("  AGENTS.md")[:4], ["4", "5", "100", "500"])
         # an installed copy and a relative name only one tracked file has; not another project's or skill's
         self.assertEqual(self.row("references/guide.md")[:2], ["1", "2"])
         self.assertEqual(self.row("  README.md")[:2], ["1", "1"])  # the away worktree's, not /elsewhere/other's
-        # a partial read, a name two tracked files share, an untracked path that ends like a tracked one
-        self.assertNotIn("SKILL.md", documents)
+        # the Skill tool loads the whole body, once per call id; not a partial read or a bare name two files share
+        self.assertEqual(self.row("skills/tk-a/SKILL.md")[:4], ["1", "1", "100", "100"])
+        # a skill this repository does not track (tk-zeta, tk-kid-only), another plugin's, an untracked path that
+        # ends like a tracked one
+        self.assertNotIn("tk-b/SKILL.md", documents)
+        self.assertEqual(documents.count("SKILL.md"), 1, documents)
 
     def test_masking(self):
         for hidden in (*HIDDEN, str(self.fixture.home)):

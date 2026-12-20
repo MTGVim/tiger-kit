@@ -279,7 +279,10 @@ def main() -> None:
     docs, commands, errors = (collections.defaultdict(list) for _ in range(3))
     for session, (found, failures, _, _) in logs:
         for tool, data in found.values():
-            for doc in {tracked_doc(path, sizes, longest) for path in full_reads(tool, data)} - {None}:
+            reads = {tracked_doc(path, sizes, longest) for path in full_reads(tool, data)}
+            if tool == "Skill":  # loads the whole body; only a skill this repository tracks, by its exact name
+                reads.add(f"skills/{data.get('skill')}/SKILL.md")
+            for doc in reads & sizes.keys():
                 docs[doc].append(session)
             if tool == "Bash" and isinstance(data.get("command"), str):
                 for shape in set(shapes(data["command"])):
@@ -294,7 +297,8 @@ def main() -> None:
           + (f", --match {args.match}" if args.match else "")
           + (f", 다른 저장소의 세션 {elsewhere}개 제외" if elsewhere else "")
           + (f", 작업 폴더가 없어 폴더 이름으로만 고른 세션 {unchecked}개 포함" if unchecked else ""))
-    print("세는 법: 같은 호출이 기록에 두 번 남으므로 도구 호출 ID와 메시지 ID로 한 번만 셉니다.")
+    print("세는 법: 같은 호출이 기록에 두 번 남으므로 도구 호출 ID와 메시지 ID로 한 번만 셉니다. "
+          "Skill 도구 호출은 그 스킬 SKILL.md의 전체 읽기로 셉니다.")
     print("가림: 따옴표 속 문자열, 주석, heredoc 본문, URL, SHA·ID, 긴 값과 = 뒤의 값만 가립니다. "
           "따옴표 없이 쓴 짧은 인자는 그대로 나오므로 기록에 옮길 때 비밀을 뺍니다.")
     if other:
