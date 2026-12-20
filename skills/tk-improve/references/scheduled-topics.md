@@ -23,7 +23,7 @@ python3 /absolute/installed-skills/tk-improve/scripts/topic_state.py '<주제 �
 <a id="round-commands"></a>
 ## 회차 명령 순서
 
-모든 명령은 같은 실행 worktree에서 `topic_state.py '<주제>'` 뒤에 붙여 실행합니다. 확인이 실패하면 도우미는 쓰지 않고 1로 끝납니다. `--round-start`·`--round-end`는 기록 파일을 쓴 뒤 장부 쓰기만, `--deliver`는 push 뒤 설치만 실패한 채 1로 끝날 수도 있으므로, 0이 아니면 출력된 오류를 읽고 각 명령의 [도우미 계약](topic-state-helper.md)에서 남은 상태와 복구 방법을 확인합니다. 변경을 보존한 채 멈춘 회차·후보처럼 worktree가 깨끗하지 않으면 시작·결과 파일은 `state-write`로 직접 쓰고 장부는 `--patch-ledger`로 고칩니다.
+모든 명령은 같은 실행 worktree에서 `topic_state.py '<주제>'` 뒤에 붙여 실행합니다. 확인이 실패하면 도우미는 쓰지 않고 1로 끝납니다. `--round-start`·`--round-end`는 기록 파일을 쓴 뒤 장부 쓰기만, `--deliver`는 push 뒤 설치만 실패한 채 1로 끝날 수도 있으므로, 0이 아니면 출력된 오류를 읽고 각 명령의 [도우미 계약](topic-state-helper.md)에서 남은 상태와 복구 방법을 확인합니다. 변경을 보존한 채 멈춘 회차·후보처럼 worktree가 깨끗하지 않으면 시작·결과 파일은 [worktree 기록](run-records.md#records)의 `state-write`로 직접 쓰고 장부는 `--patch-ledger`로 고칩니다.
 
 1. `--round-start <실행-ID>`: 첫 수정 전에 시험 순서와 근거(`- 시험 순서: …` 등)를 표준 입력으로 넘깁니다. `- 최초 기준 SHA:` 줄은 도우미가 쓰므로 입력에 넣지 않습니다. 회차 `start.md`를 쓰고 장부에 `- 진행 중 회차:` 줄을 씁니다. `--claim`으로 잠금을 새로 잡은 실행 worktree에서만 실행하고 복구·재개한 잠금에는 쓰지 않습니다. 출력의 `base`가 확인한 기준과 다르면 수정하지 않고 멈춥니다. 실패하면 [회차 시작](topic-state-helper.md#round-start)을 읽습니다.
 2. `--candidate-start <실행-ID>`: 후보마다 수정 전에 비교 조건과 기각 조건을 표준 입력으로 넘깁니다. `- 기준 SHA:`·`- 종료 HEAD:` 줄은 도우미가 쓰므로 시작과 결과 입력에 넣지 않습니다. 채택 커밋이나 복원을 마친 뒤 결과를 넘겨 `--candidate-end <실행-ID>`를 실행합니다. 앞 후보의 결과가 없으면 다음 시작은 거절됩니다([후보 기록](topic-state-helper.md#candidate-records)).
