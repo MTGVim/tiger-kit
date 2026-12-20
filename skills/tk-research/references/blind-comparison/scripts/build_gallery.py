@@ -15,11 +15,16 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 import zipfile
 from pathlib import Path
 
 class SharedOwnerError(ValueError):
     """Safe installation guidance, never private comparison input."""
+
+
+class Rejected(ValueError):
+    """A fixed message written in this script, never private comparison input."""
 
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -36,17 +41,17 @@ def read_json(path):
         result = {}
         for key, value in rows:
             if key in result:
-                raise ValueError("duplicate JSON key")
+                raise Rejected("duplicate JSON key")
             result[key] = value
         return result
     content = sys.stdin.read() if str(path) == "-" else Path(path).read_text(encoding="utf-8")
     return json.loads(content, object_pairs_hook=pairs,
-                      parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite JSON")))
+                      parse_constant=lambda _: (_ for _ in ()).throw(Rejected("nonfinite JSON")))
 
 
 def require(value, message):
     if not value:
-        raise ValueError(message)
+        raise Rejected(message)
 
 
 def text(value):
@@ -80,7 +85,7 @@ def neutral(value, candidates):
     for row in candidates.values():
         for name in (row["id"], row["name"]):
             if (len(name) >= 3 and name.casefold() in value.casefold()) or re.search(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", value, re.I):
-                raise ValueError("identity cue in shared labels or display text")
+                raise Rejected("identity cue in shared labels or display text")
     return value
 
 
@@ -150,7 +155,7 @@ def prepare(manifest, source, previous=None, mode="gallery"):
                            for c in candidates.values() for n in (c["id"], c["name"])):
                     break
             else:
-                raise ValueError("cannot choose identity-neutral labels")
+                raise Rejected("cannot choose identity-neutral labels")
             card = {"candidate": registry[candidate], "label": label, "kind": kind, "failed": failed}
             content = ""
             if not failed and kind == "text":
@@ -697,6 +702,20 @@ def markdown(summary):
     return '\n'.join(lines + production_lines()) + '\n'
 
 
+def failed_check(error):
+    """Name the failed check from fixed text only: exception values can carry private comparison input."""
+    reason = str(error) if isinstance(error, Rejected) else type(error).__name__
+    # ponytail: the nearest frame outside the generic helpers stands in for the field name;
+    # pass field names to text()/neutral() if a source line proves too coarse.
+    frames = [f for f in traceback.extract_tb(error.__traceback__)
+              if f.filename == __file__ and f.name not in ('require', 'text', 'neutral', 'table')]
+    if not frames:
+        return f'Failed check: {reason}\n'
+    line = (frames[-1].line or '')[:160]
+    prefix = '' if reason in line else reason + ' at '
+    return f'Failed check: {prefix}build_gallery.py:{frames[-1].lineno}: {line}\n'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -727,8 +746,8 @@ def main():
                 print(json.dumps(summary, ensure_ascii=False, indent=2))
     except SharedOwnerError as error:
         parser.exit(2, str(error) + '\n')
-    except (ValueError, KeyError, TypeError, OSError):
-        parser.exit(2, 'Invalid comparison input or unsafe output; preserve inputs and check the manifest contract.\n')
+    except (ValueError, KeyError, TypeError, OSError) as error:
+        parser.exit(2, 'Invalid comparison input or unsafe output; preserve inputs and check the manifest contract.\n' + failed_check(error))
 
 
 if __name__ == '__main__':
