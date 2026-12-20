@@ -29,7 +29,16 @@ python3 /absolute/installed-skills/tk-improve/scripts/topic_state.py '<주제 �
 2. `--candidate-start <실행-ID>`: 후보마다 수정 전에 비교 조건과 기각 조건을 표준 입력으로 넘깁니다. `- 기준 SHA:`·`- 종료 HEAD:` 줄은 도우미가 쓰므로 시작과 결과 입력에 넣지 않습니다. 채택 커밋이나 복원을 마친 뒤 결과를 넘겨 `--candidate-end <실행-ID>`를 실행합니다. 앞 후보의 결과가 없으면 다음 시작은 거절됩니다([후보 기록](topic-state-helper.md#candidate-records)).
 3. `--deliver <실행-ID> --push <원격>/<브랜치>`: `--push` 호출에서 저장소 체크리스트를 통과한 깨끗한 실행 worktree에서 [기존 채택본 통합](integration.md#resume-delivery)의 5~6단계를 한 번에 합니다. `--push` 값은 이번 호출에 쓴 플래그 값을 그대로 넘기고, 대상이 설치본의 출처 브랜치이면 `--install`을 붙이고, 다른 브랜치이면 설치를 건너뛴 사실을 회차 결과에 적습니다. 비어 있는 반영 잠금은 이 명령이 잡습니다. 원격이 HEAD의 조상이 아니거나 push가 거절되면 그 5단계의 통합 절차를 반복합니다. 오류에 `push는 완료`가 있으면 통합 절차를 반복하지 않고, 오류에 실린 `install_check.py` 출력의 `problems`를 회차 결과에 남기고 `--patch-ledger`로 `- 원격·설치:` 줄을 씁니다([반영](topic-state-helper.md#deliver)).
 4. `--round-end <실행-ID>`: 회차 결과를 표준 입력으로 넘깁니다. 회차 `result.md`를 쓰고 장부의 `- 마지막 회차:`·`- 결과 파일:` 줄을 바꾸고 `- 진행 중 회차:` 줄을 지웁니다. 회차 기준 뒤 커밋을 `- 유효 채택 SHA` 줄에 덧붙여 `adopted`로, `- 연속 채택 0건 회차:` 줄의 새 수를 `streak`로 출력합니다. `adopted`가 `null`이면 `--patch-ledger`로 채택 SHA를 직접 더합니다. 종료 조건 판정은 `streak`를 읽어 에이전트가 합니다. 같은 worktree에서 rebase·merge로 기준 브랜치 커밋을 가져오면 그 커밋도 채택으로 덧붙으므로, 통합은 [통합 절차](integration.md#resume-delivery)대로 새 격리 worktree와 새 회차에서 합니다([회차 종료](topic-state-helper.md#round-end)).
-5. `--release <실행-ID>`: 쓰기 결과를 확인한 뒤 한 번 실행해 주제 잠금과 같은 실행의 반영 잠금을 함께 해제합니다. 이 실행이 보유하지 않은 이 주제의 반영 잠금이 남아 있으면 아무것도 해제하지 않고 1로 끝나므로 `--delivery --inspect`로 확인합니다. 반영 잠금만 먼저 놓을 때는 `--delivery --release <실행-ID>`를 씁니다([해제](topic-state-helper.md#release)).
+5. `--release <실행-ID>`: 쓰기가 모두 0으로 끝난 뒤 한 번 실행해 주제 잠금과 같은 실행의 반영 잠금을 함께 해제합니다. 회차를 마칠 때는 아래처럼 `--round-end`, 장부 줄을 바꾸는 `--patch-ledger`, `--release`를 한 Bash 호출에서 `&&`로 이어 실행합니다. 앞 명령이 0이 아니면 뒤 명령이 실행되지 않아 잠금이 남습니다. 출력의 `adopted`가 `null`이거나 `streak`로 판정한 종료 조건 때문에 장부를 더 고쳐야 하면 같은 실행 ID로 `--claim`을 다시 실행해 고친 뒤 해제합니다. 이 실행이 보유하지 않은 이 주제의 반영 잠금이 남아 있으면 아무것도 해제하지 않고 1로 끝나므로 `--delivery --inspect`로 확인합니다. 반영 잠금만 먼저 놓을 때는 `--delivery --release <실행-ID>`를 씁니다([해제](topic-state-helper.md#release)).
+
+   ```sh
+   t() { python3 /absolute/installed-skills/tk-improve/scripts/topic_state.py '<주제>' "$@"; }
+   t --round-end <실행-ID> <<'R' && t --patch-ledger <실행-ID> <<'L' && t --release <실행-ID>
+   <회차 결과>
+   R
+   <장부 줄 변경>
+   L
+   ```
 
 원격·설치와 그 밖의 종료 조건 수치처럼 회차마다 다른 장부 줄은 `--patch-ledger <실행-ID>`로 따로 씁니다. 그 밖의 장부 변경은 결과 파일을 확인한 뒤 합니다. 몇 줄만 바꿀 때는 줄 변경을 표준 입력으로 넘깁니다. `- 라벨: 내용`은 `- 라벨:`로 시작하는 한 줄을 교체하고 없으면 끝에 추가합니다. `+ 라벨: 항목`은 그 줄 끝에 `, 항목`을 덧붙이고, `! 라벨`은 그 줄을 지웁니다. 진행 중 회차 줄은 복구할 때만 `! 진행 중 회차`로 직접 지웁니다. 회차 밖에서 채택을 더할 때만 `+ 유효 채택 SHA(origin/main 반영본): <SHA>`를 쓰고, 채택 SHA 줄은 `-`로 교체할 수 없습니다. 장부 전체를 바꿀 때는 새 장부 전체를 표준 입력으로 넘겨 `--write-ledger <실행-ID>`를 씁니다([장부 쓰기](topic-state-helper.md#ledger-writes)).
 
