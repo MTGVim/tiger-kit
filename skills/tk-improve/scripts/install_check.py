@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare installed TigerKit skills with one Git revision, read-only.
 
-Mechanical part of references/scheduled-topics.md 「반영과 회차 기록」 step 6: every
+Mechanical part of references/integration.md 「반영과 회차 기록」 step 6: every
 file under skills/ at --rev must exist byte-identical in each host skills directory,
 with no extra files, and the Skills CLI lock must record --rev and the same tree hash.
 Executable bits must match too; .DS_Store and __pycache__ are ignored.
