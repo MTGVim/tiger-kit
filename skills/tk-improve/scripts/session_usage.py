@@ -144,17 +144,21 @@ def full_reads(name, data: dict):
             yield from (word for word in found[1].split() if word.endswith(".md"))
 
 
-def tracked_doc(path: str, sizes: dict, roots: list):
+def tracked_doc(path: str, sizes: dict, roots: list, ran=None):
     # Which tracked file a read path names, or None. A path under a checkout of this repository (longest root
     # first) is its path there. Any other absolute path counts only as a copy of a skill file, by its whole path
     # from a `skills/` component on (an installed copy); the rest belongs to another project. A relative path
     # cannot be resolved because the log does not record `cd`, so it counts only when it stays inside (no `..`)
-    # and its longest suffix names exactly one tracked file.
+    # and its longest suffix names exactly one tracked file. With --docs the documents are another repository's
+    # than the one the sessions ran in (`ran`, its checkouts): a relative path, or one under those checkouts and
+    # not under a checkout of the documents' repository, is the sessions' own file and never a document.
     if path.startswith("~/"):
         path = str(Path.home()) + path[1:]
     for root in roots:
         if path.startswith(root + "/"):
             return path[len(root) + 1:] if path[len(root) + 1:] in sizes else None
+    if ran is not None and (not path.startswith("/") or any(path.startswith(root + "/") for root in ran)):
+        return None
     if path.startswith("/"):
         return next((path[found.end():] for found in re.finditer(r"/(?=skills/)", path)
                      if path[found.end():] in sizes), None)
@@ -370,6 +374,9 @@ def main() -> None:
     parser.add_argument("--top", type=int, default=15, help="표마다 보여 줄 줄 수(기본 15)")
     parser.add_argument("--match", help="도구 호출 입력(명령·경로·스킬 이름)에 이 정규식이 있는 세션만(예: topic_state). "
                                         "--calls와 함께 쓰면 맞는 호출의 번호 앞에 *")
+    parser.add_argument("--docs", metavar="저장소",
+                        help="문서 읽기를 이 저장소의 추적 문서로 셉니다(기본 --repo). --repo에 다른 저장소를 주고 "
+                             "그 세션이 이 저장소의 스킬 문서를 얼마나 읽었는지 볼 때")
     parser.add_argument("--sessions", action="store_true",
                         help="표 대신 세션마다 한 줄(최근 기록부터 --top줄): 모델 응답 수, 토큰, 쓴 글자 수, 하위 에이전트")
     parser.add_argument("--calls", metavar="ID", help="표 대신 ID로 시작하는 세션과 그 하위 에이전트 기록의 도구 호출을 순서대로")
@@ -378,8 +385,14 @@ def main() -> None:
         top, common, _ = checkout(args.repo)
         checkouts = [line[9:] for line in git(top, "worktree", "list", "--porcelain").splitlines()
                      if line.startswith("worktree ")]
-        sizes = {doc: (Path(top) / doc).stat().st_size for doc in git(top, "ls-files", "-z", "*.md").split("\0")
-                 if doc and (Path(top) / doc).is_file()}
+        # The documents are --repo's unless --docs names another repository (not just another checkout of it).
+        source, library = checkout(args.docs)[:2] if args.docs else (top, common)
+        shelves = None if library == common else [
+            line[9:] for line in git(source, "worktree", "list", "--porcelain").splitlines()
+            if line.startswith("worktree ")]
+        source = top if shelves is None else source
+        sizes = {doc: (Path(source) / doc).stat().st_size
+                 for doc in git(source, "ls-files", "-z", "*.md").split("\0") if doc and (Path(source) / doc).is_file()}
         wanted = re.compile(args.match) if args.match else None
     except (subprocess.SubprocessError, OSError, ValueError, re.error) as error:
         parser.exit(1, f"tk-improve: 저장소나 --match를 확인하지 못했습니다: {error}\n")
@@ -466,10 +479,11 @@ def main() -> None:
                        + "--sessions로 ID를 확인하세요.\n")
 
     longest = sorted(roots, key=len, reverse=True)
+    where = (longest,) if shelves is None else (sorted(shelves, key=len, reverse=True), longest)
     docs, commands, errors = (collections.defaultdict(list) for _ in range(3))
     for session, (found, failures, *_) in logs:
         for tool, data in found.values():
-            reads = {tracked_doc(path, sizes, longest) for path in full_reads(tool, data)}
+            reads = {tracked_doc(path, sizes, *where) for path in full_reads(tool, data)}
             if tool == "Skill":  # loads the whole body; only a skill this repository tracks, by its exact name
                 reads.add(f"skills/{data.get('skill')}/SKILL.md")
             for doc in reads & sizes.keys():
@@ -486,11 +500,15 @@ def main() -> None:
           + f"최근 {args.days:g}일, "
           f"현재 worktree의 프로젝트 폴더와 이름에 '{name}'이 든 폴더 {len(projects)}개, 도구 호출 {calls}건"
           + (f", --match {args.match}" if args.match else "")
+          + (f", 문서는 '{Path(library).parent.name if Path(library).name == '.git' else Path(library).stem}' "
+             "저장소의 추적 Markdown" if shelves is not None else "")
           + (f", 다른 저장소의 세션 {elsewhere}개 제외" if elsewhere else "")
           + (f", 다른 저장소의 Codex 기록 {other}개 제외" if other else "")
           + (f", 작업 폴더가 없어 폴더 이름으로만 고른 세션 {unchecked}개 포함" if unchecked else ""))
     print("세는 법: 같은 호출이 기록에 두 번 남으므로 도구 호출 ID와 메시지 ID로 한 번만 셉니다. "
-          "Skill 도구 호출은 그 스킬 SKILL.md의 전체 읽기로 셉니다.")
+          "Skill 도구 호출은 그 스킬 SKILL.md의 전체 읽기로 셉니다."
+          + (" --docs 저장소의 문서는 그 checkout 아래 절대 경로, 설치 사본, Skill 도구 호출로 읽은 것만 세고 "
+             "상대 경로로 읽은 것은 세지 못합니다." if shelves is not None else ""))
     print("가림: 따옴표 속 문자열, 주석, heredoc 본문, URL, SHA·ID, 긴 값과 = 뒤의 값만 가립니다. "
           "따옴표 없이 쓴 짧은 인자는 그대로 나오므로 기록에 옮길 때 비밀을 뺍니다.")
     if any(hosted):

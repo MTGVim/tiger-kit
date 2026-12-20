@@ -333,9 +333,62 @@ class FailurePaths(unittest.TestCase):
         self.assertIn("도구 호출을 찾지 못했습니다", silent.stderr)
         fixture.log("-x-probe-repo", "s1", record("assistant", [use("t1", "Read", file_path="/x")], fixture.repo))
         for failing in (fixture.run(repo=fixture.base), fixture.run("--match", "("), fixture.run("--calls", "zz"),
-                        fixture.run("--calls", "")):
+                        fixture.run("--calls", ""), fixture.run("--docs", str(fixture.base))):
             self.assertEqual(failing.returncode, 1)
             self.assertTrue(failing.stderr.startswith("tk-improve:"), failing.stderr)
+
+
+class DocumentsOfAnotherRepository(unittest.TestCase):
+    def test_docs_counts_the_documents_of_the_named_repository(self):
+        fixture = Fixture(self.addCleanup)
+        home, kit, work = fixture.home, fixture.repo, fixture.base / "work"
+        for doc in ("AGENTS.md", "README.md", "skills/tk-a/SKILL.md"):  # the same names as three of kit's documents
+            (work / doc).parent.mkdir(parents=True, exist_ok=True)
+            (work / doc).write_text("y" * 7)
+        fixture.git("-c", "init.defaultBranch=main", "init", "-q", work)
+        fixture.git("-C", work, "add", "-A")
+        fixture.git("-C", work, "-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-q", "-m", "x")
+        fixture.log(re.sub(r"[^A-Za-z0-9]", "-", str(work)), "w1", record("assistant", [
+            use("t1", "Read", file_path=f"{work}/AGENTS.md"),
+            use("t2", "Read", file_path=f"{work}/skills/tk-a/SKILL.md"),
+            use("t3", "Read", file_path=f"{home}/.claude/skills/tk-a/references/guide.md"),
+            use("t4", "Bash", command="cat ~/.codex/skills/tk-a/references/guide.md README.md references/guide.md"),
+            use("t5", "Skill", skill="tk-b"),
+            use("t6", "Read", file_path=f"{kit}/AGENTS.md"),
+            use("t7", "Read", file_path="/elsewhere/other/README.md")], work))
+
+        def documents(*args):
+            result = fixture.run("--top", "100", *args, repo=work)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            table = result.stdout.split("## 문서 전체 읽기")[1].split("## 반복 명령")[0]
+            return result.stdout, {line.split()[-1]: line.split()[:3] for line in table.splitlines()[1:] if line}
+
+        # Without --docs the documents are the session repository's own: its files, by its sizes.
+        out, own = documents()
+        self.assertEqual(own, {"AGENTS.md": ["1", "1", "7"], "skills/tk-a/SKILL.md": ["1", "1", "7"],
+                               "README.md": ["1", "1", "7"]})
+        self.assertNotIn("문서는", out)
+        # With --docs: an installed copy (t3, t4), the Skill tool (t5) and a path under a checkout of that
+        # repository (t6). Not the session repository's own files, whether under its checkout (t1, t2) or by a
+        # relative path (t4), and not another project's (t7).
+        out, shown = documents("--docs", str(kit))
+        self.assertEqual(shown, {"skills/tk-a/references/guide.md": ["1", "2", "100"],
+                                 "skills/tk-b/SKILL.md": ["1", "1", "100"], "AGENTS.md": ["1", "1", "100"]})
+        self.assertIn("문서는 'probe-repo' 저장소의 추적 Markdown", out)
+        self.assertNotIn(str(fixture.base), out)
+        self.assertIn("상대 경로로 읽은 것은 세지 못합니다", out)
+        self.assertIn("도구 호출 7건", out)  # the sessions are still --repo's
+
+    def test_docs_naming_a_checkout_of_the_same_repository_changes_nothing(self):
+        fixture = Fixture(self.addCleanup)
+        away = fixture.base / "away"
+        fixture.git("-C", fixture.repo, "worktree", "add", "-q", "-b", "away", away)
+        fixture.log("-x-probe-repo", "s1", record("assistant", [
+            use("t1", "Read", file_path=f"{fixture.repo}/AGENTS.md"),
+            use("t2", "Bash", command="cat README.md")], fixture.repo))
+        plain, same = fixture.run(), fixture.run("--docs", str(away))
+        self.assertEqual((same.returncode, same.stdout), (0, plain.stdout))
+        self.assertIn("  README.md", plain.stdout)
 
 
 def codex(kind, **payload):
