@@ -190,8 +190,9 @@ class CountsAndMasking(unittest.TestCase):
         documents = self.out.split("## 문서 전체 읽기")[1].split("## 반복 명령")[0]
         # once per call id, the subagent's read under its session, the symlinked and the vanished directory
         self.assertEqual(self.row("  AGENTS.md")[:4], ["4", "5", "100", "500"])
-        # an installed copy and a relative name only one tracked file has; not another project's or skill's
-        self.assertEqual(self.row("references/guide.md")[:2], ["1", "2"])
+        # a relative name only one tracked file has; not the installed copy piped into `head`, another
+        # project's or another skill's
+        self.assertEqual(self.row("references/guide.md")[:2], ["1", "1"])
         self.assertEqual(self.row("  README.md")[:2], ["1", "1"])  # the away worktree's, not /elsewhere/other's
         # the Skill tool loads the whole body, once per call id; not a partial read or a bare name two files share
         self.assertEqual(self.row("skills/tk-a/SKILL.md")[:4], ["1", "1", "100", "100"])
@@ -336,6 +337,32 @@ class FailurePaths(unittest.TestCase):
                         fixture.run("--calls", ""), fixture.run("--docs", str(fixture.base))):
             self.assertEqual(failing.returncode, 1)
             self.assertTrue(failing.stderr.startswith("tk-improve:"), failing.stderr)
+
+
+class WholeReadsOnly(unittest.TestCase):
+    def test_a_cat_piped_on_or_sent_to_a_file_is_not_a_whole_read(self):
+        fixture = Fixture(self.addCleanup)
+        repo, guide = fixture.repo, "~/.claude/skills/tk-a/references/guide.md"
+        shown = (f"cat {guide}",
+                 f"cat {repo}/AGENTS.md {repo}/README.md 2>/dev/null",  # only the errors are moved
+                 f"cat {guide} || echo missing",
+                 f"cat {guide} && cat {repo}/README.md; echo done")
+        kept = (f"cat {guide} | head -5",
+                f"cat {guide} 2>/dev/null | wc -l",
+                f"cat {guide} {repo}/AGENTS.md >/dev/null",
+                f"cat {guide} >> {repo}/copy.md",
+                f"cat {guide} &> /dev/null",
+                f"cat {guide} 2>&1 | grep -c x",
+                f"cat {repo}/README.md 1>/dev/null")
+        fixture.log("-x-probe-repo", "s1", record("assistant", [
+            use(f"t{at}", "Bash", command=command) for at, command in enumerate(shown + kept)], repo))
+        result = fixture.run("--top", "100")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        table = result.stdout.split("## 문서 전체 읽기")[1].split("## 반복 명령")[0]
+        self.assertEqual({line.split()[-1]: line.split()[:2] for line in table.splitlines()[1:] if line},
+                         {"skills/tk-a/references/guide.md": ["1", "3"], "AGENTS.md": ["1", "1"],
+                          "README.md": ["1", "2"]})
+        self.assertIn("cat의 출력을 파이프로 넘기거나 파일로 돌린 호출은 전체 읽기로 세지 않습니다", result.stdout)
 
 
 class DocumentsOfAnotherRepository(unittest.TestCase):

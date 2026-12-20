@@ -136,12 +136,16 @@ def shell(tool, data: dict):
 
 
 def full_reads(name, data: dict):
-    # Whole-file reads only: Read without offset/limit, and `cat <file>.md` outside quoted text.
+    # Whole-file reads only: Read without offset/limit, and `cat <file>.md` outside quoted text whose output
+    # reaches the reader as it is. Not one piped on (`| head`, `| wc -l`) or sent to a file or /dev/null;
+    # `2>…` moves only the errors, and `||` is not a pipe.
     if name == "Read" and isinstance(data.get("file_path"), str) and not data.get("offset") and not data.get("limit"):
         yield data["file_path"]
     if name in SHELL and shell(name, data) is not None:
-        for found in re.finditer(r"\bcat\s+([^|;&<>\n]+)", unquote(no_heredocs(shell(name, data)))):
-            yield from (word for word in found[1].split() if word.endswith(".md"))
+        text = re.sub(r"(?<![\w.-])2>(?:&1|\s*[^\s|;&<>]+)", "", unquote(no_heredocs(shell(name, data))))
+        for found in re.finditer(r"\bcat\s+([^|;&<>\n]+)(\|\||&>|[|>])?", text):
+            if found[2] in (None, "||"):
+                yield from (word for word in found[1].split() if word.endswith(".md"))
 
 
 def tracked_doc(path: str, sizes: dict, roots: list, ran=None):
@@ -506,7 +510,8 @@ def main() -> None:
           + (f", 다른 저장소의 Codex 기록 {other}개 제외" if other else "")
           + (f", 작업 폴더가 없어 폴더 이름으로만 고른 세션 {unchecked}개 포함" if unchecked else ""))
     print("세는 법: 같은 호출이 기록에 두 번 남으므로 도구 호출 ID와 메시지 ID로 한 번만 셉니다. "
-          "Skill 도구 호출은 그 스킬 SKILL.md의 전체 읽기로 셉니다."
+          "Skill 도구 호출은 그 스킬 SKILL.md의 전체 읽기로 셉니다. "
+          "cat의 출력을 파이프로 넘기거나 파일로 돌린 호출은 전체 읽기로 세지 않습니다."
           + (" --docs 저장소의 문서는 그 checkout 아래 절대 경로, 설치 사본, Skill 도구 호출로 읽은 것만 세고 "
              "상대 경로로 읽은 것은 세지 못합니다." if shelves is not None else ""))
     print("가림: 따옴표 속 문자열, 주석, heredoc 본문, URL, SHA·ID, 긴 값과 = 뒤의 값만 가립니다. "
