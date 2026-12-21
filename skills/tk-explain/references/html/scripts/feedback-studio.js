@@ -368,7 +368,7 @@
     if (!floatingQuote && !pinnedQuotes.length) { updateProximity(); return; }
     const bounds = [];
     if (floatingQuote && !floatingQuote.button.hidden) {
-      placeQuote(floatingQuote.button, floatingQuote.range, bounds);
+      placeQuote(floatingQuote.button, floatingQuote.range, bounds, true);
     }
     for (const { button, range } of pinnedQuotes) placeQuote(button, range, bounds);
     updateProximity();
@@ -431,18 +431,20 @@
     }
     return visible;
   }
-  function placeQuote(button, range, bounds) {
+  function placeQuote(button, range, bounds, preferBelow = false) {
     const rect = visibleQuoteRect(range);
     const width = button.offsetWidth, height = button.offsetHeight;
     const right = innerWidth - width - 4;
     if (!rect || right < 4) { button.style.visibility = 'hidden'; return; }
     let left = Math.max(4, Math.min(right, rect.left + (rect.width - width) / 2));
-    const below = rect.bottom + 4;
-    let top = rect.top - height - 4;
-    if (top < 4) top = below;
-    const overlaps = () => bounds.some(box => left < box.right + 4 && left + width + 4 > box.left && top < box.bottom + 4 && top + height + 4 > box.top);
+    // Mobile shows its own selection menu above the text, so the selection button goes below.
+    // ponytail: fixed gap for touch selection handles; measure if a platform draws taller ones.
+    const below = rect.bottom + (preferBelow && matchMedia('(pointer: coarse)').matches ? 28 : 4);
+    const above = rect.top - height - 4;
     const bottom = readingPage && readingScroller() === document.body
       ? document.body.getBoundingClientRect().bottom : readingPage ? controls.getBoundingClientRect().bottom : innerHeight;
+    let top = preferBelow ? (below + height <= bottom || above < 4 ? below : above) : (above < 4 ? below : above);
+    const overlaps = () => bounds.some(box => left < box.right + 4 && left + width + 4 > box.left && top < box.bottom + 4 && top + height + 4 > box.top);
     while (top + height <= bottom && overlaps()) {
       left += width + 4;
       if (left > right) { left = 4; top = Math.max(below, top + height + 4); }
@@ -583,7 +585,10 @@
           if (readingPage) itemRows.get(it)?.querySelector('.fs-edit').focus({preventScroll: true});
           toast('피드백을 수정했습니다.');
         }, notify:msg => toast(msg, 'warning')}));
-      actions.append(edit, del); li.append(cb, body, actions); list.append(li);
+      const copy = el('button', 'fs-copy-one', '복사'); copy.type = 'button';
+      copy.setAttribute('aria-label', it.label + ' 피드백 복사');
+      copy.addEventListener('click', () => copyFeedback([it]));
+      actions.append(edit, copy, del); li.append(cb, body, actions); list.append(li);
     });
     syncAll();
     schedulePosition();
