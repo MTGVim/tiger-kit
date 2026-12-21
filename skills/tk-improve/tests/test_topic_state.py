@@ -1,4 +1,4 @@
-"""topic_state.py against a hand-made HOME and repository: adopted areas."""
+"""topic_state.py against a hand-made HOME and repository: topic listing and adopted areas."""
 import json
 import os
 import subprocess
@@ -53,6 +53,13 @@ class Registered(unittest.TestCase):
                              capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
         return json.loads(out.stdout)
+
+    def test_empty_topic_lists_registered_topics(self):
+        # A call without a topic offers the registered topics as choices.
+        result = self.run_script("")
+        self.assertEqual(result["topics"], {"demo": "데모 주제"})
+        self.assertFalse(result["registered"])
+        self.assertIsNone(result["path"])
 
     def test_adopted_check_counts_adoptions_by_area(self):
         # One count per commit and area: the first two path levels of a deeper file, else the top folder or file.

@@ -116,7 +116,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 기획과 API를 확인해 준비된 범위부터 구현하고 검증합니다. |
-| [tk-improve](skills/tk-improve/SKILL.md) | `hybrid` | 축을 정하지 않으면 문서·안정화·토큰 효율을 검토합니다. 미시험 후보를 이어 받고 새 후보를 찾아 최대 세 건을 시험하며, 입증한 개선을 각각 로컬에 커밋합니다. |
+| [tk-improve](skills/tk-improve/SKILL.md) | `hybrid` | 주제 없이 호출하면 볼 축이나 등록한 주제를 묻고, 답을 받을 수 없으면 문서·안정화·토큰 효율을 검토합니다. `효율`은 토큰 효율과 스크립트화를 함께 가리킵니다. 미시험 후보를 이어 받고 새 후보를 찾아 최대 세 건을 시험하며, 입증한 개선을 각각 로컬에 커밋합니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그·보안·성능·구조·테스트·제품 중 여러 축을 골라 한 라운드씩 이어 가거나 전체를 탐색합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |

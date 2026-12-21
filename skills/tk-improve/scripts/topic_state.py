@@ -78,7 +78,8 @@ def registered(repository: Path) -> dict:
 
 
 def resolve(topic: str) -> dict:
-    if not topic or topic != topic.strip() or not topic.isprintable():
+    # An empty topic only lists the registered topics: a call without a topic offers them as choices.
+    if topic != topic.strip() or not topic.isprintable():
         return {"path": None, "registered": False, "has_ledger": False}
     git_path("--show-toplevel")
     repo = git_path("--git-common-dir")
