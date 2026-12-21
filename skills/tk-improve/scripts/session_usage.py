@@ -190,6 +190,12 @@ def error_line(content) -> str:
     return " ".join(mask(word) for word in unquote(hit).split())[:100]
 
 
+def called(pattern, records) -> bool:
+    # Does a tool call input (command, path, skill name) of these records hold the pattern?
+    return any(pattern.search(str(value)) for found in records for _, data in found[0].values()
+               for value in data.values())
+
+
 def read_log(path: Path):
     # The same call is logged twice (assistant line and api-request-blob line), so calls key on the tool_use id
     # and usage on the message id. What the model wrote (thinking, text) has no id of its own: it counts
@@ -378,6 +384,8 @@ def main() -> None:
     parser.add_argument("--top", type=int, default=15, help="표마다 보여 줄 줄 수(기본 15)")
     parser.add_argument("--match", help="도구 호출 입력(명령·경로·스킬 이름)에 이 정규식이 있는 세션만(예: topic_state). "
                                         "--calls와 함께 쓰면 맞는 호출의 번호 앞에 *")
+    parser.add_argument("--skip", help="도구 호출 입력에 이 정규식이 있는 세션은 하위 에이전트 기록과 함께 뺍니다"
+                                       "(예: 'topic_state|tk-improve'로 tk-improve 회차 세션 제외). --match보다 먼저입니다")
     parser.add_argument("--docs", metavar="저장소",
                         help="문서 읽기를 이 저장소의 추적 문서로 셉니다(기본 --repo). --repo에 다른 저장소를 주고 "
                              "그 세션이 이 저장소의 스킬 문서를 얼마나 읽었는지 볼 때")
@@ -400,6 +408,10 @@ def main() -> None:
         wanted = re.compile(args.match) if args.match else None
     except (subprocess.SubprocessError, OSError, ValueError, re.error) as error:
         parser.exit(1, f"tk-improve: 저장소나 --match를 확인하지 못했습니다: {error}\n")
+    try:
+        unwanted = re.compile(args.skip) if args.skip else None
+    except re.error as error:
+        parser.exit(1, f"tk-improve: --skip을 확인하지 못했습니다: {error}\n")
     # Project folders are candidates by name only: those of the current checkouts, and those with the main
     # checkout's folder name in them (a worktree since removed). Each session is then kept only if a working
     # directory it recorded is a checkout of this repository. A session whose directories are all gone cannot
@@ -410,7 +422,7 @@ def main() -> None:
     projects = sorted({folder for pattern in (f"*{name}*", *(encode(path) + "*" for path in checkouts))
                        for folder in base.glob(pattern) if folder.is_dir()})
     roots, sessions, children, cache, elsewhere, unchecked, stamps = set(checkouts), {}, [], {}, 0, 0, {}
-    codex, threads, other = Path.home() / ".codex" / "sessions", collections.defaultdict(list), 0
+    codex, threads, other, skipped = Path.home() / ".codex" / "sessions", collections.defaultdict(list), 0, 0
     try:
         for folder in projects:
             for log in sorted(folder.glob("*.jsonl")):
@@ -425,8 +437,10 @@ def main() -> None:
                 # only: the skill list in every session's context would match any skill name.
                 kids = [(*read_log(child), named(child))
                         for child in sorted((folder / log.stem / "subagents").glob("*.jsonl"))]
-                if wanted and not any(wanted.search(str(value)) for part in (found, *kids)
-                                      for _, data in part[0].values() for value in data.values()):
+                if unwanted and called(unwanted, (found, *kids)):
+                    skipped += 1
+                    continue
+                if wanted and not called(wanted, (found, *kids)):
                     continue
                 if mine is None:
                     # ponytail: taken as checkout roots unseen; a vanished subfolder's `AGENTS.md` would count
@@ -452,9 +466,13 @@ def main() -> None:
     for session, parts in threads.items():
         # As with Claude Code: a subagent thread counts under its session only, so not when that session is out
         # of range or another repository's, and --match reads the session and its subagents together.
-        if all(child for child, *_ in parts) or wanted and not any(
-                wanted.search(str(value)) for _, found, *_ in parts
-                for _, data in found[0].values() for value in data.values()):
+        records = [found for _, found, *_ in parts]
+        if all(child for child, *_ in parts):
+            continue
+        if unwanted and called(unwanted, records):
+            skipped += 1
+            continue
+        if wanted and not called(wanted, records):
             continue
         seen = set()
         for child, found, stamp, unseen in sorted(parts, key=lambda part: part[0]):
@@ -472,7 +490,7 @@ def main() -> None:
     hosted = (len(sessions) - claude[0], len(children) - claude[1])  # Codex sessions, Codex subagent threads
     logs = [*sessions.items(), *children]
     calls = sum(len(found[0]) for _, found in logs)
-    if sessions and not calls:
+    if sessions and not calls and not skipped:  # a skipped session had calls, so the format was read
         parser.exit(1, "tk-improve: 세션 기록에서 도구 호출을 찾지 못했습니다. "
                        "기록 형식이 바뀌었을 수 있으니 직접 확인하세요.\n")
 
@@ -480,6 +498,7 @@ def main() -> None:
     if args.calls is not None and not picked:
         parser.exit(1, f"tk-improve: ID가 '{args.calls}'로 시작하는 세션이 범위에 없습니다. "
                        + ("--match에 맞는 호출이 없는 세션은 범위에서 빠집니다. " if wanted else "")
+                       + ("--skip에 맞는 호출이 있는 세션은 범위에서 빠집니다. " if unwanted else "")
                        + "--sessions로 ID를 확인하세요.\n")
 
     longest = sorted(roots, key=len, reverse=True)
@@ -504,6 +523,7 @@ def main() -> None:
           + f"최근 {args.days:g}일, "
           f"현재 worktree의 프로젝트 폴더와 이름에 '{name}'이 든 폴더 {len(projects)}개, 도구 호출 {calls}건"
           + (f", --match {args.match}" if args.match else "")
+          + (f", --skip {args.skip}에 맞는 세션 {skipped}개 제외" if unwanted else "")
           + (f", 문서는 '{Path(library).parent.name if Path(library).name == '.git' else Path(library).stem}' "
              "저장소의 추적 Markdown" if shelves is not None else "")
           + (f", 다른 저장소의 세션 {elsewhere}개 제외" if elsewhere else "")

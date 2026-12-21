@@ -240,6 +240,18 @@ class CountsAndMasking(unittest.TestCase):
         self.assertIn("세션 1개와 하위 에이전트 기록 0개", self.fixture.run("--match", "tk-zeta").stdout)
         self.assertIn("세션 1개와 하위 에이전트 기록 1개", self.fixture.run("--match", "tk-kid-only").stdout)
 
+    def test_skip_leaves_out_a_session_with_its_subagents(self):
+        zeta = self.fixture.run("--skip", "tk-zeta", "--top", "100").stdout  # only s2 names it
+        self.assertIn("세션 4개와 하위 에이전트 기록 1개", zeta)
+        self.assertIn("--skip tk-zeta에 맞는 세션 1개 제외", zeta)
+        self.assertNotIn("skills/tk-a/SKILL.md", zeta)  # the one whole read of it was s2's
+        # a call of its subagent takes the session along
+        self.assertIn("세션 4개와 하위 에이전트 기록 0개", self.fixture.run("--skip", "tk-kid-only").stdout)
+        # --skip wins over --match
+        self.assertIn("세션 0개와 하위 에이전트 기록 0개", self.fixture.run("--match", "tk-zeta", "--skip", "tk-zeta").stdout)
+        self.assertIn("--skip no-such-thing에 맞는 세션 0개 제외", self.fixture.run("--skip", "no-such-thing").stdout)
+        self.assertNotIn("--skip", self.out)
+
     def test_sessions_lists_each_session_once(self):
         result = self.fixture.run("--sessions", "--top", "100")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -332,8 +344,17 @@ class FailurePaths(unittest.TestCase):
         silent = fixture.run()
         self.assertEqual((silent.returncode, silent.stdout), (1, ""))
         self.assertIn("도구 호출을 찾지 못했습니다", silent.stderr)
+        self.assertEqual(fixture.run("--skip", "tk-zeta").returncode, 1)  # --skip alone does not hide it
+        # ... unless --skip left out the sessions that had calls: the calls were read, there is just nothing left
+        fixture.log("-x-probe-repo", "s2", record("assistant", [use("t1", "Skill", skill="tk-zeta")], fixture.repo))
+        left = fixture.run("--skip", "tk-zeta")
+        self.assertEqual(left.returncode, 0, left.stderr)
+        self.assertIn("세션 1개와 하위 에이전트 기록 0개", left.stdout)
+        self.assertIn("--skip tk-zeta에 맞는 세션 1개 제외", left.stdout)
         fixture.log("-x-probe-repo", "s1", record("assistant", [use("t1", "Read", file_path="/x")], fixture.repo))
-        for failing in (fixture.run(repo=fixture.base), fixture.run("--match", "("), fixture.run("--calls", "zz"),
+        self.assertIn("저장소나 --match를 확인하지 못했습니다", fixture.run("--match", "(").stderr)  # as before --skip
+        for failing in (fixture.run(repo=fixture.base), fixture.run("--match", "("), fixture.run("--skip", "("),
+                        fixture.run("--calls", "zz"),
                         fixture.run("--calls", ""), fixture.run("--docs", str(fixture.base))):
             self.assertEqual(failing.returncode, 1)
             self.assertTrue(failing.stderr.startswith("tk-improve:"), failing.stderr)
@@ -588,6 +609,16 @@ class CodexRecords(unittest.TestCase):
         # the whole script is searched, also a string that is not read as a command
         self.assertIn("Codex 세션 1개와 하위 에이전트 기록 3개", self.fixture.run("--match", "tk-topic").stdout)
         self.assertNotIn("Codex 세션", self.fixture.run("--match", "no-such-thing-anywhere").stdout)
+
+    def test_skip_leaves_out_a_session_with_its_threads(self):
+        skipped = self.fixture.run("--skip", "probe-tool", "--top", "100").stdout
+        self.assertIn("Claude Code 세션 1개와 하위 에이전트 기록 0개, Codex 세션 1개와 하위 에이전트 기록 0개", skipped)
+        self.assertIn("--skip probe-tool에 맞는 세션 1개 제외", skipped)
+        for absent in ("second-thread-command", "fork-only-command"):  # threads of the skipped session
+            self.assertNotIn(absent, skipped)
+        self.assertIn("gone-folder-command", skipped)
+        # a call of a subagent thread takes the session along
+        self.assertIn("Codex 세션 1개와 하위 에이전트 기록 0개, ", self.fixture.run("--skip", "second-thread-command").stdout)
 
 
 if __name__ == "__main__":
