@@ -569,6 +569,15 @@ def adopted_check(state: dict, base: str) -> dict:
         result["last_adopted"] = checked[-1]["sha"]
         result["keep_base"] = checked[-1]["in_base"] or checked[-1].get("equivalent", False)
     result["checked"] = len(checked)
+    # 「후보 발굴과 시험 순서」: which folders the live adoptions already changed, one count per commit and area.
+    # An area is the first two path levels of a deeper file (skills/tk-a), else the top folder or the root file.
+    areas = {}
+    # A SHA listed twice counts once. A merge commit lists no paths here, so it counts nowhere.
+    for sha in dict.fromkeys(i["sha"] for i in checked if "reverted_by" not in i):
+        paths = git("diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-z", sha).split("\0")
+        for name in {"/".join(p.split("/")[:2]) if p.count("/") > 1 else p.split("/")[0] for p in paths if p}:
+            areas[name] = areas.get(name, 0) + 1
+    result["areas"] = dict(sorted(areas.items(), key=lambda kv: (-kv[1], kv[0])))
     # Only adoptions outside base or reverted are listed; problems says why.
     result["attention"] = [i for i in checked if not i["in_base"] or "reverted_by" in i]
     return result
