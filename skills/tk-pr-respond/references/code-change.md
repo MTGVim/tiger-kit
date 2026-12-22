@@ -55,7 +55,7 @@ SDD Unit 보고서는 해당 RED/GREEN 또는 전후 GREEN 근거를 유지합�
 
 구현 후 [독립 검토 프로토콜](../../tk-review/references/review-protocol.md)에서 요구하는 신뢰하지 않는 구현 회고를 구성합니다. direct의 정확한 변경 검토와 SDD Unit/전체 변경 검토에 해당 프로토콜을 적용합니다. 위험 기반 direct 검토 자리 수를 사용합니다. SDD 전체 변경 최종 검토는 여전히 맥락이 격리된 탐색 자리 두 개를 사용하고 각 SDD Unit은 새 자리 하나를 사용합니다. 모든 자리는 `Spec/AC`와 `Quality/Standards`를 모두 판단하고 두 점검을 모두 완료합니다. blind pass가 끝날 때까지 회고를 제공하지 않고, 후보 합집합을 모으며, 보고 가능한 모든 후보를 별도로 검증합니다. AC 검토, 필수 공백 수정, 검증된 로컬 commit과 브라우저에 보이는 변경의 `tk-verify`로 마무리합니다. 검증 담당자에게 정확한 명령/cwd/URL/인증/준비 상태를 제공합니다. 서버 lifecycle은 검증 담당자가 소유합니다. SDD 전체 변경 검토를 또 다른 일반 검토로 반복하지 않습니다.
 
-리뷰 수정으로 기존 PR 이미지에 담긴 동작이 바뀌면 [커밋 이후 확인과 캡처](../../tk-pr-open/references/media-evidence.md#capture-for-publication)에 따라 TO-BE를 다시 찍습니다. 로컬 결과와 교체가 필요한 이미지를 발행 담당자에게 전달합니다. 코드 push와 답글 승인은 본문이나 첨부 교체 권한을 포함하지 않습니다.
+리뷰 수정으로 기존 PR 이미지에 담긴 동작이 바뀌면 [커밋 이후 확인과 캡처](../../tk-pr-open/references/media-evidence.md#capture-for-publication)에 따라 변경 후 화면을 다시 찍고 움직이는 비교도 갱신하거나 뺍니다. 로컬 결과와 교체가 필요한 이미지·움직이는 비교를 발행 담당자에게 전달합니다. 코드 push와 답글 승인은 본문이나 첨부 교체 권한을 포함하지 않습니다.
 
 모든 코드 검토에 [지적 품질](../../tk-review/references/finding-quality.md)을 적용합니다. 검토 범위가 해당 참조의 조건에 맞을 때만 [TypeScript](../../tk-review/references/typescript.md), [React](../../tk-review/references/react.md), [보안](../../tk-review/references/security.md)을 읽습니다. 이 관점들은 지적의 처리 분류, 대응 변경분, 재검토 대상 또는 발행 순서를 바꾸지 않습니다.
 

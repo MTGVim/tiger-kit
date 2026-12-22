@@ -169,7 +169,7 @@ Markdown 수명 주기 기록부를 만들지 않습니다. 중첩 실행에서�
 <a id="optional-motion-evidence"></a>
 ## 선택적 동작 근거
 
-현재 요청이나 승인된 저장소 선택 설정이 GIF/MP4를 선택했다면 [동작 근거](references/motion-evidence.md)를 읽습니다. 승인된 캡처 매니페스트를 tk-video에 넘기고 편집형 데모는 tk-artifacts 모션 모듈로 제작하며 원본 근거를 보존하고, 스크린샷/단언 판정은 독립적으로 유지하며, 선택적 미디어 생성은 별도로 보고합니다. 그 외에는 이 분기와 도구를 생략합니다.
+현재 요청이나 승인된 저장소 선택 설정이 GIF/MP4를 선택했다면 [동작 근거](references/motion-evidence.md)를 읽습니다. 승인된 캡처 매니페스트를 tk-video에 넘기고 편집형 데모는 tk-artifacts 모션 모듈로 제작하며 원본 근거를 보존하고, 스크린샷/단언 판정은 독립적으로 유지하며, 선택적 미디어 생성은 별도로 보고합니다. PR 전후 비교에서 조작 횟수, 창이 열리는 순서나 시간에 따른 상태가 달라지면 [PR용 움직이는 비교](references/pr-motion.md)를 읽고 같은 실행에서 녹화합니다. 그 외에는 이 분기와 도구를 생략합니다.
 
 <a id="evidence-and-phase-return"></a>
 ## 근거와 단계 반환

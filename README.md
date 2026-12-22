@@ -95,7 +95,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 `/tk-comics 지금 변경을 PR 만화로 그려 줘`처럼 요청하세요. 열린 PR이나 연결된 이슈는 `/tk-comics MTGVim/tiger-kit#583의 변경을 만화로 그려 줘`처럼 지정합니다. 변경 전후와 리뷰 순서를 설명하는 만화와 브라우저 미리보기를 만듭니다. PR에 올려 달라고 요청하면 댓글과 본문 링크까지 미리 보고 승인할 수 있습니다. [PR·변경 설명 만화](skills/tk-comics/references/pr-comics.md)
 
-PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면, 바뀐 곳을 표시한 전후 비교 이미지를 본문과 함께 보여 줍니다.
+PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면, 바뀐 곳을 표시한 전후 비교 이미지를 본문과 함께 보여 줍니다. 조작 순서나 횟수가 달라지면 실제 조작을 녹화한 움직이는 비교도 더합니다.
 
 일반 만화와 PR 만화는 Python 3.10 이상과 rsvg-convert로 그립니다. cwebp가 있으면 무손실 WebP를 기본으로 전달하고, 없으면 PNG를 전달합니다. 편집용 SVG도 남깁니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터](skills/tk-char/references/characters.md)와 [말풍선·글꼴·Rough.js](skills/tk-comics/THIRD_PARTY_NOTICES.txt)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
 
