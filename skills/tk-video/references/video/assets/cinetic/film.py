@@ -131,6 +131,18 @@ def drawer(scale, only=None):
     return draw, width, height
 
 
+def inputs():
+    """Every project file a scene could read. Saved frames are reused only while all of these stay the same."""
+    kept = []
+    for path in ROOT.rglob("*"):
+        parts = path.relative_to(ROOT).parts
+        made = (parts[0] in ("work", "stills") or "__pycache__" in parts or any(part.startswith(".") for part in parts)
+                or path.suffix == ".mp4" and parts[0] != "assets")
+        if not made and path.is_file():
+            kept.append(path)
+    return sorted(kept)
+
+
 def samples():
     return getattr(scenes, "SAMPLES", 1)
 
@@ -145,7 +157,8 @@ def still(moment, folder):
         frame = min(round((row["start_s"] + offset) * timing.FPS), round((row["start_s"] + row["duration_s"]) * timing.FPS) - 1)
         draw, _, _ = drawer(1)
         count = samples()
-        image = stage.expose(draw, frame, timing.FPS, count(frame / timing.FPS) if callable(count) else count)
+        image = stage.expose(draw, frame, timing.FPS, count(frame / timing.FPS) if callable(count) else count,
+                             cut=frame in first_frames().values())
         name = f"{ident}-{offset:g}.png"
     elif ident.isidentifier() and getattr(getattr(scenes, ident, None), "__module__", None) == "scenes" and not second:
         draw, _, _ = drawer(1, ident)
@@ -163,11 +176,9 @@ def still(moment, folder):
 def part(job):
     first, last, scale, folder = job
     draw, width, height = drawer(scale)
-    files = [path for path in ROOT.rglob("*") if path.is_file() and "__pycache__" not in path.parts
-             and (path.parent == ROOT and path.suffix == ".py" or path.relative_to(ROOT).parts[0] in ("assets", "fonts", "vendor"))]
     path = Path(folder) / f"{first:07d}.mp4"
     stage.render(draw, path, timing.DURATION, width, height, timing.FPS, samples(), start=first, stop=last,
-                 cuts=first_frames().values(), threads=2, cache=ROOT / "work/parts", chunk=CHUNK, inputs=sorted(files))
+                 cuts=first_frames().values(), threads=2, cache=ROOT / "work/parts", chunk=CHUNK, inputs=inputs())
     return path, last - first
 
 

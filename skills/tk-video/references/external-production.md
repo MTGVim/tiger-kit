@@ -18,7 +18,7 @@ tiger-audio를 사용하거나 후보로 검토할 때 [tk-audio의 읽기 전�
 <a id="cinetic-environment"></a>
 ## Cinetic Studio 실행 환경
 
-새 영상의 기본 도구입니다. 다음 항목을 확인합니다.
+[제작 경로](backend-selection.md)에서 Cinetic Studio를 쓰기로 했을 때 다음 항목을 확인합니다.
 
 - `uv --version`이 실행되는지 확인합니다. `film.py`는 uv로 Python 3.12와 고정한 `numpy`, `opencv-python-headless`, `skia-python`, `uharfbuzz`를 실행합니다. uv 캐시에 없으면 첫 실행에서 PyPI와 uv의 Python 배포처에서 내려받습니다. `uv run --offline --no-project --python 3.12 --with numpy==2.5.5 --with opencv-python-headless==5.1.0.95 --with skia-python==144.1 --with uharfbuzz==0.57.0 python -c "import cv2, numpy, skia, uharfbuzz"`가 성공하면 이미 준비된 상태입니다.
 - PATH에서 `ffmpeg`와 `ffprobe`가 실행되고 `libx264` 인코더가 있는지 확인합니다. Cinetic의 렌더러가 두 명령을 이름으로 실행합니다.

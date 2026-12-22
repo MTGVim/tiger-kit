@@ -8,7 +8,7 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 
 - 작업 파일은 [상태 루트](../../../tk-ask-repo/references/output-paths.md)의 `tmp/tk-video/<run-id>/`에 만듭니다. 음성 후보, 스틸, 구간 렌더와 `work/`의 렌더 조각이 여기에 남습니다.
 - 전달본은 [산출물 묶음](../../../tk-artifacts/references/artifact-paths.md) `.tigerkit/artifacts/<slug>/`에, 다시 만들 때 필요한 파일은 그 안의 `workspace/`에 둡니다. 프로젝트 폴더에서는 `work/`, `stills/`, `__pycache__/`를 빼고 복사하며 `timeline.json`, 음원과 합성 기록, 조립 manifest를 함께 넣습니다. manifest의 절대 경로는 복사한 위치로 고칩니다.
-- 전달하기 전에 `workspace/`의 프로젝트에서 구간 하나를 다시 렌더해 복사본만으로 재현되는지 확인합니다. Git 저장소에서 작업했으면 `git status --short`에 영상 작업 파일이 나오지 않는지도 확인합니다.
+- 전달하기 전에 `workspace/`의 프로젝트에서 구간 하나를 다시 렌더해 복사본만으로 재현되는지 확인합니다. Git 저장소에서 작업했으면 `git status --short`에 영상 작업 파일이 나오지 않는지도 확인합니다. 확인하면서 복사본에 생긴 렌더, `work/`와 `__pycache__/`는 지웁니다.
 
 ## 음성과 장면의 시간표
 
@@ -67,7 +67,7 @@ uv run --no-project film/film.py render picture.mp4
 
 - `still`은 장면 안의 초를 받아 `stills/`에 PNG를 저장합니다. 여러 장은 [프레임 시트 도우미](../video/workflow.md#visual-scan)의 `--images`로 모아 봅니다. 글자 겹침과 화면 밖으로 나간 요소는 자동으로 검사하지 않으므로 장면마다 직접 봅니다. [썸네일](../video/references/assembly.md#영상-미리보기-이미지)은 `scenes.py`에 시간표에 없는 함수 `thumbnail(c, s)`를 추가하고 `still thumbnail`로 저장합니다.
 - 동작을 바꾸면 전환을 포함한 구간만 먼저 렌더합니다. 1초 정도의 구간으로 전체 시간을 어림한 뒤 전체를 렌더합니다. 기본으로 네 프로세스가 나눠 그리며, 다른 작업과 컴퓨터를 함께 쓰면 `--jobs`를 줄입니다.
-- 렌더 조각은 `work/parts/`에 남습니다. 중단했거나 같은 입력으로 다시 렌더하면 끝난 조각을 재사용합니다. 장면 코드, 시각표, 글꼴이나 `assets/`의 파일이 바뀌면 전체를 다시 그립니다. 출력 이름은 실행마다 새로 정합니다.
+- 렌더 조각은 `work/parts/`에 남습니다. 중단했거나 같은 입력으로 다시 렌더하면 끝난 조각을 재사용합니다. 프로젝트의 파일이 하나라도 바뀌면 전체를 다시 그립니다. `work/`, `stills/`, 이름이 `.`으로 시작하는 파일과 `assets/` 밖의 MP4는 비교에서 빠지므로 장면이 읽는 영상은 `assets/`에 둡니다. 출력 이름은 실행마다 새로 정합니다.
 - 출력은 고정 프레임률의 무음 H.264이며 `yuv420p`, 제한 색 범위입니다. 음량이나 자막만 바뀌고 장면 시각이 같으면 기존 화면 렌더를 재사용합니다.
 
 ## 최종 음원과 조립
