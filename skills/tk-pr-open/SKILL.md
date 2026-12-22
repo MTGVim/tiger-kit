@@ -121,8 +121,6 @@ PR 제목·본문을 작성하거나 업데이트하기 전에 [PR 본문 준비
 
 승인 전에 본문과 함께 실제 비교 이미지를 보여 줍니다. 없으면 `이미지 없음: <이유>`를 적습니다.
 
-사용자가 PR 만화를 명시적으로 요청했을 때만 [tk-comics의 PR 만화 절차](../tk-comics/references/pr-comics.md)에 인계합니다.
-
 발행 점검 지점 전에 [승인 자료](references/approval-packet.md)를 읽습니다. 정확한 저장소, single/stacked 형태, 원격 행동별 대상·승인, draft/ready 상태, base/head/tree, 검토 대상, refspec, 제목·본문, 템플릿 체크 상태, 근거와 제외 사항을 연결합니다. 검토 대상 대조를 완료하고 정확한 최종 자료를 유지합니다. 발행의 최종 확인 전에 렌더링한 미리보기를 보여 줍니다. `<state-root>/pr-open.md`는 해당 참조의 저장 조건을 충족할 때만 사용합니다. 새 PR은 ready가 기본값이며, 변경 요청이 없으면 기존 PR 상태를 보존합니다.
 
 <a id="-checkpoint---stop--publication-boundary"></a>

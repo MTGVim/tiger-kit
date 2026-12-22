@@ -85,19 +85,11 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 캐릭터와 만화 만들기
 
-`/tk-char 엘프 소라의 세 방향 시트를 만들어 줘`로 시작하세요. 캐릭터 작업실에서 표정과 옷, 소품을 바꾸고 SVG나 대본 코드를 저장할 수 있습니다.
+만화와 캐릭터는 독립 도구 [tiger-comics](https://github.com/MTGVim/tiger-comics)로 만듭니다. 4컷 만화, 세로 웹툰과 개념 설명 만화를 그리고, 캐릭터 작업실에서 표정과 옷, 소품을 바꿀 수 있습니다. CLI를 설치하면 `tk-explain`도 설명 페이지에 만화를 넣을 수 있습니다. 기존 `tk-comics`와 `tk-char` 사용자는 [이전 안내](MIGRATION.md#tiger-comics)를 확인하세요.
 
-`/tk-comics 토비와 라미가 지각한 이유를 네 컷으로 그려 줘`로 대본부터 렌더링까지 맡기거나 `/tk-comics 갤러리를 만들어 줘`로 예시 일곱 편과 에셋을 살펴보세요. [컷 연출](skills/tk-comics/references/direction.md)에서 배역과 대사만으로 근접 컷, 엇갈린 대화와 이동 장면을 만드는 방법을 확인할 수 있습니다. `python3 -B skills/tk-comics/scripts/comic.py samples samples.html`을 실행하면 단편 세 편을 한 파일에서 읽고 원본을 저장할 수 있습니다.
-
-학습 만화는 [퀵정렬 예시](skills/tk-comics/examples/quicksort.py)처럼 본편과 심화편을 한 HTML에서 읽을 수 있습니다. 만화는 `tk-char`의 캐릭터를 사용합니다. [설계 결정과 원본 그림](docs/adr/0037-comics-and-character-engines.md)
-
-### PR 변경을 만화로 설명하기
-
-`/tk-comics 지금 변경을 PR 만화로 그려 줘`처럼 요청하세요. 열린 PR이나 연결된 이슈는 `/tk-comics MTGVim/tiger-kit#583의 변경을 만화로 그려 줘`처럼 지정합니다. 변경 전후와 리뷰 순서를 설명하는 만화와 브라우저 미리보기를 만듭니다. PR에 올려 달라고 요청하면 댓글과 본문 링크까지 미리 보고 승인할 수 있습니다. [PR·변경 설명 만화](skills/tk-comics/references/pr-comics.md)
+### PR 변경을 화면으로 비교하기
 
 PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면, 바뀐 곳을 표시한 전후 비교 이미지를 본문과 함께 보여 줍니다. 조작 순서나 횟수가 달라지면 실제 조작을 녹화한 움직이는 비교도 더합니다.
-
-일반 만화와 PR 만화는 Python 3.10 이상과 rsvg-convert로 그립니다. cwebp가 있으면 무손실 WebP를 기본으로 전달하고, 없으면 PNG를 전달합니다. 편집용 SVG도 남깁니다. Node.js가 있으면 손그림 효과를 더합니다. [캐릭터](skills/tk-char/references/characters.md)와 [말풍선·글꼴·Rough.js](skills/tk-comics/THIRD_PARTY_NOTICES.txt)는 패키지에 들어 있어 npm 설치나 외부 이미지 서비스가 필요 없습니다. 로컬 변경은 Git으로 읽고 원격 자료를 가져올 때는 GitHub 연결이 필요합니다.
 
 ### 세션 인수인계
 
@@ -147,8 +139,6 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
 | [tk-code-tour](skills/tk-code-tour/SKILL.md) | `hybrid` | `/tk-code-tour`는 현재 작업에 맞는 투어를 제안하고, `/tk-code-tour --help`는 사용법을 보여 줍니다. |
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
-| [tk-char](skills/tk-char/SKILL.md) | `hybrid` | 캐릭터를 만들고 표정·동작·코디를 조합해 SVG와 시트로 내보냅니다. |
-| [tk-comics](skills/tk-comics/SKILL.md) | `hybrid` | 4컷 만화, 세로 웹툰, 개념 설명 만화와 요청받은 PR·변경 설명 만화를 만듭니다. |
 | [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Cinetic Studio로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. ExplainRoo도 선택할 수 있습니다. |
 | [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신·전달과 고아 항목 정리를 맡습니다. |
 | [tk-audio](skills/tk-audio/SKILL.md) | `hybrid` | 새 음성·음악·효과음을 만들고 검증한 WAV와 제작에 필요한 기록을 전달합니다. |

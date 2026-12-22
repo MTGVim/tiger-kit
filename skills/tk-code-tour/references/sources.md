@@ -21,7 +21,7 @@
 
 ## 설계와 비용
 
-원고가 소유하는 정보는 읽는 순서, 설명과 위치입니다. `sources.py`는 작업 폴더의 파일 대신 커밋의 blob을 읽고, Git이 계산한 변경 구간으로 이전·이후 행을 맞춥니다. `tour.py`는 참조 검증과 등록을 담당합니다. `render.py`는 tk-explain의 구문 강조와 전달 셸을 사용합니다. PR 만화의 boards.py에서 사용하는 초록과 빨강을 추가·삭제 줄과 수치에 적용했습니다. 진행 위치는 파란색입니다. 상태를 글자나 기호로도 표시하며 심각도는 매기지 않습니다.
+원고가 소유하는 정보는 읽는 순서, 설명과 위치입니다. `sources.py`는 작업 폴더의 파일 대신 커밋의 blob을 읽고, Git이 계산한 변경 구간으로 이전·이후 행을 맞춥니다. `tour.py`는 참조 검증과 등록을 담당합니다. `render.py`는 tk-explain의 구문 강조와 전달 셸을 사용합니다. 추가·삭제 줄과 수치는 초록과 빨강입니다. 진행 위치는 파란색입니다. 상태를 글자나 기호로도 표시하며 심각도는 매기지 않습니다.
 
 2026-12-17에 [Guides의 변경 파일 규칙](https://github.com/plannotator/guides/blob/3fc8c845ef66f0743ec472785aa5f9b7fcda9e21/skills/guided-review/SKILL.md#coverage-rule-hard-constraint)을 대조했습니다. Git에 나온 파일을 모두 확인합니다(keep). Guides는 각 파일을 한 장이나 `unplacedFiles`에 배정합니다. TigerKit은 여러 장에서 인용한 구간과 앞뒤 세 줄을 합쳐 모든 변경 행과 대조합니다. 원고의 `omit`에 파일을 적으면 개요에 제외 사유를 표시합니다(adapt). 사유 없이 인용 가능한 파일을 건너뛰는 방식은 제외했습니다(omit). Guides의 공개 저장소에서 guided-review 전용 실행 테스트는 확인하지 못했습니다.
 

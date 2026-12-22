@@ -21,6 +21,8 @@ RETIREMENT_FONT_DIGESTS = {
         '6a6b0f7fddb91b0cc8cad2496ee6d26e451e5aa8821cceb18a6439d14a2892c4',
     'tk-explain/references/html/assets/pretendard-regular.woff2':
         'fad853f7f47c6c8b103171e7193fa095708cdcd70850a71d93aa5379e8a61d63',
+    'tk-video/references/video/assets/pretendard-regular.woff2':
+        'fad853f7f47c6c8b103171e7193fa095708cdcd70850a71d93aa5379e8a61d63',
     'tk-video/references/video/assets/pretendard/pretendard-regular.otf':
         '3ffbacde6ab8411f1d2db54bb9b1f0b3ee2a738932033722cf0388c06aed1c93',
 }

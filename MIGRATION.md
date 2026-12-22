@@ -164,11 +164,27 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 npx skills remove tk-pr-image --global --agent claude-code codex hermes-agent
 ```
 
-## PR 만화를 `tk-comics`로 통합
+<a id="tiger-comics"></a>
+## `tk-comics`와 `tk-char`를 tiger-comics로 분리
 
-`/tk-pr-comics`로 하던 요청은 `/tk-comics 지금 변경을 PR 만화로 그려 줘`처럼 바꿉니다. [PR·변경 설명 만화](skills/tk-comics/references/pr-comics.md)에서 기존 `story.json` 대본을 다시 빌드할 수 있습니다. 기존 대본과 결과물은 원래 위치에 보존합니다.
+2026-12-23에 두 스킬을 제거하고 독립 저장소 [tiger-comics](https://github.com/MTGVim/tiger-comics)로 옮겼습니다. 계속 쓰려면 CLI와 스킬을 설치하세요. `rsvg-convert` 준비 방법은 저장소의 README에 있습니다.
 
-기존 호스트·범위에서 [동기화와 감사 전환](#sync-handoff)에 따라 `tk-comics`와 의존성을 갱신하세요. 새 설치를 확인한 뒤 [기존 설치 이전](#entrypoint-consolidation)에 따라 `--skill tk-pr-comics --replacement tk-comics`로 보관을 미리 봅니다. 출처가 확인된 미수정 사본은 정확한 범위를 승인받아 보관하고, 수정했거나 다른 패키지가 아직 사용하는 사본은 보존합니다.
+```bash
+uv tool install git+https://github.com/MTGVim/tiger-comics
+npx skills add MTGVim/tiger-comics
+```
+
+| 이전 | 이후 |
+| --- | --- |
+| `/tk-comics`로 만화 요청 | `tiger-comics` 스킬에 요청하거나 `tiger-comics render page.py -o out` 실행 |
+| `/tk-char`로 캐릭터 시트 요청 | `tiger-comics character tom -o tom.svg` |
+| 캐릭터 작업실 | `tiger-comics studio -o studio.html` |
+| 에셋 갤러리, 단편집 HTML | 옮기지 않았습니다. |
+| PR 만화와 전용 댓글(`/tk-comics`, 이전 이름 `/tk-pr-comics`) | 폐기했습니다. `tk-pr-open`이 만드는 전후 비교 이미지를 사용하세요. |
+
+`from comic import *`로 시작하는 기존 대본은 그대로 그릴 수 있습니다. PR 만화의 `story.json`은 [분리 직전 커밋](https://github.com/MTGVim/tiger-kit/tree/b8d5ab8255a993224c63938a22587a243ae2288c) 전체를 체크아웃해야 다시 빌드할 수 있습니다. 이미 만든 만화와 대본, PR 댓글은 그대로 남습니다.
+
+Skills CLI로 설치한 TigerKit 전역 사본은 [tk-update](skills/tk-update/SKILL.md)가 원본에서 제거된 것을 확인하면 백업 후 정리합니다. 이전 방식으로 설치한 사본은 [기존 설치 이전](#entrypoint-consolidation)에 따라 `--skill tk-comics tk-char`로 미리 봅니다. `tk-pr-comics`가 남아 있으면 함께 지정하세요. 빼면 이 스킬이 쓰는 `tk-comics`도 보존됩니다. [결정과 이유](docs/adr/0043-split-tiger-comics.md)
 
 ## 설명 스킬 통합
 

@@ -31,7 +31,7 @@ python3 <tk-explain>/references/html/scripts/build_page.py <scratch>/manuscript.
 </ol>
 ```
 
-빌더는 본문 폭이 690px 이상이면 두 열로, 더 좁으면 한 열로 표시합니다. 1280px와 390px에서 순서와 [확대 동작](feedback-studio.md#comic-zoom)을 확인합니다. 휴대폰에서 실제 이미지 폭을 재고, 그 폭으로 tk-comics의 `review`에 `viewport`를 지정해 글자가 14px 이상인지 확인합니다.
+빌더는 본문 폭이 690px 이상이면 두 열로, 더 좁으면 한 열로 표시합니다. 1280px와 390px에서 순서와 [확대 동작](feedback-studio.md#comic-zoom)을 확인합니다. 휴대폰에서 실제 이미지 폭을 재고, 만화 대본의 `save(..., viewport=측정한_폭)`으로 글자가 14px 이상인지 확인합니다.
 
 ## 대화 내역 공유
 
