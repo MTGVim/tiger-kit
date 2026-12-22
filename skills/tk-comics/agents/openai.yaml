@@ -1,5 +1,0 @@
-interface:
-  short_description: "4컷 만화, 세로 웹툰, 심화편이 있는 설명 만화를 그립니다. 요청하면 PR·변경 설명 만화도 만듭니다."
-  default_prompt: "$tk-comics 토비와 치로가 구름을 빌려주는 네 컷 만화를 그려 주세요."
-policy:
-  allow_implicit_invocation: true

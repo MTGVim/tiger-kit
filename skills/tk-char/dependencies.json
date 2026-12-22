@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "requires": [
-    "tk-ask-repo",
-    "tk-explain",
-    "tk-questioning",
-    "tk-writing"
-  ]
-}

@@ -631,6 +631,20 @@
         "tk-pr-open": "a446b84b7d14b949e1f52552986f1d7c082981ec13a40cc4a6cc631149afc0e5",
         "tk-verify": "23a11373cafa83b4fffdc1f3554e9dab8b28dbe62c2897f01d21e4072dde297b"
       }
+    },
+    {
+      "revision": "b8d5ab8255a993224c63938a22587a243ae2288c",
+      "packages": [
+        "tk-char",
+        "tk-comics"
+      ],
+      "fingerprints": {
+        "tk-char": "e28312c59977cd98e2bfda1f09a6ad97488df7da8d10b2b20f8e04a1b0a95f4f",
+        "tk-comics": "66eb44370536e0d9ef6176b5c79fdcf6ecaf15c432e92d8d89651914a865a526",
+        "tk-explain": "ba236b05500581c1948e4a7d92032b1afb503b45337940ceb5b095b6bc90cbed",
+        "tk-pr-media": "cb41fb2e48f3df83f6ce264b6e9da1ba215f88799989d902ebd4f1dbd951ae49",
+        "tk-pr-open": "5413d195e41a2bb43c8329fc8857f8b8e4cfe65846234d96f0f96e15bf48582f"
+      }
     }
   ],
   "replacements": {
@@ -724,8 +738,8 @@
     "tk-tts": [
       "tk-audio"
     ],
-    "tk-pr-comics": [
-      "tk-comics"
-    ]
+    "tk-pr-comics": [],
+    "tk-char": [],
+    "tk-comics": []
   }
 }

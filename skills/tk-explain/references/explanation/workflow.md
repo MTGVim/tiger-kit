@@ -10,7 +10,8 @@
 <a id="illustration"></a>
 독자가 무엇을 이해해야 하는지에 따라 그림 형식을 고릅니다. 인물마다 다르게 이해한 상황, 감정과 동기, 시간에 따른 행동은 [소책자 만화](references/explanation-techniques.md#04-zine-comic)로 보여 줍니다. 수나 상태를 비교하거나 구조와 순서를 한눈에 짚을 때는 도식을 씁니다.
 
-만화를 고르면 [tk-comics](../../../tk-comics/SKILL.md)에 독자와 선수 지식, 마지막에 답할 질문, 확인된 사실과 같은 사례에서 추적할 값을 전달합니다. 결론에 필요한 행동과 근거는 본편에 두고, 추가 증명이나 반례는 펼쳐 읽도록 구성합니다. 컷별 WebP와 각 컷의 대체 텍스트를 받아 [만화 배치](../html/references/html-assembly.md#comic)에 따라 넣습니다.
+<a id="tiger-comics"></a>
+만화를 고르기 전에 `tiger-comics doctor --json`의 `ok`가 `true`인지 확인합니다. 명령이 없거나 실패하면 도식으로 설명하고, 사용자가 만화를 요청했을 때만 [설치 방법](https://github.com/MTGVim/tiger-comics#readme)을 알립니다. 설치하기 전에 승인을 받습니다. 대본은 `tiger-comics` 스킬의 제작 지침에 따라 씁니다. 스킬이 설치되어 있지 않으면 [공개된 지침](https://github.com/MTGVim/tiger-comics/blob/main/skills/tiger-comics/SKILL.md)을 읽습니다. 대본에는 독자와 선수 지식, 마지막에 답할 질문, 확인된 사실과 같은 사례에서 추적할 값을 반영합니다. 결론에 필요한 행동과 근거는 본편에 두고, 추가 증명이나 반례는 펼쳐 읽도록 구성합니다. 컷마다 따로 저장한 WebP와 대체 텍스트를 [만화 배치](../html/references/html-assembly.md#comic)에 따라 넣습니다.
 
 <a id="explanation-selection"></a>
 과거 산출물의 형식과 기법 ID는 보존합니다. 새 자료를 만들 때는 기존 기법 ID와 형식 카탈로그를 제외하고 독자의 목적에 맞는 매체 하나를 고릅니다. 사용자가 지정한 설명 방식이나 여러 변형 요청을 우선합니다.
