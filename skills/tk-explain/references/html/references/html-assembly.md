@@ -22,7 +22,7 @@ python3 <tk-explain>/references/html/scripts/build_page.py <scratch>/manuscript.
 <a id="comic"></a>
 ## 만화 배치
 
-원고에 `[[figure:comic]]`을 넣고 `comic.html`에 읽는 순서대로 컷을 배치합니다. 아래 `…`은 각 WebP의 실제 Base64 데이터로 바꿉니다. 첫 컷 이미지의 제목과 도입을 유지하고, 대체 텍스트에 장면과 대사의 의미를 함께 씁니다.
+원고에 `[[figure:comic]]`을 넣고 `comic.html`에 읽는 순서대로 컷을 배치합니다. 아래 `…`은 각 이미지의 실제 Base64 데이터로, `image/webp`는 실제 형식으로 바꿉니다. 한 장짜리 만화는 `li` 하나에 넣습니다. 첫 컷 이미지의 제목과 도입을 유지하고, 대체 텍스트에 장면과 대사의 의미를 함께 씁니다.
 
 ```html
 <ol class="comic" role="list">
@@ -31,7 +31,7 @@ python3 <tk-explain>/references/html/scripts/build_page.py <scratch>/manuscript.
 </ol>
 ```
 
-빌더는 본문 폭이 690px 이상이면 두 열로, 더 좁으면 한 열로 표시합니다. 1280px와 390px에서 순서와 [확대 동작](feedback-studio.md#comic-zoom)을 확인합니다. 휴대폰에서 실제 이미지 폭을 재고, 만화 대본의 `save(..., viewport=측정한_폭)`으로 글자가 14px 이상인지 확인합니다.
+빌더는 본문 폭이 690px 이상이면 두 열로, 더 좁으면 한 열로 표시합니다. 1280px와 390px에서 순서와 [확대 동작](feedback-studio.md#comic-zoom)을 확인합니다. 휴대폰에서 실제 이미지 폭을 재고, 그 폭에서 글자가 14px 이상으로 보이는지 확인합니다. 작으면 큰 글자로 만든 그림을 요청합니다.
 
 ## 대화 내역 공유
 

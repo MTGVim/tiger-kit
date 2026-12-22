@@ -85,7 +85,7 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 ### 캐릭터와 만화 만들기
 
-만화와 캐릭터는 독립 도구 [tiger-comics](https://github.com/MTGVim/tiger-comics)로 만듭니다. 4컷 만화, 세로 웹툰과 개념 설명 만화를 그리고, 캐릭터 작업실에서 표정과 옷, 소품을 바꿀 수 있습니다. CLI를 설치하면 `tk-explain`도 설명 페이지에 만화를 넣을 수 있습니다. 기존 `tk-comics`와 `tk-char` 사용자는 [이전 안내](MIGRATION.md#tiger-comics)를 확인하세요.
+만화와 캐릭터는 독립 도구 [tiger-comics](https://github.com/MTGVim/tiger-comics)로 만듭니다. 4컷 만화, 세로 웹툰과 개념 설명 만화를 그리고, 캐릭터 작업실에서 표정과 옷, 소품을 바꿀 수 있습니다. TigerKit 스킬은 이 도구를 사용하지 않습니다. 기존 `tk-comics`와 `tk-char` 사용자는 [이전 안내](MIGRATION.md#tiger-comics)를 확인하세요.
 
 ### PR 변경을 화면으로 비교하기
 

@@ -40,7 +40,7 @@ metadata:
 
 요청 범위에서 되돌릴 수 있는 제작과 검증은 방법과 이유를 한 줄로 알리고 진행합니다. 독자가 이해할 관계, 대표 표현, 확인할 화면·동작과 독립 리뷰 여부를 정합니다. 외부 발행 등 별도 승인이 필요하면 [공통 질문 기준](../tk-questioning/references/questions.md)에 따라 정확한 대상과 범위에 한 번만 받습니다. 승인된 독립 리뷰는 최신 전달본에서 수행합니다.
 
-직접 작성과 공용 빌더는 모두 [오프라인·접근성](references/html/references/html-output.md#common-single-html-contract), [정적 검사](references/html/references/html-output.md#static-checks-and-render-verification), [공용 전달 절차](references/html/references/feedback-studio.md#deliver-procedure)를 따릅니다. 독자가 이해할 내용을 가장 잘 보여 주는 [그림 형식](references/explanation/workflow.md#illustration)을 고릅니다. 만화는 [`tiger-comics` 명령](references/explanation/workflow.md#tiger-comics)이 있을 때만 고르고, 새 AI 일러스트가 필요하면 tk-image의 승인된 경로를 적용합니다. 최종 HTML은 작업공간에 보관하고 전달합니다. 개인 라이브러리 등록을 요청받으면 [준비](../tk-artifacts/references/library.md#open-artifacts-준비와-복구)와 [등록](../tk-artifacts/references/library.md#등록-및-전달)으로 공유 HTML과 지정한 부속 파일을 `page`에 등록합니다. 등록한 리비전을 열어 원본과 동일한 콘텐츠, 상호작용과 공개 부속 경로를 확인한 뒤 Page 경로를 전달합니다. 등록이나 확인이 막히면 보존한 로컬 파일과 실패 이유를 전달합니다.
+직접 작성과 공용 빌더는 모두 [오프라인·접근성](references/html/references/html-output.md#common-single-html-contract), [정적 검사](references/html/references/html-output.md#static-checks-and-render-verification), [공용 전달 절차](references/html/references/feedback-studio.md#deliver-procedure)를 따릅니다. 독자가 이해할 내용을 가장 잘 보여 주는 [그림 형식](references/explanation/workflow.md#illustration)을 고릅니다. 새 AI 일러스트가 필요하면 tk-image의 승인된 경로를 적용합니다. 최종 HTML은 작업공간에 보관하고 전달합니다. 개인 라이브러리 등록을 요청받으면 [준비](../tk-artifacts/references/library.md#open-artifacts-준비와-복구)와 [등록](../tk-artifacts/references/library.md#등록-및-전달)으로 공유 HTML과 지정한 부속 파일을 `page`에 등록합니다. 등록한 리비전을 열어 원본과 동일한 콘텐츠, 상호작용과 공개 부속 경로를 확인한 뒤 Page 경로를 전달합니다. 등록이나 확인이 막히면 보존한 로컬 파일과 실패 이유를 전달합니다.
 
 ## Playground 열람
 

@@ -11,7 +11,7 @@ ADR 0037은 외부에서 엔진을 쓰거나 독립된 출시 일정이 필요�
 - 만화와 캐릭터 엔진은 [MTGVim/tiger-comics](https://github.com/MTGVim/tiger-comics)에서 개발하고 배포합니다. 한 저장소에서 CLI와 `tiger-comics` 스킬을 함께 제공합니다. 스킬은 CLI로 그림을 만들며 TigerKit 없이 동작합니다.
 - 캐릭터와 만화를 두 저장소로 나누지 않습니다. 만화 엔진이 캐릭터를 바로 불러오므로, 나누면 두 버전의 조합을 따로 검증해야 합니다. ADR 0037에서 검토한 `tiger-char` 분리는 진행하지 않습니다.
 - TigerKit에서 `tk-comics`와 `tk-char`를 제거합니다. TigerKit 스킬로 대체하지 않으므로 [퇴역 목록](../../scripts/tk_sync/retired-skills.json)의 대체 스킬은 비워 둡니다.
-- `tk-explain`은 `tiger-comics` 명령이 있을 때만 만화를 고릅니다. 필수 의존성으로 두지 않으며, 명령이 없으면 도식으로 설명합니다.
+- TigerKit 스킬은 당분간 `tiger-comics`를 사용하지 않습니다. `tk-explain`은 도식으로 설명하고, 만화는 사용자가 요청했을 때만 받은 그림이나 `tk-image`로 만든 그림을 넣습니다.
 - PR 변경을 만화로 그려 전용 댓글에 올리는 기능은 옮기지 않고 폐기합니다. PR의 화면 변화는 [전후 비교 이미지와 움직이는 비교](../../skills/tk-pr-open/references/media-evidence.md)로 보여 줍니다.
 
 ## 옮긴 것과 뺀 것
