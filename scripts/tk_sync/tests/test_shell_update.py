@@ -345,6 +345,27 @@ exit 7
         self.assertIn('TigerKit 스킬 (7)', result.stderr)
         self.assertFalse((self.home / 'cache/tk-sync-sha-hermes-agent').exists())
 
+    def test_borderless_audit_table_is_compact_and_unknown_table_stays(self):
+        table = """'│' '◇  Security Risk Assessments' '│                 Gen   Socket    Snyk' \\
+    '│    tk-update  Safe  0 alerts  High' '│' '│    Review before installing:' '│' \\
+    '│    tk-update' '│      Snyk · High' '│      https://skills.sh/MTGVim/tiger-kit/tk-update' """
+        self.command('npx', f"""
+if [[ "$2" == --package=skills ]]; then exit 0; fi
+printf '%s\\n' {table} '│' '■  clone failed' '│  try again' >&2
+exit 7
+""")
+        result = self.update()
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn('Security Risk Assessments', result.stderr)
+        self.assertNotIn('Snyk', result.stderr)
+        self.assertIn('  ! 스킬 보안 경고  https://skills.sh/MTGVim/tiger-kit\n│\n■  clone failed\n│  try again\n',
+                      result.stderr)
+        self.command('npx', f"""
+if [[ "$2" == --package=skills ]]; then exit 0; fi
+printf '%s\\n' {table} '│    new trailing advice' >&2
+""")
+        self.assertIn('new trailing advice', self.update().stderr)
+
     def test_failed_skill_add_leaves_managed_guidance_untouched(self):
         (self.home / '.codex').mkdir()
         self.assertEqual(self.update().returncode, 0)
