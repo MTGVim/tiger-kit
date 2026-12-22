@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import wave
 
-from caption_times import load
+from caption_times import load, measure
 
 
 SAMPLE_RATE = 48_000
@@ -26,14 +26,15 @@ def samples(seconds):
     return round(seconds * SAMPLE_RATE)
 
 
-def place(timeline, output, ffmpeg, ffprobe):
+def place(timeline, output, ffmpeg, ffprobe, speech_reference=False):
     timeline = timeline.resolve()
     data = load(timeline, ffmpeg)
     total = samples(data["duration_s"])
     clips = data["clips"]
     if not total or not isinstance(clips, list) or not clips:
         raise ValueError("timeline needs a positive duration and at least one clip")
-    if output.suffix.lower() != ".wav" or output.exists() or output.is_symlink():
+    outputs = [output, output.with_stem(output.stem + "-speech")][:1 + speech_reference]
+    if output.suffix.lower() != ".wav" or any(path.exists() or path.is_symlink() for path in outputs):
         raise ValueError("output must be a new WAV path")
 
     inputs, filters, labels = [], [], []
@@ -82,7 +83,15 @@ def place(timeline, output, ffmpeg, ffprobe):
                 1, 2, SAMPLE_RATE, total
             ):
                 raise ValueError("output WAV does not match the requested timeline")
+            if speech_reference:
+                end = max(row["speech_end_ms"] for row in measure(timeline, ffmpeg)["clips"])
+                with wave.open(str(Path(tmp) / "speech.wav"), "wb") as cut:
+                    cut.setparams(wav.getparams())
+                    cut.writeframes(wav.readframes(end * SAMPLE_RATE // 1000))
         # Publishing a new name atomically also preserves a concurrent writer's output.
+        # The longer name goes first, so a name the filesystem rejects leaves neither file.
+        if speech_reference:
+            os.link(Path(tmp) / "speech.wav", outputs[1])
         os.link(staged, output)
     return data
 
@@ -91,11 +100,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeline", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--speech-reference", action="store_true",
+                        help="also write <out>-speech.wav, cut where the last speech ends")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     parser.add_argument("--ffprobe", default="ffprobe")
     args = parser.parse_args()
     try:
-        data = place(args.timeline, args.out, args.ffmpeg, args.ffprobe)
+        data = place(args.timeline, args.out, args.ffmpeg, args.ffprobe, args.speech_reference)
     except subprocess.CalledProcessError as error:
         stderr = error.stderr if isinstance(error.stderr, str) else error.stderr.decode(errors="replace")
         parser.exit(1, f"{Path(error.cmd[0]).name} failed: {stderr.strip()}\n")

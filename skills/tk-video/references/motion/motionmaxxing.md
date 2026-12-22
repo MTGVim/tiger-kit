@@ -52,6 +52,6 @@ python3 "$SKILL/scripts/look.py" film/render.mp4 --out film/look-final --expect 
 
 [연속 영상 조립](../video/references/assembly.md#continuous-rendered-video)의 `mode: animation`에 실제 렌더를 `video_path`로 넘깁니다. 내레이션이 있으면 `narration_requested: true`, 합성 기록은 `tts_receipts`, 대조할 전체 믹스는 `narration_reference_path`로 지정합니다. 목소리만 담았으면 `audio_role: narration`, 음악이나 효과음을 섞었으면 `audio_role: mixed`를 사용합니다.
 
-믹서가 끝까지 채운 무음도 오디오 길이에 포함됩니다. 내레이션이 있으면 영상 0초부터 마지막 발화가 끝날 때까지의 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. [문장 배치 도구](../video/scripts/place_narration.py)에 믹스와 같은 시작 시각을 주고, 실측한 마지막 발화 뒤의 여백만 잘라 냅니다. 자막을 넣을 때는 마지막 자막도 그 시점에 한 프레임 이내로 맞춥니다.
+믹서가 끝까지 채운 무음도 오디오 길이에 포함됩니다. 내레이션이 있으면 영상 0초부터 마지막 발화가 끝날 때까지의 낭독 전용 WAV를 `speech_reference_path`로 지정합니다. [문장 배치 도구](../video/scripts/place_narration.py)에 믹스와 같은 시작 시각을 주고 `--speech-reference`를 붙이면 마지막 발화 끝에서 자른 `<출력 이름>-speech.wav`가 함께 나옵니다. 자막을 넣을 때는 마지막 자막도 그 시점에 한 프레임 이내로 맞춥니다.
 
 `build_movie.py --check-only --compact`로 조립 입력을 먼저 검사합니다. 내장 음성과 자막의 중복을 피하고 합성음 고지를 확인합니다. [피드백 플레이어](studio.md)에는 조립과 검증이 끝난 MP4를 연결합니다.
