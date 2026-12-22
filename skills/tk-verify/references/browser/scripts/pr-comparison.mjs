@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 
-const BLUE = ['#edf5ff', '#095aba', '#4085cc']
-const RED = ['#fff1f2', '#d1001f', '#ee6f80']
-const GREEN = ['#ecfaf4', '#00714f', '#45a888']
+const BLUE = ['#edf5ff', '#095aba']
+const RED = ['#fff1f2', '#d1001f']
+const GREEN = ['#ecfaf4', '#00714f']
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
-const nonempty = value => typeof value === 'string' && value.trim().length > 0
+export const nonempty = value => typeof value === 'string' && value.trim().length > 0
+// 세로형은 바뀐 일부를 확대하고, 가로형은 화면 전체를 좌우로 보여 줍니다. pr-motion.mjs도 같은 크기와 색을 씁니다.
+export const SIZE = { tall: { width: 720, height: 1280 }, wide: { width: 1280, height: 720 } }
+export const NAMES = ['변경 전', '변경 후']
+export const colorsFor = (kind, index) => kind === 'fix' ? (index ? GREEN : RED) : BLUE
 
 async function measure(page, clip, marks) {
   async function bounds(selector) {
@@ -77,8 +81,9 @@ function occupiedRects(clip) {
   return rects
 }
 
-export async function captureSide(page, { commit, clip, marks, observe, expected, result }) {
+export async function captureSide(page, { commit, path, clip, marks, observe, expected, result }) {
   assert(typeof commit === 'string' && /^[a-f0-9]{7,64}$/.test(commit), '커밋 해시가 필요합니다.')
+  assert(Array.isArray(path) && path.length && path.every(nonempty), '화면의 현재 위치를 배열로 지정하세요.')
   assert(Array.isArray(marks), '표시 대상을 배열로 지정하세요.')
   assert(typeof observe === 'function' && expected !== undefined && nonempty(result), '결과 문장과 관찰 조건이 필요합니다.')
   const viewport = page.viewportSize()
@@ -100,12 +105,12 @@ export async function captureSide(page, { commit, clip, marks, observe, expected
   const evidence = await snapshot()
   const png = await page.screenshot({ clip, type: 'png', scale: 'device', caret: 'initial' })
   assert.deepEqual(await snapshot(), evidence, '캡처 중 화면이 달라졌습니다.')
-  const metadata = { commit, result, viewport, clip: { x, y, width, height }, ...evidence, sha256: digest(png) }
+  const metadata = { commit, path, result, viewport, clip: { x, y, width, height }, ...evidence, sha256: digest(png) }
   assert.deepEqual(JSON.parse(JSON.stringify(metadata)), metadata, '관찰값은 JSON으로 보존할 수 있어야 합니다.')
   return { png, metadata: { ...metadata, metadataSha256: digest(JSON.stringify(metadata)) } }
 }
 
-function render({ panels, format, title, steps, sheet, mock, clip, positions }) {
+function render({ panels, format, title, steps, sheet, mock, clip }) {
   function el(parent, tag, text, cls) {
     const node = document.createElement(tag)
     if (cls) node.className = cls
@@ -120,145 +125,122 @@ function render({ panels, format, title, steps, sheet, mock, clip, positions }) 
   const inside = (b, area) => b.x >= area.x && b.y >= area.y && right(b) <= right(area) && bottom(b) <= bottom(area)
   const intersects = (b, c) => b.x < right(c) && right(b) > c.x && b.y < bottom(c) && bottom(b) > c.y
   const pad = (b, n) => ({ x: b.x - n, y: b.y - n, width: b.width + 2*n, height: b.height + 2*n })
-  const area = { ...clip, x: 0, y: 0 }
+  const area = { x: 0, y: 0, width: clip.width, height: clip.height }
   const cssBox = (node, { x, y, width, height }) => Object.assign(node.style, {
     left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px',
   })
-  function panel(parent, side) {
-    const section = el(parent, 'section')
-    const [bg, fg, line] = side.colors
-    section.style.cssText = `--bg:${bg};--fg:${fg};--line:${line}`
-    return section
-  }
-  function shot(section, side, crop, scale, frames) {
-    const box = el(section, 'div', undefined, 'shot')
-    box.style.width = crop.width * scale + 'px'
-    box.style.height = crop.height * scale + 'px'
-    const img = el(box, 'img')
-    img.src = side.src
-    function put(node, b) {
-      cssBox(node, { x: (b.x - crop.x)*scale, y: (b.y - crop.y)*scale,
-        width: b.width*scale, height: b.height*scale })
-    }
-    put(img, area)
-    for (const frame of frames) {
-      check(frame.width > 8 && frame.height > 8 && inside(frame, crop), '테두리가 캡처를 벗어납니다.')
-      put(el(box, 'div', undefined, 'frame'), frame)
-    }
-    return box
-  }
-  function zoom() {
-    const headings = el(document.body, 'div', undefined, 'row')
-    for (const side of panels) el(panel(headings, side), 'h2', side.name + ' · ' + (side.marks.length ? side.result : '없음'))
-    panels[1].marks.forEach((_, i) => {
-      const marks = panels.map(side => side.marks[i]).filter(Boolean)
-      const boxes = marks.flatMap(m => [pad(m.box, 4), m.scope])
-      check(boxes.every(b => inside(b, area)), '대상이나 이름표가 캡처를 벗어납니다.')
-      const x = Math.max(0, Math.floor(Math.min(...boxes.map(b => b.x))) - 8)
-      const y = Math.max(0, Math.floor(Math.min(...boxes.map(b => b.y))) - 8)
-      const width = Math.min(clip.width, Math.ceil(Math.max(...boxes.map(right))) + 8) - x
-      const height = Math.min(clip.height, Math.ceil(Math.max(...boxes.map(bottom))) + 8) - y
-      const row = el(document.body, 'div', undefined, 'row')
-      for (const side of panels) {
-        const section = panel(row, side), mark = side.marks[i]
-        const scale = Math.min(2.5, section.clientWidth / width)
-        shot(section, side, { x, y, width, height }, scale, mark ? [pad(mark.box, 4)] : [])
-        if (mark) el(section, 'div', mark.label, 'caption')
-      }
-    })
-  }
-  function context(side, index) {
-    const section = panel(document.body, side)
-    el(section, 'h2', side.name + ' · ' + (side.marks.length ? side.result : '없음'))
-    const frames = side.marks.map(m => pad(m.box, 4))
-    const canvas = el(section, 'div', undefined, 'canvas')
-    const picture = shot(canvas, side, area, 1, frames)
-    const busy = [...frames, ...side.occupied]
-    let left = 0, top = 0, end = area.width, floor = area.height
-    frames.forEach((frame, i) => {
-      check(!frames.slice(0, i).some(b => intersects(b, frame)), '테두리가 겹칩니다.')
-      const label = el(canvas, 'div', side.marks[i].label, 'label')
-      const { width, height } = label.getBoundingClientRect()
-      const cx = frame.x + frame.width/2, cy = frame.y + frame.height/2
-      const requested = positions?.[index]?.[i]
-      // 화살촉을 포함한 전 구간을 검사합니다. 바깥 여백은 필요할 때만 늘립니다.
-      const choices = ['right', 'left', 'bottom', 'top', 'outside-right', 'outside-left', 'outside-bottom', 'outside-top']
-      const placed = choices.some(choice => {
-        if (requested && choice !== requested) return false
-        const outside = choice.startsWith('outside-')
-        const dir = choice.split('-').at(-1)
-        const horizontal = dir === 'left' || dir === 'right'
-        const positive = dir === 'right' || dir === 'bottom'
-        const start = horizontal ? (positive ? right(frame) : frame.x) : (positive ? bottom(frame) : frame.y)
-        const edge = positive ? (horizontal ? area.width : area.height) : 0
-        const distance = outside ? Math.abs(edge - start) + 28 : 28
-        const tip = start + (positive ? distance : -distance)
-        const rect = { width, height, x: horizontal ? tip - (positive ? 0 : width) : cx - width/2,
-          y: horizontal ? cy - height/2 : tip - (positive ? 0 : height) }
-        const arrow = horizontal
-          ? { x: Math.min(start, tip), y: cy - 6, width: distance, height: 12 }
-          : { x: cx - 6, y: Math.min(start, tip), width: 12, height: distance }
-        if ((!outside && !inside(rect, area)) || busy.some(b => intersects(b, rect) || intersects(b, arrow))) return false
-        cssBox(label, rect)
-        const line = el(canvas, 'div', undefined, 'arrow')
-        cssBox(line, { x: horizontal ? start : cx, y: horizontal ? cy : start, width: distance, height: 2 })
-        line.style.transform = `rotate(${{ right: 0, left: 180, top: -90, bottom: 90 }[dir]}deg)`
-        busy.push(rect, arrow)
-        left = Math.min(left, rect.x)
-        top = Math.min(top, rect.y)
-        end = Math.max(end, right(rect))
-        floor = Math.max(floor, bottom(rect))
-        return true
-      })
-      check(placed, '라벨 또는 화살표가 화면 요소를 가리거나 범위를 벗어납니다.')
-    })
-    Object.assign(picture.style, { position: 'absolute', left: '0', top: '0' })
-    canvas.style.marginLeft = -left + 'px'
-    canvas.style.marginTop = 12 - top + 'px'
-    canvas.style.height = floor + 'px'
-    return end - left
-  }
   const body = document.body
+  body.className = format
   el(body, 'h1', title)
-  const input = el(body, 'div', undefined, 'input')
-  const list = el(input, 'div')
-  for (const [key, value] of steps) el(list, 'div', key + '　' + value)
-  if (sheet) {
-    const table = el(input, 'table')
-    sheet.forEach((value, i) => {
-      const row = el(table, 'tr')
-      el(row, 'td', i + 1)
-      el(row, 'td', value)
+  const main = el(body, 'main')
+  const views = panels.map(side => {
+    const section = el(main, 'section')
+    section.style.cssText = `--bg:${side.colors[0]};--fg:${side.colors[1]}`
+    const head = el(section, 'div', undefined, 'head')
+    el(head, 'span', side.name, 'chip')
+    el(head, 'strong', side.marks.length ? side.result : '없음')
+    const path = el(section, 'div', undefined, 'path')
+    side.path.forEach((name, i) => {
+      if (i) path.append(' › ')
+      el(path, i === side.path.length - 1 ? 'b' : 'span', name)
     })
+    const view = el(section, 'div', undefined, 'view')
+    side.marks.forEach((mark, i) => el(section, 'div', (side.marks.length > 1 ? i + 1 + '. ' : '') + mark.label, 'caption'))
+    return view
+  })
+  const footer = el(body, 'footer')
+  function note(key, value) {
+    const row = el(footer, 'div')
+    el(row, 'b', key)
+    row.append(' ' + value)
   }
-  if (format === 'zoom') zoom()
-  else body.style.width = Math.max(680, ...panels.map(context)) + 48 + 'px'
-  el(body, 'footer', panels.map(s => s.name + ' ' + s.commit).join(' · ') + (mock ? ' · 모의 데이터' : ' · 모의 데이터 미사용'))
-  return body.offsetWidth
+  for (const [key, value] of steps) note(key, value)
+  if (sheet) {
+    const row = el(el(footer, 'table'), 'tr')
+    for (const value of sheet) el(row, 'td', value)
+  }
+  note('커밋', panels.map(side => side.commit.slice(0, 10)).join(' → ') + (mock ? ' · 모의 데이터' : ' · 모의 데이터 미사용'))
+  check(document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight
+    && views.every(view => view.clientHeight >= 260), '글이 길어 화면을 보여 줄 자리가 부족합니다. 문장을 줄이거나 비교를 나누세요.')
+
+  // 전후 대상을 한 범위로 담을 수 있으면 같은 범위를, 멀리 떨어졌으면 같은 배율로 각자의 위치를 보여 줍니다.
+  const width = Math.min(...views.map(view => view.clientWidth)), height = Math.min(...views.map(view => view.clientHeight))
+  function fit(boxes) {
+    check(boxes.every(b => inside(b, area)), '대상이나 이름표가 캡처를 벗어납니다.')
+    const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y))
+    const box = { x, y, width: Math.max(...boxes.map(right)) - x, height: Math.max(...boxes.map(bottom)) - y }
+    return { box, scale: Math.min(2, width / (box.width + 16), height / (box.height + 16)) }
+  }
+  let targets = [area, area], scale = Math.min(width / clip.width, height / clip.height)
+  if (format === 'tall') {
+    const boxes = panels.map(side => side.marks.flatMap(m => [pad(m.box, 4), m.scope]))
+    const own = boxes.map((list, i) => fit(list.length ? list : boxes[1 - i])), common = fit(boxes.flat())
+    const shared = common.scale >= 1.2
+    scale = shared ? common.scale : Math.min(...own.map(o => o.scale))
+    check(scale >= 1.2, '세로형으로 읽기에는 범위가 넓습니다. wide로 바꾸거나 비교를 나누세요.')
+    targets = own.map(o => shared ? common.box : o.box)
+  }
+  views.forEach((view, index) => {
+    const side = panels[index], target = targets[index]
+    const w = Math.min(clip.width, view.clientWidth / scale), h = Math.min(clip.height, view.clientHeight / scale)
+    const crop = { width: w, height: h,
+      x: Math.max(0, Math.min(clip.width - w, target.x + target.width/2 - w/2)),
+      y: Math.max(0, Math.min(clip.height - h, target.y + target.height/2 - h/2)) }
+    const toView = b => ({ x: (b.x - crop.x)*scale, y: (b.y - crop.y)*scale, width: b.width*scale, height: b.height*scale })
+    const shot = el(view, 'div', undefined, 'shot')
+    Object.assign(shot.style, { width: w*scale + 'px', height: h*scale + 'px' })
+    const img = el(shot, 'img')
+    img.src = side.src
+    cssBox(img, toView(area))
+    const frames = side.marks.map(m => pad(m.box, 4))
+    const busy = [...frames.map(f => pad(toView(f), 4)), ...side.occupied.map(toView)], canvas = { x: 0, y: 0, width: w*scale, height: h*scale }
+    frames.forEach((frame, i) => {
+      check(frame.width > 8 && frame.height > 8 && inside(frame, crop), '테두리가 캡처를 벗어납니다.')
+      check(!frames.slice(0, i).some(b => intersects(b, frame)), '테두리가 겹칩니다.')
+      const b = pad(toView(frame), 4), n = 30 // 테두리 선은 대상 바깥에 그립니다.
+      cssBox(el(shot, 'div', undefined, 'frame'), b)
+      if (frames.length < 2) return
+      // 번호는 다른 값이나 조작 요소를 가리지 않는 테두리 바깥에만 둡니다.
+      const place = [b.x - n - 4, right(b) + 4].flatMap(x => [b.y, bottom(b) - n].map(y => [x, y]))
+        .concat([b.y - n - 4, bottom(b) + 4].flatMap(y => [b.x, right(b) - n].map(x => [x, y])))
+        .map(([x, y]) => ({ x, y, width: n, height: n }))
+        .find(spot => inside(spot, canvas) && !busy.some(other => intersects(other, spot)))
+      check(place, '번호를 놓을 빈 곳이 없습니다. 비교를 나누세요.')
+      cssBox(el(shot, 'div', i + 1, 'number'), place)
+      busy.push(place)
+    })
+  })
 }
 
 const css = `
   * { box-sizing:border-box }
-  body { margin:0; padding:24px; color:#1f2328; font:18px/1.45 "Apple SD Gothic Neo","Noto Sans KR",sans-serif; word-break:keep-all; overflow-wrap:anywhere }
-  h1 { margin:0 0 12px; font-size:26px }
-  h2,.caption,.label { margin:0; padding:8px 12px; font-size:18px; color:var(--fg); background:var(--bg); font-weight:bold }
-  .input { display:flex; align-items:center; gap:32px; padding:12px; background:#f6f8fa }
-  table { border-collapse:collapse; background:white }
+  body { margin:0; height:100vh; padding:22px 24px; display:flex; flex-direction:column; gap:14px; color:#111827; background:#fff; font:23px/1.4 "Apple SD Gothic Neo","Noto Sans KR",sans-serif; word-break:keep-all; overflow-wrap:anywhere }
+  h1 { margin:0; font-size:36px; line-height:1.25 }
+  main { flex:1; min-height:0; display:flex; gap:20px }
+  .tall main { flex-direction:column }
+  section { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:8px }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:18px; color:var(--fg); font-size:27px; line-height:1.25 }
+  .head strong { text-align:right }
+  .chip { flex:none; padding:4px 14px; border:2px solid var(--fg); border-radius:9px; background:var(--bg); font-weight:800 }
+  .path { color:#57606a }
+  .path b { color:#111827 }
+  .view { flex:1; min-height:0; display:grid; place-items:center; border:2px solid var(--fg); border-radius:10px; overflow:hidden; background:#eef0f3 }
+  .shot { position:relative; overflow:hidden }
+  .caption { padding:5px 12px; border-radius:6px; color:var(--fg); background:var(--bg); font-weight:bold }
+  img,.frame,.number { position:absolute }
+  .frame { border:4px solid var(--fg); border-radius:8px }
+  .number { display:grid; place-content:center; border-radius:50%; background:var(--fg); color:#fff; font-size:19px; font-weight:bold }
+  footer { color:#334155; font-size:22px }
+  table { border-collapse:collapse }
   td { padding:2px 10px; border:1px solid #c4c9d0 }
-  .row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px }
-  section { margin-top:16px }
-  .canvas,.shot { position:relative }
-  .shot { overflow:hidden; margin:auto; outline:1px solid #d0d7de }
-  img,.frame,.label,.arrow { position:absolute }
-  .frame { border:2px solid var(--line); border-radius:5px }
-  .label { width:196px; border-radius:6px; text-wrap:balance }
-  .arrow { transform-origin:0 0; background:var(--line) }
-  .arrow::before { content:""; position:absolute; top:-4px; border:5px solid transparent; border-left:none; border-right:9px solid var(--line) }
-  footer { margin-top:18px; font-size:15px; color:#57606a }`
+  .wide { font-size:20px; gap:12px }
+  .wide h1 { font-size:32px }
+  .wide footer { font-size:19px }
+  .wide .view { place-items:start center }`
 
-export async function composeComparison(browser, { kind, title, steps, sheet, mock, before, after, alternative, format = 'zoom', positions }) {
+export async function composeComparison(browser, { kind, title, steps, sheet, mock, before, after, alternative, format = 'tall' }) {
   assert(['fix', 'new', 'removed', 'change'].includes(kind) && typeof mock === 'boolean', '변경 유형과 모의 데이터 여부를 확인하세요.')
-  assert(['zoom', 'context'].includes(format), '비교 형식을 확인하세요.')
+  assert(Object.hasOwn(SIZE, format), '비교 형식은 tall 또는 wide입니다.')
   assert(nonempty(title) && Array.isArray(steps) && steps.length >= 2 && steps.every(([k, v]) => nonempty(k) && nonempty(v))
     && (!sheet || sheet.every(nonempty)), '제목, 입력 조건과 조작이 필요합니다.')
   const a = before.metadata, b = after.metadata
@@ -274,29 +256,25 @@ export async function composeComparison(browser, { kind, title, steps, sheet, mo
     assert.deepEqual(a[key], b[key], `${key} 조건이 다릅니다.`)
   }
   assert(a.commit !== b.commit, '서로 다른 두 커밋이 필요합니다.')
-  assert(kind === 'new' ? !a.marks.length : a.marks.length, 'AS-IS 표시를 확인하세요.')
+  assert(kind === 'new' ? !a.marks.length : a.marks.length, '변경 전 표시를 확인하세요.')
   if (kind === 'removed') {
     const box = a.marks[0].box
     assert(!b.occupied.some(rect => rect.x < box.x + box.width && rect.x + rect.width > box.x &&
       rect.y < box.y + box.height && rect.y + rect.height > box.y), '삭제한 자리에 다른 값이나 조작 요소가 있습니다.')
   }
   const marks = kind === 'removed' ? [{ ...a.marks[0], label: alternative }, ...b.marks] : b.marks
-  assert(marks.length && marks.every(m => nonempty(m.label)), 'TO-BE 표시와 설명을 확인하세요.')
-  if (format === 'zoom' && kind !== 'new') assert.equal(a.marks.length, marks.length, '확대할 전후 대상을 순서대로 짝지어 주세요.')
+  assert(marks.length && marks.every(m => nonempty(m.label)), '변경 후 표시와 설명을 확인하세요.')
+  if (format === 'tall' && kind !== 'new') assert.equal(a.marks.length, marks.length, '확대할 전후 대상을 순서대로 짝지어 주세요.')
   const panels = [before, after].map(({ metadata, png }, i) => ({
-    ...metadata, name: i ? 'TO-BE' : 'AS-IS', marks: i ? marks : a.marks,
-    colors: kind === 'fix' ? (i ? GREEN : RED) : BLUE, src: 'data:image/png;base64,' + png.toString('base64'),
+    ...metadata, name: NAMES[i], marks: i ? marks : a.marks,
+    colors: colorsFor(kind, i), src: 'data:image/png;base64,' + png.toString('base64'),
   }))
-  const page = await browser.newPage({ viewport: { width: 1060, height: 600 }, deviceScaleFactor: 2, offline: true })
+  const page = await browser.newPage({ viewport: SIZE[format], deviceScaleFactor: 2, offline: true })
   try {
     await page.setContent(`<!doctype html><html lang="ko"><meta charset="utf-8"><style>${css}</style><body></body></html>`)
-    const width = await page.evaluate(render, { panels, format, title, steps, sheet, mock, clip: a.clip, positions })
-    const height = await page.evaluate(async () => {
-      await document.fonts.ready
-      await Promise.all([...document.images].map(img => img.decode()))
-      return document.body.offsetHeight
-    })
-    return await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width, height } })
+    await page.evaluate(render, { panels, format, title, steps, sheet, mock, clip: a.clip })
+    await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(img => img.decode())]).then(() => true))
+    return await page.screenshot()
   } finally {
     await page.close()
   }

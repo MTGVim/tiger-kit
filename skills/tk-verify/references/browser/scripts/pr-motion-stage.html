@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>PR 전후 비교 녹화</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; width:100vw; height:100vh; overflow:hidden; display:flex; flex-direction:column; color:#111827; background:#fff; font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif; word-break:keep-all }
+  header { flex:none; height:148px; padding:18px 24px 0; border-bottom:4px solid var(--fg); display:grid; grid-template-columns:auto 1fr; align-content:start; row-gap:14px }
+  #side { padding:5px 18px; border:2px solid var(--fg); border-radius:10px; background:var(--bg); color:var(--fg); font-size:36px; font-weight:800 }
+  #clicks { justify-self:end; padding:3px 16px; border-radius:10px; color:var(--fg); font-size:38px; font-weight:800 }
+  #path { grid-column:1/-1; display:flex; gap:11px; color:#57606a; font-size:27px; white-space:nowrap }
+  #path b { color:#111827; border-bottom:4px solid var(--fg) }
+  #view { flex:1; min-height:0; position:relative; overflow:hidden; background:#cfd5de }
+  #world { position:absolute; left:0; top:0; transform-origin:0 0; transition:transform .55s cubic-bezier(.45,0,.2,1) }
+  iframe { display:block; border:0; background:#fff }
+  #caption { flex:none; height:124px; padding:0 20px; display:grid; place-content:center; background:#111827; color:#fff; font-size:38px; font-weight:700; text-align:center }
+  #keys { position:absolute; left:50%; bottom:28px; transform:translateX(-50%); display:flex; align-items:center; gap:10px; padding:14px 18px; border-radius:16px; background:#111827; color:#fff; white-space:nowrap }
+  #keys span { margin-right:6px; color:#ffb27a; font-size:22px; font-weight:600 }
+  kbd { min-width:54px; height:56px; padding:0 12px; display:grid; place-items:center; border-radius:10px; background:#fff; color:#111827; box-shadow:0 5px 0 #9aa3b2; font:700 32px/1 "Apple SD Gothic Neo","Noto Sans KR",sans-serif }
+  .wide header { height:64px; padding:0 20px; display:flex; align-items:center; gap:22px }
+  .wide #side { padding:3px 14px; font-size:24px }
+  .wide #clicks { order:3; margin-left:auto; font-size:26px }
+  .wide #path { font-size:23px }
+  .wide #caption { height:60px; font-size:27px }
+  .wide #keys { bottom:16px; padding:9px 13px }
+  .wide #keys span { font-size:18px }
+  .wide kbd { min-width:40px; height:42px; font-size:24px }
+</style>
+<header><span id="side"></span><span id="clicks">클릭 0번</span><div id="path"></div></header>
+<div id="view"><div id="world"><iframe title="비교할 앱"></iframe></div></div>
+<div id="caption"></div>
+<script>
+// 앱은 iframe에서 그대로 실행하고, 바깥 틀에서 카메라·현재 위치·클릭 수·키·자막만 그립니다.
+const $ = selector => document.querySelector(selector), app = $('iframe'), world = $('#world'), view = $('#view')
+const ORANGE = '#ff6a00'
+let camera = { x: 0, y: 0, scale: 1 }, clicks = 0, keys, timer
+window.__tigerkitStage = {
+  open({ format, name, colors, width, height, url }) {
+    document.body.className = format
+    document.body.style.setProperty('--bg', colors[0])
+    document.body.style.setProperty('--fg', colors[1])
+    $('#side').textContent = name
+    for (const node of [app, world]) Object.assign(node.style, { width: width + 'px', height: height + 'px' })
+    this.size = { width, height }
+    this.follow = format === 'tall'
+    return new Promise(done => { app.onload = done; app.src = url }).then(() => {
+      // 앱이 iframe 표시를 막거나 다른 출처로 옮겨 가면 contentDocument를 읽을 수 없습니다.
+      if (!app.contentDocument || app.contentWindow.location.href === 'about:blank') throw new Error('앱을 비교 틀 안에 열 수 없습니다.')
+    })
+  },
+  // 대상을 모두 담는 가장 큰 배율로 옮깁니다. 대상이 없거나 가로형이면 화면 전체를 보여 줍니다.
+  look(rect) {
+    const { width, height } = this.size, W = view.clientWidth, H = view.clientHeight
+    const whole = Math.min(W / width, H / height)
+    const scale = rect && this.follow ? Math.max(whole, Math.min(1.8, W*.9 / rect.width, H*.9 / rect.height)) : whole
+    const at = (center, space, size) => space >= size*scale ? (space - size*scale) / 2 : Math.min(0, Math.max(space - size*scale, space/2 - center*scale))
+    camera = { scale, x: at(rect ? rect.x + rect.width/2 : 0, W, width), y: at(rect ? rect.y + rect.height/2 : 0, H, height) }
+    world.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${scale})`
+  },
+  toPage(x, y) {
+    // 앱의 scrollIntoView가 바깥 틀까지 밀었으면 되돌립니다.
+    view.scrollTo(0, 0)
+    scrollTo(0, 0)
+    const box = view.getBoundingClientRect()
+    return [box.left + camera.x + x*camera.scale, box.top + camera.y + y*camera.scale]
+  },
+  path(names) {
+    const path = $('#path')
+    path.replaceChildren(...names.flatMap((name, i) => {
+      const node = document.createElement(i === names.length - 1 ? 'b' : 'span'), arrow = document.createElement('span')
+      node.textContent = name
+      arrow.textContent = '›'
+      return i ? [arrow, node] : [node]
+    }))
+    path.lastChild.animate([{ background: ORANGE + '66', transform: 'translateX(-12px)', opacity: 0 }, { background: 'transparent', transform: 'none', opacity: 1 }], 380)
+    return path.scrollWidth <= path.clientWidth
+  },
+  caption(text) {
+    $('#caption').textContent = text
+    return $('#caption').scrollHeight <= $('#caption').clientHeight
+  },
+  click() {
+    $('#clicks').textContent = `클릭 ${++clicks}번`
+    const on = { background: 'var(--fg)', color: '#fff' }
+    $('#clicks').animate([{ ...on, transform: 'scale(1.12)' }, { ...on, transform: 'none', offset: .8 }, { background: 'transparent', color: 'var(--fg)' }], 420)
+  },
+  clicks: () => clicks,
+  key(label) {
+    if (!keys) {
+      keys = document.createElement('div')
+      keys.id = 'keys'
+      keys.append(Object.assign(document.createElement('span'), { textContent: '키보드 입력' }))
+      view.append(keys)
+    }
+    while (keys.children.length > 8) keys.children[1].remove()
+    const cap = document.createElement('kbd')
+    cap.textContent = label
+    keys.append(cap)
+    const on = { background: ORANGE, color: '#fff' }
+    cap.animate([{ ...on, transform: 'translateY(-18px) scale(1.25)' }, { ...on, transform: 'translateY(4px)', offset: .45 }, { transform: 'none', background: '#fff', color: '#111827' }], { duration: 300, easing: 'ease-out' })
+    clearTimeout(timer)
+    timer = setTimeout(() => { keys.remove(); keys = null }, 900)
+  },
+}
+</script>
+</html>
