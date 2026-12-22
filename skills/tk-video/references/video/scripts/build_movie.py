@@ -200,7 +200,7 @@ def timeline(data: dict, root: Path, ffprobe: str = "ffprobe") -> tuple[list[tup
                 caption = "[" + label + "] " + caption
             hold = number(row.get("hold_ms", max(3000, (0 if data.get("caption_style") == "none" else len(caption) * 125), voice_duration + 800)))
             if hold <= 0: raise ValueError("presentation holds must be positive")
-            if hold < voice_duration: raise ValueError("scene hold is shorter than accepted narration")
+            if hold < voice_duration: raise ValueError(f"scene hold {hold:.3f}ms is shorter than accepted narration {voice_duration:.3f}ms")
             if caption: scene_captions.append({"start_ms": cursor, "end_ms": cursor + hold, "text": caption})
             cursor += hold
     end = number(data["end_ms"]) if mode == "evidence" else cursor
@@ -238,6 +238,19 @@ def packet_cfr_warning(stream: dict, packets: dict, rate: Fraction, nominal: Fra
             f"{len(deviations)} of {len(intervals)} packet intervals deviate by < 2%; treated as constant")
 
 
+def fit_audio(label: str, audio_ms: float, video_ms: float, frame_ms: float, warnings: list | None = None,
+              outcome: str = "cut to the video end") -> float:
+    """Return the audio length inside the movie; accept an overrun of at most one frame, never over 100ms."""
+    frame_ms = min(frame_ms, 100)  # sparse captures can run below 1fps, where one frame would hide lost speech
+    excess = audio_ms - video_ms
+    lengths = f"{label} {audio_ms:.3f}ms, video {video_ms:.3f}ms, difference {excess:+.3f}ms"
+    if not audio_ms > 0 or excess > frame_ms + .001:
+        raise ValueError(f"{lengths}; audio must be nonempty and exceed the video by at most one frame up to 100ms ({frame_ms:.3f}ms here)")
+    if excess > .001 and warnings is not None:
+        warnings.append(f"{lengths}; {outcome}")
+    return min(audio_ms, video_ms)
+
+
 def animation_source(data: dict, root: Path, ffprobe: str, warnings: list | None = None) -> dict:
     if "frames" in data or "end_ms" in data:
         raise ValueError("animation uses video_path and measured duration, not frames/end_ms")
@@ -270,8 +283,8 @@ def animation_source(data: dict, root: Path, ffprobe: str, warnings: list | None
     if len(audio) > 1:
         raise ValueError("select a rendered source with at most one embedded audio stream")
     audio_duration = number(float(audio[0]["duration"])) if audio else 0.0
-    if audio and not 0 < audio_duration <= duration + .000001:
-        raise ValueError("embedded audio exceeds the rendered video duration")
+    if audio:
+        fit_audio("embedded audio", audio_duration * 1000, duration * 1000, 1000 / float(rate))
     return {"path": str(path), "duration_ms": duration * 1000, "fps": float(rate),
             "fps_ratio": str(rate), "width": width, "height": height,
             "audio_codec": audio[0]["codec_name"] if audio else None,
@@ -426,18 +439,18 @@ def audio_scenes(data: dict, frames: list, end: float, root: Path, ffprobe: str)
             info = probe(voice, ffprobe)
             duration = number(float(info["format"]["duration"])) * 1000
             if not any(s.get("codec_type") == "audio" for s in info["streams"]) or not 0 < duration <= stop - start:
-                raise ValueError("scene narration overlaps the next scene or exceeds the movie")
+                raise ValueError(f"scene narration {duration:.3f}ms overlaps the next scene or exceeds the movie ({stop - start:.3f}ms available)")
         result.append((start, stop, voice, duration))
     return result
 
 
-def compare_narration(ffmpeg, reference, movie, stage, env):
+def compare_narration(ffmpeg, reference, movie, end, stage, env):
     """Compare decoded audio on the approved timeline, including the silent tail."""
     rate = 8000
     for label, source in (("reference", reference), ("encoded", movie)):
         subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-n", "-copyts", "-start_at_zero",
                         "-i", str(source), "-map", "0:a:0", "-ac", "1",
-                        "-af", f"aresample={rate}:async=1:first_pts=0", "-f", "s16le",
+                        "-af", f"aresample={rate}:async=1:first_pts=0,atrim=end={end / 1000}", "-f", "s16le",
                         str(stage / (label + ".pcm"))], env=env, capture_output=True, check=True)
     mismatches = []
     compared = 0
@@ -702,17 +715,21 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     if kind == ".gif" and audio is not None:
         warnings.append("GIF has no audio; narration omitted")
         audio = None
+    frame_ms = 1000 / float(rate)
+    audio_duration = 0
     if audio is not None:
         try:
             audio = regular(audio, root)
             info = probe(audio, ffprobe)
             duration = float(info["format"]["duration"])
-            if not any(s.get("codec_type") == "audio" for s in info["streams"]) or not 0 < duration <= end / 1000:
-                raise ValueError("audio does not fit the observed movie duration")
-        except (ValueError, KeyError, OSError, subprocess.SubprocessError):
+            if not any(s.get("codec_type") == "audio" for s in info["streams"]):
+                raise ValueError("no audio stream")
+            audio_duration = fit_audio("audio", duration * 1000, end, frame_ms, warnings)
+        except (ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
+            reason = f": {exc}" if isinstance(exc, ValueError) else ""
             if animation:
-                raise ValueError("animation audio must be available and fit the rendered video duration") from None
-            warnings.append("audio omitted: invalid, unavailable or longer than movie; captions retained")
+                raise ValueError("animation audio must be available and fit the rendered video duration" + reason) from None
+            warnings.append("audio omitted: invalid, unavailable or longer than movie; captions retained" + reason)
             audio = None
     def reference_wav(key):
         if key not in data or data[key] is None:
@@ -723,16 +740,14 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         info = probe(path, ffprobe)
         duration_ms = float(info["format"]["duration"]) * 1000
         if (info["format"]["format_name"] != "wav"
-                or not any(stream["codec_type"] == "audio" for stream in info["streams"])
-                or not 0 < duration_ms <= end):
-            raise ValueError(f"{key} must contain WAV audio that fits the rendered timeline")
-        return path, duration_ms
+                or not any(stream["codec_type"] == "audio" for stream in info["streams"])):
+            raise ValueError(f"{key} must contain WAV audio")
+        return path, fit_audio(key, duration_ms, end, frame_ms, warnings)
 
     reference, _ = reference_wav("narration_reference_path")
     _, speech_end = reference_wav("speech_reference_path")
     if speech_end is not None and not (animation and narration_requested):
         raise ValueError("speech_reference_path requires animation with narration_requested")
-    audio_duration = duration * 1000 if audio is not None else 0
     audio_role = data.get('audio_role')
     if audio_role not in (None, 'narration', 'mixed'):
         raise ValueError('audio_role must be narration or mixed')
@@ -745,7 +760,8 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             raise ValueError("embedded audio cannot be combined with another narration track; select one source")
         if native_audio:
             audio = frames[0][0]
-            audio_duration = source_video["audio_duration_ms"]
+            audio_duration = fit_audio("embedded audio", source_video["audio_duration_ms"], end, 1000 / source_video["fps"], warnings,
+                                       "cut to the video end" if compact_native_audio else "copied up to the packet that crosses the video end")
         else:
             warnings.append("GIF has no audio; embedded source audio omitted")
     with tempfile.TemporaryDirectory(prefix="movie-", dir=output.parent) as directory:
@@ -765,7 +781,6 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             if audio is None and not (check_only and scene_voices and kind == ".mp4"): errors.append("narration-missing")
             if caption_style != "none" and not captions:
                 errors.append("narration-subtitles-short")
-        frame_ms = 1000 / float(rate)
         if speech_end is not None and speech_end > audio_duration + frame_ms:
             errors.append("narration-speech-past-audio")
         if caption_style != "none" and captions:
@@ -907,6 +922,8 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
                     cmd += ["-disposition:s:0", "0"]
             if animation:
                 cmd += ["-fps_mode", "passthrough"]
+            # Full-range sources (ExplainRoo renders yuvj420p) otherwise stay yuvj420p despite -pix_fmt.
+            filters += ",scale=out_range=tv,format=yuv420p"
             cmd += ["-vf", filters, "-t", str(end / 1000), "-c:v", "libx264", "-crf", str(selected_crf),
                     "-threads", "1", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
             if native_audio and not compact_native_audio:
@@ -937,7 +954,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         if audio is not None:
             expected_codec = source_video["audio_codec"] if native_audio and not compact_native_audio else "aac"
             expected_channels = source_video["audio_channels"] if native_audio and not compact_native_audio else 1
-            expected_duration = source_video["audio_duration_ms"] / 1000 if native_audio and not compact_native_audio else end / 1000
+            expected_duration = audio_duration / 1000 if native_audio and not compact_native_audio else end / 1000
             if not audio_streams or audio_streams[0].get("codec_name") != expected_codec or audio_streams[0].get("channels") != expected_channels:
                 errors.append("audio-stream-mismatch")
             elif abs(float(audio_streams[0].get("duration", 0)) - expected_duration) > .15:
@@ -952,7 +969,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         audio_comparison = None
         reference = reference or (audio if audio and audio.suffix.lower() == ".wav" and narration_requested else None)
         if reference is not None and kind == ".mp4":
-            audio_comparison = compare_narration(ffmpeg, reference, movie, stage, env) if audio_streams else {"status": "fail"}
+            audio_comparison = compare_narration(ffmpeg, reference, movie, end, stage, env) if audio_streams else {"status": "fail"}
             if audio_comparison["status"] == "fail":
                 errors.append("narration-reference-mismatch")
         samples = min(12, max(1, math.ceil(end / 1000)))
@@ -986,6 +1003,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             "fps": actual_fps, "selected_fps": float(rate), "fps_source": fps_source,
             "encoder": "libx264" if kind == ".mp4" else "gif", "crf": selected_crf,
             "width": int(stream["width"]), "height": int(stream["height"]), "pixel_format": stream["pix_fmt"],
+            "color_range": stream.get("color_range"), "color_space": stream.get("color_space"),
             "encoded_duration_ms": float(info["format"]["duration"]) * 1000,
             "audio": audio is not None, "audio_comparison": audio_comparison, "warnings": warnings,
             "source_video": source_video, "source_audio_preserved": native_audio and not compact_native_audio, "audio_compacted": compact_native_audio,

@@ -71,7 +71,8 @@ Render된 카드의 `source_in_picture: true`는 이미지에 이미 존재하�
 `audio_role`을 생략했을 때는 `narration_requested: true`를 전제로, 원음이 모노이거나 읽고 검증한 `tts_receipts`가 하나 이상 있는 경우에 같은 압축을 적용합니다. 이 조건에서는 모노 TTS가 스테레오로 렌더되어도 내레이션으로 판단합니다.
 채널 수만으로 스테레오를 음성으로 추측하지 않습니다. 음악·효과음이 섞인 오디오는 `audio_role: "mixed"`로 명시하며, 이 값은 내레이션 요청과 TTS receipt보다 우선하여 원음을 보존합니다.
 receipt의 `source_audio_preserved`, `audio_compacted`와 실제 codec·채널·길이를 대조합니다. 측정한 시각에 넣는 `scenes`의 장면 음성은 내장 음원이나 전체 트랙(`--audio`)과 함께 쓰면 MP4·GIF 모두 실패합니다.
-- MP4에서는 내장 음원과 `--audio`도 함께 쓸 수 없습니다. 너무 길거나 사용할 수 없는 외부 음원, 무음 내레이션과 자막 범위 부족은 실패입니다.
+- MP4에서는 내장 음원과 `--audio`도 함께 쓸 수 없습니다. 사용할 수 없는 외부 음원, 무음 내레이션과 자막 범위 부족은 실패입니다.
+- 내장 음원, `--audio`와 기준 WAV는 영상보다 한 프레임(최대 100ms)까지 길어도 됩니다. 조립기는 영상 끝에 맞춰 자르고 두 길이와 차이를 `warnings`에 남깁니다. 스트림 복사하는 내장 음원은 패킷을 나눌 수 없어 영상 끝에 걸친 마지막 패킷까지 남습니다. 허용 범위를 넘으면 두 길이와 차이를 표시하고 실패합니다. 관찰 캡처와 정지 카드의 `--audio`는 기존처럼 음원을 빼고 같은 길이 정보를 경고에 남기며, 내레이션을 요청했다면 실패합니다.
 - GIF는 위 장면 음성 충돌 검사를 통과하면 음원을 경고와 함께 생략합니다. `--audio`는 파일 검사 전에 생략하며 `narration_requested: true`이면 GIF 조립이 실패합니다.
 
 [공통 입력과 명령](#inputs-and-timing)과 [자막·효과](#optional-captions-callouts-and-zoom)를 함께 적용합니다. 모션도 합성·자막·고지 조립을 거친 MP4만 전달합니다. 고지는 영상 전체에, 자막은 측정한 발화 구간에 맞춥니다.
@@ -108,7 +109,7 @@ Filter 순서는 fps/짝수 padding, callout, 고정 canvas zoom, 선택적 band
 <a id="quality-and-recovery"></a>
 ## 품질과 복구
 
-MP4는 `libx264`, `yuv420p`와 명시적 CRF 18을 사용합니다. `--crf <integer>`는 MP4에만 0-51을 선택합니다. 낮은 값은 더 많은 세부를 보존하지만 크기가 커질 수 있습니다. GIF는 명시적 `--crf`를 거부합니다. 동일 크기 원본 frame에는 짝수 치수 padding과 기본 evidence 자막 band만 적용하여 치수를 유지합니다(선택한 overlay style은 band를 생략합니다). 작성이나 캡처 중 해상도 변경을 피합니다. Receipt는 `encoder`, 요청한 `crf`, 인코딩된 `width`/`height`와 `pixel_format`을 보고합니다. CRF는 encoder 설정이며 측정한 시각 품질 점수나 무손실 주장이 아닙니다. 4:2:0 색 변환은 CRF 0에서도 가느다란 유색 텍스트를 흐리게 할 수 있습니다. 실제 편집본을 검사합니다.
+MP4는 `libx264`, `yuv420p`와 명시적 CRF 18을 사용합니다. 전체 색 범위(`yuvj420p`)로 나오는 ExplainRoo 렌더도 제한 범위로 변환합니다. Receipt의 `color_range`와 `color_space`는 출력에 기록된 값이며, 입력에 색 정보가 없으면 `null`일 수 있습니다. `--crf <integer>`는 MP4에만 0-51을 선택합니다. 낮은 값은 더 많은 세부를 보존하지만 크기가 커질 수 있습니다. GIF는 명시적 `--crf`를 거부합니다. 동일 크기 원본 frame에는 짝수 치수 padding과 기본 evidence 자막 band만 적용하여 치수를 유지합니다(선택한 overlay style은 band를 생략합니다). 작성이나 캡처 중 해상도 변경을 피합니다. Receipt는 `encoder`, 요청한 `crf`, 인코딩된 `width`/`height`와 `pixel_format`을 보고합니다. CRF는 encoder 설정이며 측정한 시각 품질 점수나 무손실 주장이 아닙니다. 4:2:0 색 변환은 CRF 0에서도 가느다란 유색 텍스트를 흐리게 할 수 있습니다. 실제 편집본을 검사합니다.
 
 도우미는 실제 codec, 길이와 전체 디코딩을 확인하고 미디어 품질을 기존 애플리케이션 필드 `verification_status: not-assessed`와 별도로 보고합니다. 사실 내용을 판단하거나 사람이 내레이션을 들었음을 입증할 수는 없습니다. Contact sheet와 실제 frame을 검사합니다. 반복 frame 경고는 `evidence`에 관한 것입니다. `explainer`에서 정지 이미지를 유지하는 것은 의도적입니다.
 
@@ -123,7 +124,22 @@ UI 녹화(`evidence`)의 기본 hard 자막은 검정 하단 band(`pad`)를 추�
 
 내레이션 자막은 첫 발화부터 한 번에 한 구절을 한 줄로 보여 줍니다. 한국어 원고를 쓸 때 가로는 한 줄에 14~18자, 세로는 10~13자를 기준으로 삼습니다. 짧은 구절은 그대로 둡니다. 한 번에 읽어야 뜻이 통할 때만 두 줄을 씁니다. 장면 제목과 강조 문구는 내레이션 자막과 별도로 배치합니다.
 
-긴 문장은 글자를 줄이기 전에 절이 끝나거나 화자가 쉬는 곳에서 나눕니다. 수와 단위, 꾸미는 말과 명사, 고유명사는 함께 둡니다. 표시 원문과 발화 순서를 유지하고, 합성한 음성에서 실제 구절의 시작과 끝을 확인해 `captions[]`에 기록합니다. 같은 시간에 두 줄로 표시할 때는 원문에 줄바꿈을 넣습니다. 조립기는 작성한 구간의 시작과 끝을 유지합니다.
+긴 문장은 글자를 줄이기 전에 절이 끝나거나 화자가 쉬는 곳에서 나눕니다. 수와 단위, 꾸미는 말과 명사, 고유명사는 함께 둡니다. 표시 원문과 발화 순서를 유지하고, 합성한 음성에서 실제 구절의 시작과 끝을 확인해 `captions[]`에 기록합니다. 문장을 한 번에 합성했다면 아래 [구절 시각 계산](#caption-times)을 사용합니다. 같은 시간에 두 줄로 표시할 때는 원문에 줄바꿈을 넣습니다. 조립기는 작성한 구간의 시작과 끝을 유지합니다.
+
+<a id="caption-times"></a>
+### 구절 시각 계산
+
+같은 화자로 구절도 따로 합성합니다. [배치 도우미](../scripts/place_narration.py)에 쓰는 `timeline.json`의 각 클립에 구절을 추가하고 실행합니다.
+
+```json
+{"duration_s":8,"clips":[{"path":"s1.wav","start_s":0.5,"phrases":[{"text":"먼저 수량을 세고,","path":"s1-1.wav"},{"text":"장부에 적습니다.","path":"s1-2.wav"}]}]}
+```
+
+```sh
+python3 <loaded-package>/scripts/caption_times.py --timeline timeline.json
+```
+
+도우미는 문장 앞뒤의 무음을 뺀 발화 길이를 구절별 합성 길이의 비율로 나누고, 가까운 쉼이 있으면 그 쉼에 맞춥니다. 출력의 `captions`는 조립 manifest에 넣습니다. `clips`에는 실제 발화의 시작과 끝, 끝 무음 길이가 있습니다. `estimated_ends`에 나온 구절은 맞는 쉼이 없어 끝 시각을 비율로만 정한 것이므로 먼저 들어 봅니다. 한국어 문장 9개를 두 화자로 합성해 음향 정렬 결과와 비교했을 때 경계 40개의 차이는 평균 약 36ms, 최대 156ms였습니다. 사람이 들어 확인한 값은 아닙니다.
 
 ### 화면 비율에 따른 자막 배치
 
@@ -177,7 +193,7 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 설치된 tk-artifacts의 정확한 frontmatter를 검사하려면 플레이어를 실행하는 승인된 Python 환경에 PyYAML이 필요합니다. 파서가 없으면 이 부가 HTML 분기를 중단하고 필요한 선행 조건을 안내합니다. MP4를 만든 뒤(SRT sidecar는 선택) 다음 명령으로 영상 옆의 `<stem>.player.html`을 만듭니다.
 
 ```sh
-python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --writing-root <tk-explain>/references/html --poster /<video-dir>/<stem>.poster.jpg
+python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --title "<영상 제목>" --writing-root <tk-explain>/references/html --poster /<video-dir>/<stem>.poster.jpg
 ```
 
 `<tk-explain>/references/html`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. 공유 HTML에는 압축해 검증한 MP4와 포스터 및 자막을 내장하고 원본은 작업 묶음에 보존합니다. 다운로드 버튼을 누르면 HTML에 내장한 Base64를 MP4 바이트로 복원합니다. 재생과 다운로드가 같은 MP4를 쓰면 HTML에도 한 번만 포함합니다. 호스트의 파일 크기 상한을 알고 있으면 `--max-html-bytes`로 비교합니다. 피드백 HTML은 GIF에서 생략합니다.

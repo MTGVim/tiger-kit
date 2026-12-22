@@ -17,6 +17,11 @@ Node.js 20.11 이상, Chrome 또는 Chromium, FFmpeg와 FFprobe를 확인합니�
 
 새 프로젝트는 `npm view explainroo dist-tags.latest`로 최신 배포 버전을 확인합니다. 같은 버전의 로컬 CLI가 있으면 재사용합니다. 새 패키지가 필요하면 승인 후 [최신판 실행 명령](motion/explainroo.md)을 사용합니다. 기존 프로젝트는 제작 기록과 호환되는 버전을 우선합니다. 최신판 조회가 실패하면 확인한 로컬 버전과 조회 실패를 알립니다. 선택한 CLI에서 `version`과 `doctor --json`을 실행합니다. `doctor`의 종료 코드와 항목별 상태를 함께 확인합니다. 외부 WAV 조립에서는 내장 음성 런타임·모델, espeak-ng와 misaki의 누락을 화면 렌더에 필요한 Node.js·Chrome·FFmpeg 오류와 구분합니다. 이 경로에서는 `doctor --fetch`와 내장 음성 생성을 생략합니다.
 
+<a id="gpu-render"></a>
+GPU를 쓸 수 있으면 반드시 GPU로 렌더합니다. ExplainRoo 0.6.2의 기본 헤드리스 브라우저는 macOS에서 WebGL을 CPU(SwiftShader)로 그립니다. macOS에서는 첫 실행 전에 `export EXPLAINROO_CHROME=<tk-video>/references/video/scripts/gpu_chrome.sh`로 [GPU 래퍼](video/scripts/gpu_chrome.sh)의 절대 경로를 지정하고 `still`, `sheet`, 구간 렌더와 최종 렌더에 계속 사용합니다. 래퍼는 CPU 렌더용 인자를 빼고 설치된 Google Chrome이나 Chromium을 Metal로 실행합니다. 실행 권한이 없다는 오류가 나면 래퍼에 `chmod +x`를 적용합니다. 이미 다른 브라우저로 렌더한 프로젝트를 이어받으면 대표 장면의 글꼴과 색을 다시 비교합니다.
+
+3D 장면이 있으면 대표 장면에서 `WEBGL_debug_renderer_info`의 `UNMASKED_RENDERER_WEBGL` 값을 확인하고, 1초 이내 구간을 렌더한 시간으로 전체 소요 시간을 추정합니다. 이름에 `SwiftShader`나 `llvmpipe`가 있으면 CPU로 그리는 상태입니다. GPU가 있는 환경이면 GPU로 바꾼 뒤 전체 렌더를 시작합니다. GPU를 쓸 수 없으면 이유와 늘어난 예상 시간을 먼저 알립니다. 래퍼는 macOS에서만 확인했고 Linux 설정은 미검증입니다.
+
 3D 장면이 있으면 렌더 브라우저의 WebGL 2 지원과 로컬 Three.js, 필요한 애드온과 물리 라이브러리의 사용 가능 여부를 확인합니다. 새 ExplainRoo 3D 프로젝트는 `npm view three dist-tags.latest`로 최신판을 확인합니다. 물리 계산에 cannon-es를 쓸 때만 `npm view cannon-es dist-tags.latest`도 실행합니다. 같은 버전이 있으면 재사용하고, 설치가 필요하면 승인 후 프로젝트 안에서 `three@latest`와 필요한 경우에만 `cannon-es@latest`를 준비합니다. 조회에 실패하면 로컬 버전과 확인하지 못한 항목을 알립니다. 제작 중이거나 기존 영상을 수정할 때는 [프로젝트에 기록한 버전](motion/explainroo.md)을 유지합니다. 버전 기록이 없는 기존 프로젝트는 `vendor/`의 본체와 애드온, 기존 물리 라이브러리와 잠금 파일을 그대로 사용합니다.
 
 ## 다른 도구를 지정한 경우
