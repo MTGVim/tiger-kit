@@ -22,21 +22,23 @@ TigerKit의 로컬 텍스트→이미지 폴백은 MOSS 4-step v2.0의 `sd-cli` 
 | 확산 모델 | [MOSS 4-step v2.0 병합 Q4_0](https://huggingface.co/mischiefaudio/MOSS-Image-SFT-4step-merged-GGUF/blob/14f3b3b547e1a72bc91bf5fd753fac57d7a8cae2/MOSS-Image-SFT-4step-v2.0-merged-Q4_0.gguf) |
 | 텍스트 인코더 | [MOSS-Image-Text-Encoder-Heretic Q4_K_M](https://huggingface.co/mradermacher/MOSS-Image-Text-Encoder-Heretic-GGUF/blob/main/MOSS-Image-Text-Encoder-Heretic.Q4_K_M.gguf). Heretic으로 손본 Qwen3.5-9B. SHA-256 `58c092c14e87e79303e8d3999c4fbacbe630719061a1ff415372854e0e0972b8`, 5,780,091,296바이트. 이전 기본값인 stock Qwen3.5-9B Q4_K_M은 이 파일이 `sd-cli`에서 거부되면 되돌리는 파일이다. |
 | 토크나이저 | [MOSS-Image-SFT tokenizer.json](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/blob/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/tokenizer/tokenizer.json) |
-| VAE | [FLUX.2 VAE](../scripts/moss-4step-files.json)의 `flux2-vae.safetensors` |
+| VAE | [FLUX.2 VAE](../scripts/moss-4step-files.json)의 `flux2-vae.safetensors`. 이 JSON의 나머지 항목은 이전 ComfyUI 구성에서 쓰던 파일이다. |
 
 모델과 토크나이저 파일의 합계는 9,463,692,713바이트입니다. 실행에 필요한 파일이 빠진 경우 정확한 파일, revision, 해시, 용량과 라이선스, 설치 위치를 확인하고 [외부 도구 준비](../../tk-skill-vet/references/external-tools.md)에 따라 기존 권한을 넘어서는 범위만 승인받습니다. 승인한 revision의 파일을 받으면 로드 전에 SHA-256을 대조하고 기존 파일과 캐시는 보존합니다. 런타임과 모델을 스킬 패키지나 Git에 넣지 않습니다.
 
 ## 생성과 자원 경계
 
-승인된 로컬 파일의 실제 경로를 [MOSS 실행기](../scripts/generate_moss.py)에 넘깁니다. Python 3 표준 라이브러리와 macOS 기본 `sips`를 사용합니다. 출력은 부모 디렉터리가 존재하는 새 PNG 경로로 지정합니다.
+[MOSS 실행기](../scripts/generate_moss.py)는 Python 3 표준 라이브러리와 macOS 기본 `sips`를 사용합니다. 먼저 `--check`로 준비 상태를 확인합니다. 모델을 읽거나 내려받지 않고, 쓸 파일의 경로를 출력하거나 없거나 쓸 수 없는 파일을 알립니다.
 
 ```bash
-python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" \
-  --sd-cli "$SD_CLI" --diffusion-model "$MOSS_GGUF" --llm "$HERETIC_GGUF" \
-  --tokenizer "$MOSS_TOKENIZER" --vae "$FLUX2_VAE" \
-  --prompt-file "$PROMPT_FILE" --seed 42 --width 768 --height 768 \
-  --output "$OUTPUT_PNG"
+python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --check
+python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --prompt-file "$PROMPT_FILE" --output "$OUTPUT_PNG"
+python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --jobs "$JOBS_JSON"
 ```
+
+- 모델은 허깅페이스 캐시에서, `sd-cli`는 `PATH`와 `~/.local/share/tigerkit/stable-diffusion.cpp/build/bin`에서 찾습니다. 다른 곳에 있거나 같은 이름의 다른 파일이 둘 이상이면 `--sd-cli`, `--diffusion-model`, `--llm`, `--tokenizer`, `--vae` 가운데 오류에 나온 옵션으로 경로를 지정합니다.
+- 크기는 768×768, 시드는 42가 기본이며 `--width`, `--height`, `--seed`로 바꿉니다. 출력은 부모 디렉터리가 존재하는 새 PNG 경로로 지정합니다.
+- 여러 장은 `[{"prompt": "...", "output": "a.png", "seed": 7}]` 형식의 파일을 `--jobs`로 넘깁니다. `seed`, `width`, `height`는 장마다 생략할 수 있고 출력 경로는 이 파일의 위치를 기준으로 합니다. 한 장씩 만들며 처음 실패한 장에서 멈춥니다. 다시 실행하면 이미 있는 출력은 건너뛰므로, 프롬프트를 바꾼 장은 새 출력 이름을 씁니다.
 
 실행기는 요청마다 `sd-cli`를 호출합니다. Euler 4스텝, discrete 스케줄러, CFG 1, 배치 1을 사용합니다. 확산 모델과 VAE를 Metal에서 계산하고 텍스트 인코더는 CPU에서 계산합니다. 병합 가중치에 4-step LoRA가 포함돼 있습니다. SSD 배치 옵션과 별도 메모리 상한은 기본 명령에 포함하지 않습니다. 로컬 파일이 없거나 실행이 실패하면 인계 조건으로 돌아갑니다.
 

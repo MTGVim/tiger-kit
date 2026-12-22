@@ -1,24 +1,62 @@
 #!/usr/bin/env python3
-"""Generate one PNG with the local MOSS 4-step Metal profile."""
+"""Generate PNGs one at a time with the local MOSS 4-step Metal profile."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import tempfile
 
+CACHE_FILES = {  # argument: path below models--*/snapshots/* in the Hugging Face cache
+    "diffusion_model": ("*", "MOSS-Image-SFT-4step-v2.0-merged-Q4_0.gguf"),
+    "llm": ("*", "MOSS-Image-Text-Encoder-Heretic.Q4_K_M.gguf"),
+    "vae": ("*", "flux2-vae.safetensors"),
+    "tokenizer": ("OpenMOSS-Team--MOSS-Image-SFT", "tokenizer.json"),
+}
+MODEL_ARGS = ("sd_cli", *CACHE_FILES)
 
-def generate(args):
+
+def find_models(args):
+    """Fill model paths the caller left out from already installed files; never download."""
+    hub = Path(os.environ.get("HF_HUB_CACHE") or
+               Path(os.environ.get("HF_HOME") or Path.home() / ".cache/huggingface") / "hub")
+    problems = []
+    for name in MODEL_ARGS:
+        if getattr(args, name):
+            continue
+        if name == "sd_cli":
+            built = Path.home() / ".local/share/tigerkit/stable-diffusion.cpp/build/bin/sd-cli"
+            paths = [Path(shutil.which("sd-cli") or built), built]
+        else:
+            repo, file = CACHE_FILES[name]
+            paths = sorted(hub.glob(f"models--{repo}/snapshots/*/**/{file}"))
+        found = {path.resolve(): path for path in paths if path.is_file()}  # snapshots may share one file
+        if len(found) == 1:
+            setattr(args, name, *found.values())
+        else:
+            option = "--" + name.replace("_", "-")
+            problems.append(f"{option}: " + (f"pass one of {', '.join(map(str, found.values()))}" if found else "not found"))
+    if problems:
+        raise ValueError("; ".join(problems))
+
+
+def check_files(args, names):
     if (platform.system(), platform.machine()) != ("Darwin", "arm64"):
         raise ValueError("the verified MOSS profile requires macOS on Apple Silicon")
-    for name in ("sd_cli", "diffusion_model", "llm", "vae", "tokenizer", "prompt_file"):
+    for name in names:
         path = getattr(args, name).resolve(strict=True)
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(f"{name} must be a nonempty file: {path}")
         setattr(args, name, path)
     if not os.access(args.sd_cli, os.X_OK):
         raise ValueError(f"sd-cli is not executable: {args.sd_cli}")
+
+
+def generate(args):
+    check_files(args, (*MODEL_ARGS, "prompt_file"))
     if not args.prompt_file.read_text(encoding="utf-8").strip():
         raise ValueError("prompt file must contain text")
     if args.width <= 0 or args.height <= 0:
@@ -68,23 +106,63 @@ def generate(args):
     return output
 
 
+def read_jobs(path):
+    jobs = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(jobs, list) or not jobs:
+        raise ValueError("jobs must be a nonempty JSON list")
+    for job in jobs:
+        if (not isinstance(job, dict) or not {"prompt", "output"} <= job.keys() <= {"prompt", "output", "seed", "width", "height"}
+                or not all(isinstance(job[k], str) and job[k].strip() for k in ("prompt", "output"))
+                or not all(type(job[k]) is int for k in job.keys() - {"prompt", "output"})):
+            raise ValueError(f"each job needs prompt and output text, optional integer seed, width, height: {job}")
+        if not job["output"].lower().endswith(".png"):
+            raise ValueError(f"output must have a .png extension: {job['output']}")
+    outputs = [path.parent.resolve() / job["output"] for job in jobs]
+    if len({os.path.normpath(p).lower() for p in outputs}) != len(outputs):  # macOS file names ignore case
+        raise ValueError("job outputs must be unique")
+    return list(zip(jobs, outputs))
+
+
+def run_jobs(args):
+    """Skip finished outputs and stop at the first failure instead of repeating it."""
+    for job, output in read_jobs(args.jobs):
+        if output.is_file():
+            print(f"skipped (exists): {output}", flush=True)
+            continue
+        with tempfile.TemporaryDirectory(prefix="moss-prompt-") as work:
+            prompt = Path(work) / "prompt.txt"
+            prompt.write_text(job["prompt"], encoding="utf-8")
+            options = {k: job[k] for k in ("seed", "width", "height") if k in job}
+            print(generate(argparse.Namespace(**{**vars(args), **options, "prompt_file": prompt, "output": output})), flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sd-cli", type=Path, required=True)
-    parser.add_argument("--diffusion-model", type=Path, required=True)
-    parser.add_argument("--llm", type=Path, required=True)
-    parser.add_argument("--vae", type=Path, required=True)
-    parser.add_argument("--tokenizer", type=Path, required=True)
-    parser.add_argument("--prompt-file", type=Path, required=True)
-    parser.add_argument("--width", type=int, required=True)
-    parser.add_argument("--height", type=int, required=True)
-    parser.add_argument("--seed", type=int, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    for name in MODEL_ARGS:
+        parser.add_argument("--" + name.replace("_", "-"), type=Path, help="found in the standard location when omitted")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true", help="print the model paths without generating")
+    mode.add_argument("--jobs", type=Path, help='JSON list of {"prompt", "output"[, "seed", "width", "height"]}; outputs are relative to this file')
+    mode.add_argument("--prompt-file", type=Path)
+    parser.add_argument("--width", type=int, default=768)
+    parser.add_argument("--height", type=int, default=768)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--output", type=Path, help="new PNG path for --prompt-file")
+    args = parser.parse_args()
+    if bool(args.prompt_file) != bool(args.output):
+        parser.error("--prompt-file and --output go together")
     try:
-        output = generate(parser.parse_args())
+        find_models(args)
+        if args.check:
+            paths = {name: str(getattr(args, name)) for name in MODEL_ARGS}
+            check_files(args, MODEL_ARGS)
+            print(json.dumps(paths, indent=1))
+        elif args.jobs:
+            run_jobs(args)
+        else:
+            print(generate(args))
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"MOSS generation failed: {error}\n")
-    print(output)
 
 
 if __name__ == "__main__":
