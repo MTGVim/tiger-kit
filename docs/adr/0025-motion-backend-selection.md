@@ -2,7 +2,7 @@
 
 ## 상태
 
-새 2D·3D 모션의 기본 경로는 [ADR 0033](0033-motionmaxxing-video-backend.md)에서 변경했습니다.
+새 2D·3D 모션의 기본 경로는 [ADR 0033](0033-motionmaxxing-video-backend.md)에서 변경했고, 현재 기본값은 [ADR 0042](0042-cinetic-studio-video-backend.md)를 따릅니다.
 
 승인됨 · 2026-12-06
 

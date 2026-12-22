@@ -1,6 +1,6 @@
 # 영상과 모션에 쓰는 한글 글꼴
 
-브라우저 피드백 HTML의 자막은 시스템 글꼴로 표시합니다. libass가 MP4에 입히는 자막에는 패키지의 Pretendard Regular 1.3.9 OTF를 사용합니다. Explainroo는 영상 제작용 WOFF2를 사용합니다. 두 파일은 [공식 v1.3.9 릴리스](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9)의 [공식 npm 배포](https://www.npmjs.com/package/pretendard/v/1.3.9)에서 가져왔습니다. [OFL 및 저작권 고지](../../../THIRD_PARTY_NOTICES.txt)는 영상 스킬에 포함합니다. 사용자 지정 글꼴이나 제작 백엔드의 고정 프로필은 해당 경로에서 적용하고 실제 글리프를 확인합니다.
+브라우저 피드백 HTML의 자막은 시스템 글꼴로 표시합니다. libass가 MP4에 입히는 자막과 Cinetic Studio 장면의 글자에는 패키지의 Pretendard Regular 1.3.9 OTF를 사용합니다. ExplainRoo는 영상 제작용 WOFF2를 사용합니다. 두 파일은 [공식 v1.3.9 릴리스](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9)의 [공식 npm 배포](https://www.npmjs.com/package/pretendard/v/1.3.9)에서 가져왔습니다. [OFL 및 저작권 고지](../../../THIRD_PARTY_NOTICES.txt)는 영상 스킬에 포함합니다. 사용자 지정 글꼴이나 제작 백엔드의 고정 프로필은 해당 경로에서 적용하고 실제 글리프를 확인합니다.
 
 ## 렌더링 전 확인
 
@@ -10,4 +10,4 @@
 
 ## 영상과 글꼴 파일의 배포
 
-자막·제목·썸네일을 픽셀로 렌더링한 영상이나 이미지는 완성된 그래픽으로 배포합니다. 글꼴 배포에 SIL Open Font License 1.1을 허용합니다. HTML·ZIP 또는 프로젝트의 `assets/fonts/`를 외부에 공유하기 전에 해당 글꼴 파일의 재배포가 허용되는지 확인합니다. 재배포가 허용된 파일에는 실제 배포본의 저작권 고지와 라이선스를 보존합니다. 일부 글자만 남기는 등 글꼴을 수정해 배포한다면 해당 라이선스의 Reserved Font Name 조건을 확인하고 필요한 경우 이름을 바꿉니다. [SIL OFL FAQ](https://openfontlicense.org/ofl-faq/)
+자막·제목·썸네일을 픽셀로 렌더링한 영상이나 이미지는 완성된 그래픽으로 배포합니다. 글꼴 배포에 SIL Open Font License 1.1을 허용합니다. HTML·ZIP 또는 프로젝트의 `fonts/`, `assets/fonts/`를 외부에 공유하기 전에 해당 글꼴 파일의 재배포가 허용되는지 확인합니다. 재배포가 허용된 파일에는 실제 배포본의 저작권 고지와 라이선스를 보존합니다. 일부 글자만 남기는 등 글꼴을 수정해 배포한다면 해당 라이선스의 Reserved Font Name 조건을 확인하고 필요한 경우 이름을 바꿉니다. [SIL OFL FAQ](https://openfontlicense.org/ofl-faq/)

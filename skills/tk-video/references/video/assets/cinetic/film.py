@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.12,<3.13"
+# dependencies = [
+#   "numpy==2.5.5",
+#   "opencv-python-headless==5.1.0.95",
+#   "skia-python==144.1",
+#   "uharfbuzz==0.57.0",
+# ]
+# ///
+"""Draw scenes.py on the times in timing.py with the Cinetic Studio tools in vendor/.
+
+  uv run --no-project film.py still intro@2.4 outro@0.5       PNG stills in stills/
+  uv run --no-project film.py still thumbnail                 a scenes.py function outside the timeline
+  uv run --no-project film.py render preview.mp4 --from 1 --to 4 --scale 0.5
+  uv run --no-project film.py render picture.mp4              the whole picture, without sound
+
+Made by make_film_project.py, which writes this file again on every run. Edit scenes.py instead.
+"""
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
+import multiprocessing
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+sys.path[:0] = [str(ROOT), str(ROOT / "vendor/cinetic-studio/scripts")]
+# "from film import paint" in scenes.py must get this module, not a second copy of it.
+sys.modules["film"] = sys.modules[__name__]
+
+import lettering
+import numpy as np
+import skia
+import stage
+
+import timing
+
+FONT = ROOT / "fonts/pretendard-regular.otf"
+CHUNK = 240
+OUTSIDE = {"start_s": 0, "duration_s": 0, "at_s": []}  # a still that is not in the film, such as a thumbnail
+
+
+class _GlyphPaths:
+    """skia-python's getPaths leaves out glyphs without an outline, so every letter after a space
+    moved one place and the last ones disappeared. Reading glyphs one by one keeps the count."""
+
+    def __init__(self, font):
+        self.font = font
+
+    def getPaths(self, glyphs):
+        return [self.font.getPath(glyph) or skia.Path() for glyph in glyphs]
+
+
+_instance = lettering._instance
+
+
+@lru_cache(maxsize=24)
+def _whole_instance(*key):
+    shaper, font, em = _instance(*key)
+    return shaper, _GlyphPaths(font), em
+
+
+lettering._instance = _whole_instance
+
+
+def paint(color="#111111", alpha=1.0, stroke=0.0):
+    """An antialiased fill, or a round stroke when stroke is a width."""
+    value = color.lstrip("#")
+    red, green, blue = (int(value[i:i + 2], 16) for i in (0, 2, 4))
+    made = skia.Paint(AntiAlias=True, Color=skia.Color(red, green, blue, round(255 * min(1, max(0, alpha)))))
+    if stroke:
+        made.setStyle(skia.Paint.kStroke_Style)
+        made.setStrokeWidth(stroke)
+        made.setStrokeCap(skia.Paint.kRound_Cap)
+    return made
+
+
+class Scene:
+    """What a scene function gets: t seconds into the scene, T and frame in the film, and drawing helpers."""
+
+    width, height, fps = timing.WIDTH, timing.HEIGHT, timing.FPS
+
+    def __init__(self, canvas, ident, t, frame):
+        row = timing.SCENES.get(ident, OUTSIDE)
+        self.canvas, self.id, self.frame, self.T = canvas, ident, frame, t
+        self.t = max(0.0, t - row["start_s"])
+        self.at, self.duration = row["at_s"], row["duration_s"]
+
+    def text(self, words, x, y, size, color="#111111", *, align=0.5, alpha=1.0, font=FONT, middle=True):
+        """One line of text. y is the middle of the visible ink, or the baseline with middle=False."""
+        placed = lettering.shape(str(font), words).place(size, x, y, align=align, center_ink=middle)
+        if alpha > 0:
+            self.canvas.drawPath(placed.path, paint(color, alpha))
+        return placed
+
+    def image(self, pixels, x, y, width, height, alpha=1.0):
+        """Draw an RGB or straight-alpha RGBA uint8 array, such as a 3D view this film computed."""
+        if pixels.shape[2] == 3:
+            pixels = np.dstack([pixels, np.full(pixels.shape[:2], 255, np.uint8)])
+        picture = skia.Image.fromarray(np.ascontiguousarray(pixels), colorType=skia.kRGBA_8888_ColorType,
+                                       alphaType=skia.kUnpremul_AlphaType)
+        self.canvas.drawImageRect(picture, skia.Rect.MakeXYWH(x, y, width, height),
+                                  skia.SamplingOptions(skia.FilterMode.kLinear), paint(alpha=alpha))
+
+
+import scenes  # after the names it can import from this file
+
+
+def first_frames():
+    return {ident: round(row["start_s"] * timing.FPS) for ident, row in timing.SCENES.items()}
+
+
+def drawer(scale, only=None):
+    width, height = (round(side * scale / 2) * 2 for side in (timing.WIDTH, timing.HEIGHT))
+    starts = sorted(first_frames().items(), key=lambda row: row[1])
+
+    def draw(t, frame):
+        # The frame picks the scene, so shutter samples never show a neighbour across a cut.
+        ident = only or [name for name, first in starts if first <= frame][-1]
+        pixels = np.zeros((height, width, 4), np.uint8)
+        with skia.Surface(pixels, colorType=skia.kRGBA_8888_ColorType) as canvas:
+            canvas.clear(skia.ColorWHITE)
+            canvas.scale(width / timing.WIDTH, height / timing.HEIGHT)
+            getattr(scenes, ident)(canvas, Scene(canvas, ident, t, frame))
+        return pixels[:, :, :3].copy()
+
+    return draw, width, height
+
+
+def samples():
+    return getattr(scenes, "SAMPLES", 1)
+
+
+def still(moment, folder):
+    ident, _, second = moment.partition("@")
+    offset = float(second or 0)
+    if ident in timing.SCENES:
+        row = timing.SCENES[ident]
+        if not 0 <= offset < row["duration_s"]:
+            raise ValueError(f"{ident} lasts {row['duration_s']} s, so {offset} s is outside it")
+        frame = min(round((row["start_s"] + offset) * timing.FPS), round((row["start_s"] + row["duration_s"]) * timing.FPS) - 1)
+        draw, _, _ = drawer(1)
+        count = samples()
+        image = stage.expose(draw, frame, timing.FPS, count(frame / timing.FPS) if callable(count) else count)
+        name = f"{ident}-{offset:g}.png"
+    elif ident.isidentifier() and getattr(getattr(scenes, ident, None), "__module__", None) == "scenes" and not second:
+        draw, _, _ = drawer(1, ident)
+        image = draw(0, 0)
+        name = f"{ident}.png"
+    else:
+        raise ValueError(f"no scene {moment!r}; scenes: {', '.join(timing.SCENES)}")
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / name
+    skia.Image.fromarray(np.dstack([image, np.full(image.shape[:2], 255, np.uint8)]),
+                         colorType=skia.kRGBA_8888_ColorType).save(str(path), skia.kPNG)
+    return path
+
+
+def part(job):
+    first, last, scale, folder = job
+    draw, width, height = drawer(scale)
+    files = [path for path in ROOT.rglob("*") if path.is_file() and "__pycache__" not in path.parts
+             and (path.parent == ROOT and path.suffix == ".py" or path.relative_to(ROOT).parts[0] in ("assets", "fonts", "vendor"))]
+    path = Path(folder) / f"{first:07d}.mp4"
+    stage.render(draw, path, timing.DURATION, width, height, timing.FPS, samples(), start=first, stop=last,
+                 cuts=first_frames().values(), threads=2, cache=ROOT / "work/parts", chunk=CHUNK, inputs=sorted(files))
+    return path, last - first
+
+
+def render(out, first, last, scale, jobs):
+    total = round(timing.DURATION * timing.FPS)
+    first, last = round(first * timing.FPS), total if last is None else round(last * timing.FPS)
+    if not 0 <= first < last <= total or not 0 < scale <= 1:
+        raise ValueError(f"the film lasts {timing.DURATION} s; give 0 <= --from < --to and 0 < --scale <= 1")
+    if out.exists():
+        raise ValueError(f"{out} exists; give a new name")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    (ROOT / "work").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="join-", dir=ROOT / "work") as folder:
+        work = [(at, min(at + CHUNK, last), scale, folder) for at in range(first, last, CHUNK)]
+        with ProcessPoolExecutor(jobs, mp_context=multiprocessing.get_context("spawn")) as pool:
+            parts = list(pool.map(part, work))
+        if len(parts) == 1:
+            shutil.move(parts[0][0], out)
+        else:
+            stage._assemble(parts, Path(folder), out, timing.FPS, last - first)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    one = commands.add_parser("still", help="save single frames")
+    one.add_argument("moments", nargs="+", metavar="scene@seconds")
+    one.add_argument("--out", type=Path, default=ROOT / "stills")
+    many = commands.add_parser("render", help="save a silent MP4")
+    many.add_argument("out", type=Path)
+    many.add_argument("--from", dest="first", type=float, default=0, help="film seconds")
+    many.add_argument("--to", dest="last", type=float, help="film seconds")
+    many.add_argument("--scale", type=float, default=1)
+    many.add_argument("--jobs", type=int, default=4, help="processes drawing at once (default 4)")
+    args = parser.parse_args()
+    missing = [ident for ident in timing.SCENES if not callable(getattr(scenes, ident, None))]
+    try:
+        if missing:
+            raise ValueError(f"scenes.py needs a function for each scene; missing: {', '.join(missing)}")
+        if args.command == "still":
+            for moment in args.moments:
+                print(still(moment, args.out))
+        else:
+            render(args.out, args.first, args.last, args.scale, args.jobs)
+            print(args.out)
+    except (OSError, ValueError, RuntimeError) as error:
+        parser.exit(1, f"{type(error).__name__}: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

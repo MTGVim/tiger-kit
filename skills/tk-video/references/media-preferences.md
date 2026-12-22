@@ -19,7 +19,7 @@
 | `emphasis` | `in-slide`, `zoom`, `none` | 작성한 슬라이드에는 `in-slide`를, 선택한 캡처 강조 영역에는 `zoom`을 사용합니다. |
 | `callouts` | boolean | `false` |
 | `slideTheme` | `light`, `dark` | `light` |
-| `explainerRenderer` | `cards`, `explainroo` (기존 `motionmaxxing`, `manim` 읽기 지원) | `explainroo` |
+| `explainerRenderer` | `cards`, `cinetic`, `explainroo` (기존 `motionmaxxing`, `manim` 읽기 지원) | `cinetic` |
 
 사용하기 전에 객체와 필드 타입·enum을 검증합니다. 기존 `explainerRenderer` 값 `motionmaxxing`과 `manim`, 예전 `manimTheme`는 호환 입력으로 받아 원본과 유효한 음성·자막 설정을 보존합니다. 미디어 객체 형식이 잘못되면 이번 실행에서는 저장된 미디어
 설정을 사용할 수 없습니다. 이를 알리고 파일을 보존하며, 하위 계층의 참여 설정 대신
@@ -73,4 +73,4 @@ JSON·버전과 경로 소유권을 다시 검증합니다. 승인한 `evidenceM
 zoom 요청은 선택된 예외로서 준수하고 검사해야 합니다.
 `none`은 강조 없음이라는 뜻입니다. 어떤 표현 방식을 사용하든 눈에 보이는 비교와 출처의 사실을 보존합니다.
 
-`explainerRenderer`는 새 설명 영상의 제작자에게 전달합니다. 현재 요청과 기존 프로젝트의 [제작 경로](backend-selection.md)가 우선합니다. 새 영상에서 도구를 따로 지정하지 않았고 예전 값 `motionmaxxing` 또는 `manim`을 읽으면 이번에 적용할 기본값 `explainroo`를 알립니다. 사용자가 새 값의 저장을 요청하면 위 저장 절차를 적용합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.
+`explainerRenderer`는 새 설명 영상의 제작자에게 전달합니다. 현재 요청과 기존 프로젝트의 [제작 경로](backend-selection.md)가 우선합니다. 새 영상에서 도구를 따로 지정하지 않았고 예전 값 `motionmaxxing` 또는 `manim`을 읽으면 이번에 적용할 기본값 `cinetic`을 알립니다. 저장된 `explainroo`는 사용자가 정한 값이므로 새 영상에도 [ExplainRoo](motion/explainroo.md)를 씁니다. 기본값을 되돌리는 범위별 방법은 [ExplainRoo로 되돌리기](backend-selection.md#rollback)에 있습니다. 사용자가 새 값의 저장을 요청하면 위 저장 절차를 적용합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.

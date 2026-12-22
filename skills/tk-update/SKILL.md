@@ -37,7 +37,7 @@ Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 �
 
 기본 갱신과 `full`은 uv의 도구 목록에 있는 `tiger-audio`만 `uv tool upgrade tiger-audio`로 갱신합니다. `dry-run`은 대상과 명령을 미리 보여 줍니다. 처음 설치하거나 모델을 준비할 때는 [tk-audio](../tk-audio/SKILL.md)를 사용합니다. 다른 방식으로 설치한 CLI는 그 설치 방식으로 갱신합니다.
 
-미설치 외부 도구는 실제로 사용할 작업의 담당 스킬에서 확인합니다. Open Artifacts도 [등록·조회가 필요할 때](../tk-artifacts/references/library.md#open-artifacts-준비와-복구) 확인합니다.
+미설치 외부 도구는 실제로 사용할 작업의 담당 스킬에서 확인합니다. Open Artifacts도 [등록·조회가 필요할 때](../tk-artifacts/references/library.md#open-artifacts-준비와-복구) 확인합니다. 영상 도구인 Cinetic Studio는 영상 프로젝트마다 고정 커밋을 복사해 쓰므로 `full`에서도 갱신하지 않습니다. 버전은 TigerKit을 갱신할 때 함께 바뀌고 기존 프로젝트의 사본은 그대로 남습니다. npm 전역으로 설치한 ExplainRoo는 `full`의 전역 npm 갱신 대상입니다. 기본 영상 도구를 되돌리는 방법은 [ExplainRoo로 되돌리기](../tk-video/references/backend-selection.md#rollback)에 있습니다.
 
 ## 사용자 공통 지침
 

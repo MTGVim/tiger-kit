@@ -129,7 +129,7 @@ UI 녹화(`evidence`)의 기본 hard 자막은 검정 하단 band(`pad`)를 추�
 <a id="caption-times"></a>
 ### 구절 시각 계산
 
-같은 화자로 구절도 따로 합성합니다. [배치 도우미](../scripts/place_narration.py)에 쓰는 `timeline.json`의 각 클립에 구절을 추가하고 실행합니다. ExplainRoo에서 쓴 `scenes` 형식의 파일도 그대로 읽습니다.
+같은 화자로 구절도 따로 합성합니다. [배치 도우미](../scripts/place_narration.py)에 쓰는 `timeline.json`의 각 클립에 구절을 추가하고 실행합니다. 영상 프로젝트를 만들 때 쓴 `scenes` 형식의 파일도 그대로 읽습니다.
 
 ```json
 {"duration_s":8,"clips":[{"path":"s1.wav","start_s":0.5,"phrases":[{"text":"먼저 수량을 세고,","path":"s1-1.wav"},{"text":"장부에 적습니다.","path":"s1-2.wav"}]}]}

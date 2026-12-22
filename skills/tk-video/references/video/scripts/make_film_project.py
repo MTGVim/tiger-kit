@@ -1,22 +1,41 @@
 #!/usr/bin/env python3
-"""Make a picture-only ExplainRoo project from the place_narration.py timeline, or refresh its times.
+"""Make a picture-only film project from the place_narration.py timeline, or refresh its times.
 
-A new folder gets video.json, a Korean look with the bundled font, script.md and timing.js; write scenes.js next.
-In a folder this script made, only the scene lengths in script.md and timing.js change.
+A new project uses DEFAULT_BACKEND; --backend picks the other one. A folder this script made keeps its backend.
+cinetic: pinned Cinetic Studio tools in vendor/, the Korean font, film.py, timing.py and starter scenes.py.
+  A later run rewrites only film.py and timing.py.
+explainroo: video.json, a Korean look with the bundled font, script.md and timing.js; write scenes.js next.
+  A later run changes only the scene lengths in script.md and timing.js.
 """
 
 import argparse
+import hashlib
+import io
 import json
+import keyword
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import tarfile
 import tempfile
+import urllib.request
 
 from caption_times import load
 
 
-FONT = Path(__file__).resolve().parent.parent / "assets/pretendard-regular.woff2"
+# To go back to ExplainRoo for every new film, set this to "explainroo" and follow
+# references/backend-selection.md#rollback for the documents that name the default.
+DEFAULT_BACKEND = "cinetic"
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+CINETIC_COMMIT = "3f7836b6b7b49f09c4b9768d8930b1ca8004164b"
+CINETIC_DIGEST = "f22eb9a033353e777877ef0627695e95a890dcc74d8ba0ca1c102e3f937e6934"
+CINETIC_FONT = ASSETS / "pretendard/pretendard-regular.otf"
+CINETIC_SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "shorts": (1080, 1920), "1:1": (1080, 1080)}
+CINETIC_MARK = "# Made by make_film_project.py from the timeline. Run it again instead of editing.\n"
+
+FONT = ASSETS / "pretendard-regular.woff2"
 MARK = "// Made by make_film_project.py from the timeline. Run it again instead of editing.\n"
 HEADING = re.compile(r"##\s+([A-Za-z0-9][A-Za-z0-9_-]*)\s*(?:\{([^}]*)\})?")
 # The same split as ExplainRoo's parseAttrs: key=value or key:value, between spaces or commas.
@@ -27,9 +46,9 @@ SETTINGS = {"language": "en", "pace": 1, "end": 0, "captions": False, "music": F
             "fonts": [{"family": "Pretendard", "src": "assets/fonts/" + FONT.name, "weight": 400}]}
 
 
-def schedule(timeline, ffmpeg):
+def schedule(timeline, ffmpeg, backend):
     data = load(timeline.resolve(), ffmpeg)
-    if data.get("scenes") and data["fps"] not in (24, 25, 30, 50, 60):
+    if data.get("scenes") and backend == "explainroo" and data["fps"] not in (24, 25, 30, 50, 60):
         raise ValueError(f"ExplainRoo renders 24, 25, 30, 50 or 60 fps, not {data['fps']}")
     ids = [scene.get("id") for scene in data.get("scenes", [])]
     if not ids:
@@ -37,7 +56,84 @@ def schedule(timeline, ffmpeg):
     for ident in ids:
         if not isinstance(ident, str) or not HEADING.fullmatch("## " + ident) or ids.count(ident) > 1:
             raise ValueError(f"every scene needs its own id of letters, digits, _ and -: {ident!r}")
+        if backend == "cinetic" and (not ident.isidentifier() or keyword.iskeyword(ident)):
+            raise ValueError(f"Cinetic scene ids are Python function names, so use letters, digits and _: {ident!r}")
     return data
+
+
+def cinetic_files(source):
+    """Read cinetic-studio from a folder, or from GitHub at the pinned commit, and check every byte of it."""
+    if source:
+        root = source.resolve()
+        files = {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*")
+                 if path.is_file() and "__pycache__" not in path.parts}
+    else:
+        url = f"https://codeload.github.com/Leonxlnx/cinetic/tar.gz/{CINETIC_COMMIT}"
+        with urllib.request.urlopen(url, timeout=60) as response:
+            packed = io.BytesIO(response.read())
+        with tarfile.open(fileobj=packed, mode="r:gz") as archive:
+            prefix = f"cinetic-{CINETIC_COMMIT}/skills/cinetic-studio/"
+            files = {item.name[len(prefix):]: archive.extractfile(item).read() for item in archive
+                     if item.isfile() and item.name.startswith(prefix)}
+    digest = hashlib.sha256("".join(
+        f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files)).encode()).hexdigest()
+    if digest != CINETIC_DIGEST:
+        raise ValueError(f"{source or 'the download'} is not cinetic-studio at {CINETIC_COMMIT[:12]} (digest {digest[:12]})")
+    return files
+
+
+def write_cinetic_times(film, data, size):
+    scenes = "".join(
+        f"    {json.dumps(scene['id'])}: " + json.dumps({"start_s": scene["start_s"], "duration_s": scene["duration_s"],
+                                                        "at_s": [clip["at_s"] for clip in scene.get("clips", [])]}) + ",\n"
+        for scene in data["scenes"])
+    (film / "timing.py").write_text(
+        f"{CINETIC_MARK}WIDTH, HEIGHT, FPS = {size[0]}, {size[1]}, {data['fps']}\n"
+        f"DURATION = {data['duration_s']}\nSCENES = {{\n{scenes}}}\n", encoding="utf-8")
+    shutil.copyfile(ASSETS / "cinetic/film.py", film / "film.py")
+
+
+def create_cinetic(film, data, title, size, source):
+    if not title:
+        raise ValueError("a new project needs --title")
+    if size not in CINETIC_SIZES:
+        raise ValueError(f"--size for cinetic is one of {', '.join(CINETIC_SIZES)}, not {size}")
+    files = cinetic_files(source)
+    with tempfile.TemporaryDirectory(prefix=".film-", dir=film.parent) as tmp:
+        made = Path(tmp) / "film"
+        for name, content in files.items():
+            path = made / "vendor/cinetic-studio" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        (made / "fonts").mkdir()
+        shutil.copyfile(CINETIC_FONT, made / "fonts" / CINETIC_FONT.name)
+        starters = "".join(
+            f"\n\ndef {scene['id']}(c, s):\n    s.text({json.dumps(scene['id'], ensure_ascii=False)}, "
+            "s.width / 2, s.height / 2, 80)\n" for scene in data["scenes"])
+        (made / "scenes.py").write_text(
+            f'"""{title.replace(chr(92), "").replace(chr(34), "")}\n\nOne function per scene. c is the Skia canvas at full size; '
+            's has t, T, frame, at, duration, text() and image()."""\n' + starters, encoding="utf-8")
+        write_cinetic_times(made, data, CINETIC_SIZES[size])
+        made.rename(film)
+
+
+def refresh_cinetic(film, data):
+    head = (film / "timing.py").read_text(encoding="utf-8").splitlines()[1]
+    width, height, fps = (json.loads(value) for value in head.partition(" = ")[2].split(", "))
+    if fps != data["fps"]:
+        raise ValueError(f"timing.py has fps {fps} and the timeline has {data['fps']}; make them equal or use a new folder")
+    write_cinetic_times(film, data, (width, height))
+
+
+def backend_of(film):
+    """The backend of a folder this script made; None for a new folder."""
+    if not film.exists():
+        return None
+    for name, mark, backend in (("timing.py", CINETIC_MARK, "cinetic"), ("timing.js", MARK, "explainroo")):
+        path = film / name
+        if path.is_file() and path.read_text(encoding="utf-8").startswith(mark):
+            return backend
+    raise ValueError(f"{film} exists and was not made by this script; give a new folder")
 
 
 def write_times(film, data):
@@ -90,9 +186,6 @@ def create(film, data, title, size, explainroo):
 
 
 def refresh(film, data):
-    timing = film / "timing.js"
-    if not timing.is_file() or not timing.read_text(encoding="utf-8").startswith(MARK):
-        raise ValueError(f"{film} exists and was not made by this script; give a new folder")
     fps = json.loads((film / "video.json").read_text(encoding="utf-8")).get("fps", 30)
     if fps != data["fps"]:
         raise ValueError(f"video.json has fps {fps} and the timeline has {data['fps']}; make them equal")
@@ -105,23 +198,33 @@ def main():
     parser.add_argument("--timeline", type=Path, required=True)
     parser.add_argument("--title", help="used only for a new project")
     parser.add_argument("--size", default="16:9", help="used only for a new project, such as 9:16 or shorts (default 16:9)")
-    parser.add_argument("--explainroo", default="explainroo", help="path of the CLI this project uses")
+    parser.add_argument("--backend", choices=("cinetic", "explainroo"),
+                        help=f"used only for a new project (default {DEFAULT_BACKEND})")
+    parser.add_argument("--cinetic", type=Path, metavar="FOLDER",
+                        help="copy cinetic-studio from this folder, such as another project's vendor/cinetic-studio, "
+                             "instead of downloading the pinned commit from GitHub")
+    parser.add_argument("--explainroo", default="explainroo", help="path of the ExplainRoo CLI this project uses")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     args = parser.parse_args()
     try:
-        data = schedule(args.timeline, args.ffmpeg)
-        new = not args.film.exists()
-        if new:
-            create(args.film, data, args.title, args.size, args.explainroo)
-        else:
+        found = backend_of(args.film)
+        backend = found or args.backend or DEFAULT_BACKEND
+        if args.backend and args.backend != backend:
+            raise ValueError(f"{args.film} is a {backend} project; give a new folder for {args.backend}")
+        data = schedule(args.timeline, args.ffmpeg, backend)
+        if backend == "cinetic":
+            refresh_cinetic(args.film, data) if found else create_cinetic(args.film, data, args.title, args.size, args.cinetic)
+        elif found:
             refresh(args.film, data)
+        else:
+            create(args.film, data, args.title, args.size, args.explainroo)
     except subprocess.CalledProcessError as error:
         stderr = error.stderr if isinstance(error.stderr, str) else error.stderr.decode(errors="replace")
         parser.exit(1, f"{Path(error.cmd[0]).name} failed: {stderr.strip()}\n")
     except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"{type(error).__name__}: {error}\n")
     ids = ", ".join(scene["id"] for scene in data["scenes"])
-    print(f"{'made' if new else 'refreshed'} {args.film}: {data['duration_s']} s, scenes {ids}")
+    print(f"{'refreshed' if found else 'made'} {backend} project {args.film}: {data['duration_s']} s, scenes {ids}")
     return 0
 
 

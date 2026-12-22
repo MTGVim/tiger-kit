@@ -1,6 +1,6 @@
 # ExplainRoo로 2D와 3D 영상 만들기
 
-[콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 새 프로젝트는 npm 최신판과 같은 버전의 로컬 CLI를 사용합니다. 새 패키지가 필요하면 설치 승인 후 `npx --yes --package=explainroo@latest -c 'command -v explainroo && explainroo version'`으로 경로와 버전을 확인합니다. 아래 명령의 `explainroo` 자리에 확인한 실행 파일의 절대 경로를 넣습니다. 프로젝트에 실행 버전과 경로를 기록하고 수정과 최종 렌더에도 같은 CLI를 사용합니다. 버전이 바뀌면 해당 버전의 `docs`와 대표 장면으로 입력 형식, 언어 지원과 렌더 옵션을 확인합니다. 새 프로젝트는 아래 [시간표](#음성과-장면의-시간표)를 정한 뒤 프로젝트 도우미로 만듭니다. ExplainRoo의 내장 음성을 쓰는 영상만 `explainroo init film --size 16:9 --title "제목"`으로 시작합니다. 비율과 제목은 콘티에 맞춥니다.
+기존 ExplainRoo 프로젝트를 수정하거나, 사용자가 ExplainRoo를 지정하거나, [기본값을 되돌린](../backend-selection.md#rollback) 경우에 따릅니다. 새 영상의 기본 도구는 [Cinetic Studio](cinetic.md)입니다. [콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 새 프로젝트는 npm 최신판과 같은 버전의 로컬 CLI를 사용합니다. 새 패키지가 필요하면 설치 승인 후 `npx --yes --package=explainroo@latest -c 'command -v explainroo && explainroo version'`으로 경로와 버전을 확인합니다. 아래 명령의 `explainroo` 자리에 확인한 실행 파일의 절대 경로를 넣습니다. 프로젝트에 실행 버전과 경로를 기록하고 수정과 최종 렌더에도 같은 CLI를 사용합니다. 버전이 바뀌면 해당 버전의 `docs`와 대표 장면으로 입력 형식, 언어 지원과 렌더 옵션을 확인합니다. 새 프로젝트는 아래 [시간표](#음성과-장면의-시간표)를 정한 뒤 프로젝트 도우미로 만듭니다. ExplainRoo의 내장 음성을 쓰는 영상만 `explainroo init film --size 16:9 --title "제목"`으로 시작합니다. 비율과 제목은 콘티에 맞춥니다.
 
 ## 음성과 장면의 시간표
 
@@ -19,11 +19,11 @@
 3. 한국어는 외부 WAV로 조립합니다. 0.6.2는 `recording`에서도 `language: "ko"`를 거부합니다. 같은 `timeline.json`으로 화면 전용 프로젝트를 만듭니다. 내레이션이 없으면 장면마다 `id`와 `min_s`만 적습니다.
 
    ```bash
-   python3 <tk-video>/references/video/scripts/make_film_project.py film --timeline timeline.json --size 16:9 --title "제목" --explainroo <확인한 CLI 경로>
+   python3 <tk-video>/references/video/scripts/make_film_project.py film --backend explainroo --timeline timeline.json --size 16:9 --title "제목" --explainroo <확인한 CLI 경로>
    ```
 
    도우미가 `explainroo init`을 실행한 뒤 `video.json`, 한글 테마 `korean-look.json`, 장면 길이를 적은 `script.md`, 장면별 시각을 담은 `timing.js`를 만듭니다. 자막·음악·효과음·워터마크는 끄고 카메라와 장면 전환 효과도 넣지 않습니다. 콘티와 다른 값만 고치고, 장면 길이를 바꾸는 `targetSeconds`는 생략합니다. `language: "en"`은 빈 발화 장면을 처리하는 설정이며 한글 문구는 그대로 그립니다. 발화란은 비워 두고 내장 `voice` 단계는 건너뜁니다. 대사나 장면 길이를 고치면 같은 명령을 다시 실행합니다. 이때는 `script.md`의 장면 길이와 `timing.js`만 바뀝니다. 도우미 없이 만든 기존 프로젝트는 임시 폴더에 도우미로 새 프로젝트를 만들어 `video.json`의 설정을 옮기고, `script.md`의 `## intro {min=4.5}`에 출력의 `duration_s`를 직접 적습니다. `pace: 1`과 `end: 0`이 빠지면 화면 길이가 시간표와 달라집니다.
-4. `scenes.js`를 새로 쓰고 같은 ID의 함수를 내보냅니다. `import { scenes } from './timing.js'`로 시각을 가져옵니다. `scenes.intro.at_s`는 문장마다 소리가 시작되는 시각이고 장면 시작을 0으로 센 초이므로 `at`에 그대로 넣습니다. 시각표에 맞춰 화면 문구를 배치하고 [자막 선택 기준](../media-preferences.md#caption-choice)을 적용합니다.
+4. `scenes.js`를 새로 쓰고 `export default { intro(s) { … } }`처럼 같은 ID의 함수를 내보냅니다. `import { scenes } from './timing.js'`로 시각을 가져옵니다. `scenes.intro.at_s`는 문장마다 소리가 시작되는 시각이고 장면 시작을 0으로 센 초이므로 `at`에 그대로 넣습니다. 시각표에 맞춰 화면 문구를 배치하고 [자막 선택 기준](../media-preferences.md#caption-choice)을 적용합니다.
 
 ExplainRoo의 `captions: "auto"`는 세로·정사각형 영상에서 내레이션의 단어별 시각을 바탕으로 하단 자막을 만듭니다. 말풍선과 장면 문구는 `scenes.js`에서 직접 배치합니다. 위처럼 발화란을 비운 한국어 영상은 외부 WAV를 붙여도 ExplainRoo가 자막을 만들지 않습니다.
 

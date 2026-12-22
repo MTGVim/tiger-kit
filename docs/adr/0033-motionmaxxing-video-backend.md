@@ -2,7 +2,7 @@
 
 ## 상태
 
-2026년 12월 14일 Claude Code에서 제작 시간이 길어 사용자 결정으로 새 모션의 기본 도구를 [ExplainRoo](../../skills/tk-video/references/motion/explainroo.md)로 변경했습니다. 기존 프로젝트 수정과 명시적 도구 선택은 [영상 제작 경로](../../skills/tk-video/references/backend-selection.md)를 따릅니다.
+2026년 12월 14일 Claude Code에서 제작 시간이 길어 사용자 결정으로 새 모션의 기본 도구를 [ExplainRoo](../../skills/tk-video/references/motion/explainroo.md)로 변경했습니다. 기존 프로젝트 수정과 명시적 도구 선택은 [영상 제작 경로](../../skills/tk-video/references/backend-selection.md)를 따릅니다. 2026년 12월 23일 새 모션의 기본 도구는 [ADR 0042](0042-cinetic-studio-video-backend.md)에서 Cinetic Studio로 변경했습니다.
 
 ## 당시 결정
 

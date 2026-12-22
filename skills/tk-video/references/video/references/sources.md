@@ -120,6 +120,14 @@ Claude Code에서 Motionmaxxing 제작 시간이 길어 사용자가 새 영상�
 
 새 3D 프로젝트는 [Three.js 애드온의 본체 참조](https://github.com/mrdoob/three.js/blob/61de141e9c36721b1a339eb497f3b9f6a9d68bdb/examples/jsm/geometries/RoundedBoxGeometry.js)와 [cannon-es의 고정 간격 계산](https://github.com/pmndrs/cannon-es/blob/dd971c4a604acdbb211955382e7a80de1f31edfb/src/world/World.ts)을 유지합니다(keep). 최신판 선택은 새 프로젝트에 적용하고 수정에는 제작 당시 버전을 재사용합니다(adapt). 렌더 중 외부 모듈 다운로드는 제외합니다(omit).
 
+## Cinetic Studio 제작 경로 (2026-12-23)
+
+사용자 결정으로 새 영상의 기본 도구를 ExplainRoo에서 Cinetic Studio로 바꿨습니다. [cinetic-studio 3f7836b6](https://github.com/Leonxlnx/cinetic/tree/3f7836b6b7b49f09c4b9768d8930b1ca8004164b/skills/cinetic-studio)(MIT)의 렌더러, 글자 배치, 효과와 문서를 확인했습니다. 결정과 비교 수치는 [ADR 0042](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0042-cinetic-studio-video-backend.md)에 있습니다.
+
+- 유지(`keep`)합니다. 시각으로 화면을 정하는 장면 함수, 프레임 노출 합성, 중단 뒤 이어 그리는 렌더 조각과 색 정보가 있는 H.264 출력을 그대로 씁니다.
+- 조정(`adapt`)합니다. 장면 시각은 실측 음성에서 계산하고, 스틸·구간·병렬 렌더 명령과 한글 공백 보정은 프로젝트의 `film.py`가 맡습니다. 음성, 음악, 효과음은 tk-audio에서 만들고 자막과 합성 고지는 기존 조립기로 넣습니다.
+- 제외(`omit`)합니다. Cinetic 2의 Remotion 키트, 플러그인·전역 스킬 설치, 음원 카탈로그 검색, `stage.finish`로 하는 최종 조립은 쓰지 않습니다. 3D 엔진을 공용으로 캐시하지 않습니다.
+
 ## 화면 글과 별도 자막
 
 ExplainRoo [설정](https://github.com/vincentsch/explainroo/blob/5dbd3af80c278d3646afd0da0a4e524032cf52d8/docs/settings.md), [자막 렌더링](https://github.com/vincentsch/explainroo/blob/5dbd3af80c278d3646afd0da0a4e524032cf52d8/engine/captions.js)과 [화면 크기별 설정 검사](https://github.com/vincentsch/explainroo/blob/5dbd3af80c278d3646afd0da0a4e524032cf52d8/test/size-settings.test.js)를 대조했습니다. 명시한 자막 설정은 유지합니다(keep). 화면 비율만으로 자막을 켜는 기본값은 제외합니다(omit). TigerKit에서는 말풍선과 자막이 같은 대사를 두 번 보여 준 사례를 반영해, 화면 글이 각 발화의 내용을 제때 전달하는지 확인한 뒤 자막을 정합니다(adapt).

@@ -444,3 +444,9 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 `tiger-audio` 0.0.4부터 로컬 음악 생성에는 이전 `tk-music`과 같은 1~600초 정수 범위를 사용합니다. 영상 조립에서 사용할 길이는 `tiger-audio`가 출력한 WAV의 실측값을 확인합니다.
 
 이전 Supertonic 유지보수 명령은 이전 경로에서 대체 진입점을 안내합니다. 설치 상태는 `tiger-audio doctor --json`으로 확인하고, 새 합성과 필요한 모델 준비는 `/tk-audio`에서 진행합니다. 기존 WAV와 모델 캐시는 보존합니다. 일치하는 모델 파일을 재사용하려면 [tiger-audio의 모델 경로 설정](https://github.com/MTGVim/tiger-audio#저장-위치와-제거)을 사용합니다.
+
+## 새 영상의 기본 도구 변경
+
+2026-12-23부터 `/tk-video`는 새 설명·소개·캐릭터 애니메이션을 [Cinetic Studio](skills/tk-video/references/motion/cinetic.md)로 만듭니다. `/tk-update`로 스킬과 공통 사용자 지침을 함께 갱신하면 적용됩니다. 도구는 영상 프로젝트를 만들 때 준비하므로 미리 설치할 것은 없으며, `uv`와 FFmpeg가 필요합니다.
+
+기존 ExplainRoo 프로젝트는 그대로 두고 [ExplainRoo 절차](skills/tk-video/references/motion/explainroo.md)로 수정합니다. 사용자 설정의 `explainerRenderer`에 `explainroo`를 저장해 두었으면 새 영상도 계속 ExplainRoo로 만듭니다. 새 ExplainRoo 프로젝트를 도우미로 만들 때는 `--backend explainroo`를 붙입니다. 이전 기본값으로 돌아가려면 [ExplainRoo로 되돌리기](skills/tk-video/references/backend-selection.md#rollback)를 따릅니다.

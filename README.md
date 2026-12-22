@@ -149,7 +149,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
 | [tk-char](skills/tk-char/SKILL.md) | `hybrid` | 캐릭터를 만들고 표정·동작·코디를 조합해 SVG와 시트로 내보냅니다. |
 | [tk-comics](skills/tk-comics/SKILL.md) | `hybrid` | 4컷 만화, 세로 웹툰, 개념 설명 만화와 요청받은 PR·변경 설명 만화를 만듭니다. |
-| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | ExplainRoo와 Three.js로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. |
+| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Cinetic Studio로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. ExplainRoo도 선택할 수 있습니다. |
 | [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신·전달과 고아 항목 정리를 맡습니다. |
 | [tk-audio](skills/tk-audio/SKILL.md) | `hybrid` | 새 음성·음악·효과음을 만들고 검증한 WAV와 제작에 필요한 기록을 전달합니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거와 접근법을 비교하고 스킬·프롬프트의 행동 변화와 성능 개선 효과를 평가합니다. |
@@ -202,7 +202,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | 모션·영상 | 작동 원리 설명, 캐릭터 애니메이션, 데모 |
 | 음성·문서·도감 | 내레이션, HTML 문서, 지식 도감 |
 
-새 모션은 `/tk-video`에서 2D와 3D를 함께 지원합니다. 녹화 조립과 편집이 필요할 때는 [영상 제작 경로](skills/tk-video/references/backend-selection.md)를 참고하세요.
+새 모션은 `/tk-video`에서 2D와 3D를 함께 지원합니다. 기본 도구는 Cinetic Studio이며, 요청에 “ExplainRoo로”라고 적으면 이전 도구로 만듭니다. 기본값을 바꾸려면 [ExplainRoo로 되돌리기](skills/tk-video/references/backend-selection.md#rollback)를 참고하세요. 녹화 조립과 편집이 필요할 때는 [영상 제작 경로](skills/tk-video/references/backend-selection.md)를 참고하세요.
 
 ## 참고
 
