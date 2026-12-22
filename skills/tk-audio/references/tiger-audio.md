@@ -27,4 +27,21 @@ tiger-audio music "warm ambient piano" --duration 30 -o /absolute/music.wav --js
   ```
 
   길이, 통합 음량, 최대 피크, 0.5초 구간별 크기(모든 채널의 평균, `--step`으로 간격 변경), 무음 구간, 갑자기 커지는 시각을 출력합니다. 생성한 음악은 요청한 길이보다 일찍 끝나고 뒤가 무음일 수 있으므로 `끝까지` 표시된 무음과 그 앞의 작아지는 구간을 확인해 쓸 길이를 정합니다. `--bpm`에 생성할 때 지정한 값을 주면 그 값의 ±2% 안에서 찾은 빠르기와 첫 박 후보 두 개도 나옵니다. 빠르기를 모르는 음원의 박자는 듣고 정합니다. 괄호 안의 배수가 클수록 그 간격에서 소리가 또렷하게 커집니다. 두 후보가 반 박자 차이로 비슷하면 어느 쪽이 정박인지는 듣고 정합니다. `--json`은 같은 값을 JSON으로 출력합니다. 손상된 부분이 있는 파일은 읽은 만큼의 값과 오류를 함께 내고 종료 코드 1로 끝납니다.
+- <a id="mix"></a>낭독, 음악과 효과음을 한 파일로 섞을 때는 믹서를 새로 쓰는 대신 시간표를 적어 [믹스 도우미](../scripts/mix_audio.py)를 실행합니다. 경로는 시간표 파일 기준이고 시각은 영상 시작 기준 초입니다. 낭독, 음악, 효과음은 필요한 것만 적습니다.
+
+  ```json
+  {"duration_s": 40, "lufs": -14, "voice": {"path": "narration.wav"},
+   "music": {"path": "music.wav", "gain_db": -10, "duck_db": 8, "fade_out_s": 1.5},
+   "effects": [{"path": "impact.wav", "hit_s": 12.5, "gain_db": -6}, {"path": "whoosh.wav", "start_s": 20, "pan": -0.4}]}
+  ```
+
+  ```bash
+  python3 -B /absolute/installed-skills/tk-audio/scripts/mix_audio.py mix.json --out /absolute/mix.wav
+  ```
+
+  - 낭독 파일은 0초부터 놓이고 음악은 한 번만 재생됩니다. `duck_db`는 말하는 동안 음악을 낮추는 크기입니다.
+  - `hit_s`는 효과음에서 가장 큰 순간을 그 시각에 맞추고, `start_s`는 파일의 시작을 맞춥니다.
+  - `lufs`를 빼면 전체 음량은 그대로 두고 최대 피크만 제한합니다. 나머지 필드와 기본값은 `--help`에 있습니다.
+  - 결과 JSON에서 `voice_over_music_db`(말하는 동안 낭독이 음악보다 큰 정도), `over_mix_db`(효과음이 그 순간을 가운데 둔 0.5초 동안의 낭독과 음악보다 큰 정도. 그 구간이 무음이면 `null`), `music_ends_s`를 읽고 `gain_db`를 고칩니다. `limited_db`가 0보다 크면 피크를 그만큼 눌렀다는 뜻이며, 그 순간의 낭독도 함께 작아집니다. 값이 크면 겹치는 큰 효과음의 `gain_db`나 `lufs`를 낮춥니다.
+  - 다시 섞을 때는 새 파일 이름을 씁니다. 균형은 직접 들어 본 경우에만 확인했다고 보고합니다.
 - 종료 코드 0과 JSON의 `files`를 확인합니다. CLI는 WAV 전체의 형식과 신호를 검사한 뒤 저장합니다. 오류가 있으면 `error.message`, `error.hint`와 결과에 표시된 후보를 전달합니다. 근거가 있고 기존 요구와 권한을 충족하는 방법으로 복구할 수 있으면 방법을 알리고 진행합니다. 사용자가 정한 조건이나 권한을 바꿔야 하면 [공통 질문 기준](../../tk-questioning/references/questions.md)에 따라 필요한 결정이나 승인을 확인합니다.
