@@ -10,16 +10,22 @@ export async function requireMutedChrome(send) {
   }
 }
 
-export async function launchChromePipe(executable, profile, proxy, viewport, deviceScaleFactor) {
+// localPort opens one loopback port, for a page a local server is already serving; everything else stays blocked.
+export async function launchChromePipe(executable, profile, proxy, viewport, deviceScaleFactor, localPort = null) {
+  const local = localPort ? ['127.0.0.1', 'localhost', '*.localhost'] : [];
   const child = spawn(executable, [
     '--headless=new', '--enable-automation', '--mute-audio', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-gpu',
     '--disable-background-networking', '--disable-quic',
-    '--host-resolver-rules=MAP * ~NOTFOUND', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-    `--proxy-server=${proxy}`, '--proxy-bypass-list=<-loopback>', 'about:blank',
+    `--host-resolver-rules=${['MAP * ~NOTFOUND', ...local.map(host => `EXCLUDE ${host}`)].join(', ')}`,
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp', `--proxy-server=${proxy}`,
+    `--proxy-bypass-list=${['<-loopback>', ...local.map(host => `${host}:${localPort}`)].join(';')}`,
+    // Cross-origin frames share the page's CDP session only when they share its process.
+    ...(localPort ? ['--disable-site-isolation-trials', '--disable-features=IsolateOrigins,site-per-process,IsolateSandboxedIframes'] : []),
+    'about:blank',
   ], {stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe']});
   let sequence = 0, pending = Buffer.alloc(0), stderr = '', closed = false;
-  const calls = new Map();
+  const calls = new Map(), contexts = new Map();
   const exited = new Promise(resolve => child.once('close', resolve));
   const fail = error => { closed = true; for (const {reject} of calls.values()) reject(error); calls.clear(); };
   child.on('error', fail);
@@ -35,6 +41,10 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
       const data = pending.subarray(0, end); pending = pending.subarray(end + 1);
       let message;
       try { message = JSON.parse(data.toString()); } catch { fail(new Error('Invalid Chrome pipe response')); continue; }
+      if (message.method === 'Runtime.executionContextCreated' && message.params.context.auxData?.isDefault) {
+        contexts.set(message.params.context.id, message.params.context.auxData.frameId);
+      } else if (message.method === 'Runtime.executionContextDestroyed') contexts.delete(message.params.executionContextId);
+      else if (message.method === 'Runtime.executionContextsCleared') contexts.clear();
       const call = calls.get(message.id);
       if (!call) continue;
       calls.delete(message.id);
@@ -66,16 +76,19 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
     await command('Runtime.enable');
     await command('Network.enable');
     await command('Network.setBypassServiceWorker', {bypass: true});
-    await command('Network.setBlockedURLs', {urls: ['http://*', 'https://*', 'ws://*', 'wss://*', 'ftp://*']});
+    if (!localPort) await command('Network.setBlockedURLs', {urls: ['http://*', 'https://*', 'ws://*', 'wss://*', 'ftp://*']});
     const page = {
       cdp: command,
-      async evaluate(expression) {
-        const {result, exceptionDetails} = await command('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
+      frames: () => [...contexts].map(([contextId, frameId]) => ({contextId, frameId})),
+      async evaluate(expression, options = {}) {
+        const {result, exceptionDetails} = await command('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true, ...options});
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
         return result.value;
       },
       async goto(url) {
-        if (!url.startsWith('file:')) throw new Error('Chrome pipe capture accepts only local file URLs');
+        if (!url.startsWith('file:') && !(localPort && new URL(url).origin === `http://127.0.0.1:${localPort}`)) {
+          throw new Error('Chrome pipe capture accepts only local file URLs');
+        }
         const navigation = await command('Page.navigate', {url});
         if (navigation.errorText) throw new Error(navigation.errorText);
         // A navigation reply can arrive before the new document context exists.

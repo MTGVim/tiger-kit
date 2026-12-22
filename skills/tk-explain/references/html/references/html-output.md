@@ -301,9 +301,11 @@ HTML 파일만 빈 폴더에 복사해 실제 브라우저의 `file://`와 요�
 ### 재생과 다운로드 검사
 
 ```sh
-node <tk-explain>/references/html/scripts/check-media.mjs page.html [원본.mp4 ...] [--expect-loop] [--width 390]
+node <tk-explain>/references/html/scripts/check-media.mjs <page.html|등록 Page의 view_url> [원본.mp4 ...] [--expect-loop] [--width 390]
 ```
 
 설치된 Chrome을 음소거하고 외부 연결을 막은 채 로컬 HTML의 모든 영상을 클릭해 빠른 배속으로 끝까지 재생합니다. 다운로드가 있는 HTML에는 내장하기 전 원본을 함께 넘깁니다. 도우미가 이름이 같은 링크를 모두 눌러 받은 파일의 바이트를 원본과 대조합니다. 영상마다 크기, 길이와 종료 동작(`stopped`·`looped`)을 JSON으로 출력하고, `problem`이나 `page_errors`가 있으면 1로 끝납니다. 기본 재생 막대만 있는 영상은 화면 클릭 대신 스크립트로 재생할 수 있으며 이때 `started`가 `script`입니다. 자동 재생 영상은 클릭하지 않고 처음부터 다시 재생하므로(`autoplay`) 클릭 조작은 직접 확인합니다.
 
-`unchecked`에 나온 소리 파일, 내부 프레임과 다운로드는 따로 검사합니다. 영상 밖의 버튼으로만 재생하는 페이지는 `clicking the video did not start playback`으로 실패하므로 그 버튼으로 직접 확인합니다. 자막 표시, 탐색, 피드백과 `http` 주소의 등록 Page도 직접 확인합니다.
+`unchecked`에 나온 소리 파일, 내부 프레임과 다운로드는 따로 검사합니다. 영상 밖의 버튼으로만 재생하는 페이지는 `clicking the video did not start playback`으로 실패하므로 그 버튼으로 직접 확인합니다. 자막 표시, 탐색과 피드백도 직접 확인합니다.
+
+`http://127.0.0.1:<포트>/a/<id>` 형식의 등록 Page 주소를 넘기면 그 주소의 포트에만 연결을 열고 Page 안의 문서를 같은 방법으로 검사합니다. 기본 재생 막대만 있는 영상은 이때 항상 스크립트로 재생합니다. 결과를 등록 기록에 남기는 명령은 [최종 검증](../../../../tk-artifacts/references/library.md#최종-검증)에 있습니다.

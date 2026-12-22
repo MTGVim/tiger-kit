@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -128,6 +129,63 @@ class VideoPageVerificationTests(unittest.TestCase):
                                   "--downloaded", str(download))
         self.assertEqual(status, 0)
         self.assertEqual(result["page_verification"]["muted_playback"], "looped")
+
+    def test_media_check_records_every_video_and_refuses_incomplete_or_foreign_checks(self):
+        folder = self.root / "videos/pair"
+        folder.mkdir(parents=True)
+        digests = {}
+        for name in ("a.mp4", "b.mp4"):
+            (folder / name).write_bytes(name.encode())
+            digests[name] = hashlib.sha256(name.encode()).hexdigest()
+        (folder / "gallery.html").write_text('<video src="a.mp4"></video><video src="b.mp4"></video>', encoding="utf-8")
+        _, registration = self.cli("register", "--id", "videos/pair", "--title", "Pair", "--entry", "gallery.html",
+                                   "--export", "a.mp4", "--export", "b.mp4")
+        url = registration["page_verification"]["view_url"]
+        source = self.root / "check.json"
+
+        def record(*options, **changes):
+            check = {"status": "pass", "url": url, "page_errors": [],
+                     "videos": [{"playback": "stopped"}, {"playback": "stopped"}],
+                     "downloads": [{"original": n, "link": n, "match": True, "sha256": d} for n, d in digests.items()],
+                     "unchecked": {"audio": 0, "iframes": 0, "downloads": ["notes.srt"]}, **changes}
+            source.write_text(json.dumps(check), encoding="utf-8")
+            status, result = self.cli(*self.verification_args(registration), "--media-check", str(source), *options)
+            return status, result["page_verification"]
+
+        status, recorded = record()
+        self.assertEqual((status, recorded["status"], recorded["muted_playback"], recorded["videos"]), (0, "pass", "stopped", 2))
+        self.assertEqual({row["original"]: row["sha256"] for row in recorded["downloads"]}, digests)
+        failures = {
+            "a changed download": {"downloads": [{"original": "a.mp4", "link": "a.mp4", "sha256": "0" * 64}]},
+            "a failed check": {"status": "fail", "videos": [{"problem": "playback did not start"}], "downloads": []},
+            "a page error": {"status": "fail", "page_errors": ["boom"]},
+            "an unrequested loop": {"videos": [{"playback": "stopped"}, {"playback": "looped"}]},
+        }
+        for label, changes in failures.items():
+            with self.subTest(label):
+                status, recorded = record(**changes)
+                self.assertEqual((status, recorded["status"]), (1, "fail"))
+                self.assertTrue(recorded["reason"])
+        self.assertEqual(record("--expect-loop")[1]["status"], "fail")
+        manifest = Path(registration["manifest"])
+        before = manifest.read_bytes()
+        refusals = {
+            "another page": {"url": url + "x"}, "a local file check": {"url": None},
+            "an unchecked video": {"unchecked": {"iframes": 0, "downloads": ["b.mp4"]}},
+            "an inner frame": {"unchecked": {"iframes": 1, "downloads": []}},
+            "no video": {"videos": []}, "no download": {"downloads": []},
+        }
+        for label, changes in refusals.items():
+            with self.subTest(label), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                record(**changes)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            record("--original", "a.mp4")
+        for empty in ("{}", "[]", ""):
+            source.write_text(empty, encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.cli(*self.verification_args(registration), "--media-check", str(source),
+                         "--original", "a.mp4", "--downloaded", str(folder / "a.mp4"))
+        self.assertEqual(manifest.read_bytes(), before)
 
     def test_playback_asset_can_be_verified_even_if_not_a_bundle_export(self):
         ident = "videos/html-player"

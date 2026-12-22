@@ -117,7 +117,17 @@ python3 <installed-tk-artifacts>/scripts/artifact_library.py gc --apply <plan-id
 <a id="최종-검증"></a>
 ## 최종 검증
 
-영상 Page는 등록 결과의 `open_artifacts.view_url`에서 확인합니다. 영상은 [검증 세션 음소거](../../tk-verify/references/browser/references/media-playback-mute.md)를 적용한 뒤 최신 버전을 재생합니다. 마지막에 멈추거나 사용자가 반복을 요청했다면 그 요청대로 재생하는지 확인합니다. 대사 자막이 있으면 첫 발화에서 합의한 방식대로 자막을 표시하는지 확인합니다. Page의 영상 다운로드를 직접 실행하고 받은 파일과 의도한 원본을 지정합니다.
+영상 Page는 등록 결과의 `open_artifacts.view_url`에서 확인합니다. `tk-explain`이 설치되어 있으면 아래 명령 하나로 모든 영상을 음소거한 채 끝까지 재생하고, 다운로드한 파일을 원본과 대조하고, 결과를 기록합니다. Page가 다운로드로 제공하는 영상의 원본을 모두 넘깁니다.
+
+```bash
+node <installed-tk-explain>/references/html/scripts/check-media.mjs "$page_view_url" a.mp4 b.mp4 \
+  | python3 <installed-tk-artifacts>/scripts/artifact_library.py record-page-verification \
+      --id videos/topic --revision "$page_revision" --view-url "$page_view_url" --media-check -
+```
+
+사용자가 반복을 요청했으면 두 명령에 모두 `--expect-loop`를 붙입니다. 검사하지 않은 영상 다운로드나 Page 안에 또 다른 프레임이 있으면 기록하지 않고 이유를 출력합니다. 대사 자막이 있으면 첫 발화에서 합의한 방식대로 자막을 표시하는지는 Page를 열어 따로 확인합니다.
+
+도우미를 쓸 수 없거나, 영상 밖의 버튼으로만 재생하거나, 안에 다른 프레임이 있는 Page는 직접 확인합니다. [검증 세션 음소거](../../tk-verify/references/browser/references/media-playback-mute.md)를 적용한 뒤 최신 버전을 재생하고, 마지막에 멈추거나 사용자가 요청한 대로 반복하는지 확인합니다. Page의 영상 다운로드를 직접 실행하고 받은 파일과 의도한 원본을 지정합니다. 이 형식은 영상 하나의 결과만 남기므로 영상이 여럿이면 마지막에 부른 결과가 남습니다.
 
 ```bash
 python3 <installed-tk-artifacts>/scripts/artifact_library.py record-page-verification \

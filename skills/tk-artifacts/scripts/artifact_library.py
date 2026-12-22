@@ -809,6 +809,30 @@ def publish_registration(root, args, folder, m, missing_primary, requested_asset
             result["local_index_error"] = str(index_error)
     return result
 
+def media_check_result(check, view_url, expect_loop, published, original):
+    """Judge check-media.mjs output for the registered Page: every video and every video download it offers."""
+    if check.get("url") != view_url:
+        raise ValueError("--media-check must come from checking the registered view URL")
+    unchecked = [name for name in check["unchecked"]["downloads"] if Path(name).suffix.lower() in VIDEO_TYPES]
+    if unchecked:
+        raise ValueError("--media-check left video downloads unchecked: " + ", ".join(unchecked))
+    if check["unchecked"]["iframes"]:
+        raise ValueError("--media-check cannot see inside the Page's inner frames; verify those by hand with --playback")
+    rows = [*check["videos"], *check["downloads"]]
+    problems = [str(row["problem"]) for row in rows if row.get("problem")] + [str(e) for e in check["page_errors"]]
+    ending = "looped" if expect_loop else "stopped"
+    problems += [f"unexpected playback ending: {row.get('playback')}" for row in check["videos"]
+                 if not row.get("problem") and row.get("playback") != ending]
+    if problems or check["status"] != "pass":
+        return {"status": "fail", "reason": "; ".join(problems) or "the media check failed"}
+    if not check["videos"] or not check["downloads"]:
+        raise ValueError("passing Page verification requires a played video and a compared download")
+    downloads = [{"original": row["link"] or row["original"], "sha256": row["sha256"]} for row in check["downloads"]]
+    if any(row["sha256"] not in published or row["sha256"] not in original for row in downloads):
+        return {"status": "fail", "reason": "downloaded video differs from the original or the registered Page copy"}
+    return {"status": "pass", "muted_playback": ending, "videos": len(check["videos"]), "downloads": downloads}
+
+
 def record_page_verification(root, args):
     folder, manifest, missing_primary = read_manifest(root, args.id)
     receipt = manifest.get("page_verification")
@@ -825,7 +849,21 @@ def record_page_verification(root, args):
 
     result = {"revision": args.revision, "view_url": args.view_url, "checked_at": now()}
     reason = (args.reason or "").strip()
-    if args.playback == "failed":
+    if args.media_check is not None:
+        if reason or args.original or args.downloaded:
+            raise ValueError("--media-check already carries the playback and download results")
+        entry = (None if missing_primary else manifest.get("primary")) or manifest["entry"]
+
+        def video_digests(base):
+            names = {entry, *manifest["exports"], *manifest.get("page_assets", [])}
+            digests = [file_digest(within(base, name)) for name in names if Path(name).suffix.lower() in VIDEO_TYPES]
+            if Path(entry).suffix.lower() in HTML_TYPES:
+                digests += page_media(within(base, entry)).embedded_downloads().values()
+            return {digest.hex() for digest in digests}
+
+        result.update(media_check_result(args.media_check, args.view_url, args.expect_loop,
+                                         video_digests(published_files), video_digests(folder)))
+    elif args.playback == "failed":
         if not reason or args.downloaded or args.original:
             raise ValueError("failed Page verification requires --reason without download evidence")
         result.update(status="fail", reason=reason)
@@ -1535,8 +1573,11 @@ def main():
     verify.add_argument("--id", required=True)
     verify.add_argument("--revision", required=True)
     verify.add_argument("--view-url", required=True)
-    verify.add_argument("--playback", choices=("stopped", "looped", "failed"), required=True,
-                        help="observed result of playing the registered Page with sound muted")
+    observed = verify.add_mutually_exclusive_group(required=True)
+    observed.add_argument("--playback", choices=("stopped", "looped", "failed"),
+                          help="observed result of playing the registered Page with sound muted")
+    observed.add_argument("--media-check", metavar="FILE",
+                          help="JSON that check-media.mjs printed for the view URL, covering every video; - reads stdin")
     verify.add_argument("--expect-loop", action="store_true", help="the user requested looping")
     verify.add_argument("--reason", help="observed failure, including a failed or incorrect download")
     verify.add_argument("--original", help="embedded download filename or registered video path relative to the bundle")
@@ -1552,6 +1593,11 @@ def main():
         if a.command == "capture-source":
             print(json.dumps(production_source(a.cwd), ensure_ascii=True))
             return
+        if getattr(a, "media_check", None) is not None:
+            # Read before taking the library lock: a piped check can still be playing videos.
+            a.media_check = json.loads(sys.stdin.read() if a.media_check == "-" else Path(a.media_check).read_text(encoding="utf-8"))
+            if not isinstance(a.media_check, dict):
+                raise ValueError("--media-check must be the JSON object check-media.mjs printed")
         root=private_dir(ROOT)
         with locked(root):
             if a.command=="rebuild":result=rebuild(root)

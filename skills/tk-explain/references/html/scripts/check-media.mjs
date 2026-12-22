@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/** Play every video in a local HTML page to its end and compare its downloads with the originals. */
+/** Play every video in a local HTML page or a registered local Page to its end and compare its downloads with the originals. */
+import {createHash} from 'node:crypto';
 import {mkdtemp, readdir, readFile, realpath, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {basename, join} from 'node:path';
@@ -31,8 +32,9 @@ async function click(page, element) {
     return hit && (element.contains(hit) || element.parentElement.contains(hit)) ? {x, y} : null;
   })()`);
   if (!point) return false;
+  const {x, y} = await page.offset();
   for (const type of ['mousePressed', 'mouseReleased']) {
-    await page.cdp('Input.dispatchMouseEvent', {type, ...point, button: 'left', clickCount: 1});
+    await page.cdp('Input.dispatchMouseEvent', {type, x: point.x + x, y: point.y + y, button: 'left', clickCount: 1});
   }
   return true;
 }
@@ -66,14 +68,14 @@ async function playVideo(page, index, expectLoop) {
   row.started = autoplay ? 'autoplay' : 'click';
   let now = null;
   if (autoplay || await click(page, video)) {
-    // Native controls ignore a click on the picture until something is loaded.
+    // Native controls ignore a click on the picture until something is loaded, and always inside a cross-origin frame.
     const started = Date.now();
-    now = await until(async () => await playing() || Date.now() - started > 2000 && (await state()).idle && 'idle', 10000);
+    now = await until(async () => await playing() || Date.now() - started > 2000 && (s => s.idle || page.framed && s.controls && s.paused)(await state()) && 'idle', 10000);
   }
   if (!now || now === 'idle') {
     if (!(await state()).controls) return {...row, problem: 'clicking the video did not start playback'};
     row.started = 'script';
-    await page.cdp('Runtime.evaluate', {expression: `void ${video}.play().catch(() => {})`, userGesture: true});
+    await page.evaluate(`void ${video}.play().catch(() => {})`, {userGesture: true});
     now = await until(playing, 10000);
   }
   if (!now || now.error) return {...row, problem: now ? `playback error: ${now.error}` : 'playback did not start'};
@@ -112,6 +114,7 @@ async function compareDownload(page, link, original, want, scratch) {
   let got;
   row.match = await until(async () => { got = await readFile(join(dir, file)); return got.equals(want); }, 2000);
   row.bytes = got.length;
+  row.sha256 = createHash('sha256').update(got).digest('hex');
   if (!row.match) row.problem = `downloaded bytes differ from the original (${want.length} bytes)`;
   return row;
 }
@@ -130,17 +133,48 @@ async function compareDownloads(page, originals, scratch) {
   return {downloads: rows, unchecked: links.filter(link => !used.has(link.i)).map(link => link.name)};
 }
 
+/** The frame that holds the registered document: Open Artifacts shows it inside its own shell. */
+async function registeredFrame(page) {
+  const top = (await page.cdp('Page.getFrameTree')).frameTree.frame.id;
+  let found = [];
+  await until(async () => {
+    found = [];
+    for (const frame of page.frames().filter(frame => frame.frameId !== top)) {
+      const ready = await page.evaluate(`document.readyState === 'complete' && document.querySelectorAll('video').length`,
+        {contextId: frame.contextId}).catch(() => 0);
+      if (ready) found.push(frame);
+    }
+    return found.length;
+  }, 20000);
+  if (found.length !== 1) throw new Error(found.length ? 'videos are in several frames; check this Page by hand' : 'no video appeared in the Page; confirm it is still registered');
+  const [{contextId, frameId}] = found;
+  await page.cdp('DOM.enable');
+  return {
+    framed: true,
+    cdp: page.cdp,
+    evaluate: (expression, options) => page.evaluate(expression, {contextId, ...options}),
+    async offset() {
+      const {backendNodeId} = await page.cdp('DOM.getFrameOwner', {frameId});
+      const {quads: [[x, y]]} = await page.cdp('DOM.getContentQuads', {backendNodeId});
+      return {x, y};
+    },
+  };
+}
+
 export async function checkMedia(input, originals, {expectLoop = false, width = 1280} = {}) {
-  const url = pathToFileURL(await realpath(input)).href;
+  const registered = /^http:/i.test(input) ? new URL(input) : null;
+  if (registered && (registered.hostname !== '127.0.0.1' || !registered.port)) throw new Error('only a Page served at http://127.0.0.1:<port>/ can be checked');
+  const url = registered ? registered.href : pathToFileURL(await realpath(input)).href;
   const scratch = await mkdtemp(join(tmpdir(), 'tk-check-media-'));
   try {
-    return await withPage(async page => {
-      await page.cdp('Page.addScriptToEvaluateOnNewDocument', {source: `window.__tkErrors = [];
+    return await withPage(async top => {
+      await top.cdp('Page.addScriptToEvaluateOnNewDocument', {source: `window.__tkErrors = [];
         addEventListener('error', e => __tkErrors.push(String(e.message).slice(0, 300)));
         // A dialog would block every later command.
         for (const name of ['alert', 'confirm', 'prompt']) window[name] = () => { __tkErrors.push(name + '() dialog'); };
         addEventListener('unhandledrejection', e => __tkErrors.push(String(e.reason).slice(0, 300)));`});
-      await page.goto(url);
+      await top.goto(url);
+      const page = registered ? await registeredFrame(top) : {...top, offset: () => ({x: 0, y: 0})};
       const count = await page.evaluate(`document.querySelectorAll('video').length`);
       const videos = [];
       for (let i = 0; i < count; i++) videos.push(await playVideo(page, i, expectLoop));
@@ -148,15 +182,15 @@ export async function checkMedia(input, originals, {expectLoop = false, width = 
       const rest = await page.evaluate(`({errors: __tkErrors, audio: document.querySelectorAll('audio').length,
         iframes: document.querySelectorAll('iframe').length})`);
       const problems = [...videos, ...downloads].some(row => row.problem) || !count || rest.errors.length;
-      return {status: problems ? 'fail' : 'pass', videos, downloads, page_errors: rest.errors,
+      return {status: problems ? 'fail' : 'pass', ...(registered ? {url: input} : {}), videos, downloads, page_errors: rest.errors,
         unchecked: {audio: rest.audio, iframes: rest.iframes, downloads: unchecked}};
-    }, {viewport: {width, height: 900}, pipe: true, timeout: 600000});
+    }, {viewport: {width, height: 900}, pipe: true, timeout: 600000, localPort: registered?.port});
   } finally {
     await rm(scratch, {recursive: true, force: true});
   }
 }
 
-const usage = 'Usage: check-media.mjs page.html [original.mp4 ...] [--expect-loop] [--width 320-3840]';
+const usage = 'Usage: check-media.mjs page.html|http://127.0.0.1:<port>/a/<id> [original.mp4 ...] [--expect-loop] [--width 320-3840]';
 try {
   const {values, positionals: [input, ...originals]} = parseArgs({allowPositionals: true,
     options: {'expect-loop': {type: 'boolean'}, width: {type: 'string', default: '1280'}}});

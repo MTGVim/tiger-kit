@@ -36,8 +36,8 @@ function installedChromium() {
   }
 }
 
-// pipe skips the Playwright backend for callers that need raw CDP (page.cdp).
-export async function withPage(action, {viewport = {width: 1280, height: 720}, deviceScaleFactor = 1, timeout = 30000, pipe = false} = {}) {
+// pipe skips the Playwright backend for callers that need raw CDP (page.cdp). localPort needs pipe.
+export async function withPage(action, {viewport = {width: 1280, height: 720}, deviceScaleFactor = 1, timeout = 30000, pipe = false, localPort = null} = {}) {
   const chromium = pipe ? null : installedChromium();
   const executablePath = await chromePath();
   let profile, context, native, denyProxy, interrupted;
@@ -64,7 +64,7 @@ export async function withPage(action, {viewport = {width: 1280, height: 720}, d
     if (interrupted) throw interrupted;
     if (!chromium) {
       if (!pipe) console.error('Capture backend: installed Chrome pipe (Playwright SDK unavailable).');
-      native = await launchChromePipe(executablePath, profile, `http://127.0.0.1:${denyProxy.address().port}`, viewport, deviceScaleFactor);
+      native = await launchChromePipe(executablePath, profile, `http://127.0.0.1:${denyProxy.address().port}`, viewport, deviceScaleFactor, localPort);
       return;
     }
     context = await chromium.launchPersistentContext(profile, {
