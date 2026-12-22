@@ -19,7 +19,7 @@ PIECE = 4000
 SHELL = r"(?:env\s+|sudo\s+)*(?:/[^\s|]*/)?(?:(?:ba|z|da|k)?sh|python[\d.]*|node|perl|ruby|php)\b"
 CLUES = {
     "명령 실행": r"subprocess|child_process|os\.(?:system|popen|exec|spawn)|\bpopen\b|\b(?:exec|eval)\b|\bexec(?:File|Sync|a)|"
-                r"\bspawn|shell\s*[=:]\s*true|new Function|\b(?:ba|z)?sh\s+-\w*c\b|\|\s*" + SHELL + r"|Invoke-Expression|\biex\b|"
+                r"\bspawn|shell\s*[=:]\s*true|new Function|\b(?:ba|z)?sh\s+-\w*c\b|\b(?:python[\d.]*|node|perl|ruby)\s+(?:-\w+\s+){0,3}-\w*[ce]\b|\|\s*" + SHELL + r"|Invoke-Expression|\biex\b|"
                 r"runpy|__import__|importlib|osascript|!`",
     "외부 통신": r"urllib|\brequests\b|httpx|aiohttp|urlopen|http\.client|\bhttps?\.(?:request|get)|['\"](?:node:)?(?:https?|net|tls|dns|dgram)['\"]|"
                 r"\bfetch\s*\(|axios|XMLHttpRequest|WebSocket|sendBeacon|\bsocket(?:server)?\b|net\.connect|smtplib|ftplib|paramiko|"
@@ -27,8 +27,8 @@ CLUES = {
     "URL": r"://",
     "비밀·환경": r"api[_-]?key|token|secret|passw(?:or)?d|credential|keychain|environ\b|getenv|process\.env|\.env\b|\.ssh\b|\.aws\b|\.npmrc|\.netrc|auth\.json",
     "설치·삭제·지속 실행": r"rmtree|\brm\s+-\w*[rf]|os\.remove|unlink|rmSync|rmdir|chmod|\bsudo\b|crontab|launchctl|LaunchAgents|systemctl|"
-                r"\.(?:bash|zsh)rc|\.(?:bash_|z)?profile\b|(?:pre|post)install|\b(?:pip3?|npm|pnpm|yarn|brew|uv|cargo)\s+(?:i|install|add|tool)\b|"
-                r"\bnpx\b|\buvx\b|PreToolUse|PostToolUse|SessionStart",
+                r"\.(?:bash|zsh)rc|\.(?:bash_|z)?profile\b|(?:pre|post)install|\b(?:pip3?|npm|pnpm|yarn|bun|brew|uv|cargo)\s+(?:i|install|add|tool|dlx)\b|"
+                r"\b(?:gem|go|apt(?:-get)?)\s+(?:-\S+\s+){0,3}install\b|\b(?:np|uv|bun|pip)x\b|PreToolUse|PostToolUse|SessionStart",
     "인코딩·역직렬화": r"base64|\batob\b|fromCharCode|fromhex|codecs\.decode|marshal|pickle|yaml\.load\b|coding[:=]\s*(?!utf-?8\b)[\w.-]+|[A-Za-z0-9+/]{200}",
 }
 CLUES = {name: re.compile(pattern, re.I) for name, pattern in CLUES.items()}
