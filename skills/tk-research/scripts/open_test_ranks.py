@@ -126,8 +126,28 @@ def check_figure(page, figure, marker, prefix_length):
     placement.close()
     prefix = page[:page.find(figure) + prefix_length]
     expected = (prefix.count('\n') + 1, len(prefix.rsplit('\n', 1)[-1]))
-    if page.count(figure) != 1 or placement.visible_figures != [expected]:
-        raise ValueError("the final HTML must contain the intact comparison figure in its active body")
+    visible = placement.visible_figures
+    if page.count(figure) == 1 and visible == [expected]:
+        return
+    problem = "the final HTML must contain the intact comparison figure in its active body: "
+    if not visible:
+        raise ValueError(problem + "no visible figure (missing, or inside hidden, template or closed details)")
+    if len(visible) > 1:
+        lines = ", ".join(str(line) for line, _ in visible)
+        raise ValueError(problem + f"{len(visible)} visible figures at lines {lines}; put them in one input JSON")
+    if figure in page:
+        raise ValueError(problem + f"{page.count(figure)} copies of the figure, or the visible one is not the generated one")
+    line, column = visible[0]
+    shown = page[sum(len(row) + 1 for row in page.split("\n")[:line - 1]) + column:]
+    body = figure[prefix_length:]
+    at = next((i for i, (a, b) in enumerate(zip(shown, body)) if a != b), min(len(shown), len(body)))
+    if at == len(body):
+        raise ValueError(problem + "the style block before the figure was changed")
+    value = shown.rfind('"', 0, at) + 1
+    if shown.startswith(("data:", "#tk-media-"), value) and not body.startswith("data:", value):
+        raise ValueError(problem + "media are already embedded; check the page before deliver_page.py")
+    start = max(0, at - 40)
+    raise ValueError(problem + f"it differs from the input JSON; expected {body[start:at + 40]!r}, found {shown[start:at + 40]!r}")
 
 
 def main():
@@ -144,11 +164,15 @@ def main():
                 check_figure(page, figure, "data-tk-open-test-ranks", len(PALETTE))
             except ValueError:
                 legacy = ranking_figure(groups, shared_table=False)
+                if legacy not in page and '<div data-tk-comparison-table>' in page:
+                    raise
                 check_figure(page, legacy, "data-tk-open-test-ranks", len(LEGACY_PALETTE))
             print("Open-test rank markup: PASS")
         else:
             print(figure)
-    except (KeyError, OSError, TypeError, ValueError) as error:
+    except KeyError as error:
+        parser.exit(2, f"missing required field: {error}\n")
+    except (OSError, TypeError, ValueError) as error:
         parser.exit(2, f"{error}\n")
 
 

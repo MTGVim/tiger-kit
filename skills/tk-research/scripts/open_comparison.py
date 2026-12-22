@@ -350,11 +350,15 @@ def main():
                 check_figure(page, fragment, MARKER, len(CSS))
             except ValueError:
                 legacy = figure(manifest, shared_table=False)
+                if legacy not in page and '"tk-oc-summary" data-tk-comparison-table' in page:
+                    raise
                 check_figure(page, legacy, MARKER, len(LEGACY_CSS))
             print("Open comparison gallery markup: PASS")
         else:
             print(fragment)
-    except (KeyError, OSError, TypeError, ValueError) as error:
+    except KeyError as error:
+        parser.exit(2, f"missing required field: {error}\n")
+    except (OSError, TypeError, ValueError) as error:
         parser.exit(2, f"{error}\n")
 
 
