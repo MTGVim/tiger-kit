@@ -39,7 +39,7 @@ Top 후보 영역의 기본 기준점은 조사 당시 [추천식으로 계산�
 3. 원본에 표시된 지수 버전을 `benchmark.version`에 넣습니다. 공식 공개일과 공개월은 확인한 경우에 기록합니다.
 4. 공식 호스트 목록과 지수에서 계열별 최신 모델을 확인해 `lifecycle: latest`로 기록합니다.
 
-반복 조회는 공개 요약으로 지수 버전과 모델 목록을 확인한 뒤 모델·effort별 수치는 공개 페이지의 내장 데이터에서 읽습니다. 현재 공식 구독 목록과 모델 상태를 확인한 스냅샷을 준비합니다. 도우미가 채울 `score`, `cost`, `minutes`는 `null`로 두고, 지수의 모델 주소가 모델 ID와 다르면 `benchmarkSlug`에 공개 모델 페이지의 slug를 넣습니다.
+반복 조회는 공개 요약으로 지수 버전과 모델 목록을 확인한 뒤 모델·effort별 수치는 공개 페이지의 내장 데이터에서 읽습니다. 현재 공식 구독 목록과 모델 상태를 확인한 스냅샷을 준비합니다. 도우미가 채울 `score`, `cost`, `minutes`는 `null`로 두고, 지수의 모델 주소가 모델 ID의 점을 `-`로 바꾼 값과도 다르면 `benchmarkSlug`에 공개 모델 페이지의 slug를 넣습니다. 도우미는 지수 버전이 현행과 같으면 비어 있는 `benchmark.current`를 `true`로 채웁니다.
 
 ~~~bash
 python3 <tk-route>/scripts/refresh_research.py <bundle>/today.json > <bundle>/research.json

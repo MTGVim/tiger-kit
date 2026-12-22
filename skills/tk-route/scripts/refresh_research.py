@@ -105,8 +105,13 @@ def read_model(job):
         return {}
 
 
+def benchmark_slug(model):
+    # Artificial Analysis writes gpt-6.3-astra as gpt-6-3-astra. read_model drops a page whose release slug differs.
+    return model.get("benchmarkSlug", model["id"].replace(".", "-"))
+
+
 def inventory(data):
-    return {(m["provider"], m["id"], m.get("benchmarkSlug", m["id"]), m.get("lifecycle")):
+    return {(m["provider"], m["id"], benchmark_slug(m), m.get("lifecycle")):
             {r["effort"]: r for r in m["rows"]} for m in data["models"]}
 
 
@@ -149,8 +154,10 @@ def refresh(data, previous=None, *, as_of=None):
         raise ValueError("오늘 확인한 모델 목록과 구독 범위를 포함한 스냅샷이 필요합니다.")
     benchmark = data["benchmark"]
     current = index_version(download(SITE))
-    if current != benchmark["version"] or benchmark.get("current") is not True:
-        raise ValueError(f"현행 지수는 {current}입니다. 이번 스냅샷의 지수와 모델 목록을 확인하세요.")
+    if current != benchmark["version"]:
+        raise ValueError(f"현행 지수는 {current}인데 스냅샷은 {benchmark['version']}입니다. 이번 스냅샷의 지수와 모델 목록을 확인하세요.")
+    if benchmark.setdefault("current", True) is not True:
+        raise ValueError(f"현행 지수는 스냅샷과 같은 {current}인데 benchmark.current가 false입니다. 이 값을 확인하세요.")
     old_rows = {}
     old_origins = {}
     if previous is not None:
@@ -158,7 +165,7 @@ def refresh(data, previous=None, *, as_of=None):
         old = inventory(previous)
         new = inventory(data)
         if (previous.get("scope") != data["scope"] or old_providers.keys() != providers.keys()
-                or old_date > collected or previous["benchmark"].get("current") is not True
+                or old_date > collected or previous["benchmark"].get("current", True) is not True
                 or previous["benchmark"]["version"] != current
                 or candidate_scope(old) != candidate_scope(new)):
             raise ValueError("이전 자료의 지수, 공급사, 모델·effort 또는 구독 범위가 달라 재사용할 수 없습니다.")
@@ -169,7 +176,7 @@ def refresh(data, previous=None, *, as_of=None):
     models = data["models"]
     jobs = []
     for model in models:
-        slug = model.get("benchmarkSlug", model["id"])
+        slug = benchmark_slug(model)
         if not isinstance(slug, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
             raise ValueError(f"잘못된 Artificial Analysis 모델 slug: {slug!r}")
         jobs.append((slug, model["provider"], current))
