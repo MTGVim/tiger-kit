@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Place WAV clips at absolute times and export a bounded mono narration track."""
+"""Place WAV clips at absolute times and export a bounded mono narration track.
+
+A timeline with "scenes" instead of "clips" gets its times from the WAVs and prints the scene schedule."""
 
 import argparse
 from fractions import Fraction
@@ -10,6 +12,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 import wave
+
+from caption_times import load
 
 
 SAMPLE_RATE = 48_000
@@ -24,7 +28,7 @@ def samples(seconds):
 
 def place(timeline, output, ffmpeg, ffprobe):
     timeline = timeline.resolve()
-    data = json.loads(timeline.read_text(encoding="utf-8"))
+    data = load(timeline, ffmpeg)
     total = samples(data["duration_s"])
     clips = data["clips"]
     if not total or not isinstance(clips, list) or not clips:
@@ -80,6 +84,7 @@ def place(timeline, output, ffmpeg, ffprobe):
                 raise ValueError("output WAV does not match the requested timeline")
         # Publishing a new name atomically also preserves a concurrent writer's output.
         os.link(staged, output)
+    return data
 
 
 def main():
@@ -90,11 +95,17 @@ def main():
     parser.add_argument("--ffprobe", default="ffprobe")
     args = parser.parse_args()
     try:
-        place(args.timeline, args.out, args.ffmpeg, args.ffprobe)
+        data = place(args.timeline, args.out, args.ffmpeg, args.ffprobe)
     except subprocess.CalledProcessError as error:
-        parser.exit(1, f"{Path(error.cmd[0]).name} failed: {error.stderr.strip()}\n")
+        stderr = error.stderr if isinstance(error.stderr, str) else error.stderr.decode(errors="replace")
+        parser.exit(1, f"{Path(error.cmd[0]).name} failed: {stderr.strip()}\n")
     except (OSError, EOFError, ValueError, TypeError, KeyError, wave.Error, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"{error}\n")
+    if "scenes" in data:
+        rows = [{"id": scene.get("id"), "start_s": scene["start_s"], "duration_s": scene["duration_s"],
+                 "at_s": [clip["at_s"] for clip in scene.get("clips", [])]} for scene in data["scenes"]]
+        print(f'{{"duration_s": {data["duration_s"]}, "scenes": [\n'
+              + ",\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "]}")
     return 0
 
 
