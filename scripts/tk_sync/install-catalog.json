@@ -164,19 +164,9 @@
         "tk-writing"
       ]
     },
-    "tk-pr-media": {
-      "requires": [
-        "tk-ask-repo",
-        "tk-pr-open",
-        "tk-questioning",
-        "tk-verify",
-        "tk-writing"
-      ]
-    },
     "tk-pr-open": {
       "requires": [
         "tk-ask-repo",
-        "tk-pr-media",
         "tk-questioning",
         "tk-verify",
         "tk-writing"
@@ -294,7 +284,7 @@
         "tk-audio",
         "tk-delegation",
         "tk-explain",
-        "tk-pr-media",
+        "tk-pr-open",
         "tk-questioning",
         "tk-skill-vet",
         "tk-verify",

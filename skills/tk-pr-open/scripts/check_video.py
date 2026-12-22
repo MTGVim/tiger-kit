@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check one MP4 against the native video attachment rules of references/video-upload.md.
+"""Check one MP4 against the native video attachment rules of references/attachments.md.
 
 Mechanical part only: MP4 container (not QuickTime), size limit, duration, exactly one H.264
 video stream (8-bit yuv420p), no audio or one mono AAC stream, and a full decode without errors.

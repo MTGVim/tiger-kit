@@ -168,19 +168,19 @@ fi""")
         lock = state / 'skills/.skill-lock.json'
         lock.parent.mkdir(parents=True)
         lock.write_text(json.dumps({'skills': {
-            'tk-tts': {'source': source}, 'tk-audio': {'source': source},
+            'tk-tts': {'source': source}, 'tk-audio': {'source': source}, 'tk-pr-media': {'source': source},
         }}))
         self.env.update(XDG_STATE_HOME=str(state), SKILL_LOCK=str(lock))
         shared = self.home / '.agents/skills'
         host = self.home / '.claude/skills'
         for root in (shared, host):
-            previous = root / 'tk-tts'
-            previous.mkdir(parents=True)
-            (previous / 'SKILL.md').write_text('previous')
+            for name in ('tk-tts', 'tk-pr-media'):
+                (root / name).mkdir(parents=True)
+                (root / name / 'SKILL.md').write_text('previous')
         self.command('skills', """if [[ "$1" == --help ]]; then
     printf '  --source <source>\\n'
 else
-    printf '%s\\n' 'Warning: The following skills from MTGVim/tiger-kit appear to have been deleted upstream:' '  • tk-tts' 'Skipping deletion in non-interactive mode.'
+    printf '%s\\n' 'Warning: The following skills from MTGVim/tiger-kit appear to have been deleted upstream:' '  • tk-tts' '  • tk-pr-media' 'Skipping deletion in non-interactive mode.'
     exit ${SKILLS_UPDATE_EXIT:-0}
 fi""")
         fake_package = self.bin / 'node_modules/skills'
@@ -221,10 +221,12 @@ exports.removeSkills = async ([name]) => {
                 result = subprocess.run(command, env=env, text=True, capture_output=True)
                 self.assertEqual(result.returncode, 1 if stage == 'failed-update' else 0,
                                  result.stderr)
+                self.assertEqual('대신 tk-pr-open을 사용하세요.' in result.stdout, stage == 'old-cli')
                 for root in (shared, host):
                     self.assertEqual((root / 'tk-tts').exists(), stage != 'ready', result.stdout)
-        backup, = (state / 'tiger-kit/retired-skills').glob('*/restore.json')
-        self.assertEqual(json.loads(backup.read_text())['name'], 'tk-tts')
+                    self.assertFalse((root / 'tk-pr-media').exists(), result.stdout)
+        backups = (state / 'tiger-kit/retired-skills').glob('*/restore.json')
+        self.assertEqual(sorted(json.loads(path.read_text())['name'] for path in backups), ['tk-pr-media', 'tk-tts'])
 
     def test_global_update_does_not_consume_input_for_retired_packages(self):
         self.command('npx.skills', 'if read -r line; then exit 5; fi')

@@ -1,7 +1,7 @@
 ---
 name: tk-pr-open
-description: "검증된 현재 브랜치 `commit`을 하나의 GitHub `pull request` 또는 필요한 경우 reviewable `stacked PR`로 준비·발행하며, 원격 발행은 정확한 작업 범위·대상에 대한 명시적 승인을 확인합니다."
-argument-hint: "[<저장소 또는 브랜치>]"
+description: "검증된 현재 브랜치 `commit`을 하나의 GitHub `pull request` 또는 필요한 경우 reviewable `stacked PR`로 준비·발행하며, 원격 발행은 정확한 작업 범위·대상에 대한 명시적 승인을 확인합니다. 기존 PR에 로컬 이미지·GIF·WebP·MP4만 첨부해 달라는 요청도 처리합니다."
+argument-hint: "[<저장소 또는 브랜치> | <PR과 로컬 미디어 경로>]"
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -16,15 +16,16 @@ metadata:
 ## 사용법
 
 ```text
-/tk-pr-open [<저장소 또는 브랜치>]
+/tk-pr-open [<저장소 또는 브랜치> | <PR과 로컬 미디어 경로>]
 ```
 
 ```text
 /tk-pr-open 현재 브랜치의 PR을 준비해 줘
 /tk-pr-open feature/settings 브랜치에서 draft PR을 준비해 줘
+/tk-pr-open PR #42 본문에 ./screen.png를 첨부해 줘
 ```
 
-검증한 커밋으로 PR을 준비합니다. 원격 발행은 정확한 범위와 대상에 대한 명시적 승인이 필요합니다.
+검증한 커밋으로 PR을 준비합니다. 원격 발행은 정확한 범위와 대상에 대한 명시적 승인이 필요합니다. 기존 PR에 이미지나 영상만 올릴 때는 제목과 다른 본문을 그대로 둡니다.
 
 ## 공통 저작 품질 관문
 
@@ -58,6 +59,14 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 실제 산출물과 검증 결과로 완료를 판정합니다. 새로운 중대한 결정, 범위·권한 변경이나 사용자만 제공할 수 있는
 입력이 누락된 경우에만 질문합니다. 호출과 복구된 산출물은 근거로 사용하고 기존 권한을 유지합니다. 원격 작업과
 파괴적 작업은 로컬 승인과 별개로 정확한 행동·대상의 명시적 승인을 받은 뒤에 수행합니다.
+
+<a id="attach-only"></a>
+## 기존 PR에 첨부만 하는 요청
+
+기존 PR에 로컬 이미지나 영상만 올려 달라는 요청은 [첨부만 하기](references/attachments.md#attach-only)로 처리하고 아래 발행 절차는 건너뜁니다. 다른 스킬이 검증한 미디어를 기존 PR에 올려 달라고 넘긴 경우도 같습니다. 이 요청으로 커밋, push, 제목 변경이나 PR 상태 변경을 하지 않습니다.
+
+<a id="publication-entry"></a>
+## PR 발행 요청
 
 `/tk-pr-open`, `$tk-pr-open`, 호스트 스킬 선택기를 통한 선택, `현재 브랜치로 PR 열어줘` 또는 이미 구현된 현재 브랜치를 리뷰 가능한 stacked PR로 나누라는 요청처럼 PR 발행을 생성하거나 업데이트하려는 의도가 명시적일 때 시작합니다. 구현 완료 보고에서 사용자가 PR 준비를 선택한 경우에도 발행 자료를 준비합니다. [검토 대상 대조](references/approval-packet.md#reviewed-publication-target)에서 같은 변경에 대해 허용된 리뷰 생략 결정을 재사용합니다.
 
@@ -134,13 +143,15 @@ PR 제목·본문을 작성하거나 업데이트하기 전에 [PR 본문 준비
 <a id="publication"></a>
 ## 발행
 
-원격 작업 직전에 저장소, 계정, 소스 브랜치, `HEAD`, base, 기존 `PR`, 템플릿 출처와 스택 브랜치 이름 충돌 여부를 다시 확인합니다.
+원격 작업 직전에 저장소, 계정, 소스 브랜치, `HEAD`, base, 기존 `PR`, 템플릿 출처와 스택 브랜치 이름 충돌 여부를 다시 확인합니다. 첨부가 있으면 push 전에 [올리기 전 확인](references/attachments.md#before-upload)을 마칩니다.
 승인 자료의 [검토 대상 대조](references/approval-packet.md#reviewed-publication-target)에 따라 현재 head/tree와 diff 기준을 다시 읽고 승인한 비교 결과가 여전히 유효한지 확인합니다. 최종 승인한 후보에서 추가 변경이 생겼거나 승인한 비교 결과를 입증할 근거가 없으면 원격 쓰기를 보류하고 해당 선택·확인 단계로 돌아갑니다. 테스트·정적 검사를 필수 독립 리뷰 대신 사용하지 않습니다.
 기존 `PR`의 `actual state`가 승인된 `plan`과 중대하게 다르면 승인을 무효화합니다.
 중대한 `drift`가 있으면 승인을 무효화합니다.
 
 원격 상태 변경(`push`, PR 생성·업데이트, `gh pr ready`, `gh pr edit`)은 로컬 정리와 별도의 도구 호출에서 실행합니다. 정리 거부가 발행 결과를 차단하거나 가리지 않도록 원격 결과를 독립적으로 기록하고 재확인합니다.
 연결 티켓이 있으면 발행 전에 [티켓 인수 조건과 부가 원격 행동](references/approval-packet.md#additional-remote-actions)에 따라 인수 조건과 근거를 대조합니다. Draft를 포함해 티켓 전이가 필요하면 정확한 전이를 최종 발행 자료에 포함합니다. 승인 범위에 든 전이만 PR 발행 성공을 확인한 뒤 수행합니다.
+
+필수 근거와 선택한 첨부는 [첨부 절차](references/attachments.md#write-and-attach)에 따라 올립니다. `single`에서는 PR을 만들거나 고치는 명령에 `--attach`를 함께 넘기고, `stacked`에서는 제출한 뒤 계층별 PR 본문을 고칠 때 함께 넘깁니다.
 
 `single`에서는 정확히 승인된 `refspec`만 push하고 지정된 `PR`만 생성하거나 업데이트합니다.
 `create`에서는 승인된 `PR state`를 적용하고, `update`에서는 명시적으로 승인된 경우에만 상태를 바꿉니다.
@@ -150,7 +161,7 @@ PR 제목·본문을 작성하거나 업데이트하기 전에 [PR 본문 준비
 `merge`, `close`, `tag`, `release`를 수행하거나 보존된 소스 브랜치를 삭제하거나 무관한 ref를 정리하지 않습니다.
 
 발행을 생성하거나 업데이트한 뒤 원격 상태를 다시 읽습니다. `single`에서는 URL, `head SHA`, 실제 `draft | ready` 상태, 템플릿 준수와 근거 상태를 검증합니다. `stacked`에서는 기계 판독 스택 상태를 사용하고 모든 PR의 URL, head/base 관계, 상태, 정확한 제목·본문, 템플릿 준수와 근거 상태를 다시 읽습니다.
-각 PR이 만들어지거나 갱신되면 필수 근거와 선택한 첨부를 `tk-pr-media`에 맡기고 최종 본문과 첨부를 대조합니다.
+최종 본문과 첨부를 대조합니다.
 제목·본문 수정과 첨부까지 마친 뒤, PR마다 열린 상태, head SHA, base, `draft | ready`와 정확한 제목·본문의 대조를 설치된 도우미 한 번으로 수행합니다. 첨부를 반영한 최종 승인 본문을 UTF-8 파일로 넘깁니다. 줄바꿈 형식(CRLF)과 본문 끝 공백 차이는 같다고 봅니다.
 
 ```sh

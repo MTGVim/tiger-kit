@@ -645,6 +645,21 @@
         "tk-pr-media": "cb41fb2e48f3df83f6ce264b6e9da1ba215f88799989d902ebd4f1dbd951ae49",
         "tk-pr-open": "5413d195e41a2bb43c8329fc8857f8b8e4cfe65846234d96f0f96e15bf48582f"
       }
+    },
+    {
+      "revision": "222dd91e949558ed9276fa3254b7952e3c5e059e",
+      "packages": [
+        "tk-pr-media"
+      ],
+      "fingerprints": {
+        "tk-explain": "9cf5cd7c7c55b183972975d3464dbaeb417ba4342b34c3ecd4a6e81eb9ec24eb",
+        "tk-pr-media": "09d4f21d08e148b9d090c6df214b31014c9a04acafd3da69e7e234fc1bf3e61f",
+        "tk-pr-open": "06e7f33cdc72a10d5708d0dfbcd67f33ce6651a222cd09b5c5072becaba1e651",
+        "tk-update": "33448ea0600507876e87bb44c682cf3396623d40e68a11ea42e793f43ea39ca7",
+        "tk-verify": "bc0f5075ed25e98e26b7e772cca6a486a27960244c698047a0e109d44f5b7e23",
+        "tk-video": "d278ad9e017a34dd57b86d9c852c17859529eaa90845662c45c9eaf945d0519f",
+        "tk-wizard": "b055bd744ab89f035bde990b949eb67d9d47435f0fffe0245c19ef953d7ed64d"
+      }
     }
   ],
   "replacements": {
@@ -740,6 +755,9 @@
     ],
     "tk-pr-comics": [],
     "tk-char": [],
-    "tk-comics": []
+    "tk-comics": [],
+    "tk-pr-media": [
+      "tk-pr-open"
+    ]
   }
 }

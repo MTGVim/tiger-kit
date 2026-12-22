@@ -164,6 +164,14 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 npx skills remove tk-pr-image --global --agent claude-code codex hermes-agent
 ```
 
+## PR 미디어 첨부를 `tk-pr-open`에 통합
+
+`/tk-pr-media`로 하던 요청은 `/tk-pr-open PR #42 본문에 ./screen.png를 첨부해 줘`처럼 바꿉니다. 이미지, GIF, WebP와 영상을 모두 GitHub CLI의 `--attach`로 올리므로 `gh` 2.99.0 이상이 필요합니다. [첨부 절차](skills/tk-pr-open/references/attachments.md) · [바꾼 이유](docs/adr/0044-gh-attach-flag-and-pr-media-merge.md)
+
+`/tk-update`를 실행하면 원본에서 삭제된 `tk-pr-media`를 수정한 내용까지 백업한 뒤 제거합니다. 직접 정리하려면 [기존 설치 이전](#entrypoint-consolidation)에 따라 `--skill tk-pr-media --replacement tk-pr-open`으로 보관을 미리 봅니다. 직접 정리할 때는 수정한 사본과 다른 패키지가 아직 사용하는 사본을 보존합니다.
+
+TigerKit은 `gh-attach` 확장을 더 이상 쓰지 않습니다. 다른 곳에서 쓰지 않으면 `gh extension remove attach`로 제거할 수 있습니다. 스택 PR에 쓰는 `gh-stack`은 그대로 둡니다. 확장으로 올린 예전 이미지는 각 저장소의 `refs/uploads/issues/<번호>`에 있으므로 그 ref를 지우지 않습니다.
+
 <a id="tiger-comics"></a>
 ## `tk-comics`와 `tk-char`를 tiger-comics로 분리
 

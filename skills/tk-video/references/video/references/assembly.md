@@ -117,7 +117,7 @@ Hard 자막은 실제 `subtitles` 필터를 사전 점검하고 `filename` 옵�
 
 UI 녹화(`evidence`)의 기본 hard 자막은 검정 하단 band(`pad`)를 추가하여 전체 UI를 보존합니다. 기본 명목 글자 크기는 최종 출력 높이의 5%입니다. `--caption-size <px>`로 재정의합니다(양수이며 최대 원본 높이의 절반). Band는 글자 높이 2개를 담으며 최소 48px입니다. 도우미는 크기와 가운데 정렬 세로 여백을 libass의 288-unit SRT 좌표계로 변환합니다. Receipt는 명목 `caption_size_px`와 `caption_band_px`를 노출합니다. 실제 글리프 경계는 설치 font에 따라 달라집니다. 한국어 자막의 글꼴 후보와 배포 조건은 [한글 글꼴 참고](korean-fonts.md)를 확인합니다. Soft 자막 style은 player가 계속 담당합니다. 디코딩 frame에서 글리프 지원, 줄바꿈과 band 넘침을 검사하고 필요하면 자막을 줄이거나 나눕니다. Render된 explainer 카드는 작성한 레이아웃을 유지합니다.
 
-인코딩 실패는 exit 1과 범위가 제한되고 민감 정보가 제거된 진단을 반환하며 입력과 이전 출력을 보존합니다. 준비된 출력은 exit 0을 반환합니다. 무관한 파일을 덮어쓰거나 용량이 큰 GIF를 잃지 않습니다. 5MiB는 목표이며 눈에 보이는 경고를 제공합니다. 미리 만들어 검사한 GIF는 `tk-pr-media`를 통해 이미지로 업로드합니다. Extension 측 `--gif` 조립에는 별도로 선택한 발행이 필요합니다.
+인코딩 실패는 exit 1과 범위가 제한되고 민감 정보가 제거된 진단을 반환하며 입력과 이전 출력을 보존합니다. 준비된 출력은 exit 0을 반환합니다. 무관한 파일을 덮어쓰거나 용량이 큰 GIF를 잃지 않습니다. 5MiB는 목표이며 눈에 보이는 경고를 제공합니다. 검사를 마친 GIF를 PR에 올릴 때는 [tk-pr-open의 첨부 절차](../../../../tk-pr-open/references/attachments.md)를 따릅니다.
 
 <a id="caption-splitting"></a>
 ## 긴 자막의 의미 단위 분할

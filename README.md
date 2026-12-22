@@ -124,11 +124,10 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-pr-open](skills/tk-pr-open/SKILL.md) | `hybrid` | 검증된 변경의 PR 발행을 준비하고 승인된 작업을 수행합니다. |
+| [tk-pr-open](skills/tk-pr-open/SKILL.md) | `hybrid` | 검증된 변경의 PR 발행을 준비하고 승인된 작업을 수행합니다. 기존 PR에 이미지·영상만 첨부하는 요청도 처리합니다. |
 | [tk-pr-respond](skills/tk-pr-respond/SKILL.md) | `hybrid` | 한 PR에서 사람이 남긴 지적은 사용자와 대응 방향을 정하고, 봇 지적과 CI 실패는 근거를 확인해 처리합니다. |
 | [tk-pr-rebase](skills/tk-pr-rebase/SKILL.md) | `hybrid` | 지정 PR의 기준 브랜치 갱신과 `tk-pr-sweep`·`tk-pr-respond`의 승인된 작업 넘김을 처리합니다. |
 | [tk-pr-sweep](skills/tk-pr-sweep/SKILL.md) | `user` | 여러 PR에 같은 리뷰 대응 기준을 적용하고 막힌 PR과 독립적인 승인 작업을 계속합니다. Draft에 남은 브라우저 검증은 PR별로 이어갑니다. |
-| [tk-pr-media](skills/tk-pr-media/SKILL.md) | `hybrid` | PR에 로컬 이미지·GIF·영상을 올립니다. |
 
 ### 이해·연구·학습
 

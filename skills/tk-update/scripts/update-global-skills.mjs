@@ -17,6 +17,7 @@ const lockPath = process.env.XDG_STATE_HOME
 
 const audioSkills = new Set(['tk-tts', 'tk-music', 'tk-sfx']);
 const tigerKitSources = new Set(['MTGVim/tiger-kit', 'https://github.com/MTGVim/tiger-kit']);
+const replacements = { 'tk-pr-media': 'tk-pr-open' };
 const audioInstallCommand = 'uv tool install git+https://github.com/MTGVim/tiger-audio --python 3.12';
 
 const routineUpdateOutput = [
@@ -300,6 +301,9 @@ async function main() {
                 throw new Error('설치 경로나 설치 장부에 항목이 남아 있습니다.');
             }
             console.log(`  제거 완료  ${JSON.stringify(name)}`);
+            if (Object.hasOwn(replacements, name) && matches(lock[name], tigerKitSources)) {
+                console.log(`    대신 ${replacements[name]}을 사용하세요.`);
+            }
         } catch (error) {
             failed = true;
             console.error(`  제거 실패  ${JSON.stringify(name)} (${error.message})`);

@@ -203,7 +203,7 @@ ready -> gh stack submit --auto --open
 <a id="restore-exact-pr-metadata"></a>
 ## 정확한 PR 메타데이터 복원
 
-`gh stack submit --auto`는 브랜치나 커밋 메타데이터에서 PR 제목·본문을 도출할 수 있습니다. 제출 후 `gh stack view --json`으로 승인된 각 계층을 실제 PR에 대응시킨 뒤, 해당 PR만 정확히 승인된 제목·본문과 상태로 수정합니다.
+`gh stack submit --auto`는 브랜치나 커밋 메타데이터에서 PR 제목·본문을 도출할 수 있습니다. 제출 후 `gh stack view --json`으로 승인된 각 계층을 실제 PR에 대응시킨 뒤, 해당 PR만 정확히 승인된 제목·본문과 상태로 수정합니다. 첨부가 있는 계층은 본문을 고치는 `gh pr edit`에 [`--attach`](attachments.md#write-and-attach)를 함께 넘깁니다.
 
 모든 PR을 다시 읽고 다음을 확인합니다.
 

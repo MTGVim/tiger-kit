@@ -2,6 +2,7 @@
 
 - 상태: Accepted
 - 날짜: 2026-11-03
+- 변경: PR 미디어의 `gh-attach` 기본 경로는 [ADR 0044](0044-gh-attach-flag-and-pr-media-merge.md)에서 `gh`의 `--attach`로 대체했습니다.
 
 ## 맥락
 
