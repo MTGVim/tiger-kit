@@ -138,6 +138,8 @@ python3 /absolute/installed-skills/tk-merge-conflict/scripts/conflict_state.py v
 <a id="completion-report"></a>
 ## 완료 보고
 
+사용자에게 보내는 마지막 응답은 [종결 카드](../tk-writing/references/delivery.md#closure-card)로 시작합니다. 제목은 `🧩 충돌을 해결했습니다`, 진행 줄은 `충돌 해결 → 검증 → 마무리 → push`입니다. `push`는 요청받았을 때만 넣습니다.
+
 비어 있지 않은 섹션만 `Operation`, `Resolution`, `Verification`, `Follow-up` 순서로 사용합니다.
 `Operation`에는 `kind`, `state`, `stage`, `status`, 미검증 항목, `reference`와
 `continue` 결과를 넣습니다. `Resolution`에는 충돌, 의도와 선택한 결과를 넣고, `Verification`에는

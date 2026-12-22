@@ -58,6 +58,8 @@ metadata:
 
 ## 완료 보고
 
+사용자에게 보내는 마지막 응답은 [종결 카드](../tk-writing/references/delivery.md#closure-card)로 시작합니다. 제목은 `📝 문서를 고쳤습니다`이고 진행 줄은 생략합니다.
+
 변경 경로, 용어·결정 또는 문서의 목적, 확인한 근거와 검증 결과를 전달합니다. 실제 상태 하나를 표시합니다.
 `Pass | Blocked | Unverifiable | Fail`.
 
