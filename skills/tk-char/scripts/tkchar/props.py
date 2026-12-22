@@ -164,4 +164,4 @@ def prop(name):
             + e(-6, -1, 5, 5, "white")
             + e(32, -16, 4, 4, red)
         )
-    raise ValueError(name)
+    raise ValueError(f"소품 {name!r} 대신 {' '.join(PROPS)} 중에서 고르세요.")

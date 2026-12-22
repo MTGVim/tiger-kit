@@ -298,13 +298,15 @@ def character(
     wear="",
     traits=None,
 ):
-    if (
-        k not in COATS
-        or emotion not in MOODS
-        or pose not in POSES
-        or angle not in VIEWS
+    for key, value, allowed in (
+        ("name", k, COATS),
+        ("emotion", emotion, MOODS),
+        ("pose", pose, POSES),
+        ("angle", angle, VIEWS),
+        ("wear", wear or WEAR[0], WEAR),
     ):
-        raise ValueError(f"Unknown character option: {k} {emotion} {pose} {angle}")
+        if value not in allowed:
+            raise ValueError(f"{key}={value!r} 대신 {' '.join(allowed)} 중에서 고르세요.")
     c = f"url(#{k})"
     bird = k == "chiro"
     bit = k == "bit"

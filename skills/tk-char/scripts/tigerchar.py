@@ -24,8 +24,24 @@ from tkchar.drawing import *
 
 if __name__ == "__main__":
     import argparse
+    from inspect import signature
 
-    parser = argparse.ArgumentParser(description="캐릭터와 세 방향 시트를 그립니다.")
+    choices = dict(
+        name=COATS, emotion=MOODS, pose=POSES, angle=VIEWS, wear=WEAR, held=PROPS
+    )
+    parser = argparse.ArgumentParser(
+        description="캐릭터와 세 방향 시트를 그립니다.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="\n".join(
+            [
+                "대본에서는 from tigerchar import actor, person, sheet로 씁니다.",
+                *(f"{f.__name__}{signature(f)}" for f in (actor, person, sheet)),
+                *(f"  {k}: {' '.join(v)}" for k, v in choices.items()),
+                "person 속성(hair, skin, iris는 다른 #rrggbb도 됩니다)",
+                *(f"  {k}: {' '.join(v)}" for k, v in OPTIONS.items()),
+            ]
+        ),
+    )
     parser.add_argument("action", choices=["check", "sheet", "studio"])
     parser.add_argument("output", nargs="?", type=Path)
     parser.add_argument("--name", choices=sorted(COATS), default="tom")

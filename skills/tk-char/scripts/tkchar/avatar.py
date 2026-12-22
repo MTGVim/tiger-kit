@@ -45,7 +45,10 @@ def person(seed, **changes):
                 k in ("hair", "iris", "skin") and re.fullmatch("#[a-fA-F0-9]{6}", v)
             )
         ):
-            raise ValueError(k)
+            color = " #rrggbb" if k in ("hair", "iris", "skin") else ""
+            raise ValueError(
+                f"{k}={v!r} 대신 {' '.join(OPTIONS.get(k, OPTIONS))}{color} 중에서 고르세요."
+            )
     result = {k: changes.get(k, pick(seed, k)) for k in OPTIONS}
     if result["detail"] == "beard" and "detail" not in changes:
         result["detail"] = "none"
