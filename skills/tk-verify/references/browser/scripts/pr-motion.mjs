@@ -22,8 +22,9 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
   assert(Array.isArray(steps) && steps.length && nonempty(steps[0].caption) && steps.every(step =>
     Array.isArray(step.path) && step.path.length && step.path.every(nonempty)), '단계마다 현재 위치가, 첫 단계에는 자막이 필요합니다.')
   await mkdir(dir) // 이전 녹화를 덮어쓰지 않습니다.
-  const page = await context.newPage()
+  let page
   try {
+    page = await context.newPage()
     await page.setViewportSize(SIZE[format])
     const stageUrl = new URL('/__tigerkit-pr-stage', url).href
     await page.route(stageUrl, route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: stageHtml }))
@@ -56,12 +57,17 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
       if (step.caption) assert(await stage('caption', step.caption), '자막이 자막 자리를 넘습니다. 문장을 줄이세요.')
     }
 
+    const helper = async (method, ...args) => {
+      await frame.waitForFunction(() => window.__tigerkitCapture) // 새 화면에서는 요소가 도우미보다 먼저 보일 수 있습니다.
+      if (method) await frame.evaluate(([m, a]) => window.__tigerkitCapture[m](...a), [method, args])
+    }
+
     await stage('look')
     await describe(steps[0])
     await wait(600)
-    const session = await context.newCDPSession(page), frames = []
+    const session = await context.newCDPSession(page), received = []
     session.on('Page.screencastFrame', event => {
-      frames.push([event.metadata.timestamp, event.data])
+      received.push([event.metadata.timestamp, event.data])
       session.send('Page.screencastFrameAck', { sessionId: event.sessionId }).catch(() => {})
     })
     await session.send('Page.startScreencast', { format: 'png' })
@@ -70,6 +76,7 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
       const focus = await rect(step.focus ?? step.click)
       if (i) await describe(step)
       await stage('look', focus)
+      await helper()
       if (step.type) {
         await wait(620)
         for (const char of step.type) {
@@ -77,7 +84,7 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
           if (/^[ -~]$/.test(char)) await page.keyboard.type(char)
           else {
             await page.keyboard.insertText(char)
-            await frame.evaluate(text => window.__tigerkitCapture.text(text), char)
+            await helper('text', char)
           }
           await wait(150)
         }
@@ -90,30 +97,37 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
       }
       if (step.click) {
         const box = await rect(step.click), at = step.at ?? { x: box.width/2, y: box.height/2 }, x = box.x + at.x, y = box.y + at.y
-        await frame.evaluate(([left, top]) => window.__tigerkitCapture.point(left, top), [x, y])
+        await helper('point', x, y)
         await wait(step.type ? 520 : 640)
         if (i && step.caption && !step.type) await wait(450) // 새 자막을 읽을 시간
+        const count = await stage('clicks')
         await page.mouse.click(...await stage('toPage', x, y))
+        assert(await stage('clicks') === count + 1, `앱이 클릭을 받지 못했습니다: ${JSON.stringify(step.click)}. 누를 곳을 focus에 포함하세요.`)
         await wait(180)
       }
       await wait(step.hold ?? (i === steps.length - 1 ? 1200 : 0))
     }
-    const end = Date.now() / 1000, clicks = await stage('clicks')
+    const end = Date.now() / 1000
     await session.send('Page.stopScreencast')
+    const clicks = await stage('clicks'), frames = received.filter(([at]) => at < end) // 종료를 기다리는 동안에도 프레임이 들어옵니다.
     const observed = await observe(frame)
     assert.deepEqual(observed, expected, '녹화한 마지막 화면이 예상과 다릅니다.')
-    assert(frames.length && frames.every(([at], i) => !i || at >= frames[i - 1][0]) && end > frames.at(-1)[0], '녹화 시각의 순서를 확인할 수 없습니다.')
+    assert(frames.length && frames.every(([at], i) => !i || at >= frames[i - 1][0]), '녹화 시각의 순서를 확인할 수 없습니다.')
+    // PNG의 기본 시간 단위는 1/25초라서, 1/1000초로 바꾸지 않으면 30fps 화면이 빠집니다.
     let list = 'ffconcat version 1.0\n'
     for (const [i, [at, data]] of frames.entries()) {
       await writeFile(path.join(dir, `${i}.png`), Buffer.from(data, 'base64'))
-      list += `file ${i}.png\nduration ${Math.max(.0005, (frames[i + 1]?.[0] ?? end) - at).toFixed(4)}\n`
+      list += `file ${i}.png\noption framerate 1000\nduration ${Math.max(.0005, (frames[i + 1]?.[0] ?? end) - at).toFixed(4)}\n`
     }
-    await writeFile(path.join(dir, 'frames.txt'), `${list}file ${frames.length - 1}.png\n`)
-    const record = { side, commit, kind, format, app, url, clicks, observed, seconds: end - frames[0][0], frames: frames.length }
+    await writeFile(path.join(dir, 'frames.txt'), `${list}file ${frames.length - 1}.png\noption framerate 1000\n`)
+    const record = { side, commit, kind, format, app, page: new URL(url).pathname, clicks, observed, seconds: end - frames[0][0], frames: frames.length }
     await writeFile(path.join(dir, 'record.json'), JSON.stringify(record, null, 2))
     return { ...record, dir }
+  } catch (error) {
+    await rm(dir, { recursive: true, force: true }) // 이번에 만든 폴더만 지워 같은 이름으로 다시 녹화할 수 있게 합니다.
+    throw error
   } finally {
-    await page.close()
+    await page?.close()
   }
 }
 

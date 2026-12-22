@@ -5,8 +5,8 @@
 선택적인 `evidenceMedia` 필드는 각각 독립적으로 다음 우선순위에 따라 높은 쪽부터 결정합니다. 현재 명시적 요청
 또는 현재 실행에서 답변한 선택 > [현재 worktree 상태](../../tk-ask-repo/references/repository/references/worktree-state.md)의 `repository.json` > 사용자
 `${XDG_CONFIG_HOME:-~/.config}/tigerkit/settings.json` > 팀 `tigerkit.config.json` > 기본값입니다.
-상위 계층에 없는 필드는 하위 값을 유지합니다. PR 전후 비교에 넣는 짧은 WebP의 형식과 생략 조건은 [PR용 움직이는 비교](../../tk-verify/references/browser/references/pr-motion.md)를 따릅니다. 기존 파일을 생성하지 않고 검사합니다.
-각 값이 요청, 저장된 필드, 대체값 중 어디에서 왔는지 보존합니다. 대체값은 사용자가 답변한 선택이 아닙니다.
+상위 계층에 없는 필드는 하위 값을 유지합니다. 기존 파일을 생성하지 않고 검사합니다.
+각 값이 요청, 저장된 필드, 대체값 중 어디에서 왔는지 보존합니다. 대체값은 사용자가 답변한 선택이 아닙니다. PR 전후 비교에 넣는 짧은 WebP의 형식과 생략 조건은 [PR용 움직이는 비교](../../tk-verify/references/browser/references/pr-motion.md)를 따릅니다.
 모든 TTS 엔진과 외부 합성 도구에서 생성한 음성이 들어간 산출물에는 합성 음성 사용 사실을 고지합니다. 제작 도구에 관계없이 [음성 모듈의 합성 고지](../../tk-audio/references/tts/workflow.md#synthetic-speech-disclosure)와 해당 제작 경로의 기존 표기 계약을 따릅니다.
 
 | 필드 | 타입 / 값 | 대체값 |

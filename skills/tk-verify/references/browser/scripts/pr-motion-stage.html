@@ -10,17 +10,17 @@
   #clicks { justify-self:end; padding:3px 16px; border-radius:10px; color:var(--fg); font-size:38px; font-weight:800 }
   #path { grid-column:1/-1; display:flex; gap:11px; color:#57606a; font-size:27px; white-space:nowrap }
   #path b { color:#111827; border-bottom:4px solid var(--fg) }
-  #view { flex:1; min-height:0; position:relative; overflow:hidden; background:#cfd5de }
+  #view { flex:1; min-height:0; position:relative; overflow:clip; background:#cfd5de }
   #world { position:absolute; left:0; top:0; transform-origin:0 0; transition:transform .55s cubic-bezier(.45,0,.2,1) }
   iframe { display:block; border:0; background:#fff }
   #caption { flex:none; height:124px; padding:0 20px; display:grid; place-content:center; background:#111827; color:#fff; font-size:38px; font-weight:700; text-align:center }
-  #keys { position:absolute; left:50%; bottom:28px; transform:translateX(-50%); display:flex; align-items:center; gap:10px; padding:14px 18px; border-radius:16px; background:#111827; color:#fff; white-space:nowrap }
+  #keys { position:absolute; left:50%; bottom:28px; transform:translateX(-50%); pointer-events:none; display:flex; align-items:center; gap:10px; padding:14px 18px; border-radius:16px; background:#111827; color:#fff; white-space:nowrap }
   #keys span { margin-right:6px; color:#ffb27a; font-size:22px; font-weight:600 }
   kbd { min-width:54px; height:56px; padding:0 12px; display:grid; place-items:center; border-radius:10px; background:#fff; color:#111827; box-shadow:0 5px 0 #9aa3b2; font:700 32px/1 "Apple SD Gothic Neo","Noto Sans KR",sans-serif }
   .wide header { height:64px; padding:0 20px; display:flex; align-items:center; gap:22px }
   .wide #side { padding:3px 14px; font-size:24px }
   .wide #clicks { order:3; margin-left:auto; font-size:26px }
-  .wide #path { font-size:23px }
+  .wide #path { flex:1; min-width:0; overflow:hidden; font-size:23px }
   .wide #caption { height:60px; font-size:27px }
   .wide #keys { bottom:16px; padding:9px 13px }
   .wide #keys span { font-size:18px }
@@ -58,9 +58,6 @@ window.__tigerkitStage = {
     world.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${scale})`
   },
   toPage(x, y) {
-    // 앱의 scrollIntoView가 바깥 틀까지 밀었으면 되돌립니다.
-    view.scrollTo(0, 0)
-    scrollTo(0, 0)
     const box = view.getBoundingClientRect()
     return [box.left + camera.x + x*camera.scale, box.top + camera.y + y*camera.scale]
   },
@@ -76,8 +73,9 @@ window.__tigerkitStage = {
     return path.scrollWidth <= path.clientWidth
   },
   caption(text) {
-    $('#caption').textContent = text
-    return $('#caption').scrollHeight <= $('#caption').clientHeight
+    const box = $('#caption')
+    box.textContent = text
+    return box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth
   },
   click() {
     $('#clicks').textContent = `클릭 ${++clicks}번`

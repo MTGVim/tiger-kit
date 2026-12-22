@@ -7,7 +7,8 @@
   const root = host.attachShadow({ mode: 'closed' });
   document.documentElement.append(host);
   // PR 비교 틀(pr-motion.mjs)의 iframe 안이면 클릭 수와 키 표시는 바깥 틀이 그립니다.
-  const stage = window.parent !== window ? window.parent.__tigerkitStage : null;
+  let stage = null;
+  try { if (window.parent !== window) stage = window.parent.__tigerkitStage; } catch { /* 다른 출처의 부모는 읽을 수 없습니다. */ }
   const sheet = new CSSStyleSheet(); // 페이지 CSP의 style-src에 막히지 않습니다.
   sheet.replaceSync(`
     :host,*{pointer-events:none!important;box-sizing:border-box}
@@ -53,11 +54,16 @@
   const secret = target => Boolean(target?.tagName?.includes('-') || target?.closest?.(
     'input[type="password"],[autocomplete~="current-password"],[autocomplete~="new-password"],'
     + '[autocomplete~="one-time-code"],[autocomplete~="cc-number"],[autocomplete~="cc-csc"],[data-tigerkit-sensitive]'));
+  // iframe이나 shadow root처럼 실제 입력칸을 확인할 수 없으면 null을 돌려주고 글자를 가립니다.
+  const field = () => {
+    const el = document.activeElement;
+    return el?.matches('input,textarea') || el?.isContentEditable ? el : null;
+  };
   const names = { ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓',
     Enter: 'Enter', Escape: 'Esc', Tab: 'Tab', Backspace: '⌫', ' ': 'Space' };
   const show = (text, target, character) => {
     // Mask before constructing DOM, grouping state or labels; retain no secret key value.
-    const label = secret(target) ? '●' : text;
+    const label = !target || secret(target) ? '●' : text;
     if (target?.getBoundingClientRect && target !== document.body && target !== document.documentElement) {
       const r = target.getBoundingClientRect(), pulse = make('pulse');
       Object.assign(pulse.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
@@ -106,7 +112,7 @@
   const clear = () => { for (const el of highlights) el.remove(); highlights.clear(); };
   window.__tigerkitCapture = {
     // Call only with an approved public literal for insertText/IME; do not read input values.
-    text: (text, target = document.activeElement) => show(String(text), target, true),
+    text: (text, target = field()) => show(String(text), target, true),
     highlight: element => {
       const r = element.getBoundingClientRect(), el = make('highlight');
       Object.assign(el.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px',

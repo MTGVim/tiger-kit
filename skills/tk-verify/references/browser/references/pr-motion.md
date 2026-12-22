@@ -55,7 +55,7 @@ const after = await record('after', headCommit, headUrl, afterSteps)
 await composeMotion({ before, after, card: 'comparison.png', output: 'comparison.webp' })
 ```
 
-- 단계마다 `path`(현재 위치)를 적습니다. `focus`는 카메라가 담을 선택자, 선택자 배열 또는 `{x, y, width, height}`이며 생략하면 `click` 대상을 따라갑니다. 다음 화면의 요소를 `focus`로 지정하면 그 요소가 보일 때까지 기다립니다.
+- 단계마다 `path`(현재 위치)를 적습니다. 세로형에서는 누를 곳도 `focus` 안에 들어가야 하며, 앱이 클릭을 받지 못하면 녹화가 실패합니다. `focus`는 카메라가 담을 선택자, 선택자 배열 또는 `{x, y, width, height}`이며 생략하면 `click` 대상을 따라갑니다. 다음 화면의 요소를 `focus`로 지정하면 그 요소가 보일 때까지 기다립니다.
 - 한 단계 안에서 `type`, `press`, `click` 순서로 실행합니다. `type`은 이미 포커스를 받은 칸에 입력하므로 필요하면 앞 단계에서 누릅니다. 큰 행의 한 지점을 누를 때는 `at: {x, y}`를, 화면을 더 보여 줄 때는 `hold`(밀리초)를 씁니다.
 - 마지막 단계의 `focus`에는 결과를 입증하는 값을 넣습니다.
 - 앱 화면이 1280×720이 아니면 전후에 같은 `app: {width, height}`를 지정합니다. 모바일은 실제 확인한 화면 크기를 씁니다.
