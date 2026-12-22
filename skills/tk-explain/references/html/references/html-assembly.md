@@ -22,7 +22,7 @@ python3 <tk-explain>/references/html/scripts/build_page.py <scratch>/manuscript.
 <a id="comic"></a>
 ## 만화 배치
 
-원고에 `[[figure:comic]]`을 넣고 `comic.html`에 읽는 순서대로 컷을 배치합니다. 아래 `…`은 각 WebP의 실제 Base64 데이터로 바꿉니다. 첫 컷 이미지의 제목과 도입을 유지하고, 대체 텍스트에 장면과 대사의 의미를 함께 씁니다.
+원고에 `[[figure:comic]]`을 넣고 `comic.html`에 읽는 순서대로 컷을 배치합니다. 아래 `…`은 각 이미지의 실제 Base64 데이터로, `image/webp`는 실제 형식으로 바꿉니다. 한 장짜리 만화는 `li` 하나에 넣습니다. 첫 컷 이미지의 제목과 도입을 유지하고, 대체 텍스트에 장면과 대사의 의미를 함께 씁니다.
 
 ```html
 <ol class="comic" role="list">

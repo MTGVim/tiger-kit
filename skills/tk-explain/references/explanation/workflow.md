@@ -8,10 +8,10 @@
 독자, 이해할 관계, 확정된 사실과 사례, 형식·경로 등 사용자가 제시하거나 위임한 제약을 재사용합니다. 기존 페이지를 제작 선례로 삼을 때는 같은 작업에서 확정했거나 사용자가 지목한 페이지를 적용합니다. [설명 표현](references/visual-output.md)을 읽고 목적에 필요한 매체만 선택합니다. 기본 설명 페이지는 결론, 이해에 도움이 되는 그림 한 장, 부연, 근거 순으로 구성합니다. 사용자 결정·승인·미충족 선행 조건을 묻기 직전에 현재 설치된 [공통 질문 정본](../../../tk-questioning/references/questions.md)을 실제로 읽습니다. 정본을 확인하지 못하면 해당 분기를 중단하고 `/tk-update dry-run`으로 갱신 방법을 안내합니다.
 
 <a id="illustration"></a>
-독자가 무엇을 이해해야 하는지에 따라 그림 형식을 고릅니다. 수나 상태를 비교하거나 구조와 순서를 한눈에 짚을 때는 도식을 씁니다. 인물마다 다르게 이해한 상황이나 시간에 따른 행동은 인물과 사건을 나란히 놓은 도식으로 보여 줍니다. 만화는 새로 그리지 않습니다. 사용자가 완성된 만화를 주면 [만화 배치](../html/references/html-assembly.md#comic)에 따라 넣습니다.
+독자가 무엇을 이해해야 하는지에 따라 그림 형식을 고릅니다. 수나 상태를 비교하거나 구조와 순서를 한눈에 짚을 때는 도식을 씁니다. 인물마다 다르게 이해한 상황이나 시간에 따른 행동은 인물과 사건을 나란히 놓은 도식으로 보여 줍니다. 만화는 사용자가 요청했을 때만 쓰며, 사용자가 준 그림이나 tk-image의 승인된 경로로 만든 그림을 [만화 배치](../html/references/html-assembly.md#comic)에 따라 넣습니다.
 
 <a id="explanation-selection"></a>
-과거 산출물의 형식과 기법 ID는 보존합니다. 새 자료를 만들 때는 기존 기법 ID와 형식 카탈로그를 제외하고 독자의 목적에 맞는 매체 하나를 고릅니다. 사용자가 지정한 설명 방식이나 여러 변형 요청을 우선합니다.
+과거 산출물의 형식과 기법 ID는 보존합니다. 새 자료를 만들 때는 기존 기법 ID와 형식 카탈로그를 제외하고 독자의 목적에 맞는 매체 하나를 고릅니다. 사용자가 지정한 설명 방식이나 여러 변형 요청을 우선합니다. 사용자가 기법을 지정했거나 과거 산출물의 기법 ID를 다룰 때만 [설명 기법](references/explanation-techniques.md)에서 해당 항목을 읽습니다.
 
 - [설명 페이지 작성·검사](references/author-check.md)는 페이지를 만들거나 고칠 때, [기술 스택 맵](references/stack-map.md)은 해당 도식을 요청받았을 때 읽습니다.
 - [그림 배치](references/illustration-planning.md), [AI 그림 위임](references/raster-illustration.md), [정밀 PNG](references/summary-image.md), [독립 애니메이션 SVG](references/animated-svg.md), [영상](references/video-output.md)은 선택된 제작 방식에만 적용합니다.
