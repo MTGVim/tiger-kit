@@ -92,6 +92,33 @@ class RouteModeTests(unittest.TestCase):
         self.assertIn(f"profile files ({self.root}/other/agents): light 파일 없음; standard 파일 없음; top 파일 없음\n",
                       self.run_cli("status", "--provider", "openai").stdout)
 
+    def test_apply_repairs_a_mismatched_override_but_never_saves_one(self):
+        mapping = saved_mapping()
+        mapping["overrides"]["openai.standard"] = {"model": "test-openai", "effort": "high"}
+        self.path.write_text(json.dumps(mapping))
+        original = self.path.read_bytes()
+        status = self.run_cli("status", ok=False)
+        self.assertEqual(status.returncode, 1)
+        self.assertIn("openai.standard (providers test-openai / low, overrides test-openai / high)", status.stdout)
+        change = ("apply", "--set", "anthropic.top=claude-new:medium")
+        refused = self.run_cli(*change, ok=False)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("--set openai.standard=", refused.stderr)
+        self.assertEqual(self.path.read_bytes(), original)
+        self.run_cli(*change, "--set", "openai.standard=test-openai:high")
+        saved = json.loads(self.path.read_text())
+        self.assertEqual(saved["providers"]["openai"]["standard"], {"model": "test-openai", "effort": "high"})
+        self.assertEqual(saved["providers"]["anthropic"]["top"]["model"], "claude-new")
+        self.assertEqual(self.run_cli("validate").stdout.splitlines()[-1], "OK")
+        saved["overrides"].update({"openai.visual": {"model": "gone", "effort": "low"}, "old.max": 1})
+        self.path.write_text(json.dumps(saved))
+        self.assertIn("openai.visual (providers 없음, overrides gone / low)", self.run_cli("status", ok=False).stdout)
+        self.assertEqual(self.run_cli("apply", "--unset", "openai.visual", ok=False).returncode, 1)
+        self.run_cli("apply", "--unset", "openai.visual", "--unset", "old.max")
+        repaired = json.loads(self.path.read_text())
+        self.assertEqual(set(repaired["overrides"]), {"anthropic.top", "openai.standard"})
+        self.assertEqual(repaired["providers"], saved["providers"])
+
     def test_status_reads_saved_mapping_and_rejects_hard_link(self):
         mapping = saved_mapping()
         override = {"model": "gpt-6-luna", "effort": "high"}

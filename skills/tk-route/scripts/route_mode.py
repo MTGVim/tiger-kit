@@ -26,6 +26,7 @@ TIERS = tuple(TIER_DESCRIPTIONS)
 PROVIDERS = ("anthropic", "openai", "google")
 KNOWN_EFFORTS = frozenset(("low", "medium", "high", "xhigh", "max"))
 DEFAULT_STANDARD_MIN_TOP_RATIO = 0.8
+OVERRIDE_MISMATCH = "override와 실효값 불일치"
 
 
 def standard_min_top_ratio(mapping):
@@ -456,7 +457,13 @@ def validate(data):
     for key, cell in overrides.items():
         provider, dot, tier = key.partition(".")
         if not dot or tier not in TIERS or provider not in providers or not isinstance(providers[provider], dict) or providers[provider].get(tier) != cell:
-            errors.append(f"override와 실효값 불일치: {key}")
+            stored = providers.get(provider)
+            stored = stored.get(tier) if isinstance(stored, dict) else None
+            shown = ["없음" if value is None else f"{value.get('model')} / {value.get('effort')}"
+                     if isinstance(value, dict) else "형식 오류" for value in (stored, cell)]
+            fix = f"--set {key}=<모델>:<effort>나 " if tier in TIERS and provider in {*PROVIDERS, *providers} else ""
+            errors.append(f"{OVERRIDE_MISMATCH}: {key} (providers {shown[0]}, overrides {shown[1]}). "
+                          f"사용자가 남길 값을 정한 뒤 apply에 {fix}--unset {key}를 지정해 고칩니다")
     return errors, warnings
 
 
@@ -561,13 +568,13 @@ def edit(data, sets, unsets):
     for key in unsets:
         provider, dot, tier = key.partition(".")
         tiers = updated["providers"].get(provider, {})
-        if not dot or tier not in tiers or key in touched:
+        if key in touched or (tier not in tiers and key not in updated["overrides"]):
             raise ValueError(f"해제할 설정이 없거나 중복됨: {key}")
         touched.add(key)
         updated["overrides"].pop(key, None)
-        del tiers[tier]
+        tiers.pop(tier, None)
         if not tiers:
-            del updated["providers"][provider]
+            updated["providers"].pop(provider, None)
     return updated
 
 
@@ -1214,10 +1221,12 @@ def main(argv=None):
         print("state:", "legacy preview - migration required" if meta["legacy"] else ("not configured" if meta["missing"] else "saved single mapping"))
         if meta["legacy"]:
             print("legacy active:", meta["active"], "| unused:", ", ".join(m for m in meta["modes"] if m != meta["active"]))
-    for message in errors + warnings:
-        print(("ERROR " if message in errors else "WARN ") + message)
-    if errors:
-        return 1
+    # override 불일치는 apply로 고치므로, 그것만 남았으면 바꾼 뒤의 대응표를 아래에서 검사한다.
+    if args.cmd != "apply" or not all(message.startswith(OVERRIDE_MISMATCH) for message in errors):
+        for message in errors + warnings:
+            print(("ERROR " if message in errors else "WARN ") + message)
+        if errors:
+            return 1
     if args.cmd == "status":
         try:
             policy_path = local_config_path()
