@@ -625,7 +625,7 @@ def copy_for_registration(root, folder, source, manifest):
         for name, original in files.items():
             registered = within(folder, name)
             if not registered.exists() or file_digest(registered) != file_digest(original):
-                raise ValueError(f"Registered file differs: {name}; verify the original ID and use --update-revision for feedback")
+                raise ValueError(f"Registered file differs: {name}; verify the original ID. To apply feedback, match files-REVISION of the Page it was given on with \"revision\" in {MANIFEST}, then pass --update-revision REVISION")
         return False
 
     with tempfile.TemporaryDirectory(prefix=".register-", dir=root) as temporary:
@@ -1564,7 +1564,7 @@ def main():
     r.add_argument("--primary")
     r.add_argument("--source")
     r.add_argument("--from-dir", type=Path, help="absolute directory containing the files to register")
-    r.add_argument("--update-revision", help="replace the specified existing revision after feedback, keeping its Page ID")
+    r.add_argument("--update-revision", metavar="REVISION", help="replace the revision the feedback was given on (must match \"revision\" in artifact.json), keeping its Page ID")
     r.add_argument("--review-status", choices=("pass", "unverifiable"))
     r.add_argument("--review-reason")
     r.add_argument("--page-asset", action="append")
