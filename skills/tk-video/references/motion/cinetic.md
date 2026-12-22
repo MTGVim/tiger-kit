@@ -27,7 +27,7 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 3. 같은 `timeline.json`으로 프로젝트를 만듭니다.
 
    ```bash
-   python3 <tk-video>/references/video/scripts/make_film_project.py film --timeline timeline.json --size 16:9 --title "제목"
+   python3 <tk-video>/references/video/scripts/make_film_project.py film --backend cinetic --timeline timeline.json --size 16:9 --title "제목"
    ```
 
    `vendor/cinetic-studio/`, 한글 글꼴, 실행 파일 `film.py`, 시각표 `timing.py`, 장면마다 빈 함수가 있는 `scenes.py`가 생깁니다. 크기는 `16:9`, `9:16`(`shorts`), `1:1`을 지원합니다. 기본 실행은 GitHub에서 고정 커밋을 내려받습니다. 이미 만든 프로젝트가 있으면 `--cinetic <그 프로젝트>/vendor/cinetic-studio`로 내려받기를 생략합니다. 어느 경로든 지문이 다르면 중단합니다. 대사나 장면 길이를 고치면 같은 명령을 다시 실행합니다. 이때는 `film.py`와 `timing.py`만 바뀌고 `scenes.py`와 추가한 파일은 그대로 남습니다.
