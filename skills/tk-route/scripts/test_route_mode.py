@@ -31,7 +31,8 @@ class RouteModeTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()
         self.path = self.root / "routes.json"
-        self.env = {**os.environ, "ROUTE_MODE_CONFIG": str(self.path)}
+        self.env = {**os.environ, "ROUTE_MODE_CONFIG": str(self.path), "HOME": str(self.root),
+                    "CLAUDE_CONFIG_DIR": "", "CODEX_HOME": ""}
         subprocess.run(["git", "-c", "init.templateDir=", "init", "-q"], cwd=self.root,
                        env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull},
                        check=True)
@@ -53,6 +54,43 @@ class RouteModeTests(unittest.TestCase):
         self.assertEqual(json.loads(self.run_cli("effective").stdout)["providers"], {})
         self.assertIn("skip: no configured Codex tiers", self.run_cli("codex-profiles", "--apply", "--create-missing").stdout)
         self.assertFalse(self.path.exists())
+
+    def test_status_compares_profile_files_without_changing_them(self):
+        mapping = saved_mapping()
+        mapping["providers"]["anthropic"].update(
+            {tier: {"model": f"claude-{tier}", "effort": "low"} for tier in ("light", "standard")})
+        mapping["providers"]["openai"].update(
+            {tier: {"model": f"gpt-{tier}", "effort": "high"} for tier in ("light", "top")})
+        self.path.write_text(json.dumps(mapping))
+        claude, codex = self.root / ".claude/agents", self.root / ".codex/agents"
+        claude.mkdir(parents=True)
+        codex.mkdir(parents=True)
+        (claude / "tier-light.md").write_text('---\nname: tier-light\nmodel: "claude-light" # 메모\neffort: low\n---\nmodel: body\n')
+        (claude / "tier-standard.md").write_text("---\nmodel: claude-old\n---\neffort: low\n")
+        (claude / "tier-visual.md").write_text("---\nmodel: claude-visual\neffort: max\n---\n")
+        (codex / "tier-light.toml").write_text('model = "gpt-light"\nmodel_reasoning_effort = "high"\nsecret = "hidden"\n')
+        (codex / "tier-standard.toml").write_text("model = [\n")
+        (codex / "tier-top.toml").symlink_to(codex / "tier-light.toml")
+        before = {path: path.read_bytes() for path in self.root.rglob("tier-*")}
+        output = self.run_cli("status").stdout
+        self.assertIn(f"profile files ({claude}): light 일치; standard 다름(프로필 claude-old / 미지정, 대응표 claude-standard / low); "
+                      "top 파일 없음; visual 다름(프로필 claude-visual / max, 대응표 미설정)\n", output)
+        self.assertIn(f"profile files ({codex}): light 일치; standard 확인 못함(TOMLDecodeError); "
+                      "top 확인 못함(심볼릭 링크 경로는 사용할 수 없습니다)\n", output)
+        self.assertNotIn("hidden", output)
+        self.assertEqual(before, {path: path.read_bytes() for path in self.root.rglob("tier-*")})
+        for text in ('model: "claude-light', 'model: "claude-light x"', "model: claude-light x", "model: claude-light#v2",
+                     "model: claude-light\n  -x", "model: claude-light\n\n  x", 'model: "claude-light"x', "model: claude-light\nmodel: other"):
+            (claude / "tier-light.md").write_text(f"---\n{text}\neffort: low\n---\n")
+            with self.subTest(text=text):
+                self.assertIn("agents): light 확인 못함(", self.run_cli("status", "--provider", "anthropic").stdout)
+        (codex / "tier-light.toml").write_text("a = " + "[" * 5000 + "]" * 5000)
+        self.assertIn("light 확인 못함(", self.run_cli("status", "--provider", "openai").stdout)
+        self.env["CODEX_HOME"] = "~no-such-user-zz/x"
+        self.assertIn("profile files: 확인 못함(CODEX_HOME", self.run_cli("status", "--provider", "openai").stdout)
+        self.env["CODEX_HOME"] = str(self.root / "other")
+        self.assertIn(f"profile files ({self.root}/other/agents): light 파일 없음; standard 파일 없음; top 파일 없음\n",
+                      self.run_cli("status", "--provider", "openai").stdout)
 
     def test_status_reads_saved_mapping_and_rejects_hard_link(self):
         mapping = saved_mapping()

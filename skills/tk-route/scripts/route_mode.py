@@ -476,6 +476,61 @@ def plan(data, provider, *, include_roles=True):
     return "\n".join(rows)
 
 
+def profile_summary(provider, table):
+    """티어 프로필 파일의 모델·effort를 대응표와 대조한 한 줄. 파일은 읽기만 한다."""
+    env, home, suffix = {"anthropic": ("CLAUDE_CONFIG_DIR", ".claude", "md"),
+                         "openai": ("CODEX_HOME", ".codex", "toml")}[provider]
+    try:
+        folder = Path(os.environ.get(env) or Path.home() / home).expanduser() / "agents"
+    except RuntimeError:
+        return f"profile files: 확인 못함({env}의 홈 디렉터리를 찾을 수 없습니다)"
+    same, notes = [], []
+    for tier in TIERS:
+        cell = table.get(tier)
+        want = f"{cell['model']} / {cell['effort']}" if cell else "미설정"
+        try:
+            path = safe_path(folder / f"tier-{tier}.{suffix}")
+            if not path.exists():
+                if cell:
+                    notes.append(f"{tier} 파일 없음")
+                continue
+            text = path.read_text(encoding="utf-8")
+            if suffix == "toml":
+                import tomllib
+                found = tomllib.loads(text)
+                values = found.get("model"), found.get("model_reasoning_effort")
+            else:
+                front = re.match(r"---[ \t]*\r?\n(.*?)^---[ \t]*\r?$", text, re.S | re.M)
+                if not front:
+                    raise ValueError("frontmatter 없음")
+                # YAML 해석기 없이 한 줄짜리 값만 읽는다. 여러 줄 값, 중복 키, 닫히지 않은 따옴표는 확인 못함으로 둔다.
+                values = []
+                for key in ("model", "effort"):
+                    lines = re.findall(rf"^{key}[ \t]*:(.*(?:\n(?:[ \t]*\n)*[ \t]+\S.*)*)", front[1], re.M)
+                    value = re.fullmatch(r"""[ \t]*(?:"([^"\n]*)"|'([^'\n]*)'|([^\s"'#]\S*))?(?:[ \t]+#[^\n]*)?\s*""",
+                                         lines[0]) if len(lines) == 1 else None
+                    if lines and not value:
+                        raise ValueError(f"{key} 값 형식")
+                    values.append(value and (value[1] or value[2] or value[3]))
+            for value in values:
+                if value is not None and not (isinstance(value, str) and re.fullmatch(r"[\w.:/@\[\]-]{1,100}", value)):
+                    raise ValueError("model·effort 값 형식")
+            have = " / ".join(value or "미지정" for value in values)
+        except ImportError:
+            notes.append(f"{tier} 확인 못함(Python 3.11 이상 필요)")
+        except (OSError, ValueError, RecursionError) as error:
+            reason = str(error) if type(error) is ValueError else type(error).__name__
+            notes.append(f"{tier} 확인 못함({reason})")
+        else:
+            if have == want:
+                same.append(tier)
+            else:
+                notes.append(f"{tier} 다름(프로필 {have}, 대응표 {want})")
+    if same:
+        notes.insert(0, f"{', '.join(same)} 일치")
+    return f"profile files ({folder}): {'; '.join(notes) or '없음'}"
+
+
 def edit(data, sets, unsets):
     if not sets and not unsets:
         raise ValueError("변경할 칸을 지정해야 합니다")
@@ -1181,6 +1236,8 @@ def main(argv=None):
         providers = [args.provider] if args.provider else dict.fromkeys((*PROVIDERS, *data["providers"]))
         for index, provider in enumerate(providers):
             print("\nprovider:", provider, "\n" + plan(data, provider, include_roles=index == 0))
+            if provider in ("anthropic", "openai"):
+                print(profile_summary(provider, data["providers"].get(provider, {})))
         if args.host:
             if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.host):
                 raise ValueError("잘못된 호스트")
@@ -1188,7 +1245,7 @@ def main(argv=None):
             print("application record:", "present" if rec.exists() else "absent")
         if args.rule_file:
             print("managed rule marker:", rule_apply(args.rule_file, "status", args.host or "unknown"))
-        print("unverified: profile files, profile load, selection rule, "
+        print("unverified: profile load, selection rule, "
               f"effective model/effort ({', '.join(TIERS)})")
     elif args.cmd == "path":
         print("destination:", pth)
