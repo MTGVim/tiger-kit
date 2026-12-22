@@ -1283,11 +1283,13 @@ def gc_inventory(root, trash, *, report_missing_videos=False):
     rows = gc_oa_inventory()
     by_url = {row["url"]: row for row in rows}
     copies = root / ".open-artifacts"
-    candidates, protected, known = [], [], set()
+    candidates, protected, known = [], {}, set()
     counts = {"normal": 0, "local_orphans": 0, "oa_orphans": 0, "protected": 0}
 
     def protect(name, path, reason):
-        protected.append({"name": name, "path": str(path), "reason": str(reason)})
+        item = str(path.relative_to(root))
+        reason = str(reason).replace(f"{path}/", "").replace(f"{root}/", "")
+        protected.setdefault(reason, []).append([item] if name == item else [item, name])
 
     for kind in sorted(KINDS):
         parent = safe(root / kind)
@@ -1367,8 +1369,10 @@ def gc_inventory(root, trash, *, report_missing_videos=False):
         except GC_ERRORS as error:
             protect(name, page, error)
 
-    counts["protected"] = len(protected)
-    result = {"counts": counts, "protected": protected, "items": candidates,
+    counts["protected"] = sum(map(len, protected.values()))
+    result = {"counts": counts, "root": str(root), "items": candidates,
+              "protected": [{"reason": reason, "count": len(items), "items": items}
+                            for reason, items in protected.items()],
               "estimated_reclaim_bytes": sum(item["reclaim_bytes"] for item in candidates)}
     if report_missing_videos:
         pages = gc_missing_video_pages(copies, rows)

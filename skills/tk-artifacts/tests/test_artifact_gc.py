@@ -161,7 +161,10 @@ class ArtifactGCTests(unittest.TestCase):
         plan = self.cli("gc")
         self.assertEqual({item["url"] for item in plan["items"]}, {local_url, oa_url})
         self.assertGreaterEqual(plan["counts"]["protected"], 4)
-        self.assertIn(str(failed), {item["path"] for item in plan["protected"]})
+        groups = {group["reason"]: group for group in plan["protected"]}
+        self.assertEqual(sum(group["count"] for group in groups.values()), plan["counts"]["protected"])
+        self.assertIn(["documents/failed", "failed"], groups["production or registration not confirmed"]["items"])
+        self.assertEqual(groups["not a regular unshared file: artifact.json"]["items"], [["documents/in-progress"]])
         (original / "new.txt").write_text("changed after approval", encoding="utf-8")
         lost.symlink_to(self.home, target_is_directory=True)
         new, new_url = self.register("new-orphan")
@@ -228,11 +231,15 @@ class ArtifactGCTests(unittest.TestCase):
         self.assertTrue(library.related_oa_root(rows, shared, shared_url))
         with patch.dict(os.environ, self.env, clear=True):
             oa_rows = library.oa_inventory(strict=True)
+            rows += [{"url": f"open-artifacts://artifact/art_{name}", "type": "page", "title": name,
+                      "root": str(self.root / ".open-artifacts/twice")} for name in ("one", "two")]
             with patch.object(library, "gc_oa_inventory", return_value=[*oa_rows, *rows]):
                 plan = library.gc_command(self.root, None, False)
 
         self.assertEqual(plan["items"], [])
-        self.assertEqual(plan["counts"]["protected"], 3)
+        self.assertEqual(plan["counts"]["protected"], 5)
+        self.assertIn([[".open-artifacts/twice", "one"], [".open-artifacts/twice", "two"]],
+                      [group["items"] for group in plan["protected"]])
         self.assertTrue(all(path.is_dir() for path in (edited, malformed, shared)))
 
     def test_oa_outage_during_application_stops_remaining_items(self):
