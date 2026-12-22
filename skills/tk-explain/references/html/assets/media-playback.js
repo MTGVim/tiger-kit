@@ -221,7 +221,7 @@
     } else {
       if (label) button.setAttribute('title', label);
       status.textContent = '재생을 누르면 파일 전체를 불러옵니다.';
-      if (dataURL || (local && offlineData)) status.textContent = '재생을 누르면 이 HTML에 포함된 미디어를 엽니다.';
+      if (dataURL || source.startsWith('#') || (local && offlineData)) status.textContent = '재생을 누르면 이 HTML에 포함된 미디어를 엽니다.';
       else if (local) status.textContent = '재생을 누르면 함께 받은 미디어 파일을 엽니다.';
       media.before(panel);
     }
@@ -442,23 +442,24 @@
     document.querySelectorAll('video[data-media-src], audio[data-media-src]').forEach(media => {
       bindMediaPlayback(media, media.dataset.mediaSrc);
     });
-    document.querySelectorAll('a[data-media-download]').forEach(link => {
-      link.addEventListener('click', () => {
-        const source = link.getAttribute('href');
-        const embedded = embeddedMediaPattern.test(source) ? source : readOfflineSource(source);
-        if (!embeddedMediaPattern.test(embedded)) return;
-        let url;
-        try {
-          url = URL.createObjectURL(embeddedMediaBlob(embedded));
-        } catch {
-          return; // Keep the original link when it is not a decodable media payload.
-        }
-        link.href = url;
-        addEventListener('pagehide', event => {
-          if (!event.persisted) URL.revokeObjectURL(url);
-        });
-      }, {once: true});
-    });
+    // Delegated, so links that page scripts add later also get their media.
+    document.addEventListener('click', click => {
+      const link = click.target.closest?.('a[data-media-download]');
+      if (!link) return;
+      const source = link.getAttribute('href');
+      const embedded = embeddedMediaPattern.test(source) ? source : readOfflineSource(source);
+      if (!embeddedMediaPattern.test(embedded)) return;
+      let url;
+      try {
+        url = URL.createObjectURL(embeddedMediaBlob(embedded));
+      } catch {
+        return; // Keep the original link when it is not a decodable media payload.
+      }
+      link.href = url;
+      addEventListener('pagehide', event => {
+        if (!event.persisted) URL.revokeObjectURL(url);
+      });
+    }, true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireMedia);
   else wireMedia();

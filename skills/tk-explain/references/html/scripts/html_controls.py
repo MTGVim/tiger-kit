@@ -154,12 +154,32 @@ def media_data_url(path):
     return f"data:{mime};base64," + b64encode(data).decode("ascii")
 
 
-def embed_local_media(page, root):
-    """Embed local media declared in markup while keeping the editable source intact."""
+def embed_local_media(page, root, share=True):
+    """Embed local media declared in markup while keeping the editable source intact.
+
+    With share, a file that both a player and its download link use is stored once in the
+    tk-offline-media map that media-playback.js reads.
+    """
     root = Path(root).resolve(strict=True)
     offsets = [0, *(match.end() for match in re.finditer("\n", page))]
     edits = []
     cache = {}
+    shared = {}
+    if share and not re.search(r'\bid=["\']tk-offline-media["\']', page):
+        class Uses(HTMLParser):
+            def handle_starttag(self, tag, fields):
+                attrs = dict(fields)
+                value = attrs.get("data-media-src") if tag in ("video", "audio") else (
+                    attrs.get("href") if tag == "a" and "download" in attrs and "data-media-download" in attrs else None)
+                if value and _MEDIA_TYPES.get(Path(value).suffix.lower(), "").startswith(("video/", "audio/")):
+                    shared[value] = shared.get(value, 0) + 1
+
+        uses = Uses()
+        uses.feed(page)
+        uses.close()
+        shared = {value: f"#tk-media-{number}" for number, value in
+                  enumerate((value for value, count in shared.items() if count > 1), 1)}
+    payloads = {}
 
     class Media(HTMLParser):
         def handle_starttag(self, tag, fields):
@@ -183,7 +203,11 @@ def embed_local_media(page, root):
                 path = root / relative
                 if path not in cache:
                     cache[path] = media_data_url(path)
-                attrs[name] = cache[path] + ("#" + url.fragment if url.fragment else "")
+                if value in shared and (name == "data-media-src" or "data-media-download" in attrs):
+                    attrs[name] = shared[value]
+                    payloads[shared[value]] = cache[path]
+                else:
+                    attrs[name] = cache[path] + ("#" + url.fragment if url.fragment else "")
                 changed = True
             if changed:
                 line, column = self.getpos()
@@ -197,6 +221,12 @@ def embed_local_media(page, root):
     parser = Media()
     parser.feed(page)
     parser.close()
+    if payloads:
+        end = DeliveryShell(page).body_end
+        if end is None:
+            raise ValueError("page has no closing body tag")
+        block = json.dumps(payloads, ensure_ascii=False).replace("<", "\\u003c")
+        edits.append((end, end, f'<script id="tk-offline-media" type="application/json">{block}</script>'))
     return apply_edits(page, edits)
 
 

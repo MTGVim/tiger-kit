@@ -18,7 +18,7 @@ import build_page
 import check_page
 import check_concept_order
 import deliver_page
-from html_controls import assemble_delivery_shell, component_assets
+from html_controls import assemble_delivery_shell, component_assets, embed_local_media
 from package_html import ExportPayload, PAYLOAD, reader_copy
 
 
@@ -355,6 +355,23 @@ class ReportPageTests(unittest.TestCase):
             self.assertIn('<section id="section-overview-2"', page)
         with self.assertRaisesRegex(ValueError, '중복 절 ID'):
             build_page.build("# 보고서\n\n## A {#same}\n내용\n\n## B {#same}\n내용", self.args)
+
+    def test_media_used_by_player_and_download_is_embedded_once(self):
+        player = '<video data-media-src="a%20b.mp4"></video><a data-media-download href="a%20b.mp4" download="x.mp4">x</a>'
+        single = '<video src="a%20b.mp4"></video><audio data-media-src="c.wav"></audio><a href="c.wav" download>c</a>'
+        with tempfile.TemporaryDirectory() as root:
+            Path(root, "a b.mp4").write_bytes(b"<video>")
+            Path(root, "c.wav").write_bytes(b"sound")
+            video, sound = (base64.b64encode(data).decode() for data in (b"<video>", b"sound"))
+            page = embed_local_media(f"<body>{player}{single}<!-- </body> --></body>", root)
+            self.assertEqual(page, '<body><video data-media-src="#tk-media-1"></video>'
+                '<a data-media-download href="#tk-media-1" download="x.mp4">x</a>'
+                f'<video src="data:video/mp4;base64,{video}"></video><audio data-media-src="data:audio/wav;base64,{sound}"></audio>'
+                f'<a href="data:audio/wav;base64,{sound}" download>c</a><!-- </body> -->'
+                f'<script id="tk-offline-media" type="application/json">{{"#tk-media-1": "data:video/mp4;base64,{video}"}}</script></body>')
+            for markup, share in ((f"<body>{player}</body>", False),
+                                  (f'<body>{player}<script id="tk-offline-media" type="application/json">{{}}</script></body>', True)):
+                self.assertEqual(embed_local_media(markup, root, share=share).count(video), 2)
 
     def test_feedback_free_share_and_hosted_fragment(self):
         self.args.no_download = False

@@ -243,7 +243,7 @@ def main(argv=None):
     try:
         page = Path(source).read_text(encoding="utf-8")
         if not a.keep_relative_media:
-            page = embed_local_media(page, Path(source).parent)
+            page = embed_local_media(page, Path(source).parent, share=not videos)
         embedded = {}
         targets = []
         for target, path in videos:

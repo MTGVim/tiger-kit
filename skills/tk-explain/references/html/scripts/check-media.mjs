@@ -96,8 +96,8 @@ async function playVideo(page, index, expectLoop) {
 }
 
 const downloadLinks = page => page.evaluate(`[...document.querySelectorAll('a[download]')].map((a, i) => ({i,
-  name: a.download || (a.protocol === 'data:' ? '' : decodeURIComponent(a.pathname.split('/').pop())),
-  local: a.protocol === 'file:', media: /^data:(video|audio)/.test(a.href)}))`);
+  name: a.download || (a.protocol === 'data:' || a.getAttribute('href')?.startsWith('#') ? '' : decodeURIComponent(a.pathname.split('/').pop())),
+  local: a.protocol === 'file:', media: /^(data:(video|audio)|#tk-media-)/.test(a.getAttribute('href'))}))`);
 
 async function compareDownload(page, link, original, want, scratch) {
   const row = {original: basename(original), link: link.name};
