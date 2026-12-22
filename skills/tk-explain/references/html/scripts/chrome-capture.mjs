@@ -36,8 +36,9 @@ function installedChromium() {
   }
 }
 
-export async function withPage(action, {viewport = {width: 1280, height: 720}, deviceScaleFactor = 1} = {}) {
-  const chromium = installedChromium();
+// pipe skips the Playwright backend for callers that need raw CDP (page.cdp).
+export async function withPage(action, {viewport = {width: 1280, height: 720}, deviceScaleFactor = 1, timeout = 30000, pipe = false} = {}) {
+  const chromium = pipe ? null : installedChromium();
   const executablePath = await chromePath();
   let profile, context, native, denyProxy, interrupted;
   let rejectStop;
@@ -49,7 +50,7 @@ export async function withPage(action, {viewport = {width: 1280, height: 720}, d
     stop(new Error(`Capture interrupted: ${signal}`));
   }]));
   for (const [signal, handler] of handlers) process.on(signal, handler);
-  const timer = setTimeout(() => stop(new Error('Capture timeout (30000ms)')), 30000);
+  const timer = setTimeout(() => stop(new Error(`Capture timeout (${timeout}ms)`)), timeout);
   const launch = (async () => {
     profile = await mkdtemp(join(tmpdir(), 'tk-writing-capture-'));
     if (interrupted) throw interrupted;
@@ -62,7 +63,7 @@ export async function withPage(action, {viewport = {width: 1280, height: 720}, d
     });
     if (interrupted) throw interrupted;
     if (!chromium) {
-      console.error('Capture backend: installed Chrome pipe (Playwright SDK unavailable).');
+      if (!pipe) console.error('Capture backend: installed Chrome pipe (Playwright SDK unavailable).');
       native = await launchChromePipe(executablePath, profile, `http://127.0.0.1:${denyProxy.address().port}`, viewport, deviceScaleFactor);
       return;
     }

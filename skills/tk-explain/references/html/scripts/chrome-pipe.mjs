@@ -68,6 +68,7 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
     await command('Network.setBypassServiceWorker', {bypass: true});
     await command('Network.setBlockedURLs', {urls: ['http://*', 'https://*', 'ws://*', 'wss://*', 'ftp://*']});
     const page = {
+      cdp: command,
       async evaluate(expression) {
         const {result, exceptionDetails} = await command('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
