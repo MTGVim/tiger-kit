@@ -19,4 +19,4 @@ Supertonic 3를 선택했으면 [로컬 준비와 실행](../tiger-audio.md)의 
 <a id="synthetic-speech-disclosure"></a>
 ## 합성 음성 고지
 
-합성 음성이 들어간 결과에는 엔진과 제작 도구에 관계없이 합성 사실을 고지합니다. 실행 소유 폴더의 새 JSON 파일에 `"disclosure_required": true`와 `"disclosure_notice": "AI 합성 음성"`을 기록합니다. tiger-audio의 JSON에 있는 `disclosure`는 CLI 고지 문구입니다. 영상 조립에는 두 필드가 들어간 TigerKit 기록의 절대 경로를 [`tts_receipts`](../../../tk-video/references/video/references/assembly.md#tts-disclosure-gate)로 전달하고, 고지가 표시된 영상을 전달합니다. 단독 음성은 WAV와 함께 같은 고지 문구를 표시합니다.
+합성 음성이 들어간 결과에는 엔진과 제작 도구에 관계없이 합성 사실을 고지합니다. 영상 조립에는 합성 기록의 절대 경로를 [`tts_receipts`](../../../tk-video/references/video/references/assembly.md#tts-disclosure-gate)로 전달하고, 고지가 표시된 영상을 전달합니다. tiger-audio로 합성했으면 `--json` 출력을 실행 소유 폴더에 저장해 그대로 씁니다. 다른 도구로 합성했으면 그 폴더의 새 JSON 파일에 `"disclosure_required": true`와 `"disclosure_notice": "AI 합성 음성"`을 기록합니다. 단독 음성은 WAV와 함께 `AI 합성 음성` 문구를 표시합니다.
