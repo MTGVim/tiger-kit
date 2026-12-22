@@ -55,12 +55,14 @@ python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 --f
 python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 \
   --captions final.srt --details <실행 소유 절대경로>/layout.json
 python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 \
-  --at-times review-times.json --sheet review-sheet.png
+  --at 0,2.96,3,8.5 --sheet review-sheet.png
+python3 <tk-video>/references/video/scripts/scan_visual.py --images out/stills/*.png \
+  --sheet stills-sheet.png
 ```
 
 `--flash`는 프레임의 화면 전체 평균 밝기(8비트 Y 값)가 직전 프레임보다 기본 24 이상 변하고, 다음 3프레임 안에 변화량의 80% 이상이 되돌아온 시각을 JSON으로 반환합니다. 후보는 해당 시각과 전후 프레임을 보고 판정합니다. 화면 일부의 변화는 평균값에서 작게 나타날 수 있습니다.
 
-`review-times.json`에 장면 경계, 긴 자막과 각 beat 종료 직전의 시간을 초 단위 배열(예: `[0, 2.96, 3.0]`)로 저장합니다. 각 시각에 도달하거나 그 직후인 첫 프레임을 가져오므로, 전환 직전 표본은 직전 프레임의 시각보다 약간 앞쪽으로 지정합니다. 최대 120개까지 넣을 수 있습니다. 시트 타일은 배열 순서대로 왼쪽에서 오른쪽으로 읽습니다. 결과 JSON의 `times_s`로 타일과 원래 시각을 대조하고, 크기나 가독성을 판단할 때는 해당 원본 프레임을 확인합니다.
+`--at`에 장면 경계, 긴 자막과 각 beat 종료 직전의 시간을 초 단위로 적습니다. 시각 목록이 파일에 있으면 `--at-times <JSON 배열 파일>`을 씁니다. 렌더 전 정지 이미지는 `--images`로 모읍니다. 각 시각에 도달하거나 그 직후인 첫 프레임을 가져오므로, 전환 직전 표본은 직전 프레임의 시각보다 약간 앞쪽으로 지정합니다. 최대 120개까지 넣을 수 있습니다. 타일은 적은 순서대로 왼쪽에서 오른쪽으로 놓이고 위에 시각이 표시됩니다. 정지 이미지에는 결과 JSON의 `images` 순서와 같은 번호가 표시됩니다. 크기나 가독성을 판단할 때는 해당 원본 프레임을 확인합니다.
 
 `--flash`와 SRT 배치 검사(`--captions final.srt`)는 심볼릭 링크가 없는 실행 소유 디렉터리의 새 파일에 전체 JSON을 저장합니다(`--details <절대경로>/scan.json`). 표준 출력에서는 다음 요약만 확인합니다.
 

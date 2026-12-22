@@ -154,42 +154,77 @@ def flash_candidates(video, ffmpeg, delta, return_frames):
     return {"frames": len(frames), "flash_candidates": candidates}
 
 
-def contact_sheet(video, times_path, output, ffmpeg):
-    times = json.loads(times_path.read_text(encoding="utf-8"))
+def frame_times(text):
+    times = json.loads(text)
     if not isinstance(times, list) or not 1 <= len(times) <= 120 or any(
         type(t) not in (int, float) or not 0 <= t < 7200 for t in times
     ):
-        raise ValueError("supply a JSON array of 1 to 120 times in [0, 7200) seconds")
+        raise ValueError("supply 1 to 120 times in [0, 7200) seconds")
+    return times
+
+
+# 3x5 digits: the default Homebrew FFmpeg has no text filter.
+DIGITS = {
+    "0": "75557", "1": "26227", "2": "71747", "3": "71717", "4": "55711", "5": "74717",
+    "6": "74757", "7": "71111", "8": "75757", "9": "75717", ".": "00002",
+}
+
+
+def label_image(text, scale=4):
+    """Return a PGM with white digits on black."""
+    rows = []
+    for y in range(5):
+        bits = "0" + "".join(f"{int(DIGITS[c][y]):03b}0" for c in text)
+        rows += [b"".join((b"\xff" if bit == "1" else b"\0") * scale for bit in bits)] * scale
+    return b"P5 %d %d 255\n" % (len(rows[0]), len(rows)) + b"".join(rows)
+
+
+def contact_sheet(sources, output, ffmpeg):
+    """Tile (input options, path, label) sources in order, each with its label above the picture."""
     if output.suffix.lower() != ".png" or output.exists() or output.is_symlink():
         raise ValueError("sheet must be a new PNG path")
+    fit = "scale=480:480:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1"
 
     with tempfile.TemporaryDirectory(prefix=".frames-", dir=output.parent) as tmp:
         stage = Path(tmp)
-        for index, time in enumerate(times):
-            frame = stage / f"{index:04d}.png"
-            subprocess.run(
-                [ffmpeg, "-v", "error", "-nostdin", "-ss", f"{time:.6f}", "-i", str(video),
-                 "-map", "0:v:0", "-frames:v", "1", "-vf",
-                 "scale=320:240:force_original_aspect_ratio=decrease,"
-                 "pad=320:240:(ow-iw)/2:(oh-ih)/2,setsar=1",
-                 "-update", "1", str(frame)],
-                capture_output=True, check=True, timeout=30,
-            )
-            if not frame.is_file():
-                raise ValueError(f"no video frame at {time} seconds")
 
-        columns = min(4, len(times))
-        rows = math.ceil(len(times) / columns)
+        def grab(options, path, target, *filters):
+            # FFmpeg reads "%d" and "a:" in a picture's own name as a pattern or a protocol.
+            source = path
+            if not options:
+                source = stage / f"source{path.suffix}"
+                source.unlink(missing_ok=True)
+                source.symlink_to(path.resolve())
+            subprocess.run([ffmpeg, "-v", "error", "-nostdin", *options, "-i", str(source), *filters,
+                            "-frames:v", "1", "-update", "1", str(target)],
+                           capture_output=True, check=True, timeout=30)
+            if not target.is_file():
+                raise ValueError(f"no video frame at {options[1]} seconds" if options else f"no picture in {path}")
+
+        # The first picture sets the cell, so portrait video is not shrunk into a landscape one.
+        first = stage / "first.png"
+        grab(*sources[0][:2], first, "-map", "0:v:0", "-vf", fit)
+        width, height = (int.from_bytes(first.read_bytes()[i:i + 4], "big") for i in (16, 20))
+        cell = max(width, 132)  # the longest label, 7199.999
+        for index, (options, path, label) in enumerate(sources):
+            mark = stage / f"{index:04d}.pgm"
+            mark.write_bytes(label_image(label))
+            grab(options, path, stage / f"{index:04d}.png", "-i", str(mark), "-filter_complex",
+                 f"[0:v:0]scale={width}:{height}:force_original_aspect_ratio=decrease,setsar=1,"
+                 f"pad={cell}:{height + 24}:(ow-iw)/2:24+(oh-24-ih)/2[cell];[cell][1:v]overlay=0:2,format=rgb24")
+
+        columns = min(6 if height > width else 4, len(sources))
+        rows = math.ceil(len(sources) / columns)
         staged = stage / "sheet.png"
         subprocess.run(
             [ffmpeg, "-v", "error", "-nostdin", "-framerate", "1", "-start_number", "0",
              "-i", str(stage / "%04d.png"), "-frames:v", "1", "-vf",
-             f"tile={columns}x{rows}:nb_frames={len(times)}:padding=4",
+             f"tile={columns}x{rows}:nb_frames={len(sources)}:padding=4",
              "-update", "1", str(staged)],
             capture_output=True, check=True, timeout=30,
         )
         os.link(staged, output)
-    return {"sheet": str(output), "columns": columns, "times_s": times}
+    return {"sheet": str(output), "columns": columns}
 
 
 def save_details(path, payload):
@@ -230,12 +265,14 @@ def save_details(path, payload):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--video', type=Path, required=True)
+    p.add_argument('--video', type=Path)
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument('--captions', type=Path, help="SRT for the layout scan")
     mode.add_argument('--flash', action='store_true', help="Find brief brightness spikes")
     mode.add_argument('--at-times', type=Path, help="JSON array of frame times in seconds")
-    p.add_argument('--sheet', type=Path, help="New PNG output for --at-times")
+    mode.add_argument('--at', metavar='SECONDS', help="Comma-separated frame times, e.g. 0,2.96,3")
+    mode.add_argument('--images', type=Path, nargs='+', help="Still pictures to tile instead of --video frames")
+    p.add_argument('--sheet', type=Path, help="New PNG output for --at, --at-times or --images")
     p.add_argument('--details', type=Path, metavar='NEW_JSON',
                    help="with --captions or --flash, save full JSON to a new file and print a summary")
     p.add_argument('--flash-delta', type=float, default=24)
@@ -246,17 +283,29 @@ def main():
     p.add_argument('--ffmpeg', default='ffmpeg')
     p.add_argument('--ffprobe', default='ffprobe')
     a = p.parse_args()
-    if bool(a.at_times) != bool(a.sheet):
-        p.error("--at-times and --sheet must be used together")
-    if a.details is not None and a.at_times is not None:
+    tiles = a.at is not None or bool(a.at_times or a.images)
+    if tiles != bool(a.sheet):
+        p.error("--sheet must be used with --at, --at-times or --images")
+    if bool(a.images) == bool(a.video):
+        p.error("supply either --video or --images")
+    if a.details is not None and tiles:
         p.error("--details requires --captions or --flash")
     try:
         if a.details is not None and os.path.lexists(a.details):
             raise ValueError(f'--details destination already exists: {a.details}')
         if a.flash:
             result = flash_candidates(a.video, a.ffmpeg, a.flash_delta, a.return_frames)
-        elif a.at_times:
-            result = contact_sheet(a.video, a.at_times, a.sheet, a.ffmpeg)
+        elif a.images:
+            missing = [str(path) for path in a.images if not path.is_file()]
+            if missing or len(a.images) > 120:
+                raise ValueError(f"no such picture: {missing[0]}" if missing else "supply 1 to 120 pictures")
+            result = contact_sheet([((), path, str(n)) for n, path in enumerate(a.images, 1)], a.sheet, a.ffmpeg)
+            result["images"] = [str(path) for path in a.images]
+        elif tiles:
+            times = frame_times(f"[{a.at}]" if a.at is not None else a.at_times.read_text(encoding="utf-8"))
+            result = contact_sheet([(("-ss", f"{t:.6f}"), a.video, f"{abs(t):.3f}".rstrip("0").rstrip(".")) for t in times],
+                                   a.sheet, a.ffmpeg)
+            result["times_s"] = times
         else:
             result = scan(a.video, a.captions, a.fps, a.top, a.bottom, a.threshold,
                           a.min_seconds, a.edge_px, a.ffmpeg, a.ffprobe)

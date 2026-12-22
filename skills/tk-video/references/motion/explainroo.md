@@ -38,7 +38,7 @@ ExplainRoo의 `captions: "auto"`는 세로·정사각형 영상에서 내레이�
 
 ## 수정과 렌더
 
-모든 명령에 [GPU 렌더 설정](../external-production.md#gpu-render)을 적용합니다. 수정한 장면은 `explainroo still film intro@2.4`처럼 장면 ID와 장면 안의 시각을 지정해 확인합니다. 전체 흐름은 `explainroo sheet film`으로 확인합니다. 동작이 바뀌면 전환을 포함한 해당 구간만 먼저 렌더합니다. 아래 초 단위 범위는 실제 장면에 맞춥니다. 검토본과 전체본은 별도 경로에 쓰고, 기존 통과본이 있으면 새 파일명을 사용합니다.
+모든 명령에 [GPU 렌더 설정](../external-production.md#gpu-render)을 적용합니다. 수정한 장면은 `explainroo still film intro@2.4`처럼 장면 ID와 장면 안의 시각을 지정해 확인합니다. 전체 흐름은 `explainroo sheet film`으로 확인합니다. 여러 `still` 결과나 렌더한 영상의 여러 시각은 [프레임 시트 도우미](../video/workflow.md#visual-scan)로 한 장에 모읍니다. 동작이 바뀌면 전환을 포함한 해당 구간만 먼저 렌더합니다. 아래 초 단위 범위는 실제 장면에 맞춥니다. 검토본과 전체본은 별도 경로에 쓰고, 기존 통과본이 있으면 새 파일명을 사용합니다.
 
 ```sh
 explainroo render film --from 1 --to 4 --quality fast --scale 0.5 --out preview.mp4
