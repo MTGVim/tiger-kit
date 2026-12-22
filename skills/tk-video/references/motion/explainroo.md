@@ -1,6 +1,6 @@
 # ExplainRoo로 2D와 3D 영상 만들기
 
-[콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 새 프로젝트는 npm 최신판과 같은 버전의 로컬 CLI를 사용합니다. 새 패키지가 필요하면 설치 승인 후 `npx --yes --package=explainroo@latest -c 'command -v explainroo && explainroo version'`으로 경로와 버전을 확인합니다. 아래 명령의 `explainroo` 자리에 확인한 실행 파일의 절대 경로를 넣습니다. 프로젝트에 실행 버전과 경로를 기록하고 수정과 최종 렌더에도 같은 CLI를 사용합니다. 버전이 바뀌면 해당 버전의 `docs`와 대표 장면으로 입력 형식, 언어 지원과 렌더 옵션을 확인합니다. 새 프로젝트에만 `explainroo init film --size 16:9 --title "제목"`을 실행합니다. 비율과 제목은 콘티에 맞춥니다.
+[콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 새 프로젝트는 npm 최신판과 같은 버전의 로컬 CLI를 사용합니다. 새 패키지가 필요하면 설치 승인 후 `npx --yes --package=explainroo@latest -c 'command -v explainroo && explainroo version'`으로 경로와 버전을 확인합니다. 아래 명령의 `explainroo` 자리에 확인한 실행 파일의 절대 경로를 넣습니다. 프로젝트에 실행 버전과 경로를 기록하고 수정과 최종 렌더에도 같은 CLI를 사용합니다. 버전이 바뀌면 해당 버전의 `docs`와 대표 장면으로 입력 형식, 언어 지원과 렌더 옵션을 확인합니다. 새 프로젝트는 아래 [시간표](#음성과-장면의-시간표)를 정한 뒤 프로젝트 도우미로 만듭니다. ExplainRoo의 내장 음성을 쓰는 영상만 `explainroo init film --size 16:9 --title "제목"`으로 시작합니다. 비율과 제목은 콘티에 맞춥니다.
 
 ## 음성과 장면의 시간표
 
@@ -16,12 +16,14 @@
    ```
 
    소리가 나는 구간을 기준으로 장면 앞 `lead_s` 0.3초, 문장 앞 간격 `gap_s` 0.3초, 장면 끝 `tail_s` 0.5초를 둡니다. 맨 위에 적으면 기본값이, 장면의 `lead_s`·`tail_s`나 문장의 `gap_s`에 적으면 그곳만 바뀝니다. 장면 길이는 최소 1초이며 `min_s`로 늘리고, 출력 프레임 단위로 올림합니다. 자막 시각은 같은 파일로 [구절 시각 계산](../video/references/assembly.md#caption-times)을 실행해 얻습니다. 단어에 맞춰 움직이는 장면은 그 단어가 실제로 들리는 시각을 확인합니다. 대사를 고치면 WAV만 바꾸고 새 출력 이름으로 다시 실행합니다.
-3. 한국어는 외부 WAV로 조립합니다. 0.6.2는 `recording`에서도 `language: "ko"`를 거부합니다. 화면 전용 프로젝트는 `video.json`에 아래 설정을 합치고 `targetSeconds`를 생략합니다. `en`은 빈 발화 장면을 처리하는 프로젝트 설정입니다. 한글 문구는 그대로 그립니다. `script.md`에는 `## intro {min=4.5}`처럼 장면 ID와 출력의 `duration_s`만 적고 발화란은 비웁니다. 내장 `voice` 단계는 건너뜁니다.
-4. `scenes.js`에서 같은 ID의 함수를 작성합니다. `at`에는 장면 시작을 0으로 센 초를 넣습니다. 출력의 `at_s`가 문장마다 소리가 시작되는 그 시각입니다. 시각표에 맞춰 화면 문구를 배치하고 [자막 선택 기준](../media-preferences.md#caption-choice)을 적용합니다.
+3. 한국어는 외부 WAV로 조립합니다. 0.6.2는 `recording`에서도 `language: "ko"`를 거부합니다. 같은 `timeline.json`으로 화면 전용 프로젝트를 만듭니다. 내레이션이 없으면 장면마다 `id`와 `min_s`만 적습니다.
 
-```json
-{"language":"en","pace":1,"end":0,"captions":false,"music":false,"watermark":false}
-```
+   ```bash
+   python3 <tk-video>/references/video/scripts/make_film_project.py film --timeline timeline.json --size 16:9 --title "제목" --explainroo <확인한 CLI 경로>
+   ```
+
+   도우미가 `explainroo init`을 실행한 뒤 `video.json`, 한글 테마 `korean-look.json`, 장면 길이를 적은 `script.md`, 장면별 시각을 담은 `timing.js`를 만듭니다. 자막·음악·효과음·워터마크는 끄고 카메라와 장면 전환 효과도 넣지 않습니다. 콘티와 다른 값만 고치고, 장면 길이를 바꾸는 `targetSeconds`는 생략합니다. `language: "en"`은 빈 발화 장면을 처리하는 설정이며 한글 문구는 그대로 그립니다. 발화란은 비워 두고 내장 `voice` 단계는 건너뜁니다. 대사나 장면 길이를 고치면 같은 명령을 다시 실행합니다. 이때는 `script.md`의 장면 길이와 `timing.js`만 바뀝니다. 도우미 없이 만든 기존 프로젝트는 임시 폴더에 도우미로 새 프로젝트를 만들어 `video.json`의 설정을 옮기고, `script.md`의 `## intro {min=4.5}`에 출력의 `duration_s`를 직접 적습니다. `pace: 1`과 `end: 0`이 빠지면 화면 길이가 시간표와 달라집니다.
+4. `scenes.js`를 새로 쓰고 같은 ID의 함수를 내보냅니다. `import { scenes } from './timing.js'`로 시각을 가져옵니다. `scenes.intro.at_s`는 문장마다 소리가 시작되는 시각이고 장면 시작을 0으로 센 초이므로 `at`에 그대로 넣습니다. 시각표에 맞춰 화면 문구를 배치하고 [자막 선택 기준](../media-preferences.md#caption-choice)을 적용합니다.
 
 ExplainRoo의 `captions: "auto"`는 세로·정사각형 영상에서 내레이션의 단어별 시각을 바탕으로 하단 자막을 만듭니다. 말풍선과 장면 문구는 `scenes.js`에서 직접 배치합니다. 위처럼 발화란을 비운 한국어 영상은 외부 WAV를 붙여도 ExplainRoo가 자막을 만들지 않습니다.
 
@@ -57,25 +59,6 @@ explainroo render film --quality final --out render.mp4
 
 ## 프로젝트 한글 글꼴
 
-시스템에 설치된 글꼴을 Explainroo 장면에 쓰려면 사용이 허용된 파일을 프로젝트 `assets/fonts/`에 복사합니다. `video.json`의 `fonts`에 프로젝트 기준 상대 경로를 넣습니다. 기본 글꼴은 [영상 스킬의 Pretendard Regular WOFF2](../video/assets/pretendard-regular.woff2)를 사용합니다. 이 파일을 프로젝트의 `assets/fonts/pretendard-regular.woff2`로 복사하고 다음 값을 기존 설정에 합칩니다. 사용이 허용된 굵은 글꼴 파일을 이미 확보한 경우에는 해당 파일과 굵기를 추가로 등록합니다. 따로 확보한 글꼴이 없으면 Regular로 진행합니다.
-
-```json
-{
-  "theme": "korean-look.json",
-  "fonts": [{"family": "Pretendard", "src": "assets/fonts/pretendard-regular.woff2", "weight": 400}]
-}
-```
-
-아래 `korean-look.json`은 등록한 글꼴을 본문과 제목 역할에 지정합니다.
-
-```json
-{
-  "extends": "clean",
-  "fonts": {
-    "body": {"family": "Pretendard", "weight": 400},
-    "display": {"family": "Pretendard", "weight": 400}
-  }
-}
-```
+프로젝트 도우미가 [Pretendard Regular](../video/assets/pretendard-regular.woff2)를 `assets/fonts/`에 복사하고 `video.json`의 `fonts`와 `korean-look.json`의 본문·제목에 등록합니다. 사용이 허용된 다른 글꼴이나 굵은 글꼴을 이미 확보했으면 같은 폴더에 복사하고 두 파일에 이름과 굵기를 더합니다. 도우미 없이 만든 프로젝트에 한글을 넣을 때는 임시 폴더에 도우미로 만든 프로젝트에서 글꼴 파일, `korean-look.json`, `video.json`의 `theme`과 `fonts`를 옮깁니다.
 
 한글 문구가 있는 장면을 `still`로 렌더해 글리프와 줄바꿈을 확인합니다. 원본 프로젝트나 웹폰트를 외부에 공유하기 전에 글꼴 배포 조건을 확인합니다. [Explainroo 설정](https://github.com/vincentsch/explainroo/blob/6b618b5117dd4a2c7df13900907da2726bec4c1b/docs/settings.md#custom-looks) · [한글 글꼴 배포](../video/references/korean-fonts.md#영상과-글꼴-파일의-배포)
