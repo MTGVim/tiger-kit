@@ -96,7 +96,8 @@
   };
   const on = (name, fn) => document.addEventListener(name, fn, { capture: true, signal: events.signal });
   on('mousemove', e => { x = e.clientX; y = e.clientY; cursor.style.transition = 'none'; cursor.style.left = x + 'px'; cursor.style.top = y + 'px'; position(); });
-  on('mousedown', e => {
+  // 앱이 pointerdown을 막거나 버튼이 비활성화되면 mousedown은 오지 않습니다.
+  on('pointerdown', e => {
     for (const kind of ['dot', 'near', 'far']) {
       const ring = make('ring ' + kind); ring.style.left = e.clientX + 'px'; ring.style.top = e.clientY + 'px';
       later(() => ring.remove(), 800);

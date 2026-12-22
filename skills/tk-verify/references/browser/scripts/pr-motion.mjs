@@ -102,7 +102,7 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
         if (i && step.caption && !step.type) await wait(450) // 새 자막을 읽을 시간
         const count = await stage('clicks')
         await page.mouse.click(...await stage('toPage', x, y))
-        assert(await stage('clicks') === count + 1, `앱이 클릭을 받지 못했습니다: ${JSON.stringify(step.click)}. 누를 곳을 focus에 포함하세요.`)
+        assert(await stage('clicks') === count + 1, `앱이 클릭을 받지 못했습니다: ${JSON.stringify(step.click)}. 누를 곳을 focus에 포함하고, 앱이 다른 출처로 이동하지 않았는지 확인하세요.`)
         await wait(180)
       }
       await wait(step.hold ?? (i === steps.length - 1 ? 1200 : 0))
