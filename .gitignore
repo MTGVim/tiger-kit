@@ -7,3 +7,8 @@ __pycache__/
 
 # Maintainer-only release skill; install it at user scope instead.
 .claude/skills/tigerkit-release/
+
+# docs/ is tracked here even if a user-level gitignore excludes it; local plans stay ignored.
+!/docs/
+/docs/superpowers/
+/docs/plan/
