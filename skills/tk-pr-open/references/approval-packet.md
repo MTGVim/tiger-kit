@@ -35,6 +35,7 @@ Additional remote actions: selected tracker target + current/goal state + transi
 
 Stacked publication:
 See the required plan fields in [retrospective stack split](split-to-stack.md).
+On top of an open PR: use the Single publication fields plus parent PR number/base/stack and the link action in [stack on open PR](split-to-stack.md#stack-on-open-pr).
 ```
 
 산출물은 현재 PR 발행 계획만 담당하며, 제품 작업 계획이나 `worker` 상태를 담당하지 않습니다.
@@ -55,7 +56,7 @@ See the required plan fields in [retrospective stack split](split-to-stack.md).
   정확한 문구와 최종 상태를 보여 줍니다. 코드 fence로 감싸거나 발행 본문을 미리보기 서식으로 바꾸지 않습니다.
 - 발행의 최종 미리보기와 근거는 승인 직전에 보여 줍니다. 승인 도구에는 정확한 대상과 변경·영향, 원격 행동의 순서를 넣어 단독으로도 범위를 판단할 수 있게 합니다. 미결 결정과 최종 승인은 [공통 질문 계약](../../tk-questioning/references/questions.md)에 따라 각각 한 번에 하나씩 전용 절차로 확인합니다. 피드백이나 새 지시는 먼저 반영하며, 적용 범위가 바뀌었을 때만 해당 질문·승인을 갱신합니다.
 - 제목 관례의 근거와 템플릿 지침과의 불일치를 제시합니다.
-- base/head를 제시합니다. 스택이라면 정확한 하위→상위 브랜치와 보존되는 원본 트리 불변 조건도 제시합니다.
+- base/head를 제시합니다. 열린 PR 위에 추가하면 부모 PR과 스택 연결도 제시합니다. 한 브랜치를 나눈 스택이라면 정확한 하위→상위 브랜치와 보존되는 원본 트리 불변 조건도 제시합니다.
 - 유효한 `PR state`를 제시합니다.
 - 검사·근거 상태를 제시합니다.
 - 본문과 함께 검사한 비교 이미지와 움직이는 비교를 직접 보여 줍니다. 움직이는 비교가 필요한 변화인데 만들지 못했으면 `움직이는 비교 없음: <이유>`를 적습니다. 화면 이미지가 없으면 `이미지 없음: <이유>`를 적습니다. 담당자 합의가 `미확인`인 동작과 캡처 없이 확인한 위험도 표시합니다.

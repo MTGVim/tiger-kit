@@ -1,7 +1,7 @@
 <a id="retrospective-stack-split"></a>
 # 구현 후 스택 분할
 
-`tk-pr-open`에 이미 구현·검증된 작업이 한 브랜치에 있고, 리뷰 가능성 사전 점검에서 `stacked` 발행을 선택하거나 진지하게 검토하는 경우에만 읽습니다.
+`tk-pr-open`에 이미 구현·검증된 작업이 한 브랜치에 있고, 리뷰 가능성 사전 점검에서 `stacked` 발행을 선택하거나 진지하게 검토하는 경우에만 읽습니다. 다른 열린 PR 위에 새 PR 하나를 올릴 때는 [도구 출처](#tool-provenance)와 [열린 PR 위에 추가](#stack-on-open-pr)만 읽습니다.
 
 <a id="upstream-boundary"></a>
 ## upstream 경계
@@ -26,7 +26,7 @@
 
 - 대화형 `gh stack modify`나 그 밖의 TUI 전용 재구성을 제외합니다.
 - 확장 기능 자동 설치를 제외합니다.
-- 공식 stacked PR을 사용할 수 없을 때 일반 PR을 임의로 연결하여 GitHub Stack인 것처럼 취급하는 방식을 제외합니다.
+- 공식 stacked PR을 사용할 수 없을 때 일반 PR을 임의로 연결하여 GitHub Stack인 것처럼 취급하는 방식을 제외합니다. 이미 있는 PR은 [`gh stack link`](#stack-on-open-pr)로 정식 스택에 넣습니다.
 
 <a id="eligibility"></a>
 ## 적용 조건
@@ -53,6 +53,35 @@
 확장 기능을 자동으로 설치하거나 교체하지 않습니다. 공식 확장 기능이 없다면 발행 계획을 `Pending`으로 유지합니다. 스택이 필요하면 `github/gh-stack`의 공식 설치 안내에서 출처와 적용 범위를 확인하고, 단일 PR도 가능한 경우 그 경로를 제안합니다.
 
 승인 후 변경 전에 `gh stack <command> --help`를 옵션에 관한 최신 정본으로 사용합니다. 인자 없는 대화형 형태는 피합니다. 원격이 여러 개라면 `remote.pushDefault`를 요구하거나, 명령이 지원하는 모든 곳에 정확히 승인된 `--remote <name>`을 전달합니다.
+
+<a id="stack-on-open-pr"></a>
+## 열린 PR 위에 추가
+
+작업 브랜치가 다른 열린 PR의 head 위에 있을 때 사용합니다. 브랜치를 재구성하지 않습니다.
+
+1. 부모 PR의 base와 스택을 읽습니다. 스택에 없으면 `stack`이 `null`입니다.
+
+   ```bash
+   gh api repos/<owner>/<repo>/pulls/<부모 PR 번호> --jq '{base: .base.ref, stack}'
+   ```
+
+   갱신할 PR이 이미 있으면 그 PR도 같은 명령으로 읽습니다. 부모와 `stack.number`가 같으면 이미 연결된 것이므로 아래 연결 단계와 중간 위치 판단을 건너뛰고 PR만 갱신합니다.
+
+2. 발행 승인 자료의 원격 행동에 PR 생성, 부모와 새 PR의 번호(새 PR은 `생성 후 확정`), 스택 생성이나 추가를 순서대로 적습니다. 부모 PR도 스택에 들어가므로 대상에 포함합니다.
+3. 승인된 제목·본문으로 PR을 만든 뒤 연결합니다. PR 번호를 넘기면 기존 PR을 그대로 씁니다. PR 상태를 유지하도록 `--open`은 붙이지 않습니다.
+
+   ```bash
+   # 부모가 스택에 없을 때
+   gh stack link --base <부모 PR의 base> <부모 PR 번호> <새 PR 번호>
+   # 부모가 이미 스택의 맨 위일 때(position과 size가 같음)
+   gh stack link <stack.number> <새 PR 번호>
+   ```
+
+4. 부모와 새 PR의 `stack.number`가 같고 새 PR의 base가 부모 브랜치인지 다시 읽어 확인합니다.
+
+부모가 스택의 중간에 있으면 연결하지 않습니다. `gh stack link`는 새 PR을 맨 위에 붙이면서 base를 맨 위 브랜치로 바꿉니다. 이때는 일반 PR로 둘지, 맨 위로 옮길지 사용자에게 확인합니다.
+
+확장 기능이 없거나 부모를 스택에 넣을 수 없으면 일반 PR로 발행한다는 사실을 승인 질문에 밝힙니다. PR을 만든 뒤 연결에 실패하면 PR은 그대로 두고, 일반 PR로 남았다는 사실과 실패 이유를 완료 보고에 적습니다.
 
 <a id="preserve-the-source-snapshot"></a>
 ## 소스 스냅샷 보존

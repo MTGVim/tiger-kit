@@ -21,6 +21,7 @@ Git 상태는 설치된 `tk-ask-repo/scripts/worktree_snapshot.py snapshot --rep
 `git rev-parse --show-superproject-working-tree`나 동등한 근거로 서브모듈을 제외한 뒤에만
 연결된 worktree의 신호로 취급합니다. 기본 브랜치에서 실행을 시작하게 된다면, 최종 승인에는 새로 격리된
 작업 체크아웃을 만들거나 사용하는 일이 포함되어야 합니다.
+작업 브랜치를 다른 열린 PR의 head에서 시작하면 부모 PR 번호와 base를 기록하고, [PR 인계](continuation.md#pr-handoff)에 ‘스택으로 발행’을 포함합니다.
 
 격리가 필요하면 기존 격리 여부를 먼저 확인합니다. 새 작업 체크아웃이 필요하면 생성·초기화 경로를 정하기 전에 [새 격리 체크아웃](new-checkout.md)을 읽습니다.
 격리를 입증할 수 없으면 제품 변경 전에 `Blocked`를 반환합니다.
