@@ -72,10 +72,10 @@ def parse_srt(text, preserve_lines=False, decode_text=False):
     return cues
 
 
-def load_controls(root):
-    root = Path(root).resolve()
+def load_controls(root=None):
     collection = Path(__file__).resolve().parents[4]
     artifacts = collection / 'tk-explain'
+    root = Path(root or artifacts / 'references/html').resolve()
     identity = collection / 'tk-artifacts/scripts/check_skill_identity.py'
     controls = root / 'scripts/html_controls.py'
     editor_path = root / 'scripts/feedback-editor.js'
@@ -198,7 +198,7 @@ def main(argv=None):
     ap.add_argument("--poster", help="prepared preview image, relative to the video directory or absolute")
     ap.add_argument("--output", help="default: <video stem>.player.html beside the video")
     ap.add_argument("--title", help="default: video file stem")
-    ap.add_argument("--writing-root", help="installed tk-explain/references/html path")
+    ap.add_argument("--writing-root", help="default: tk-explain/references/html installed beside this skill; no other path is accepted")
     ap.add_argument("--theme", choices=['system', 'light', 'dark'], help="resolved generation default")
     ap.add_argument("--max-html-bytes", type=int, help="optional size limit of the delivery host")
     ap.add_argument("--replace", action="store_true", help="replace an owned existing player delivery file")
@@ -208,8 +208,8 @@ def main(argv=None):
         return selftest()
     if a.max_html_bytes is not None and a.max_html_bytes <= 0:
         ap.error("--max-html-bytes must be positive")
-    if not a.video or not a.writing_root:
-        ap.error("--video and --writing-root are required")
+    if not a.video:
+        ap.error("--video is required")
     if (a.native_captions or a.caption_style) and not a.captions:
         ap.error("--native-captions and --caption-style require --captions")
     if a.native_captions and a.caption_style:
@@ -298,7 +298,7 @@ def selftest():
         {"start_ms": 0, "end_ms": 2500, "text": "첫 줄 둘째 줄"},
         {"start_ms": 3000, "end_ms": 62010, "text": "</script> 포함"},
     ], cues
-    shared, controls = load_controls(Path(__file__).resolve().parents[4] / "tk-explain/references/html")
+    shared, controls = load_controls()
     def render_example(name):
         download = shared.video_download(quote(name, safe="/"), name.rsplit("/", 1)[-1],
                                          "MP4 내려받기", 'id="downloadVideo" class="download" data-tk-floating-download data-media-download')

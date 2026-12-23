@@ -193,10 +193,10 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 설치된 tk-artifacts의 정확한 frontmatter를 검사하려면 플레이어를 실행하는 승인된 Python 환경에 PyYAML이 필요합니다. 파서가 없으면 이 부가 HTML 분기를 중단하고 필요한 선행 조건을 안내합니다. MP4를 만든 뒤(SRT sidecar는 선택) 다음 명령으로 영상 옆의 `<stem>.player.html`을 만듭니다.
 
 ```sh
-python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --title "<영상 제목>" --writing-root <tk-explain>/references/html --poster /<video-dir>/<stem>.poster.jpg
+python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --title "<영상 제목>" --poster /<video-dir>/<stem>.poster.jpg
 ```
 
-`<tk-explain>/references/html`은 현재 설치된 공통 자원의 소유자이며 누락·식별 불일치이면 이 부가 HTML 분기만 중단합니다. 공유 HTML에는 압축해 검증한 MP4와 포스터 및 자막을 내장하고 원본은 작업 묶음에 보존합니다. 다운로드 버튼을 누르면 HTML에 내장한 Base64를 MP4 바이트로 복원합니다. 재생과 다운로드가 같은 MP4를 쓰면 HTML에도 한 번만 포함합니다. 호스트의 파일 크기 상한을 알고 있으면 `--max-html-bytes`로 비교합니다. 피드백 HTML은 GIF에서 생략합니다.
+공통 HTML 자원은 도우미가 함께 설치된 `tk-explain`에서 찾습니다. 누락·식별 불일치로 거절하면 이 부가 HTML 분기만 중단합니다. 공유 HTML에는 압축해 검증한 MP4와 포스터 및 자막을 내장하고 원본은 작업 묶음에 보존합니다. 다운로드 버튼을 누르면 HTML에 내장한 Base64를 MP4 바이트로 복원합니다. 재생과 다운로드가 같은 MP4를 쓰면 HTML에도 한 번만 포함합니다. 호스트의 파일 크기 상한을 알고 있으면 `--max-html-bytes`로 비교합니다. 피드백 HTML은 GIF에서 생략합니다.
 만든 플레이어와 내장하기 전 공유용 MP4를 [재생 검사 도우미](../../../../tk-explain/references/html/references/html-output.md#media-check)에 함께 넘겨 재생·종료와 다운로드 바이트를 확인합니다.
 생성 실패는 사유와 함께 보고하며 완성 영상 전달은 계속합니다.
 플레이어는 영상 메타데이터를 읽으면 표시 영역을 원본 비율로 맞춥니다. `영역 비율`에서 4:3, 16:9, 9:16을 고르면 영상 전체가 그 안에 들어갑니다.

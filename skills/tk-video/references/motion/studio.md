@@ -5,7 +5,7 @@
 영상에 자막을 입힐 때는 피드백 HTML 재생용 자막 없는 MP4와 자막을 입힌 libass MP4를 함께 제공합니다. HTML에는 자막 없는 MP4와 hard 자막용 SRT를 연결합니다. `overlay-rounded` 자막은 hard 자막 조립 영수증을 `--caption-style`에 지정합니다. 띠 자막이나 브라우저 자막 트랙이 필요하면 `--native-captions`를 사용합니다. 다운로드는 `--download-video`로 hard 자막 MP4에 연결합니다. 영상에 이미 자막이 입혀졌으면 그 영상을 연결하고 native 트랙을 생략합니다. 명시적 soft/off 선택은 해당 조립 출력을 사용합니다. [영상 조립의 피드백 플레이어](../video/references/assembly.md#피드백-플레이어)는 최종 MP4를 사용해 같은 폴더에 `<stem>.player.html`을 만듭니다.
 
 ```bash
-python3 <video-module>/scripts/make_feedback_player.py --video <clean.mp4> --download-video <hard.mp4> --captions <hard.srt> --caption-style <hard-receipt.json> --title "<영상 제목>" --writing-root <tk-explain>/references/html
+python3 <video-module>/scripts/make_feedback_player.py --video <clean.mp4> --download-video <hard.mp4> --captions <hard.srt> --caption-style <hard-receipt.json> --title "<영상 제목>"
 ```
 
 압축한 공유용 MP4와 자막을 HTML에 내장하고 원본은 작업 묶음에 보관합니다. SRT가 없으면 `--captions`를 생략하고, SRT가 있으면 실제 전달할 최종 MP4와 그 자막을 연결합니다. 플레이어는 자막 켜기·끄기, 영상 재생·탐색, 시각 및 영역 기반 피드백, 공유용 MP4 다운로드를 제공합니다. 공용 템플릿의 header에서 테마 전환 왼쪽 다운로드 아이콘을 사용합니다. 재생 속도는 열 때마다 1×로 시작하며 단축키 안내는 배속 옆 `?` 버튼 또는 `?` 키로 펼칩니다. 위치 찍기는 피드백 저장 버튼 왼쪽에 둡니다. 다운로드에는 HTML에 내장한 공유용 MP4 바이트를 그대로 제공합니다. 브라우저에서 다시 인코딩하거나 장면 원본을 저장하지 않습니다.
