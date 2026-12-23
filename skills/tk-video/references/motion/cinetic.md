@@ -60,12 +60,12 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 `film.py`는 uv가 고정한 Python과 패키지로 실행합니다. 첫 실행에서 uv가 패키지를 내려받습니다.
 
 ```bash
-uv run --no-project film/film.py still intro@2.4 outro@0.5
+uv run --no-project film/film.py still intro@2.4 outro@0.5 --sheet
 uv run --no-project film/film.py render preview.mp4 --from 1 --to 4 --scale 0.5
 uv run --no-project film/film.py render picture.mp4
 ```
 
-- `still`은 장면 안의 초를 받아 `stills/`에 PNG를 저장합니다. 여러 장은 [프레임 시트 도우미](../video/workflow.md#visual-scan)의 `--images`로 모아 봅니다. 글자 겹침과 화면 밖으로 나간 요소는 자동으로 검사하지 않으므로 장면마다 직접 봅니다. [썸네일](../video/references/assembly.md#영상-미리보기-이미지)은 `scenes.py`에 시간표에 없는 함수 `thumbnail(c, s)`를 추가하고 `still thumbnail`로 저장합니다.
+- `still`은 장면 안의 초를 받아 `stills/`에 PNG를 저장합니다. `--sheet`를 붙이면 적은 순서대로 이름을 달아 `contact-sheet.png` 한 장에도 모으고 그 경로만 출력합니다. 가로 화면은 한 줄에 3장, 세로 화면은 5장까지 놓이며, 글자를 읽으려면 한 번에 12장 안쪽으로 나눕니다. 글자 겹침과 화면 밖으로 나간 요소는 자동으로 검사하지 않으므로 장면마다 직접 봅니다. [썸네일](../video/references/assembly.md#영상-미리보기-이미지)은 `scenes.py`에 시간표에 없는 함수 `thumbnail(c, s)`를 추가하고 `still thumbnail`로 저장합니다.
 - 동작을 바꾸면 전환을 포함한 구간만 먼저 렌더합니다. 1초 정도의 구간으로 전체 시간을 어림한 뒤 전체를 렌더합니다. 기본으로 네 프로세스가 나눠 그리며, 다른 작업과 컴퓨터를 함께 쓰면 `--jobs`를 줄입니다.
 - 렌더 조각은 `work/parts/`에 남습니다. 중단했거나 같은 입력으로 다시 렌더하면 끝난 조각을 재사용합니다. 프로젝트의 파일이 하나라도 바뀌면 전체를 다시 그립니다. `work/`, `stills/`, 이름이 `.`으로 시작하는 파일과 `assets/` 밖의 MP4는 비교에서 빠지므로 장면이 읽는 영상은 `assets/`에 둡니다. 출력 이름은 실행마다 새로 정합니다.
 - 출력은 고정 프레임률의 무음 H.264이며 `yuv420p`, 제한 색 범위입니다. 음량이나 자막만 바뀌고 장면 시각이 같으면 기존 화면 렌더를 재사용합니다.

@@ -11,6 +11,7 @@
 """Draw scenes.py on the times in timing.py with the Cinetic Studio tools in vendor/.
 
   uv run --no-project film.py still intro@2.4 outro@0.5       PNG stills in stills/
+  uv run --no-project film.py still intro@2.4 outro@0.5 --sheet   and stills/contact-sheet.png with all of them
   uv run --no-project film.py still thumbnail                 a scenes.py function outside the timeline
   uv run --no-project film.py render preview.mp4 --from 1 --to 4 --scale 0.5
   uv run --no-project film.py render picture.mp4              the whole picture, without sound
@@ -32,6 +33,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "vendor/cinetic-studio/scripts")]
 # "from film import paint" in scenes.py must get this module, not a second copy of it.
 sys.modules["film"] = sys.modules[__name__]
 
+import cv2
 import lettering
 import numpy as np
 import skia
@@ -167,10 +169,32 @@ def still(moment, folder):
     else:
         raise ValueError(f"no scene {moment!r}; scenes: {', '.join(timing.SCENES)}")
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / name
-    skia.Image.fromarray(np.dstack([image, np.full(image.shape[:2], 255, np.uint8)]),
-                         colorType=skia.kRGBA_8888_ColorType).save(str(path), skia.kPNG)
+    return save(np.dstack([image, np.full(image.shape[:2], 255, np.uint8)]), folder / name), image
+
+
+def save(pixels, path):
+    skia.Image.fromarray(pixels, colorType=skia.kRGBA_8888_ColorType).save(str(path), skia.kPNG)
     return path
+
+
+def stills(moments, folder, sheet):
+    """Save each still. With sheet, also tile them in the given order, each under its own name."""
+    columns = min(len(moments), 3 if timing.WIDTH >= timing.HEIGHT else 5)
+    width, label = min(1920 // columns, timing.WIDTH), 32
+    height = round(width * timing.HEIGHT / timing.WIDTH)
+    pixels = np.full((-(-len(moments) // columns) * (height + label), width * columns, 4), 255, np.uint8)
+    for index, moment in enumerate(moments):
+        path, image = still(moment, folder)
+        if not sheet:
+            print(path)
+            continue
+        x, y = index % columns * width, index // columns * (height + label)
+        pixels[y + label:y + label + height, x:x + width, :3] = cv2.resize(image, (width, height), interpolation=cv2.INTER_AREA)
+        with skia.Surface(pixels, colorType=skia.kRGBA_8888_ColorType) as canvas:
+            Scene(canvas, "", 0, 0).text(moment, x + 8, y + label / 2, 20, align=0)
+    if sheet:
+        # No still can take this name: scene names have no hyphen.
+        print(save(pixels, folder / "contact-sheet.png"))
 
 
 def part(job):
@@ -207,6 +231,7 @@ def main():
     one = commands.add_parser("still", help="save single frames")
     one.add_argument("moments", nargs="+", metavar="scene@seconds")
     one.add_argument("--out", type=Path, default=ROOT / "stills")
+    one.add_argument("--sheet", action="store_true", help="also tile the stills into contact-sheet.png and print only its path")
     many = commands.add_parser("render", help="save a silent MP4")
     many.add_argument("out", type=Path)
     many.add_argument("--from", dest="first", type=float, default=0, help="film seconds")
@@ -219,8 +244,7 @@ def main():
         if missing:
             raise ValueError(f"scenes.py needs a function for each scene; missing: {', '.join(missing)}")
         if args.command == "still":
-            for moment in args.moments:
-                print(still(moment, args.out))
+            stills(args.moments, args.out, args.sheet)
         else:
             render(args.out, args.first, args.last, args.scale, args.jobs)
             print(args.out)
