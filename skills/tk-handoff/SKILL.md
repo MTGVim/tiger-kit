@@ -117,7 +117,7 @@ Disposition: reported | applied | pending
 
 - branch, HEAD, worktree와 필요한 근거를 새로 읽습니다. 새 Handoff가 미리 존재할 필요는 없으며, 선택적인 Seed가 없는 것도 정당할 수 있습니다. 재개할 때는 참조한 Handoff와 작업에 연결된 Seed를 읽을 수 있어야 합니다. 필요한 산출물이 없거나 읽을 수 없으면 `Unverifiable`이며, 추측으로 재구성할 권한이 생기는 것은 아닙니다.
 - 근거가 충돌하면 STOP하고 `Blocked`로 표시하며, `Seed` 계약에 변동이 있어도 동일하게 처리합니다. 두 조건 모두 `Handoff` 안에서 해결하지 않습니다.
-- 새 고유 스냅샷을 **기존 파일 덮어쓰기 없이** 원자적으로 발행할 수 없거나 다시 읽기에 실패하면 성공으로 보고하지 않습니다. `<state-root>/handoffs/`의 경로·소유권 안전 조건을 지킵니다. 파일명 경합은 고유 접미사로 해결합니다.
+- [저장 절차](#handoff-snapshots)를 마친 뒤에만 성공으로 보고합니다.
 - 제품, Git이나 원격 발행의 승인 경계에서는 STOP합니다. 산출물은 해당 권한을 부여하지 않습니다.
 - 위 조건에 해당하지 않으면 일상적인 산출물 갱신에 추가 질문을 하지 않고 계속합니다.
 
@@ -132,7 +132,7 @@ Disposition: reported | applied | pending
 <a id="artifact-paths"></a>
 ## 산출물 경로
 
-승인된 산출물 작성, checkout·전송이나 임시 입력 소비 전에
+인수인계는 [저장 절차](#handoff-snapshots)만으로 저장합니다. 그 밖의 산출물 작성, checkout·전송이나 임시 입력 소비 전에
 [산출물 경로](../tk-ask-repo/references/output-paths.md)를 읽습니다. 저장소 임시 작업에는 소유권이
 nonsymlink인 실행 소유 경로를 사용합니다. 점검에 실패하면 해당 파일 분기를
 중단합니다. 명시적인 최종 목적지와 담당자별 기본값을 보존합니다. 미리 채워진 입력은 완료된 입력이 아닙니다.
@@ -142,8 +142,16 @@ cwd 상대 경로나 glob은 사용하지 않습니다.
 <a id="handoff-snapshots"></a>
 ## Worktree별 인수인계 스냅샷
 
-- 기본 경로는 현재 Git worktree의 `<state-root>/handoffs/YYYYMMDD-HHmmss-<topic>.md`입니다. 작성 시점의 현지 시각을 파일명에 쓰고 `Created at`에 실제 시간대 오프셋을 남깁니다.
-- 주제가 같아도 독립된 새 파일을 만듭니다. 같은 디렉터리의 실행 소유 임시 파일에 쓰고, **대상 경로가 여전히 없을 때만 배타적·원자적으로 발행**한 뒤 다시 읽어 확인합니다. 기존 파일이나 심볼릭 링크를 덮어쓰지 않습니다. 단순 `rename`이나 `replace`는 이 조건을 보장하지 않습니다. 같은 초에 이름이 겹치거나 동시 작성으로 경합하면 `-02`, `-03`처럼 고유 접미사를 붙여 재시도합니다.
+```sh
+S="<설치된 스킬 폴더>/tk-ask-repo/scripts/worktree_state.py"; W="<worktree 절대 경로>"; N="$(date +%Y%m%d-%H%M%S)-<topic>"
+python3 "$S" create --repo "$W" --scope handoffs && python3 "$S" state-write --repo "$W" --path "handoffs/$N.md" <<'HANDOFF_END'
+<본문>
+HANDOFF_END
+```
+
+- 저장할 때마다 새 파일을 만듭니다. 0으로 끝나면 배타적 발행과 다시 읽기까지 끝났습니다. `Created at`에는 시간대 오프셋을 남깁니다.
+- 이름이 겹치면(`does not match --expect`) `N`에 `-02`, `-03`을 붙이고, 잠금 충돌이면 잠시 뒤 다시 실행합니다. 잠금이 계속 남으면 `Blocked`입니다.
+- Git 밖에서는 [상태 경로](../tk-ask-repo/references/repository/references/worktree-state.md)의 폴더와 잠금을 쓰고, 대상이 없을 때만 배타적·원자적으로 발행해 다시 읽습니다.
 - 장기 작업 인계를 명시적으로 요청한 경우에만 [장기 전략](references/strategy.md)에 따라 새 스냅샷과 짝을 이루는 고유한 별도 전략 문서를 연결합니다.
 - 같은 worktree의 여러 세션이 디렉터리를 공유합니다. 단일 `latest` 포인터, 전역 상태 파일, 자동 정리 규칙이나 별도 DB를 만들지 않습니다. 작업 공간 삭제 뒤에도 필요하면 사전에 별도 목적지에 보관합니다.
 - 기존 `.tigerkit/handoff.md`는 읽기 전용 재개 후보로만 보존합니다. 이전에 홈에 저장한 인수인계는 `resume <path>`에 절대 경로를 지정합니다. 과거 `Goal run:` 기록은 정확한 장부 경로와 원래 승인·Git 상태를 읽기 전용으로 대조합니다. 폐기된 실행기를 재개하거나 일반 Handoff만으로 해당 작업을 실행하지 않으며, 필요하면 새 계획 준비를 별도로 요청합니다.
