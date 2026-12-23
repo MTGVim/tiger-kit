@@ -229,6 +229,62 @@ exports.removeSkills = async ([name]) => {
         backups = (state / 'tiger-kit/retired-skills').glob('*/restore.json')
         self.assertEqual(sorted(json.loads(path.read_text())['name'] for path in backups), ['tk-pr-media', 'tk-tts'])
 
+    @unittest.skipUnless(shutil.which('node') and shutil.which('git'), 'Node and Git required')
+    def test_installed_skills_are_compared_with_the_git_tree_in_the_install_lock(self):
+        self.command('skills', '[[ "$1" != --help ]] || printf "  --source <source>\\n"')
+        shared, host, hermes = (self.home / name / 'skills' for name in ('.agents', '.claude', 'hermes-dev'))
+        fake_package = self.bin / 'node_modules/skills'
+        fake_package.mkdir(parents=True)
+        (fake_package / 'index.js').write_text('exports.getSupportedAgents = () => ' + json.dumps([
+            {'id': name, 'globalSkillsDir': str(path)}
+            for name, path in (('codex', shared), ('claude-code', host), ('hermes-agent', hermes), ('other', self.home))]))
+        shutil.copytree(ROOT / 'skills/tk-update', shared / 'tk-update',
+                        ignore=shutil.ignore_patterns('__pycache__', '.DS_Store'))
+        # A directory sorts after "a.txt" in a Git tree even though "a" sorts before it.
+        (shared / 'tk-update/a').mkdir()
+        (shared / 'tk-update/a/한글.txt').write_text('x')
+        (shared / 'tk-update/a.txt').write_text('x')
+        git = {**self.env, 'PATH': os.environ['PATH'], 'GIT_DIR': str(self.home / 'tree.git'),
+               'GIT_WORK_TREE': str(shared / 'tk-update')}
+        for command in (['init', '-q'], ['-c', 'core.autocrlf=false', 'add', '-A'], ['write-tree']):
+            tree = subprocess.run(['git', *command], env=git, cwd=shared / 'tk-update',
+                                  text=True, capture_output=True, check=True).stdout.strip()
+        entry = {'source': 'MTGVim/tiger-kit', 'skillFolderHash': tree, 'commit': 'c' * 40}
+        lock = self.home / '.agents/.skill-lock.json'
+        lock.write_text(json.dumps({'skills': {'tk-update': entry}}))
+        host.mkdir(parents=True)
+
+        def report():
+            result = subprocess.run([shutil.which('node'), str(UPDATE.with_name('update-global-skills.mjs'))],
+                                    env=self.env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        missing = report()
+        self.assertIn(f"{host / 'tk-update'} (없음)", missing)
+        self.assertIn(f'{hermes} (없음)', missing)
+        self.assertNotIn('원본과 같습니다', missing)
+        hermes.mkdir(parents=True)
+        for root in (host, hermes):
+            (root / 'tk-update').symlink_to(shared / 'tk-update')
+        (shared / 'tk-update/__pycache__').mkdir()
+        (shared / 'tk-update/__pycache__/x.pyc').write_text('')
+        (shared / 'tk-update/empty').mkdir()
+        same = report()
+        self.assertIn(f"호스트 3곳의 스킬 1개가 원본과 같습니다 ({'c' * 12}).", same)
+        for change in (lambda path: path.write_text('y'), lambda path: path.chmod(0o755), lambda path: path.unlink()):
+            path = shared / 'tk-update/a.txt'
+            change(path)
+            different = report()
+            self.assertIn(f"원본과 다른 설치본 1개 ({'c' * 12})\n    {shared / 'tk-update'}\n", different)
+            self.assertNotIn('원본과 같습니다', different)
+            path.write_text('x')
+            path.chmod(0o644)
+        self.assertEqual(report(), same)
+        lock.write_text(json.dumps({'skills': {'tk-update': {**entry, 'skillFolderHash': 'a' * 64}}}))
+        self.assertIn('스킬 1개는 원본과 대조하지 못했습니다.', report())
+        self.assertNotIn('원본과 같습니다', report())
+
     def test_global_update_does_not_consume_input_for_retired_packages(self):
         self.command('npx.skills', 'if read -r line; then exit 5; fi')
         result = self.update(input_text='unexpected input\n')

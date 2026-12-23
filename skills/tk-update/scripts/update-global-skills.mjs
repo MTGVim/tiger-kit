@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -41,6 +42,15 @@ function readLock() {
         if (error.code === 'ENOENT') return {};
         throw error;
     }
+}
+
+function findCli() {
+    return (process.env.PATH ?? '').split(delimiter).map((dir) => resolve(dir, 'skills')).find(existsSync);
+}
+
+function loadCli(cli) {
+    const require = createRequire(realpathSync(cli));
+    return import(pathToFileURL(require.resolve('skills')).href);
 }
 
 async function runUpdate(cli) {
@@ -155,6 +165,53 @@ function summarizeTigerKit(before) {
     }
 }
 
+// Same hash Git gives the source folder. ponytail: follows symlinks; TigerKit ships none.
+function gitTree(dir) {
+    const hash = (type, body) => createHash('sha1').update(`${type} ${body.length}\0`).update(body).digest();
+    const entries = [];
+    for (const name of readdirSync(dir)) {
+        if (name === '.DS_Store' || name === '__pycache__') continue;
+        const path = join(dir, name);
+        const info = statSync(path);
+        const id = info.isDirectory() ? gitTree(path) : hash('blob', readFileSync(path));
+        if (!id) continue;
+        const mode = info.isDirectory() ? '40000' : info.mode & 0o100 ? '100755' : '100644';
+        entries.push({ key: Buffer.from(info.isDirectory() ? `${name}/` : name), body: [Buffer.from(`${mode} ${name}\0`), id] });
+    }
+    entries.sort((a, b) => Buffer.compare(a.key, b.key));
+    return entries.length ? hash('tree', Buffer.concat(entries.flatMap((entry) => entry.body))) : undefined;
+}
+
+async function reportInstalledTigerKit() {
+    const lock = Object.entries(readLock()).filter(([, entry]) => isTigerKitEntry(entry));
+    const known = lock.filter(([, entry]) => /^[0-9a-f]{40}$/i.test(entry.skillFolderHash));
+    if (!lock.length) return;
+    // The CLI resolves host overrides such as HERMES_HOME. These are the hosts tk-update.sh installs to.
+    const { getSupportedAgents } = await loadCli(findCli());
+    const hosts = getSupportedAgents().filter(({ id }) => ['codex', 'claude-code', 'hermes-agent'].includes(id))
+        .map((agent) => agent.globalSkillsDir);
+    if (hosts.length !== 3) throw new Error('Skills CLI에서 호스트의 설치 위치를 찾지 못했습니다.');
+    const different = new Set(hosts.filter((host) => !existsSync(host)).map((host) => `${host} (없음)`));
+    for (const [name, { skillFolderHash }] of known) {
+        for (const host of hosts.filter(existsSync)) {
+            const path = join(host, folderName(name));
+            if (!existsSync(path)) different.add(`${path} (없음)`);
+            else if (gitTree(path)?.toString('hex') !== skillFolderHash.toLowerCase()) different.add(realpathSync(path));
+        }
+    }
+    const commits = [...new Set(known.map(([, { commit }]) => commit?.slice(0, 12) ?? '커밋 기록 없음'))];
+    if (known.length < lock.length) {
+        console.log(`  설치 장부에 Git 해시가 없는 스킬 ${lock.length - known.length}개는 원본과 대조하지 못했습니다.`);
+    }
+    if (different.size) {
+        console.log(`  ! 원본과 다른 설치본 ${different.size}개 (${commits.join(', ')})`);
+        for (const path of different) console.log(`    ${path}`);
+        console.log('    직접 고친 내용이 있으면 백업한 뒤 /tk-update force로 다시 설치하세요.');
+    } else if (known.length) {
+        console.log(`  설치본 대조  호스트 ${hosts.length}곳의 스킬 ${known.length}개가 원본과 같습니다 (${commits.join(', ')}).`);
+    }
+}
+
 function uniqueName(name, lock) {
     return name !== '*' && Object.keys(lock).every((key) => key === name || folderName(key) !== folderName(name));
 }
@@ -227,7 +284,7 @@ function backupSkill(name, paths) {
 }
 
 async function main() {
-    const cli = (process.env.PATH ?? '').split(delimiter).map((dir) => resolve(dir, 'skills')).find(existsSync);
+    const cli = findCli();
     if (!cli) throw new Error('Skills CLI 실행 파일을 찾을 수 없습니다.');
     if (tigerkitOnly) {
         const help = execFileSync(cli, ['--help'], {
@@ -242,8 +299,7 @@ async function main() {
     const { status, candidates } = await runUpdate(cli);
     if (!candidates.size) return status;
 
-    const require = createRequire(realpathSync(cli));
-    const { getSupportedAgents, removeSkills } = await import(pathToFileURL(require.resolve('skills')).href);
+    const { getSupportedAgents, removeSkills } = await loadCli(cli);
     const roots = [
         join(home, '.agents', 'skills'),
         ...getSupportedAgents().map((agent) => agent.globalSkillsDir).filter(Boolean),
@@ -322,6 +378,11 @@ try {
         summarizeTigerKit(JSON.parse(readFileSync(0, 'utf8')));
     } else {
         process.exitCode = await main();
+        try {
+            await reportInstalledTigerKit();
+        } catch (error) {
+            console.log(`  설치본을 원본과 대조하지 못했습니다. ${error.message}`);
+        }
     }
 } catch (error) {
     console.error(`전역 스킬 갱신 실패  ${error.message}`);
