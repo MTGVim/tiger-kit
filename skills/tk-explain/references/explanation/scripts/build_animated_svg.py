@@ -12,23 +12,27 @@ import re
 import xml.etree.ElementTree as ET
 
 
-def number(value, *, positive=False):
+def number(value, where, *, positive=False):
     if (not isinstance(value, (int, float)) or isinstance(value, bool)
             or not math.isfinite(value) or value < 0 or positive and value == 0):
-        raise ValueError("expected a finite non-negative number")
+        raise ValueError(f"{where} must be a finite {'positive' if positive else 'non-negative'} number, got {value!r:.60}")
     return float(value)
 
 
-def identifier(value):
+def identifier(value, where):
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,39}", value):
-        raise ValueError("invalid scene identifier")
+        raise ValueError(f"{where} id must start with a letter and use up to 40 letters, digits, _ or -: {value!r:.60}")
     return value
 
 
-def label(value, limit=100):
+def label(value, where, limit=100):
     if not isinstance(value, str) or not value.strip() or len(value) > limit or any(ord(c) < 32 for c in value):
-        raise ValueError("invalid or oversized scene label")
+        raise ValueError(f"{where} must be one non-empty line of at most {limit} characters: {value!r:.60}")
     return value
+
+
+def keys(value):
+    return (", ".join(map(repr, value))[:200] or "no keys") if isinstance(value, dict) else type(value).__name__
 
 
 def fmt(value):
@@ -37,9 +41,9 @@ def fmt(value):
 
 def build(spec):
     if not isinstance(spec, dict) or set(spec) != {"title", "description", "width", "height", "loop", "nodes", "edges", "events"}:
-        raise ValueError("scene requires title, description, width, height, loop, nodes, edges and events")
-    title, description = label(spec["title"]), label(spec["description"], 600)
-    width, height, loop = (number(spec[key], positive=True) for key in ("width", "height", "loop"))
+        raise ValueError(f"scene requires exactly title, description, width, height, loop, nodes, edges and events; got {keys(spec)}")
+    title, description = label(spec["title"], "title"), label(spec["description"], "description", 600)
+    width, height, loop = (number(spec[key], key, positive=True) for key in ("width", "height", "loop"))
     if not 600 <= width <= 1600 or not 320 <= height <= 1600 or not 2 <= loop <= 120:
         raise ValueError("scene dimensions or loop exceed authoring bounds")
     for key, maximum in (("nodes", 9), ("edges", 12), ("events", 8)):
@@ -53,44 +57,44 @@ def build(spec):
     static.append(f'<text x="32" y="40" font-size="24" font-weight="700">{escape(title)}</text>')
     for node in spec["nodes"]:
         if not isinstance(node, dict) or set(node) != {"id", "label", "x", "y", "width", "height"}:
-            raise ValueError("invalid node fields")
-        key, text = identifier(node["id"]), label(node["label"], 40)
+            raise ValueError(f"node needs exactly id, label, x, y, width and height; got {keys(node)}")
+        key = identifier(node["id"], "node"); text = label(node["label"], f"node {key} label", 40)
         if key in nodes:
-            raise ValueError("duplicate node identifier")
-        x, y, w, h = (number(node[k]) for k in ("x", "y", "width", "height"))
+            raise ValueError(f"duplicate node identifier: {key}")
+        x, y, w, h = (number(node[k], f"node {key} {k}") for k in ("x", "y", "width", "height"))
         if (x < 24 or y < 72 or x + w > width - 24 or y + h > legend_y - 24
                 or h < 48 or w < len(text) * 18 + 24):
-            raise ValueError("node is outside the scene or its label needs more space")
+            raise ValueError(f"node {key} is outside the scene or its label needs more space")
         if any(x < bx + bw + 12 and x + w + 12 > bx and y < by + bh + 12 and y + h + 12 > by for bx, by, bw, bh in boxes):
-            raise ValueError("nodes overlap or lack separation")
+            raise ValueError(f"node {key} overlaps or lacks separation from an earlier node")
         boxes.append((x, y, w, h)); nodes[key] = text
         node_boxes[key] = (x, y, w, h)
         static.append(f'<rect x="{fmt(x)}" y="{fmt(y)}" width="{fmt(w)}" height="{fmt(h)}" rx="8" fill="#edf4f1" stroke="#41685a"/>')
         static.append(f'<text x="{fmt(x+w/2)}" y="{fmt(y+h/2+6)}" text-anchor="middle" font-size="18">{escape(text)}</text>')
     for edge in spec["edges"]:
         if not isinstance(edge, dict) or set(edge) != {"id", "from", "to", "points"}:
-            raise ValueError("invalid edge fields")
-        key = identifier(edge["id"])
+            raise ValueError(f"edge needs exactly id, from, to and points; got {keys(edge)}")
+        key = identifier(edge["id"], "edge")
         if key in edges or edge["from"] not in nodes or edge["to"] not in nodes:
-            raise ValueError("duplicate edge or unknown node")
+            raise ValueError(f"edge {key} is duplicated or refers to an unknown node: from {edge['from']!r:.60} to {edge['to']!r:.60}")
         if not isinstance(edge["points"], list) or not 2 <= len(edge["points"]) <= 8:
-            raise ValueError("edge needs two to eight orthogonal points")
+            raise ValueError(f"edge {key} needs two to eight orthogonal points")
         points = []
         for point in edge["points"]:
             if not isinstance(point, list) or len(point) != 2:
-                raise ValueError("invalid edge point")
-            x, y = map(number, point)
+                raise ValueError(f"edge {key} has an invalid point: {point!r:.60}")
+            x, y = (number(value, f"edge {key} point") for value in point)
             if not 16 <= x <= width - 16 or not 64 <= y <= legend_y - 16:
-                raise ValueError("edge point outside drawing area")
+                raise ValueError(f"edge {key} point is outside the drawing area: {point}")
             points.append((x, y))
         for point, node_id in ((points[0], edge["from"]), (points[-1], edge["to"])):
             px, py = point; nx, ny, nw, nh = node_boxes[node_id]
             if not ((px in (nx, nx+nw) and ny <= py <= ny+nh)
                     or (py in (ny, ny+nh) and nx <= px <= nx+nw)):
-                raise ValueError("connector endpoint must touch its named node boundary")
+                raise ValueError(f"edge {key} endpoint {list(point)} must touch the boundary of node {node_id}")
         lengths = [math.hypot(b[0]-a[0], b[1]-a[1]) for a,b in zip(points,points[1:])]
         if any(not length or a[0] != b[0] and a[1] != b[1] for a,b,length in zip(points,points[1:],lengths)):
-            raise ValueError("connectors must have nonzero orthogonal segments")
+            raise ValueError(f"edge {key} must have nonzero orthogonal segments")
         (px, py), (x, y) = points[-2:]
         dx, dy = (x-px)/lengths[-1], (y-py)/lengths[-1]
         arrow = [(x,y),(x-9*dx+5*dy,y-9*dy-5*dx),(x-9*dx-5*dy,y-9*dy+5*dx)]
@@ -100,23 +104,23 @@ def build(spec):
     for index, event in enumerate(spec["events"]):
         if (not isinstance(event, dict) or set(event) - {"id", "edge", "label", "at", "after", "gap", "travel"}
                 or not {"id", "edge", "label", "travel"} <= set(event) or ("at" in event) == ("after" in event)):
-            raise ValueError("event needs exactly one timing source: at or after")
-        key, text = identifier(event["id"]), label(event["label"], 70)
+            raise ValueError(f"event needs id, edge, label, travel, exactly one of at or after, and optionally gap; got {keys(event)}")
+        key = identifier(event["id"], "event"); text = label(event["label"], f"event {key} label", 70)
         if key in schedule or event["edge"] not in edges:
-            raise ValueError("duplicate event or unknown edge")
+            raise ValueError(f"event {key} is duplicated or refers to an unknown edge: {event['edge']!r:.60}")
         if "after" in event:
             if event["after"] not in schedule:
-                raise ValueError("after must refer to an earlier event; cycles are invalid")
-            start = schedule[event["after"]]["end"] + number(event.get("gap", 0.25))
+                raise ValueError(f"event {key}: after must refer to an earlier event, got {event['after']!r:.60}; cycles are invalid")
+            start = schedule[event["after"]]["end"] + number(event.get("gap", 0.25), f"event {key} gap")
         else:
-            start = number(event["at"])
-        travel = number(event["travel"], positive=True); end = start + travel
+            start = number(event["at"], f"event {key} at")
+        travel = number(event["travel"], f"event {key} travel", positive=True); end = start + travel
         if end + 0.12 > loop * 0.9:
-            raise ValueError("event leaves no rest gap before the loop repeats")
+            raise ValueError(f"event {key} leaves no rest gap before the loop repeats")
         edge, points, lengths = edges[event["edge"]]
         caption = f"{index+1}. {nodes[edge['from']]} → {nodes[edge['to']]}: {text} ({fmt(start)}–{fmt(end)}s)"
         if len(caption) * 18 > width - 64:
-            raise ValueError("shorten the event label or widen the static sequence")
+            raise ValueError(f"shorten the label of event {key} or widen the static sequence")
         static.append(f'<text x="32" y="{fmt(legend_y+index*32+20)}" font-size="18">{escape(caption)}</text>')
         x0,y0 = points[0]; distance = sum(lengths); elapsed = 0
         stops = [f"0%,{fmt(start/loop*100)}%{{opacity:0;transform:translate(0px,0px)}}",
@@ -167,7 +171,7 @@ def main():
         print(json.dumps({"status": "Pass", "schedule": schedule, "runtime_verified": False}))
         return 0
     except (OSError, ValueError, TypeError, KeyError, ET.ParseError) as exc:
-        parser.exit(1, f"{type(exc).__name__}: invalid scene or unavailable safe output\n")
+        parser.exit(1, f"{type(exc).__name__}: {exc}\n")
 
 
 if __name__ == "__main__":
