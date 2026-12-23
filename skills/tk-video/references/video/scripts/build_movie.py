@@ -36,10 +36,12 @@ _disclosure_spec.loader.exec_module(disclosure)
 
 def regular(path: Path, root: Path | None = None) -> Path:
     path = path.absolute()
-    if path.resolve() != path or not path.is_file() or path.stat().st_size == 0:
-        raise ValueError("input must be a nonempty regular nonsymlink file")
+    reason = (f"not its real path {path.resolve()}" if path.resolve() != path else "not found" if not path.exists()
+              else "not a file" if not path.is_file() else "empty" if path.stat().st_size == 0 else None)
+    if reason:
+        raise ValueError(f"input must be a nonempty regular nonsymlink file: {path} ({reason})")
     if root is not None and not path.is_relative_to(root):
-        raise ValueError("input must remain inside the manifest's run directory")
+        raise ValueError(f"input must remain inside the manifest's run directory {root}: {path}")
     return path
 
 
@@ -517,6 +519,12 @@ def caption_srt(captions):
                        caption_text(c["text"]) for i, c in enumerate(captions)) + "\n"
 
 
+def caption_vtt(captions):
+    return "WEBVTT\n\n" + "\n\n".join(
+        f"{i + 1}\n{srt_time(c['start_ms']).replace(',', '.')} --> {srt_time(c['end_ms']).replace(',', '.')}\n" +
+        caption_text(c["text"]) for i, c in enumerate(captions)) + "\n"
+
+
 def band_caption_boxes(captions, band_filter, width, height, ffmpeg, stage, env):
     # Sample once per change in active cues, including simultaneous captions.
     spans = [(round(c["start_ms"]), round(c["end_ms"]), c["text"]) for c in captions]
@@ -638,8 +646,22 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     if scene_voices and audio is not None:
         raise ValueError("scene audio cannot be combined with a separate full track")
     output = output.absolute()
-    if output.resolve() != output or output.exists() or not output.parent.is_dir() or not output.is_relative_to(root):
-        raise ValueError("output must be a new run-owned path inside the manifest directory; move the previous output to an archive directory (do not copy it) before rebuilding")
+    contact = output.with_name(output.name + ".contact.png")
+    if output.parent.resolve() != output.parent or not output.parent.is_dir() or not output.parent.is_relative_to(root):
+        raise ValueError(f"output must be a new run-owned path inside the manifest directory {root}: {output}")
+    sidecar = output.with_suffix(".srt") if captions else None
+    vtt_sidecar = output.with_suffix(".vtt") if captions and delivery == "soft" else None
+    if sidecar and (sidecar.resolve() != sidecar or (sidecar.exists() and not sidecar.is_file())):
+        raise ValueError("caption sidecar must be a regular run-owned file")
+    if vtt_sidecar and (vtt_sidecar.resolve() != vtt_sidecar or (vtt_sidecar.exists() and not vtt_sidecar.is_file())):
+        raise ValueError("WebVTT sidecar must be a regular run-owned file")
+    # Name every file that would stop this build, so one move clears the way.
+    leftovers = [path for path in (output, contact) if path.exists() or path.is_symlink()]
+    leftovers += [path for path, text in ((sidecar, caption_srt), (vtt_sidecar, caption_vtt))
+                  if path and path.exists() and path.read_bytes() != text(captions).encode()]
+    if leftovers:
+        raise ValueError("output must be a new run-owned path; move these previous outputs to an archive directory "
+                         "(do not copy them) before rebuilding: " + ", ".join(map(str, leftovers)))
     kind = output.suffix.lower()
     if kind not in {".mp4", ".gif"}:
         raise ValueError("output must have an .mp4 or .gif suffix")
@@ -667,9 +689,6 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
     elif fps_source == "fallback":
         warnings.append("source fps unavailable: fewer than three frames; using 10fps")
     errors = []
-    contact = output.with_name(output.name + ".contact.png")
-    if contact.resolve() != contact or contact.exists():
-        raise ValueError("contact sheet must be a new run-owned path")
     burn = bool(captions) and delivery == "hard" and caption_support
     captions_blocked = bool(captions) and delivery == "hard" and not caption_support
     image_stream = next(s for s in probe(frames[0][0], ffprobe)["streams"] if s["codec_type"] == "video")
@@ -706,12 +725,6 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
         estimated_lines = max(len(lines), math.ceil(units * layout["size_px"] / 2 / (source_width * .9)))
         if estimated_lines > 1:
             warnings.append(f"caption {index}: caption_lines_estimate > 1 ({estimated_lines}); inspect decoded frames and split or resize it")
-    sidecar = output.with_suffix(".srt") if captions else None
-    vtt_sidecar = output.with_suffix(".vtt") if captions and delivery == "soft" else None
-    if sidecar and (sidecar.resolve() != sidecar or (sidecar.exists() and not sidecar.is_file())):
-        raise ValueError("caption sidecar must be a regular run-owned file")
-    if vtt_sidecar and (vtt_sidecar.resolve() != vtt_sidecar or (vtt_sidecar.exists() and not vtt_sidecar.is_file())):
-        raise ValueError("WebVTT sidecar must be a regular run-owned file")
     if kind == ".gif" and audio is not None:
         warnings.append("GIF has no audio; narration omitted")
         audio = None
@@ -875,16 +888,8 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
             (stage / "frames.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         if captions:
             (stage / "captions.srt").write_text(caption_srt(captions), encoding="utf-8")
-            if sidecar.exists() and sidecar.read_bytes() != (stage / "captions.srt").read_bytes():
-                raise ValueError("existing caption sidecar differs; it was preserved")
             if vtt_sidecar:
-                vtt = "WEBVTT\n\n" + "\n\n".join(
-                    f"{i + 1}\n{srt_time(c['start_ms']).replace(',', '.')} --> {srt_time(c['end_ms']).replace(',', '.')}\n" +
-                    caption_text(c["text"])
-                    for i, c in enumerate(captions)) + "\n"
-                (stage / "captions.vtt").write_text(vtt, encoding="utf-8")
-                if vtt_sidecar.exists() and vtt_sidecar.read_bytes() != (stage / "captions.vtt").read_bytes():
-                    raise ValueError("existing WebVTT sidecar differs; it was preserved")
+                (stage / "captions.vtt").write_text(caption_vtt(captions), encoding="utf-8")
         base_video = None
         cache_receipt = None
         if mode == "explainer" and kind == ".mp4":
