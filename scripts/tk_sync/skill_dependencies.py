@@ -62,8 +62,8 @@ def read_package(base, name, *, validate_cli=False):
     required = {
         'tk-ask-repo': ('references/repository/references/worktree-state.md', 'scripts/worktree_state.py',
                         'scripts/worktree_snapshot.py'),
-        'tk-questioning': ('references/overview.md', 'references/questions.md', 'references/visual-questions.md',
-                           'scripts/check_chat_questions.py'),
+        'tk-questioning': ('references/overview.md', 'references/questions.md', 'references/backend-decisions.md',
+                           'references/visual-questions.md', 'scripts/check_chat_questions.py'),
         'tk-skill-vet': ('references/workflow.md', 'references/sources.md', 'scripts/skill_manifest.py',
                          'scripts/scan_source.py'),
         'tk-verify': ('references/ui-evidence/overview.md', 'references/ui-evidence/references/ui-evidence.md',

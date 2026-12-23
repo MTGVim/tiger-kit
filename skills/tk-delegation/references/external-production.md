@@ -1,6 +1,6 @@
 # 외부 도구 검토와 독립 제작 세션
 
-메인 세션은 외부 스킬을 로드하지 않고 공식 원문을 읽어 [제작 조건](../../tk-questioning/references/questions.md#backend-frontier)을 먼저 정합니다. 기획과 질문은 메인 세션이 맡습니다. 설치본 검증을 위한 준비와 승인된 본 제작을 구분합니다.
+메인 세션은 외부 스킬을 로드하지 않고 공식 원문을 읽어 [제작 조건](../../tk-questioning/references/backend-decisions.md)을 먼저 정합니다. 기획과 질문은 메인 세션이 맡습니다. 설치본 검증을 위한 준비와 승인된 본 제작을 구분합니다.
 
 [외부 도구의 검토와 설치 승인](../../tk-skill-vet/references/workflow.md#review-and-approval)을 적용한 뒤, 승인된 외부 제작 도구를 이 작업공간에서 준비합니다.
 

@@ -9,7 +9,7 @@
 
 영상 제작의 제공자 탐색은 [TigerKit의 도구와 음원 점검](../external-production.md)에서 끝내고 기획에서 그 결과를 재사용합니다. 새 음원은 해당 권한을 확인하고 TigerKit의 음원 도구에서 생성합니다. 콘티에는 대표 장면과 선택 이유, 장면을 잇는 방식을 남깁니다.
 
-메인 세션은 사용자가 정한 대상, 시청 환경, 보여 줄 변화, 길이와 비율을 기획에 전달합니다. 추천할 근거가 있는 가역적 스타일과 연출은 방법과 이유를 한 줄로 알리고 적용합니다. 사용자 결정이 필요한 사항만 [공통 질문 기준](../../../tk-questioning/references/questions.md#backend-frontier)에 따라 화면과 소리에 주는 차이를 설명하고 질문 도구로 하나씩 묻습니다.
+메인 세션은 사용자가 정한 대상, 시청 환경, 보여 줄 변화, 길이와 비율을 기획에 전달합니다. 추천할 근거가 있는 가역적 스타일과 연출은 방법과 이유를 한 줄로 알리고 적용합니다. [백엔드와 표현 선택](../../../tk-questioning/references/backend-decisions.md)에 따라 남은 결정을 고르고, 사용자 결정이 필요한 사항만 [공통 질문 기준](../../../tk-questioning/references/questions.md)에 따라 화면과 소리에 주는 차이를 설명하고 질문 도구로 하나씩 묻습니다.
 
 [내레이션 선택](../video/workflow.md#narration-choice), [화자 선택](../../../tk-audio/references/tts/workflow.md#voice-selection)과 [미디어 선호와 자막 선택 기준](../media-preferences.md#caption-choice)을 적용합니다. 반복은 사용자가 요청한 경우에만 화면과 플레이어에 적용합니다.
 
