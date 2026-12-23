@@ -86,7 +86,7 @@ Animation hard 자막은 기본 `overlay-rounded`로 원본 canvas와 종횡비�
 
 Soft MP4는 픽셀에 입히지 않는 `mov_text` 트랙과 SRT/WebVTT를 제공하며 libass가 필요 없습니다. 선택한 sidecar를 함께 전달합니다. 강제 표시하지 않아도 muxer나 player가 기본으로 켤 수 있으므로 측정한 `subtitle_default`를 보고합니다. 브라우저는 보통 same-origin WebVTT `<track>`이 필요합니다. 대상 player에서 cue 로딩과 실제 on/off를 검증합니다. File-origin에서 막히면 소유권이 확인된 로컬 HTTP origin을 사용하고, 불가능하면 해당 player 미지원으로 보고해 별도 파일을 보존합니다. 범용 player UI는 추가하지 않습니다. 명시한 hard style은 유지하고 필터가 없으면 [품질과 복구](#quality-and-recovery)에 따라 차단합니다. 서로 다른 sidecar·영상·contact sheet를 덮어쓰지 않습니다.
 
-제작 전에 [미디어 선택](../../media-preferences.md)으로 선택한 표현만 적용합니다. 명시적·저장된 style을 우선하고 요청받았을 때만 기본값을 저장합니다. 관찰 캡처·카드는 `band`와 무변환 frame, 연속 렌더의 hard 자막은 `overlay-rounded`가 대체값입니다. 평가자 한 사람의 선호는 해당 제작자의 선택에만 참고하며 보편적 기본값이나 학습 개선 근거로 삼지 않습니다.
+제작 전에 [미디어 선택](../../media-preferences.md)으로 선택한 표현만 적용합니다. 명시적으로 선택한 style을 우선합니다. 관찰 캡처·카드는 `band`와 무변환 frame, 연속 렌더의 hard 자막은 `overlay-rounded`가 대체값입니다. 평가자 한 사람의 선호는 해당 제작자의 선택에만 참고하며 보편적 기본값이나 학습 개선 근거로 삼지 않습니다.
 
 ```json
 {

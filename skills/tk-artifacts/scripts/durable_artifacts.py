@@ -10,7 +10,6 @@ import re
 import stat
 import subprocess
 import sys
-import tempfile
 
 
 def settings_path():
@@ -43,17 +42,17 @@ def checked_settings():
 def status():
     try:
         _,data,_=checked_settings()
-        if 'artifacts' not in data:return {'status':'missing','needs_choice':True}
+        if 'artifacts' not in data:return {'status':'missing'}
         if not isinstance(data['artifacts'],dict):raise ValueError('artifacts must be an object')
         options=data['artifacts']
-        if 'durableRoot' not in options:return {'status':'missing','needs_choice':True}
+        if 'durableRoot' not in options:return {'status':'missing'}
         value=options['durableRoot']
-        if value is None or isinstance(value,str) and not value.strip():return {'status':'disabled','needs_choice':False}
+        if value is None or isinstance(value,str) and not value.strip():return {'status':'disabled'}
         root=safe_path(value)
         if root.exists() and not root.is_dir():raise ValueError('durable root must be a directory')
-        return {'status':'configured','needs_choice':False,'root':str(root)}
+        return {'status':'configured','root':str(root)}
     except (OSError,ValueError) as error:
-        return {'status':'invalid','needs_choice':False,'warning':str(error)}
+        return {'status':'invalid','warning':str(error)}
 
 
 def git(repo,*args):
@@ -111,34 +110,6 @@ def make_directory(path, *, private=False):
         if private and stat.S_IMODE(item.stat().st_mode) & 0o077:
             raise ValueError('new directory permissions are not private')
     safe_path(str(path))
-
-
-def choose(value=None,disable=False,repo='.'):
-    if (value is None)==(not disable): raise ValueError('choose a path or disable')
-    path,data,original=checked_settings()
-    if 'artifacts' in data and not isinstance(data['artifacts'],dict):raise ValueError('artifacts must be an object')
-    options=data.setdefault('artifacts',{})
-    if 'durableRoot' in options:raise ValueError('durableRoot already has a choice; preserve it')
-    if disable: selected=None
-    else:
-        selected=value; root=safe_path(value);top,common,_,worktrees=repository(repo);outside(root,top,common,worktrees)
-    options['durableRoot']=selected
-    make_directory(path.parent, private=True)
-    payload=(json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
-    mode = stat.S_IMODE(path.stat().st_mode) if original is not None else 0o600
-    fd,tmp=tempfile.mkstemp(prefix='.settings-',dir=path.parent)
-    try:
-        os.fchmod(fd,mode)
-        with os.fdopen(fd,'wb') as stream:stream.write(payload);stream.flush();os.fsync(stream.fileno())
-        if original is None:
-            os.link(tmp,path,follow_symlinks=False)
-        else:
-            _,_,current=checked_settings()
-            if current!=original:raise ValueError('settings changed while recording the choice')
-            os.replace(tmp,path)
-    finally:
-        if os.path.exists(tmp):os.unlink(tmp)
-    return status()
 
 
 def check_slug(slug):
@@ -252,7 +223,7 @@ def resume_homes(repo,slug=None,resolver=None):
         try:
             root=safe_path(setting['root']);outside(root,top,common,worktrees)
             parents.append(safe_path(str(root/key/'study')))
-        except (OSError,ValueError) as error: setting={'status':'invalid','needs_choice':False,'warning':str(error)}
+        except (OSError,ValueError) as error: setting={'status':'invalid','warning':str(error)}
     parents.extend(top/'.tigerkit'/parent for parent in ('teach','study'))
     for parent in dict.fromkeys(parents):
         try:
@@ -269,7 +240,6 @@ def resume_homes(repo,slug=None,resolver=None):
 def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='action',required=True)
     sub.add_parser('status')
-    c=sub.add_parser('choose');group=c.add_mutually_exclusive_group(required=True);group.add_argument('--root');group.add_argument('--disable',action='store_true');c.add_argument('--repo',default='.')
     r=sub.add_parser('resolve');r.add_argument('--repo',default='.');r.add_argument('--kind',choices=(*ARTIFACT_KINDS,'study'),required=True);r.add_argument('--slug');r.add_argument('--explicit');r.add_argument('--create',action='store_true');r.add_argument('--state-resolver')
     h=sub.add_parser('resume');h.add_argument('--repo',default='.');h.add_argument('--slug')
     mode=h.add_mutually_exclusive_group(required=True)
@@ -278,7 +248,6 @@ def main():
     args=parser.parse_args()
     try:
         if args.action=='status': result=status()
-        elif args.action=='choose':result=choose(args.root,args.disable,args.repo)
         elif args.action=='resolve':result=resolve(args.repo,args.kind,args.slug,args.explicit,args.create,args.state_resolver)
         else:
             result=resume_homes(args.repo,args.slug,args.state_resolver)

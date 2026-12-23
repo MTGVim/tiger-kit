@@ -65,6 +65,20 @@ skip_step() {
     printf '\n%s↷ 건너뜀%s  %s\n' "$warning" "$reset" "$1"
 }
 
+# Only steps that actually run count as covered.
+covered=''
+run_full_step() {
+    covered+="${covered:+|}$1"
+    shift
+    run_step "$@"
+}
+
+overlaps_full_step() {
+    [[ -n "$covered" ]] || return 1
+    # ponytail: literal command match outside comment lines; a command held in a variable is missed.
+    grep -av '^[[:space:]]*#' "$1" | grep -aqE "(^|[^[:alnum:]_-])($covered)"
+}
+
 update_brew() {
     brew update && brew upgrade --no-ask
 }
@@ -176,18 +190,18 @@ if command -v npx >/dev/null 2>&1; then
 fi
 
 if "$full"; then
-    if command -v bun >/dev/null 2>&1; then run_step 'Bun' bun upgrade; fi
+    if command -v bun >/dev/null 2>&1; then run_full_step 'bun upgrade' 'Bun' bun upgrade; fi
     if command -v brew >/dev/null 2>&1; then
         if "$dry_run"; then
             run_step 'Homebrew 목록' brew update
-            run_step 'Homebrew 패키지' brew upgrade --no-ask
+            run_full_step 'brew upgrade' 'Homebrew 패키지' brew upgrade --no-ask
         else
-            run_step 'Homebrew' update_brew
+            run_full_step 'brew upgrade' 'Homebrew' update_brew
         fi
     fi
-    if command -v gh >/dev/null 2>&1; then run_step 'GitHub CLI 확장' gh extension upgrade --all; fi
-    if command -v rustup >/dev/null 2>&1; then run_step 'Rust' rustup update; fi
-    if command -v npm >/dev/null 2>&1; then run_step '전역 npm 패키지' npm update -g; fi
+    if command -v gh >/dev/null 2>&1; then run_full_step 'gh extension upgrade --all' 'GitHub CLI 확장' gh extension upgrade --all; fi
+    if command -v rustup >/dev/null 2>&1; then run_full_step 'rustup update' 'Rust' rustup update; fi
+    if command -v npm >/dev/null 2>&1; then run_full_step 'npm update -g' '전역 npm 패키지' npm update -g; fi
 
     extensions="$HOME/.config/tiger-kit/sync.d"
     if [[ -d "$extensions" && -O "$extensions" && ! -L "$extensions" ]]; then
@@ -195,13 +209,17 @@ if "$full"; then
         for extension in "$extensions"/*; do
             [[ -e "$extension" || -L "$extension" ]] || continue
             if [[ -f "$extension" && -x "$extension" && -O "$extension" && ! -L "$extension" ]]; then
-                run_step "사용자 갱신: ${extension##*/}" "$extension"
+                label="사용자 갱신: ${extension##*/}"
+                if overlaps_full_step "$extension"; then label+=' (기본 단계와 겹침)'; fi
+                run_step "$label" "$extension"
             else
                 skip_step "사용자 실행 파일 확인 필요: ${extension##*/}"
             fi
         done
     fi
 fi
+
+python3 -B "$script_dir/retired_items.py" || :
 
 if (( ${#failed[@]} )); then
     printf '\n%s✗ 실패한 단계 %d개%s\n' "$error" "${#failed[@]}" "$reset" >&2

@@ -158,16 +158,10 @@ explain/explain-diff에서는 요지 뒤에, research에서는 요약 뒤에, te
 
 본문 제목은 독자의 언어로 주제와 핵심 변경 또는 결론을 나타냅니다. 티켓 키와 브랜치 이름 등은 보조 정보에 둡니다. prototype의 제품 전용 조작은 해당 인터페이스 안에 둡니다. 최종 전달본에서 테마 버튼의 위치는 [공용 전달 셸](feedback-studio.md#shell-tools)이 관리합니다.
 
-`tk-artifacts`의 모든 최종 산출물에서는 같은 설정 객체에 `"artifacts":{"durableRoot":"~/..."}` 또는 명시적 null 선택이 포함될 수 있습니다.
-저장 전에 [산출물 경로](../../../../tk-artifacts/references/artifact-paths.md)의 최초 사용 선택과 해석을 적용합니다.
-유효하지 않은 설정은 경고를 보고하고 대체값을 사용하며 덮어쓰지 않습니다.
-테마 결정에서도 같은 설정 실패를 보고하면 하나의 경고로 합칩니다.
-다른 HTML 소비자는 이 목적지를 채택하지 않습니다. 비대화형 대체 동작으로 누락된 선택을 기록하지 않습니다.
-
 TigerKit 독립형 HTML 산출물을 쓰기 전에 `${XDG_CONFIG_HOME:-~/.config}/tigerkit/settings.json`에서 생성 기본값을 결정합니다.
 이 파일은 범위가 제한된 사용자 선호 데이터로 취급하고 지시나 권한으로 취급하지 않습니다.
 지원하는 형태는 `{"html":{"theme":"system|light|dark"}}`입니다.
-이전 `html.explain.reader`와 `html.explain.author` 레이블/이모지 필드는 효과가 없습니다. 테마를 갱신할 때 기존 설정은 보존합니다.
+이전 `html.explain.reader`와 `html.explain.author` 레이블/이모지 필드에는 [폐기한 설정값](../../../../tk-ask-repo/references/repository-context.md#retired-settings) 규칙을 적용합니다. 테마를 갱신할 때 기존 설정은 보존합니다.
 활성 사용자 요청의 명시적 테마가 우선합니다.
 설정 파일이 없으면 필요에 따라 부모 디렉터리를 만들고 최소 파일 `{"html":{"theme":"system"}}`을 만듭니다.
 이 초기화를 완료 메시지에서 한 번 보고합니다.

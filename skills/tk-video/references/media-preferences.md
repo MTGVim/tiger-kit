@@ -12,25 +12,30 @@
 | 필드 | 타입 / 값 | 대체값 |
 | --- | --- | --- |
 | `enabled` | boolean | `false` |
-| `format` | `auto`, `gif`, `mp4` | `auto` |
-| `narration` | boolean | `false` |
 | `ttsEngine`, `voice` | [음성 선호](../../tk-audio/references/tts/references/voice-preferences.md) | 음성 선호의 기본값 |
+| `explainerRenderer` | `cards`, `cinetic`, `explainroo` | `cinetic` |
+
+다음 표현은 저장하지 않고 영상마다 정합니다. 현재 요청과 앞서 결정한 선택을 먼저 적용하고, 남은 값은 아래 기준으로 정합니다.
+
+| 표현 | 값 | 기준 |
+| --- | --- | --- |
+| `format` | `auto`, `gif`, `mp4` | `auto` |
+| `narration` | boolean | [내레이션 선택](video/workflow.md#narration-choice) |
 | `captions` | `none`, `band`, `overlay`, `overlay-rounded` | 관찰 캡처는 `band`입니다. [별도 자막이 필요할 때](#caption-choice) 카드는 `band`, 설명 모션은 `overlay-rounded`입니다. |
 | `emphasis` | `in-slide`, `zoom`, `none` | 작성한 슬라이드에는 `in-slide`를, 선택한 캡처 강조 영역에는 `zoom`을 사용합니다. |
 | `callouts` | boolean | `false` |
 | `slideTheme` | `light`, `dark` | `light` |
-| `explainerRenderer` | `cards`, `cinetic`, `explainroo` (기존 `motionmaxxing`, `manim` 읽기 지원) | `cinetic` |
 
-사용하기 전에 객체와 필드 타입·enum을 검증합니다. 기존 `explainerRenderer` 값 `motionmaxxing`과 `manim`, 예전 `manimTheme`는 호환 입력으로 받아 원본과 유효한 음성·자막 설정을 보존합니다. 미디어 객체 형식이 잘못되면 이번 실행에서는 저장된 미디어
+예전 설정에 저장된 위 여섯 표현과 `manimTheme`, `explainerRenderer`의 `motionmaxxing`과 `manim`에는 [폐기한 설정값](../../tk-ask-repo/references/repository-context.md#retired-settings) 규칙을 적용합니다. 사용하기 전에 객체와 저장 필드의 타입·enum을 검증합니다. 미디어 객체 형식이 잘못되면 이번 실행에서는 저장된 미디어
 설정을 사용할 수 없습니다. 이를 알리고 파일을 보존하며, 하위 계층의 참여 설정 대신
 안전한 대체값과 현재 실행의 명시적 답변을 사용합니다. 관련 없는 설정의
-우선순위를 바꾸지 않습니다. 엔진·화자 유효성, 퇴역 값 처리와 기본값은 [음성 선호](../../tk-audio/references/tts/references/voice-preferences.md)를 따릅니다. 직접적인 영상 요청은 `enabled`가 false여도 이번 실행에서 미디어를 선택한 것으로 봅니다.
+우선순위를 바꾸지 않습니다. 엔진·화자 유효성과 기본값은 [음성 선호](../../tk-audio/references/tts/references/voice-preferences.md)를 따릅니다. 직접적인 영상 요청은 `enabled`가 false여도 이번 실행에서 미디어를 선택한 것으로 봅니다.
 어떤 선호 설정도 설치, 캡처 변경이나 발행 권한을 부여하지 않습니다.
 
 <a id="one-choice-round-before-production"></a>
 ## 제작에 반영할 선택
 
-현재 요청과 앞서 결정한 선택, 유효한 저장값을 재사용합니다. 값이 없는 자막·강조·콜아웃·슬라이드 테마는 대체값과 이유를 한 줄로 안내하고 적용합니다. 테마는 작성한 슬라이드에만 적용합니다.
+현재 요청과 앞서 결정한 선택, 저장 필드의 유효한 값을 재사용합니다. 정해지지 않은 자막·강조·콜아웃·슬라이드 테마는 대체값과 이유를 한 줄로 안내하고 적용합니다. 테마는 작성한 슬라이드에만 적용합니다.
 
 [내레이션 선택](video/workflow.md#narration-choice)을 적용합니다. 새 음성은 [tk-audio](../../tk-audio/SKILL.md)에 사용자가 정한 엔진·화자, 저장 선호와 출처, 합성 승인 범위를 넘깁니다. tk-audio는 지원 범위를 확인해 맡긴 값을 정합니다. 선택한 경로가 막히면 원인을 알리고, 사용자가 지정한 엔진이나 화자를 바꿔야 할 때는 필요한 결정만 확인합니다.
 
@@ -41,7 +46,7 @@
 <a id="caption-choice"></a>
 ## 화면 글과 별도 자막
 
-현재 요청과 접근성 자막 요구, 이미 정한 방식과 유효한 저장값을 먼저 적용합니다. 별도 선택이 없고 직접 만든 영상에 내레이션·대사·가사가 있으면 다음 기준으로 정합니다.
+현재 요청과 접근성 자막 요구, 이미 정한 방식을 먼저 적용합니다. 별도 선택이 없고 직접 만든 영상에 내레이션·대사·가사가 있으면 다음 기준으로 정합니다.
 
 - 자동 자막을 끈 상태에서 원고의 각 구절을 해당 시점의 장면 문구나 말풍선과 대조합니다. 소리 없이 정상 속도로 재생해도 모든 구절의 뜻을 제때 읽을 수 있으면 [별도 자막 없이 조립](video/references/assembly.md#narrated-output-bundle)합니다. 합성 음성을 썼다면 조립기가 넣은 고지가 장면 글을 가리지 않는지 최종 영상에서 확인합니다.
 - 제목이나 요약만 보이거나, 빠진 내용이 있거나, 가독성과 시점을 확인하기 어려우면 첫 발화부터 자막을 표시합니다.
@@ -53,7 +58,7 @@
 
 사용자가 저장 위치와 정확한 필드·값을 승인했을 때만 저장합니다. 현재
 JSON·버전과 경로 소유권을 다시 검증합니다. 승인한 `evidenceMedia` 키만 같은 디렉터리에서
-원자적으로 병합하고, `html`과 `verificationDataPolicy`를 포함한 관련 없는 키를 보존합니다.
+원자적으로 병합하거나 제거하고, `html`과 `verificationDataPolicy`를 포함한 관련 없는 키를 보존합니다.
 계속하기 전에 다시 읽고 승인한 모든 값을 검증합니다. 동시에 변경된 내용이 있으면 새로
 병합해야 합니다. 형식이 잘못되었거나 지원되지 않는 설정은 대체하지 말고 보존하여 보고합니다. 거절했거나
 저장 동의가 없으면 현재 실행의 선택으로만 사용합니다. 이 제한된 쓰기만 설정의 유일한 예외이며,
@@ -73,4 +78,4 @@ JSON·버전과 경로 소유권을 다시 검증합니다. 승인한 `evidenceM
 zoom 요청은 선택된 예외로서 준수하고 검사해야 합니다.
 `none`은 강조 없음이라는 뜻입니다. 어떤 표현 방식을 사용하든 눈에 보이는 비교와 출처의 사실을 보존합니다.
 
-`explainerRenderer`는 새 설명 영상의 제작자에게 전달합니다. 현재 요청과 기존 프로젝트의 [제작 경로](backend-selection.md)가 우선합니다. 새 영상에서 도구를 따로 지정하지 않았고 예전 값 `motionmaxxing` 또는 `manim`을 읽으면 이번에 적용할 기본값 `cinetic`을 알립니다. 저장된 `explainroo`는 사용자가 정한 값이므로 새 영상에도 [ExplainRoo](motion/explainroo.md)를 씁니다. 기본값을 되돌리는 범위별 방법은 [ExplainRoo로 되돌리기](backend-selection.md#rollback)에 있습니다. 사용자가 새 값의 저장을 요청하면 위 저장 절차를 적용합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.
+`explainerRenderer`는 새 설명 영상의 제작자에게 전달합니다. 현재 요청과 기존 프로젝트의 [제작 경로](backend-selection.md)가 우선합니다. 저장된 `explainroo`는 사용자가 정한 값이므로 새 영상에도 [ExplainRoo](motion/explainroo.md)를 씁니다. 기본값을 되돌리는 범위별 방법은 [ExplainRoo로 되돌리기](backend-selection.md#rollback)에 있습니다. 사용자가 새 값의 저장을 요청하면 위 저장 절차를 적용합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.

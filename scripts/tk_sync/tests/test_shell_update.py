@@ -27,12 +27,13 @@ class ShellUpdate(unittest.TestCase):
         self.env = {**os.environ, 'HOME': str(self.home), 'ZDOTDIR': str(self.home),
                     'PATH': str(self.bin), 'XDG_CACHE_HOME': str(self.home / 'cache'),
                     'EVENTS': str(self.events)}
-        for variable in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "HERMES_HOME", "HERMES_DATA_DIR_SUFFIX"):
+        for variable in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "HERMES_HOME", "HERMES_DATA_DIR_SUFFIX"):
             self.env.pop(variable, None)
         self.bash = shutil.which('bash')
         (self.bin / 'dirname').symlink_to(shutil.which('dirname'))
         (self.bin / 'python3').symlink_to(sys.executable)
         (self.bin / 'mkdir').symlink_to(shutil.which('mkdir'))
+        (self.bin / 'grep').symlink_to(shutil.which('grep'))
         if locale := shutil.which('locale'):
             (self.bin / 'locale').symlink_to(locale)
         self.command('git', "printf 'revision\\trefs/heads/main\\n'")
@@ -246,6 +247,59 @@ exports.removeSkills = async ([name]) => {
         self.assertIn('10-first (3)', result.stderr)
         self.assertEqual(self.events.read_text().splitlines()[-4:],
                          ['brew update', 'brew upgrade --no-ask', 'first', 'later'])
+
+    def test_full_marks_user_scripts_that_repeat_a_step_it_runs(self):
+        extensions = self.home / '.config/tiger-kit/sync.d'
+        extensions.mkdir(parents=True)
+        self.command('npm', ':')
+        self.command('10-brew', '/opt/homebrew/bin/brew upgrade', extensions)
+        self.command('20-npm', 'npm update -g && rm -rf "$TMPDIR/x"', extensions)
+        self.command('30-codegraph', '# brew upgrade is a base step\ncodegraph upgrade', extensions)
+        self.command('40-pnpm', 'pnpm update -g', extensions)
+        self.command('50-rust', 'rustup update', extensions)  # rustup is not on PATH, so no base step runs
+        lines = self.update('--full', '--dry-run').stdout.splitlines()
+        marked = [line.split()[3] for line in lines if '사용자 갱신: ' in line and '(기본 단계와 겹침)' in line]
+        self.assertEqual(marked, ['10-brew', '20-npm'])
+        self.assertEqual(sum('사용자 갱신: ' in line for line in lines), 5)
+
+    def test_leftovers_are_listed_without_changes_and_only_named_settings_are_removed(self):
+        self.assertNotIn('정리 후보', self.update('--dry-run').stdout)
+        old = self.home / '.config/tiger-kit'
+        (old / 'backends.d').mkdir(parents=True)
+        (old / 'backend-approvals.json').write_text('{}')
+        (self.home / '.local/share/gh/extensions/gh-attach').mkdir(parents=True)
+        settings = self.home / '.config/tigerkit/settings.json'
+        settings.parent.mkdir()
+        media = {'explainerRenderer': 'manim', 'captions': 'band', 'voice': 'F2', 'enabled': False}
+        original = json.dumps({'evidenceMedia': media, 'html': {'theme': 'dark'}})
+        settings.write_text(original)
+        settings.chmod(0o600)
+        for args in (('--dry-run',), ()):
+            result = self.update(*args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.count('정리 후보'), 1)
+            self.assertIn('설정 evidenceMedia.captions, evidenceMedia.explainerRenderer\n', result.stdout)
+            self.assertIn('gh extension remove attach', result.stdout)
+            self.assertIn(f'rm -r {old / "backends.d"}\n', result.stdout)
+            self.assertIn(f'rm {old / "backend-approvals.json"}\n', result.stdout)
+            self.assertEqual(settings.read_text(), original)
+            self.assertTrue((old / 'backends.d').is_dir())
+
+        def remove(*keys):
+            return subprocess.run([sys.executable, '-B', str(UPDATE.with_name('retired_items.py')),
+                                   '--remove-settings', *keys], env=self.env, text=True, capture_output=True)
+        self.assertEqual(remove('evidenceMedia.captions', 'evidenceMedia.voice').returncode, 1)
+        self.assertEqual(settings.read_text(), original)
+        self.assertEqual(remove('evidenceMedia.explainerRenderer').returncode, 0)
+        del media['explainerRenderer']
+        self.assertEqual(json.loads(settings.read_text()), {'evidenceMedia': media, 'html': {'theme': 'dark'}})
+        self.assertEqual(settings.stat().st_mode & 0o777, 0o600)
+        settings.write_text('{broken')
+        broken = self.update('--dry-run')
+        self.assertEqual(broken.returncode, 0, broken.stderr)
+        self.assertIn('읽지 못해 확인하지 않았습니다', broken.stdout)
+        self.assertEqual(remove('evidenceMedia.captions').returncode, 1)
+        self.assertEqual(settings.read_text(), '{broken')
 
     @unittest.skipUnless(shutil.which('zsh'), 'zsh required')
     def test_managed_legacy_alias_is_replaced_by_tk_update(self):

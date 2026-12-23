@@ -33,11 +33,19 @@ TigerKit 갱신 화면에는 실행 모드, 단계별 진행·완료 상태, 전
 
 Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 실행합니다. [TigerKit 지원 환경](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0034-use-wsl-on-windows.md)
 
-`--full`은 설치된 Bun, Homebrew, GitHub CLI 확장, Rustup, 전역 npm 패키지를 각 관리자로 갱신합니다. 마지막에 `~/.config/tiger-kit/sync.d/`에서 사용자 소유의 실행 가능한 일반 파일을 파일명 순으로 실행합니다. CodeGraph나 Oh My Zsh를 별도 방식으로 설치한 경우에는 [사용자 갱신 스크립트](references/user-updates.md)를 참고합니다.
+`--full`은 설치된 Bun, Homebrew, GitHub CLI 확장, Rustup, 전역 npm 패키지를 각 관리자로 갱신합니다. 마지막에 `~/.config/tiger-kit/sync.d/`에서 사용자 소유의 실행 가능한 일반 파일을 파일명 순으로 실행합니다. 앞 단계와 같은 갱신 명령이 든 파일은 이름 옆에 `기본 단계와 겹침`을 표시하고 그대로 실행합니다. CodeGraph나 Oh My Zsh를 별도 방식으로 설치한 경우에는 [사용자 갱신 스크립트](references/user-updates.md)를 참고합니다.
 
 기본 갱신과 `full`은 uv의 도구 목록에 있는 `tiger-audio`만 `uv tool upgrade tiger-audio`로 갱신합니다. `dry-run`은 대상과 명령을 미리 보여 줍니다. 처음 설치하거나 모델을 준비할 때는 [tk-audio](../tk-audio/SKILL.md)를 사용합니다. 다른 방식으로 설치한 CLI는 그 설치 방식으로 갱신합니다.
 
-미설치 외부 도구는 실제로 사용할 작업의 담당 스킬에서 확인합니다. Open Artifacts도 [등록·조회가 필요할 때](../tk-artifacts/references/library.md#open-artifacts-준비와-복구) 확인합니다. 영상 도구인 Cinetic Studio는 영상 프로젝트마다 고정 커밋을 복사해 쓰므로 `full`에서도 갱신하지 않습니다. 버전은 TigerKit을 갱신할 때 함께 바뀌고 기존 프로젝트의 사본은 그대로 남습니다. npm 전역으로 설치한 ExplainRoo는 `full`의 전역 npm 갱신 대상입니다. 기본 영상 도구를 되돌리는 방법은 [ExplainRoo로 되돌리기](../tk-video/references/backend-selection.md#rollback)에 있습니다.
+## 정리 후보
+
+갱신과 미리보기가 끝날 때 이번 버전이 쓰지 않는 사용자 설정 파일의 값, 파일과 확장이 남아 있으면 위치와 제거 명령을 보여 줍니다. 자동으로 지우지 않으며, 남은 것이 없으면 표시하지 않습니다. 사용자가 승인한 항목만 표시된 명령으로 제거합니다. 설정값은 명령 끝의 키 목록에서 승인받은 키만 남겨 실행합니다.
+
+## 따로 관리하는 도구
+
+미설치 외부 도구는 실제로 사용할 작업의 담당 스킬에서 확인합니다. Open Artifacts도 [등록·조회가 필요할 때](../tk-artifacts/references/library.md#open-artifacts-준비와-복구) 확인합니다. 영상 도구인 Cinetic Studio는 영상 프로젝트마다 고정 커밋을 복사해 쓰므로 `full`에서도 갱신하지 않습니다. 버전은 TigerKit을 갱신할 때 함께 바뀌고 기존 프로젝트의 사본은 그대로 남습니다.
+
+새 영상은 Cinetic Studio로 만듭니다. 예전 도구인 ExplainRoo를 npm 전역으로 설치해 두었다면 `full`에서 함께 갱신합니다. 기본 영상 도구를 되돌리는 방법은 [ExplainRoo로 되돌리기](../tk-video/references/backend-selection.md#rollback)에 있습니다.
 
 ## 사용자 공통 지침
 

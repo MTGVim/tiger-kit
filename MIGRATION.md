@@ -282,6 +282,7 @@ npx skills remove tk-autoresearch tk-discover --global --agent claude-code codex
 1. [README 설치 명령](README.md#설치)으로 사용하는 호스트에 TigerKit을 설치하고 새 세션에서 `/tk-update`를 엽니다.
 2. 터미널 명령은 `/tk-update alias`로 설정합니다. 적용 전에 기존 셸 설정을 백업합니다. 셸 설정에 Python `tk-sync`를 직접 호출하는 별칭이 있으면 `tk-update` 전환을 확인한 뒤 제거합니다.
 3. 기존 전역 `tk-sync` 패키지가 Skills CLI로 관리되며 사용자 수정이 없는지 확인합니다. 해당 사본의 제거를 승인받았으면 `npx -y skills remove tk-sync -g -y`로 정리합니다. 사용자가 수정한 사본을 보관하려면 다른 사용처와 백업 경로를 먼저 확인합니다.
+4. `~/.config/tiger-kit/`의 `backends.d/`와 `backend-approvals.json`은 이제 읽지 않습니다. 계속 쓸 스크립트는 [`sync.d/`](skills/tk-update/references/user-updates.md)로 옮긴 뒤 두 경로를 지웁니다. `sync-history.jsonl`과 `last-success.json`도 예전 `tk-sync`의 기록이므로 지울 수 있습니다. `/tk-update`가 끝날 때 남아 있는 항목과 제거 명령을 보여 줍니다.
 
 ## 글 재작성과 시각 설명 스킬 개편
 
@@ -474,3 +475,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 2026-12-23부터 `/tk-video`는 새 설명·소개·캐릭터 애니메이션을 [Cinetic Studio](skills/tk-video/references/motion/cinetic.md)로 만듭니다. `/tk-update`로 스킬과 공통 사용자 지침을 함께 갱신하면 적용됩니다. 도구는 영상 프로젝트를 만들 때 준비하므로 미리 설치할 것은 없으며, `uv`와 FFmpeg가 필요합니다.
 
 기존 ExplainRoo 프로젝트는 그대로 두고 [ExplainRoo 절차](skills/tk-video/references/motion/explainroo.md)로 수정합니다. 사용자 설정의 `explainerRenderer`에 `explainroo`를 저장해 두었으면 새 영상도 계속 ExplainRoo로 만듭니다. 새 ExplainRoo 프로젝트를 도우미로 만들 때는 `--backend explainroo`를 붙입니다. 이전 기본값으로 돌아가려면 [ExplainRoo로 되돌리기](skills/tk-video/references/backend-selection.md#rollback)를 따릅니다.
+
+## 저장할 수 있는 영상 설정 축소
+
+`evidenceMedia`에는 `enabled`, `ttsEngine`, `voice`, `explainerRenderer`만 저장합니다. `format`, `narration`, `captions`, `emphasis`, `callouts`, `slideTheme`은 저장되어 있어도 무시하고, 영상마다 요청과 [제작 기준](skills/tk-video/references/media-preferences.md)에 따라 정합니다. 원하는 방식이 있으면 영상을 요청할 때 적습니다. 새 버전의 `/tk-update`가 끝날 때 사용자 설정 파일에 남은 값과 제거 명령을 보여 주며, 파일은 자동으로 바꾸지 않습니다. 저장소의 `tigerkit.config.json`과 worktree별 `repository.json`에 남은 값은 그 설정을 읽는 작업에서 알립니다.
