@@ -5,11 +5,14 @@ This tool is not a semantic or copyright checker. Code, quoted source, and exact
 user headings can be protected. Static UI extraction is intentionally incomplete.
 """
 import argparse
+from collections import Counter
 import hashlib
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 from typing import NamedTuple
 
 
@@ -130,12 +133,16 @@ def normalize_sentence(value):
     return ' '.join(value.replace('**', '').replace('__', '').split())
 
 
+def without_comments(text):
+    return re.sub(r'<!--.*?-->', lambda m: '\n' * m[0].count('\n'), text, flags=re.S)
+
+
 def skill_sentences(text, suffix):
     # Join wrapped Markdown lines within the same paragraph/list item.
     # Preserve the starting line and never join across a heading, list item,
     # table cell, blank line, or protected block.
     if suffix not in {'.html', '.htm', '.js', '.mjs'}:
-        text = re.sub(r'<!--.*?-->', lambda m: '\n' * m[0].count('\n'), text, flags=re.S)
+        text = without_comments(text)
     lines = text.splitlines()
     groups = []
     for segment in extract(text, suffix):
@@ -243,6 +250,35 @@ def check(text, suffix, rules, profile, allowed_headings=(), allowed_boundaries=
     return findings
 
 
+def warning_keys(findings, text):
+    """Pair each warning with its source paragraph: item['text'] has lost inline code and emphasis."""
+    lines = [*without_comments(text).splitlines(), '']  # a comment on the last line may vanish
+    starts = re.compile(LIST_PREFIX.pattern + r'|^\s*(?:\||$)')
+    for item in findings:
+        first = last = item['line'] - 1
+        while first and lines[first - 1].strip() and not starts.match(lines[first]):
+            first -= 1
+        while last + 1 < len(lines) and not starts.match(lines[last + 1]):
+            last += 1
+        paragraph = LIST_PREFIX.sub('', '\n'.join(lines[first:last + 1]))
+        yield item['rule'], item['message'], item['text'], ' '.join(paragraph.split())
+
+
+def text_at(commit, path):
+    """Read the same Markdown file at a commit; a file absent there is empty."""
+    if path.suffix.lower() != '.md':
+        raise ValueError(f'--since는 Markdown 파일만 비교합니다: {path}')
+    # A hook's GIT_DIR would resolve ./name against another folder.
+    env = {key: value for key, value in os.environ.items() if key not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE')}
+    git = ['git', '-C', str(path.parent)]
+    found = subprocess.run([*git, 'rev-parse', '--verify', '--quiet', '--end-of-options', f'{commit}^{{commit}}'],
+                           capture_output=True, text=True, env=env)
+    if found.returncode:
+        raise ValueError(f'--since: {path.parent}에서 커밋 {commit!r}를 찾지 못했습니다.')
+    old = subprocess.run([*git, 'show', f'{found.stdout.strip()}:./{path.name}'], capture_output=True, env=env)
+    return '' if old.returncode else old.stdout.decode('utf-8', 'replace')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('files', nargs='+', type=Path)
@@ -250,6 +286,8 @@ def main():
     parser.add_argument('--rules', type=Path, default=Path(__file__).resolve().parent.parent/'assets/prose-rules.json')
     parser.add_argument('--allow-heading', action='append', default=[], help='exact protected user heading; repeatable')
     parser.add_argument('--allow-boundary', action='append', default=[], help='exact pure boundary sentence; repeatable')
+    parser.add_argument('--since', metavar='COMMIT',
+                        help='count, without listing, warnings in Markdown paragraphs unchanged since this commit; blockers are always listed')
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--json', action='store_true')
     output.add_argument('--group-warnings', action='store_true',
@@ -257,17 +295,31 @@ def main():
     output.add_argument('--warnings-by-rule', action='store_true',
                         help='show each warning message once with all file and line locations (default for several files)')
     args = parser.parse_args()
+    unchanged = 0
     try:
         rules = json.loads(args.rules.read_text(encoding='utf-8'))['rules']
         results = []
         for path in args.files:
             raw = path.read_bytes()
-            findings = check(raw.decode('utf-8'), path.suffix.lower(), rules, args.profile, args.allow_heading, args.allow_boundary)
+            options = (path.suffix.lower(), rules, args.profile, args.allow_heading, args.allow_boundary)
+            text = raw.decode('utf-8')
+            found = findings = check(text, *options)
+            if args.since is not None:
+                before = text_at(args.since, path)
+                known, findings = Counter(warning_keys(check(before, *options), before)), []
+                for item, key in zip(found, warning_keys(found, text)):
+                    if item['severity'] == 'warning' and known[key] > 0:
+                        known[key] -= 1
+                    else:
+                        findings.append(item)
+                unchanged += len(found) - len(findings)
             results.append({'path': str(path), 'sha256': hashlib.sha256(raw).hexdigest(), 'findings': findings})
     except (OSError, ValueError, KeyError, re.error) as error:
         parser.exit(2, str(error) + '\n')
     report = {'profile': args.profile, 'protected_headings': args.allow_heading, 'protected_boundaries': args.allow_boundary, 'files': results,
               'limits': ['Static extraction does not cover computed UI, translated text, canvas, or semantics.']}
+    if args.since is not None:
+        report.update(since=args.since, unchanged_warnings=unchanged)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
@@ -295,6 +347,8 @@ def main():
         print('Blockers:', sum(x['severity']=='error' for r in results for x in r['findings']))
         if args.profile == 'skill':
             print('Negative-only warnings:', sum(x['rule']=='negative-only-instruction' for r in results for x in r['findings']))
+        if args.since is not None:
+            print(f'Unchanged warnings: {unchanged} (since {args.since})')
     return 1 if any(x['severity']=='error' for r in results for x in r['findings']) else 0
 
 
