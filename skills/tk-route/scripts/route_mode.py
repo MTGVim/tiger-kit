@@ -469,7 +469,7 @@ def validate(data):
 
 def plan(data, provider, *, include_roles=True):
     if provider not in data["providers"] and provider not in PROVIDERS:
-        raise ValueError(f"알 수 없는 공급자: {provider}")
+        raise ValueError(f"알 수 없는 공급자: {provider}. 쓸 수 있는 값: {', '.join(dict.fromkeys((*PROVIDERS, *data['providers'])))}")
     table = data["providers"].get(provider, {})
     rows = (["| 티어 | 맡는 일 | 저장된 모델 / effort | 출처 |", "|---|---|---|---|"]
             if include_roles else ["| 티어 | 저장된 모델 / effort | 출처 |", "|---|---|---|"])
