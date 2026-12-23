@@ -9,7 +9,7 @@ import { NAMES, SIZE, colorsFor, nonempty } from './pr-comparison.mjs'
 
 const run = async (command, args) => (await promisify(execFile)(command, args, { maxBuffer: 1 << 24 })).stdout
 const wait = ms => new Promise(done => setTimeout(done, ms))
-const FPS = 30, CARD_SECONDS = 4, MAX_SECONDS = 20, MAX_BYTES = 10_000_000
+const FPS = 30, CARD_SECONDS = 4, MAX_SECONDS = 60, MAX_BYTES = 10_000_000
 const stageHtml = await readFile(new URL('./pr-motion-stage.html', import.meta.url), 'utf8')
 const overlay = await readFile(new URL('./capture-overlay.js', import.meta.url), 'utf8')
 
@@ -21,6 +21,7 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
   assert(typeof observe === 'function' && expected !== undefined, '마지막 화면을 확인할 조건이 필요합니다.')
   assert(Array.isArray(steps) && steps.length && nonempty(steps[0].caption) && steps.every(step =>
     Array.isArray(step.path) && step.path.length && step.path.every(nonempty)), '단계마다 현재 위치가, 첫 단계에는 자막이 필요합니다.')
+  assert(steps.every(({ mark }) => !mark || (mark.target && nonempty(mark.label))), 'mark에는 표시할 대상과 이름표가 필요합니다.')
   await mkdir(dir) // 이전 녹화를 덮어쓰지 않습니다.
   let page
   try {
@@ -31,27 +32,39 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
     await page.addInitScript(`if (window !== top && parent === top) addEventListener('DOMContentLoaded', () => {${overlay}\n})`)
     await page.goto(stageUrl)
     const stage = (method, ...args) => page.evaluate(([m, a]) => window.__tigerkitStage[m](...a), [method, args])
-    await stage('open', { format, name: NAMES[index], colors: colorsFor(kind, index), ...app, url })
+    await stage('open', { format, names: NAMES, index, colors: colorsFor(kind, index), ...app, url })
     const frame = await (await page.$('iframe')).contentFrame()
     await frame.evaluate(() => document.fonts.ready.then(() => true))
 
-    async function rect(target) {
+    async function rect(target, scroll = 'center') {
       if (!target) return null
       if (typeof target === 'object' && !Array.isArray(target)) return target
       const boxes = []
       for (const selector of [target].flat()) {
         const node = frame.locator(selector).first()
         await node.waitFor({ state: 'visible' })
-        boxes.push(await node.evaluate(el => {
+        boxes.push(await node.evaluate((el, scroll) => {
           const seen = b => b.top >= 0 && b.left >= 0 && b.bottom <= innerHeight && b.right <= innerWidth
-          if (!seen(el.getBoundingClientRect())) el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+          if (scroll && !seen(el.getBoundingClientRect())) el.scrollIntoView({ block: scroll, inline: 'nearest', behavior: 'instant' })
           const b = el.getBoundingClientRect()
           return { x: b.x, y: b.y, right: b.right, bottom: b.bottom }
-        }))
+        }, scroll))
       }
       const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y))
       return { x, y, width: Math.max(...boxes.map(b => b.right)) - x, height: Math.max(...boxes.map(b => b.bottom)) - y }
     }
+    // 카메라가 담을 범위에는 표시할 대상도 넣습니다.
+    async function frameOf(step) {
+      const targets = [step.focus ?? step.click, step.mark?.target].filter(Boolean), boxes = []
+      if (!targets.length) return null
+      for (const [i, target] of targets.entries()) await rect(target, i ? 'nearest' : 'center') // 앞 대상이 화면 밖으로 밀려나지 않게 합니다.
+      for (const target of targets) boxes.push(await rect(target, false)) // 스크롤이 모두 끝난 뒤에 위치를 잽니다.
+      const fits = (start, size, limit) => size > limit || (start >= -1 && start + size <= limit + 1) // 화면보다 큰 대상은 일부만 보여도 됩니다.
+      assert(targets.length < 2 || boxes.every(b => fits(b.x, b.width, app.width) && fits(b.y, b.height, app.height)), 'focus와 mark를 한 화면에 담을 수 없습니다. 단계를 나누세요.')
+      const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y))
+      return { x, y, width: Math.max(...boxes.map(b => b.x + b.width)) - x, height: Math.max(...boxes.map(b => b.y + b.height)) - y }
+    }
+    const moved = i => i > 0 && i < steps.length && steps[i].path.join() !== steps[i - 1].path.join()
     async function describe(step) {
       assert(await stage('path', step.path), '현재 위치가 한 줄을 넘습니다. 이름을 줄이세요.')
       if (step.caption) assert(await stage('caption', step.caption), '자막이 자막 자리를 넘습니다. 문장을 줄이세요.')
@@ -73,10 +86,20 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
     await session.send('Page.startScreencast', { format: 'png' })
     await wait(700)
     for (const [i, step] of steps.entries()) {
-      const focus = await rect(step.focus ?? step.click)
+      const focus = await frameOf(step)
       if (i) await describe(step)
+      if (moved(i)) { // 저절로 바뀐 화면도 전체를 먼저 보여 줍니다.
+        await stage('look', null, true)
+        await wait(450)
+      }
       await stage('look', focus)
       await helper()
+      if (step.mark) {
+        await wait(620)
+        assert(await stage('mark', await rect(step.mark.target, false), step.mark.label), '이름표를 놓을 자리가 없습니다. 이름을 줄이거나 focus를 넓히세요.')
+        await wait(1500)
+        if (step.type || step.press || step.click) await stage('mark')
+      }
       if (step.type) {
         await wait(620)
         for (const char of step.type) {
@@ -93,26 +116,31 @@ export async function recordSide(context, { side, commit, kind, format = 'tall',
       if (step.press) {
         await wait(620)
         await page.keyboard.press(step.press)
+        if (!step.click && moved(i + 1)) await stage('look', null, true)
         await wait(250)
       }
       if (step.click) {
         const box = await rect(step.click), at = step.at ?? { x: box.width/2, y: box.height/2 }, x = box.x + at.x, y = box.y + at.y
         await helper('point', x, y)
         await wait(step.type ? 520 : 640)
-        if (i && step.caption && !step.type) await wait(450) // 새 자막을 읽을 시간
+        if (i && step.caption && !step.type && !step.mark) await wait(450) // 새 자막을 읽을 시간
         const count = await stage('clicks')
-        await page.mouse.click(...await stage('toPage', x, y))
+        // 누르는 모습은 이전 화면에서 보이고, 화면이 바뀌면 카메라는 곧바로 전체로 돌아갑니다.
+        await page.mouse.click(...await stage('toPage', x, y), { delay: 180 })
+        if (moved(i + 1)) await stage('look', null, true)
         assert(await stage('clicks') === count + 1, `앱이 클릭을 받지 못했습니다: ${JSON.stringify(step.click)}. 누를 곳을 focus에 포함하고, 앱이 다른 출처로 이동하지 않았는지 확인하세요.`)
-        await wait(180)
+        await wait(180) // 늦게 바뀌는 화면에서 이전 위치를 재지 않도록 기다립니다.
       }
       await wait(step.hold ?? (i === steps.length - 1 ? 1200 : 0))
     }
     const end = Date.now() / 1000
     await session.send('Page.stopScreencast')
-    const clicks = await stage('clicks'), frames = received.filter(([at]) => at < end) // 종료를 기다리는 동안에도 프레임이 들어옵니다.
+    const clicks = await stage('clicks')
+    // 종료를 기다리는 동안에도 프레임이 들어오고, 부하가 있으면 이웃한 프레임이 뒤바뀌어 옵니다. 촬영 시각으로 정렬합니다.
+    const frames = received.filter(([at]) => at < end).sort(([a], [b]) => a - b)
     const observed = await observe(frame)
     assert.deepEqual(observed, expected, '녹화한 마지막 화면이 예상과 다릅니다.')
-    assert(frames.length && frames.every(([at], i) => !i || at >= frames[i - 1][0]), '녹화 시각의 순서를 확인할 수 없습니다.')
+    assert(frames.length, '녹화한 화면이 없습니다.')
     // PNG의 기본 시간 단위는 1/25초라서, 1/1000초로 바꾸지 않으면 30fps 화면이 빠집니다.
     let list = 'ffconcat version 1.0\n'
     for (const [i, [at, data]] of frames.entries()) {

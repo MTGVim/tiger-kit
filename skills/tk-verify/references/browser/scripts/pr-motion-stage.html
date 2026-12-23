@@ -5,41 +5,49 @@
 <style>
   * { box-sizing:border-box }
   body { margin:0; width:100vw; height:100vh; overflow:hidden; display:flex; flex-direction:column; color:#111827; background:#fff; font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif; word-break:keep-all }
-  header { flex:none; height:148px; padding:18px 24px 0; border-bottom:4px solid var(--fg); display:grid; grid-template-columns:auto 1fr; align-content:start; row-gap:14px }
-  #side { padding:5px 18px; border:2px solid var(--fg); border-radius:10px; background:var(--bg); color:var(--fg); font-size:36px; font-weight:800 }
-  #clicks { justify-self:end; padding:3px 16px; border-radius:10px; color:var(--fg); font-size:38px; font-weight:800 }
-  #path { grid-column:1/-1; display:flex; gap:11px; color:#57606a; font-size:27px; white-space:nowrap }
-  #path b { color:#111827; border-bottom:4px solid var(--fg) }
+  header { flex:none; height:300px; padding:20px 28px 0; background:#111827; color:#fff; display:grid; grid-template-columns:auto 1fr; grid-template-rows:52px 146px 44px; row-gap:14px }
+  #side { display:flex; gap:10px }
+  #side span { padding:0 18px; border-radius:10px; color:#94a3b8; font-size:30px; font-weight:800; line-height:52px }
+  #side .on { background:var(--fg); color:#fff }
+  #clicks { justify-self:end; padding:0 16px; border-radius:10px; font-size:34px; font-weight:800; line-height:52px }
+  #path { grid-column:1/-1; display:flex; gap:11px; color:#94a3b8; font-size:27px; white-space:nowrap }
+  #path b { color:#fff }
   #view { flex:1; min-height:0; position:relative; overflow:clip; background:#cfd5de }
   #world { position:absolute; left:0; top:0; transform-origin:0 0; transition:transform .55s cubic-bezier(.45,0,.2,1) }
   iframe { display:block; border:0; background:#fff }
-  #caption { flex:none; height:124px; padding:0 20px; display:grid; place-content:center; background:#111827; color:#fff; font-size:38px; font-weight:700; text-align:center }
+  #caption { grid-column:1/-1; height:146px; display:grid; align-content:center; font-size:52px; font-weight:800; line-height:1.27; white-space:pre-line }
+  .mark { position:absolute; border:6px solid var(--fg); border-radius:14px; pointer-events:none; animation:in .2s ease-out }
+  .mark b { position:absolute; right:-6px; padding:0 16px; border-radius:10px; background:var(--fg); color:#fff; font-size:32px; line-height:52px; white-space:nowrap }
+  @keyframes in { from { opacity:0 } }
   #keys { position:absolute; left:50%; bottom:28px; transform:translateX(-50%); pointer-events:none; display:flex; align-items:center; gap:10px; padding:14px 18px; border-radius:16px; background:#111827; color:#fff; white-space:nowrap }
   #keys span { margin-right:6px; color:#ffb27a; font-size:22px; font-weight:600 }
   kbd { min-width:54px; height:56px; padding:0 12px; display:grid; place-items:center; border-radius:10px; background:#fff; color:#111827; box-shadow:0 5px 0 #9aa3b2; font:700 32px/1 "Apple SD Gothic Neo","Noto Sans KR",sans-serif }
   .wide header { height:64px; padding:0 20px; display:flex; align-items:center; gap:22px }
-  .wide #side { padding:3px 14px; font-size:24px }
+  .wide #side span { padding:0 14px; font-size:24px; line-height:40px }
+  .wide #side span:not(.on) { display:none }
   .wide #clicks { order:3; margin-left:auto; font-size:26px }
   .wide #path { flex:1; min-width:0; overflow:hidden; font-size:23px }
-  .wide #caption { height:60px; font-size:27px }
+  .wide #caption { flex:none; align-self:auto; height:60px; place-content:center; white-space:normal; background:#111827; color:#fff; font-size:27px; text-align:center }
+  .wide .mark { border-width:4px }
+  .wide .mark b { right:-4px; font-size:22px; line-height:36px }
   .wide #keys { bottom:16px; padding:9px 13px }
   .wide #keys span { font-size:18px }
   .wide kbd { min-width:40px; height:42px; font-size:24px }
 </style>
-<header><span id="side"></span><span id="clicks">클릭 0번</span><div id="path"></div></header>
+<header><span id="side"></span><span id="clicks">클릭 0번</span><div id="caption"></div><div id="path"></div></header>
 <div id="view"><div id="world"><iframe title="비교할 앱"></iframe></div></div>
-<div id="caption"></div>
 <script>
 // 앱은 iframe에서 그대로 실행하고, 바깥 틀에서 카메라·현재 위치·클릭 수·키·자막만 그립니다.
 const $ = selector => document.querySelector(selector), app = $('iframe'), world = $('#world'), view = $('#view')
 const ORANGE = '#ff6a00'
 let camera = { x: 0, y: 0, scale: 1 }, clicks = 0, keys, timer
 window.__tigerkitStage = {
-  open({ format, name, colors, width, height, url }) {
+  open({ format, names, index, colors, width, height, url }) {
     document.body.className = format
+    if (format === 'wide') document.body.append($('#caption'))
     document.body.style.setProperty('--bg', colors[0])
     document.body.style.setProperty('--fg', colors[1])
-    $('#side').textContent = name
+    $('#side').replaceChildren(...names.map((name, i) => Object.assign(document.createElement('span'), { textContent: name, className: i === index ? 'on' : '' })))
     for (const node of [app, world]) Object.assign(node.style, { width: width + 'px', height: height + 'px' })
     this.size = { width, height }
     this.follow = format === 'tall'
@@ -49,17 +57,39 @@ window.__tigerkitStage = {
     })
   },
   // 대상을 모두 담는 가장 큰 배율로 옮깁니다. 대상이 없거나 가로형이면 화면 전체를 보여 줍니다.
-  look(rect) {
+  // cut이면 이동 과정 없이 바로 바꾸고, 이전 화면에서 누른 표시를 치웁니다.
+  look(rect, cut = false) {
+    this.mark()
+    if (cut) try { app.contentWindow.__tigerkitCapture?.hide() } catch { /* 다른 출처로 이동한 새 화면에는 지울 표시가 없습니다. */ }
     const { width, height } = this.size, W = view.clientWidth, H = view.clientHeight
     const whole = Math.min(W / width, H / height)
     const scale = rect && this.follow ? Math.max(whole, Math.min(1.8, W*.9 / rect.width, H*.9 / rect.height)) : whole
     const at = (center, space, size) => space >= size*scale ? (space - size*scale) / 2 : Math.min(0, Math.max(space - size*scale, space/2 - center*scale))
     camera = { scale, x: at(rect ? rect.x + rect.width/2 : 0, W, width), y: at(rect ? rect.y + rect.height/2 : 0, H, height) }
+    world.style.transition = cut ? 'none' : ''
     world.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${scale})`
+    void world.offsetWidth
   },
   toPage(x, y) {
     const box = view.getBoundingClientRect()
     return [box.left + camera.x + x*camera.scale, box.top + camera.y + y*camera.scale]
+  },
+  // 카메라가 멈춘 뒤 대상에 테두리와 이름표를 붙입니다. 인자가 없으면 지웁니다. 이름표를 놓을 자리가 없으면 false입니다.
+  mark(rect, label) {
+    $('.mark')?.remove()
+    if (!rect) return true
+    const W = view.clientWidth, H = view.clientHeight, pad = 8
+    const left = Math.max(0, camera.x + rect.x*camera.scale - pad), top = Math.max(0, camera.y + rect.y*camera.scale - pad)
+    const right = Math.min(W, camera.x + (rect.x + rect.width)*camera.scale + pad), bottom = Math.min(H, camera.y + (rect.y + rect.height)*camera.scale + pad)
+    const box = Object.assign(document.createElement('div'), { className: 'mark' }), name = Object.assign(document.createElement('b'), { textContent: label })
+    Object.assign(box.style, { left: left + 'px', top: top + 'px', width: right - left + 'px', height: bottom - top + 'px' })
+    box.append(name)
+    view.append(box)
+    const above = top >= name.offsetHeight
+    name.style[above ? 'bottom' : 'top'] = '100%'
+    if (right < name.offsetWidth) Object.assign(name.style, { right: 'auto', left: -box.clientLeft + 'px' })
+    const a = name.getBoundingClientRect(), b = view.getBoundingClientRect()
+    return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom
   },
   path(names) {
     const path = $('#path')
@@ -69,7 +99,6 @@ window.__tigerkitStage = {
       arrow.textContent = '›'
       return i ? [arrow, node] : [node]
     }))
-    path.lastChild.animate([{ background: ORANGE + '66', transform: 'translateX(-12px)', opacity: 0 }, { background: 'transparent', transform: 'none', opacity: 1 }], 380)
     return path.scrollWidth <= path.clientWidth
   },
   caption(text) {
@@ -80,7 +109,7 @@ window.__tigerkitStage = {
   click() {
     $('#clicks').textContent = `클릭 ${++clicks}번`
     const on = { background: 'var(--fg)', color: '#fff' }
-    $('#clicks').animate([{ ...on, transform: 'scale(1.12)' }, { ...on, transform: 'none', offset: .8 }, { background: 'transparent', color: 'var(--fg)' }], 420)
+    $('#clicks').animate([{ ...on, transform: 'scale(1.12)' }, { ...on, transform: 'none', offset: .8 }, { background: 'transparent', color: '#fff' }], 420)
   },
   clicks: () => clicks,
   key(label) {

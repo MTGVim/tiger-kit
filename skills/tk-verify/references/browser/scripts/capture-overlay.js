@@ -124,6 +124,11 @@
       cursor.style.transition = 'left .45s cubic-bezier(.4,0,.2,1),top .45s cubic-bezier(.4,0,.2,1)';
       cursor.style.left = left + 'px'; cursor.style.top = top + 'px';
     },
+    // 화면이 바뀌면 이전 화면에서 누른 자리의 커서와 물결을 치웁니다.
+    hide: () => {
+      cursor.style.transition = 'none'; cursor.style.left = cursor.style.top = '-40px';
+      for (const ring of root.querySelectorAll('.ring')) ring.remove();
+    },
     clear,
     remove: () => {
       events.abort(); for (const id of timers) clearTimeout(id); timers.clear(); clear();
