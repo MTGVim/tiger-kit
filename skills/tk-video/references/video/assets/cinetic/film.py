@@ -67,6 +67,7 @@ def _whole_instance(*key):
 
 
 lettering._instance = _whole_instance
+lettering.FontReport.blocked = False  # Cinetic refuses serif and script faces; the film's direction chooses the face
 
 
 def paint(color="#111111", alpha=1.0, stroke=0.0):

@@ -44,7 +44,7 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 | `s.image(배열, x, y, 너비, 높이)` | RGB 또는 RGBA `uint8` 배열을 그림. 3D 화면을 합성할 때 사용 |
 
 - `from film import paint`로 색 붓을, `import stage as st`로 Cinetic의 시간 곡선과 도형 변환을, `import fx`로 장면 효과를 가져옵니다. 화면은 받은 시각만으로 정하고 이전 프레임이나 난수의 현재 상태에 기대지 않습니다.
-- 한글은 `s.text`로 그립니다. 고정한 `skia-python` 144.1과 Cinetic의 `lettering.py`를 그대로 쓰면 공백 뒤의 글자가 한 칸씩 밀리고 마지막 글자가 사라집니다. `film.py`가 이 문제를 고친 뒤 글자를 배치합니다. `lettering`을 직접 쓸 때도 `film.py`로 실행하면 같은 보정이 적용됩니다. 굵은 글꼴이나 다른 글꼴은 `fonts/`에 넣고 `font=`에 경로를 지정합니다. 글꼴에 없는 글자는 오류로 알려 줍니다.
+- 한글은 `s.text`로 그립니다. 고정한 `skia-python` 144.1과 Cinetic의 `lettering.py`를 그대로 쓰면 공백 뒤의 글자가 한 칸씩 밀리고 마지막 글자가 사라집니다. `film.py`가 이 문제를 고친 뒤 글자를 배치합니다. `lettering`을 직접 쓸 때도 `film.py`로 실행하면 같은 보정이 적용됩니다. 굵은 글꼴이나 다른 글꼴은 `fonts/`에 넣고 `font=`에 경로를 지정합니다. Cinetic 문서와 달리 명조와 필기체도 쓸 수 있으며, 가는 획이 읽히는지 스틸로 확인합니다. 글꼴에 없는 글자는 오류로 알려 줍니다.
 - 빠르게 움직이는 화면은 `scenes.py`에 `SAMPLES = 2`처럼 적어 프레임마다 여러 시각을 겹쳐 그립니다. 그만큼 렌더 시간이 늘어납니다.
 - 연출은 `vendor/cinetic-studio/`의 문서에서 필요한 절만 읽습니다. 새 영상의 전환과 효과는 `references/effects.md`, 글자 움직임은 `references/type-and-vfx.md`, 제품 소개는 `references/launch.md`, 화면 조작 설명은 `references/directing.md`에 있습니다. 음성·음악·자막·합성 고지와 최종 조립에는 이 문서와 TigerKit의 기준을 우선 적용합니다. 설명 영상에서는 Cinetic이 권하는 빠른 편집보다 대사를 듣고 화면을 이해하는 시간을 먼저 확보합니다.
 
