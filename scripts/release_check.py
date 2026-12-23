@@ -6,7 +6,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -77,69 +76,9 @@ def filenames():
     return not bad, '\n'.join(bad)
 
 
-LINK = re.compile(r'!?\[(?:[^\]\\]|\\.)*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
-FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})')
-HEADING = re.compile(r'^ {0,3}#{1,6}\s+(.*?)\s*#*\s*$')
-
-
-def markdown_lines(text, inline_code=False):
-    """코드 블록은 빈 줄로 바꾸고 인라인 코드는 지운다(inline_code면 남긴다). 줄 번호 보존."""
-    lines, fence = [], None
-    for line in text.split('\n'):
-        match = FENCE.match(line)
-        if fence:
-            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) \
-                    and not line.strip()[len(match.group(1)):].strip():
-                fence = None
-            lines.append('')
-        elif match:
-            fence = match.group(1)
-            lines.append('')
-        else:
-            lines.append(line if inline_code else re.sub(r'(`+)(?:(?!\1).)+?\1', '', line))
-    return lines
-
-
-def anchors(path, cache={}):
-    # GitHub 제목 slug(중복은 -1, -2), {#id} 속성과 <a id|name>.
-    if path not in cache:
-        found, seen = set(), {}
-        for line in markdown_lines(path.read_text(encoding='utf-8'), inline_code=True):
-            if match := HEADING.match(line):
-                title = re.sub(r'!?\[([^\]]*)\]\([^)]*\)', r'\1', match.group(1)).replace('`', '')
-                if explicit := re.search(r'\{#([^}\s]+)\}\s*$', title):
-                    found.add(explicit.group(1))
-                    title = title[:explicit.start()]
-                slug = re.sub(r'[^\w\- ]', '', re.sub(r'<[^>]+>', '', title).strip().lower()).replace(' ', '-')
-                count = seen.get(slug, 0)
-                seen[slug] = count + 1
-                found.add(slug if count == 0 else f'{slug}-{count}')
-            found.update(re.findall(r'<a\s+(?:id|name)=["\']([^"\']+)', line))
-        cache[path] = found
-    return cache[path]
-
-
 def markdown_links():
     # RELEASE_CHECKLIST: Markdown 상대 링크의 대상 파일과 #anchor.
-    ok, listed = run('git', 'ls-files', '-z', '--', '*.md')
-    if not ok:
-        return False, listed
-    bad = []
-    for name in filter(None, listed.split('\0')):
-        source = ROOT / name
-        if not source.is_file():
-            continue
-        for number, line in enumerate(markdown_lines(source.read_text(encoding='utf-8')), 1):
-            for target in LINK.findall(line):
-                if re.match(r'[A-Za-z][\w+.-]*:', target) or target.startswith('//'):
-                    continue
-                path, _, fragment = target.partition('#')
-                resolved = (source.parent / unquote(path)).resolve() if path else source
-                if not resolved.exists():
-                    bad.append(f'{name}:{number}: {target} 대상 없음')
-                elif fragment and resolved.suffix == '.md' and unquote(fragment) not in anchors(resolved):
-                    bad.append(f'{name}:{number}: {target} 앵커 없음')
-    return not bad, '\n'.join(bad)
+    return run(sys.executable, '-B', 'skills/tk-docs/scripts/check_links.py')
 
 
 def other_path(prefix, suffix, skill, name_only):
