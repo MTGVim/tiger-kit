@@ -56,18 +56,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 
 - 로컬 `BASE..HEAD`를 저장소와 해석된 객체 ID에 연결합니다. 또는
 - GitHub PR 하나를 저장소, 번호, base SHA와 head SHA에 연결합니다. 또는
-- 현재 worktree를 저장소, 기준 `HEAD`, staged·unstaged diff와 범위에 속하는 모든 untracked 경로의 내용에 연결합니다.
-
-worktree는 초기 상태·경로 집합과 내용 지문을 메모리에 고정하고 판정 직전에 모두 다시 읽습니다. 경로나 내용이 달라지면 `Unverifiable`입니다. 충돌·dirty submodule 등으로 대상이 모호하거나 범위 내 untracked 경로를 포함해 전부 읽지 못해도 같은 판정을 내립니다.
-
-지문 고정과 재확인은 설치된 도우미로 한 번씩 수행합니다. 도우미는 파일을 쓰지 않고 index도 갱신하지 않습니다. 기준 `HEAD`·브랜치, 상태 목록, staged diff, 바뀐 tracked 파일과 무시되지 않은 모든 untracked 파일의 내용을 `digest` 하나로 묶습니다. 출력의 `digest`를 기억해 판정 직전 `verify`에 넘깁니다.
-
-```sh
-python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_snapshot.py snapshot --repo <worktree>
-python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_snapshot.py verify --repo <worktree> --expect <digest>
-```
-
-종료 코드 0은 `Snapshot` 또는 `Fresh`, 1은 `Stale`, 2는 `Blocked`(진행 중인 Git 작업, 충돌, dirty submodule, 중첩 저장소처럼 읽을 수 없는 경로, Git 오류)입니다. `Stale`과 `Blocked`는 `Unverifiable`로 판정합니다. 범위 밖 untracked 파일의 변경도 `Stale`로 셉니다. 실제 diff와 untracked 내용은 리뷰에서 직접 읽습니다.
+- 현재 worktree를 저장소, 기준 `HEAD`, staged·unstaged diff와 범위에 속하는 모든 untracked 경로의 내용에 연결합니다. 리뷰를 시작하기 전에 [worktree 지문](references/worktree-target.md)을 읽고 대상을 고정합니다. 판정 직전에 대상이 달라졌거나 전부 읽지 못했으면 `Unverifiable`입니다.
 
 이 스킬은 읽기 전용입니다. 파일, 산출물, Git이나 원격 상태, 댓글, 리뷰 요청, 규칙 또는 memory를 변경하지 않습니다.
 호스트가 이미 제공하는 Task 메타데이터는 현재 업무의 추적 범위에서만 갱신할 수 있습니다. 이는 코드·Git·PR·외부 게시 권한을 추가하지 않으며, 위임받은 리뷰에서는 판정만 부모에게 반환합니다.
