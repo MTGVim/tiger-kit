@@ -9,6 +9,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -177,6 +178,7 @@ def main():
     args = parser.parse_args()
     if bool(args.prompt_file) != bool(args.output):
         parser.error("--prompt-file and --output go together")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # unwind, so the runner and its temporary folder go too
     try:
         find_models(args)
         report = used(args)
