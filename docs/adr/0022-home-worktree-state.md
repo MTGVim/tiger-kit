@@ -1,6 +1,10 @@
 # ADR 0022 · Worktree 상태를 사용자 홈에 저장
 
-상태: 채택
+상태: 저장 위치는 [`f0e511c`](https://github.com/MTGVim/tiger-kit/commit/f0e511ca)로 대체, 나머지는 채택
+
+## 현재 저장 위치
+
+12월 8일 커밋 `f0e511c`부터 새 작업 상태는 사용자 홈 대신 작업 디렉터리의 `.tigerkit/`에 저장합니다. Git 저장소에서는 실제 worktree 최상위입니다. worktree를 지우면 그 안의 기록도 함께 사라집니다. 홈의 `~/.tigerkit/worktrees/`는 이전 자료를 열거나 옮길 때만 사용합니다. 아래 배경, 결정과 결과는 채택 당시의 내용입니다.
 
 ## 배경
 
