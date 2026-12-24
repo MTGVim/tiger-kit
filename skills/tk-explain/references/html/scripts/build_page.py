@@ -76,6 +76,7 @@ def inline(s, *, cell_breaks=False):
 FENCES = {'tiles', 'bars', 'decision', 'note', 'details'}
 FENCE_OPEN = re.compile(r':::(\w+)(?:[ \t]+(.*))?')
 HEADING = re.compile(r'^(#{1,})(?:[ \t]+(.*)|$)')
+FIGURE = re.compile(r'\[\[figure(-wide)?:([\w-]+)\]\]')
 
 
 def split_blocks(text):
@@ -139,6 +140,19 @@ def split_blocks(text):
             i = j
             continue
         else:
+            # A list, table or figure written right under a paragraph starts its own block.
+            if not cur or not (LIST_ITEM.fullmatch(cur[0]) or cur[0].startswith(('>', '|'))):
+                if FIGURE.fullmatch(ln):
+                    if cur: out.append(('p', '\n'.join(cur))); cur = []
+                    out.append(('p', ln))
+                    i += 1
+                    continue
+                item = LIST_ITEM.fullmatch(ln)
+                if cur and (item and item[2] in ('- ', '1. ') or ln.startswith('|') and any(
+                        all(TABLE_SEPARATOR.fullmatch(c) for c in row)
+                        for row in table_rows('\n'.join(lines[i + 1:i + 3])))):
+                    out.append(('p', '\n'.join(cur)))
+                    cur = []
             cur.append(ln)
             if item := LIST_ITEM.fullmatch(ln):
                 list_indent = list_indent_width(item[1])
@@ -394,7 +408,7 @@ def render(blocks):
         elif b.startswith('|'): o.append(table(b))
         elif b.startswith('> '): o.append(render_callout(b))
         elif LIST_ITEM.fullmatch(b.partition("\n")[0]): o.append(render_list(b))
-        elif (m := re.fullmatch(r'\[\[figure(-wide)?:([\w-]+)\]\]', b)): o.append('<div class="tk-figure-spacing' + (' is-wide' if m.group(1) else '') + '">' + figure(m.group(2)) + '</div>')
+        elif (m := FIGURE.fullmatch(b)): o.append('<div class="tk-figure-spacing' + (' is-wide' if m.group(1) else '') + '">' + figure(m.group(2)) + '</div>')
         else: o.append(f'<p>{inline(" ".join(b.splitlines()))}</p>')
     if cards:
         o.append('<div class="cards">' + ''.join(cards) + '</div>')

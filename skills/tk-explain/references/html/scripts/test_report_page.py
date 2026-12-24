@@ -75,6 +75,16 @@ class ReportPageTests(unittest.TestCase):
                     page,
                 )
 
+    def test_list_table_and_figure_directly_under_a_paragraph_are_separate(self):
+        def render(text):
+            return build_page.render(build_page.split_blocks(text))
+        self.assertEqual(render("설명:\n- 하나\n- 둘"), "<p>설명:</p>\n<ul><li>하나</li><li>둘</li></ul>")
+        self.assertEqual(render("설명:\n1. 하나"), "<p>설명:</p>\n<ol><li>하나</li></ol>")
+        self.assertIn("<table>", render("표:\n| a | b |\n|---|---|\n| 1 | 2 |"))
+        with self.assertRaisesRegex(ValueError, "figure file not found"):
+            render("그림:\n[[figure:none]]")
+        self.assertEqual(render("여러 줄\n2026. 문단\n| 막대 | 글"), "<p>여러 줄 2026. 문단 | 막대 | 글</p>")
+
     def test_nested_labelled_items_do_not_become_card_fields(self):
         page = build_page.build("# 제목\n\n## 순서\n### 절차\n- 단계: 첫 작업\n  - 확인: 후속 검사", self.args)
         self.assertIn("<ul><li>단계: 첫 작업<ul><li>확인: 후속 검사</li></ul></li></ul>", page)
