@@ -51,7 +51,7 @@ npx -y skills@latest add MTGVim/tiger-kit -g -a codex claude-code hermes-agent -
 
 Seed·인수인계·검증 근거는 현재 worktree의 `.tigerkit/`에 저장합니다. 기존 설치의 자료가 필요하면 [레거시 자료 이전과 복구](MIGRATION.md#worktree-state-migration)를 참고합니다.
 
-새 독립 제작물과 Lab 실험은 작업공간의 `.tigerkit/artifacts/<제목>/`에 보관합니다. 미디어 공유본은 이미지·영상·자막을 내장한 HTML로 전달합니다. 개인 라이브러리 등록을 요청하면 Open Artifacts에서 Page로 엽니다. Page 등록을 완료할 수 없으면 tk-artifacts가 실제 파일 경로와 실패 이유를 안내합니다. 기존 `index.html`은 원본 ZIP과 휴지통 관리에 사용할 수 있습니다. 고아 항목을 확인하려면 `/tk-artifacts gc`를 실행합니다. 관리 목록이 필요하면 `using tk-artifacts, 라이브러리 갱신`으로 재생성합니다. [등록](skills/tk-artifacts/references/library.md#등록-및-전달)과 [관리](skills/tk-artifacts/references/library.md#관리-및-피드백)
+새 독립 제작물과 Lab 실험은 작업공간의 `.tigerkit/artifacts/<제목>/`에 보관합니다. 미디어 공유본은 이미지·영상·자막을 내장한 HTML로 전달합니다. 개인 라이브러리 등록을 요청하면 Open Artifacts에서 Page로 엽니다. Page 등록을 완료할 수 없으면 tk-artifacts가 실제 파일 경로와 실패 이유를 안내합니다. 기존 `index.html`은 원본 ZIP과 휴지통 관리에 사용할 수 있습니다. 고아 항목을 확인하려면 `/tk-artifacts gc`를 실행합니다. 관리 목록이 필요하면 `using tk-artifacts, 라이브러리 갱신`으로 재생성합니다. [등록](skills/tk-artifacts/references/library.md#등록-및-전달)과 [관리](skills/tk-artifacts/references/library-management.md#관리-및-피드백)
 
 ### 대표 사용 예시
 
