@@ -1,7 +1,7 @@
 <a id="video-assembly"></a>
 # 영상 조립
 
-[공통 입력과 명령](#inputs-and-timing)을 읽고 manifest에 따라 [관찰 캡처·정지 카드](#frame-inputs) 또는 [연속 렌더링 영상](#continuous-rendered-video) 한 절을 읽습니다. 이후 [자막·효과](#optional-captions-callouts-and-zoom)와 [품질과 복구](#quality-and-recovery), 해당하는 [자막 분할·배치](#caption-splitting)와 전달·고지·재조립 기준도 적용합니다.
+[공통 입력과 명령](#inputs-and-timing)을 읽고 manifest에 따라 [관찰 캡처·정지 카드](frame-inputs.md) 또는 [연속 렌더링 영상](#continuous-rendered-video) 하나를 읽습니다. 이후 [자막·효과](#optional-captions-callouts-and-zoom)와 [품질과 복구](#quality-and-recovery), 해당하는 [자막 분할·배치](#caption-splitting)와 전달·고지·재조립 기준도 적용합니다.
 
 <a id="inputs-and-timing"></a>
 ## 입력과 타이밍
@@ -14,45 +14,11 @@
 
 절대 경로의 일반 nonsymlink JSON manifest를 사용합니다. Frame, 장면 WAV와 출력은 manifest 디렉터리 안에 둡니다. 출력은 새 경로여야 합니다. `python3 <loaded-package>/scripts/build_movie.py --manifest <json> --output <owned.mp4-or.gif>`를 실행합니다. 선택적 `--audio <wav>`는 별도로 준비한 track을 받습니다. `--ffmpeg <path>`는 `TIGERKIT_FFMPEG`와 자동 탐색보다 우선합니다. 먼저 PATH를 확인하고 자막이 없으며 override를 선택하지 않았다면 `brew --prefix ffmpeg-full`로 설치된 Homebrew `ffmpeg-full` keg를 확인합니다. 패키지를 설치하거나 PATH를 바꾸지 않습니다. Receipt는 `ffmpeg_path`와 `ffprobe_path`를 보고합니다. 출력 및 screenshot manifest와 독립적으로 원본 소스를 보존합니다. 조립은 포그라운드에서 실행하거나, 백그라운드에서 실행했다면 시작할 때 기록한 PID 또는 호스트의 완료 알림으로 기다립니다. `pgrep -f <스크립트 이름>`처럼 대기 명령 자신과 일치할 수 있는 이름 검색을 완료 조건으로 사용하지 않으며, 대기에는 시간 상한을 둡니다. 시간 상한에 도달하면 완료로 판정하지 않습니다.
 
+`narration_requested: true`는 선택한 내레이션이 없거나 무음일 때 실패 미디어 결과를 유지합니다. 내레이션을 선택하지 않았거나 자막 전용 fallback을 수용한 경우에만 false를 사용합니다.
+
 `captions[].text`와 장면 `caption`은 화면에 표시할 원문이며 조립기는 낭독형을 숫자·단위로 역변환하지 않습니다.
 TTS용 발음 교정본을 여기에 복사하지 말고 [자막과 발화 분리](narration.md#caption-and-speech-text)의
 원문 대조를 먼저 수행합니다. 생성한 sidecar와 최종 화면에도 같은 숫자 값·단위 표기가 남아야 합니다.
-
-<a id="frame-inputs"></a>
-## 관찰 캡처와 정지 카드
-
-실행 소유 디렉터리 안의 비어 있지 않은 PNG/JPEG frame을 사용합니다. 공통 캡처 입력은 인계가 해당 위치의 출력을 허용할 때 생성 검증 담당자의 실행 디렉터리에 그대로 둘 수 있습니다. 출처를 결합할 때는 승인된 frame 바이트를 하나의 영상 실행으로 복사하고 인계에 원래 경로/해시를 보존합니다. 상태를 변경하는 흐름을 다시 캡처하지 않습니다.
-
-`explainer` MP4만 실행 폴더의 `.movie-cache/`에 자막·고지 없는 무손실 장면을 보존합니다. 원본 바이트, 출력 frame 수·FPS·치수와 ffmpeg 식별이 같으면 stream copy로 잇고 바뀐 장면만 인코딩합니다. `scene_cache.hits/encoded`로 재사용을 보고합니다. 자막만 바꿀 때는 길이에 따라 hold가 달라지지 않도록 수용한 hold를 manifest에 고정합니다. 최종 hard 자막·고지는 기본 영상에 한 번에 입힙니다. 손상되거나 바이트가 다른 캐시는 덮어쓰기 전에 실패하며 실행 소유 정리 기준을 따릅니다. 촘촘한 `evidence`는 단일 concat 경로를 유지합니다. GIF와 연속 영상에는 이 캐시를 쓰지 않습니다.
-
-관찰 캡처는 기존 schema와 실제 경과 시간을 유지합니다.
-
-```json
-{"mode":"evidence","frames":[{"path":"/absolute/run/frame-0.png","timestamp_ms":0},{"path":"/absolute/run/frame-1.png","timestamp_ms":100}],"end_ms":1000,"captions":[{"start_ms":0,"end_ms":1000,"text":"Observed result"}]}
-```
-
-캡처 편집은 원본과 시각을 보존하고 편집 사실을 밝힙니다. 접합한 시간은 지연·성능 측정이나 독립 인수 근거로 쓰지 않습니다.
-
-- `capture_motion.py`의 정규화 원본과 `capture.metadata.json`을 신뢰하고 같은 근거 폴더 쓰기가 승인된 경우에만 절대 경로로 `python3 <loaded-package>/scripts/cut_capture.py --repo <작업트리> --manifest <capture.manifest.json> --range-ms 200 900 --range-ms 1500 2100 --output <새.json>`을 실행합니다. 원시 데이터 인증은 하지 않습니다. 같은 설치 범위에 정상적인 `tk-ask-repo`가 없으면 편집을 중단하고 필요한 스킬과 설치 위치를 안내합니다. 후속 쓰기에도 [공통 잠금](../../../../tk-ask-repo/references/repository/references/worktree-state.md)을 적용합니다. 새 파일과 잠금을 확보합니다. 자막·음성·효과를 추가해도 `capture_edit`, `capture_edit_ranges`와 프레임별 시각·해시를 보존합니다. 두 편집 필드를 모두 지우면 일반 입력과 구별할 수 없습니다.
-- 다른 형식은 원래 순서와 시각으로 계산합니다. 각 `[시작, 끝)`의 시작 시점까지 관찰한 마지막 화면을 한 번 넣고 이후 변경은 `누적 길이 + 원본 시각 - 시작`에 놓습니다. 출력 시각을 밀리초로 바꾼 뒤 같은 시각은 마지막 상태로 합치고 경계에서는 다음 구간이 우선합니다. 첫 시각은 0, 이후 엄격히 증가하며 마지막 프레임 뒤의 `end_ms`는 구간 길이의 합입니다. 첫 상태가 불명확하거나 원본 종료를 넘으면 중단합니다. 정지 화면에는 가짜 프레임을 넣지 않습니다. 같은 대응 근거를 남기고 새 manifest를 씁니다.
-
-MP4는 실제 캡처 메타데이터의 선택적 양수 숫자 `source_fps`를 사용하며 최대 30fps로 제한합니다. 값이 없으면 마지막 hold를 제외한 인접 frame timestamp 간격의 중앙값으로 주기를 추정합니다. `fps_source: timestamps`와 event-driven/idle 캡처의 불확실성을 보고합니다. Frame이 3개 미만이면 주기를 확립할 수 없으므로 경고와 함께 10fps로 대체합니다. GIF와 `explainer` 기본값은 10fps입니다. 정지 이미지의 hold는 캡처 rate 측정값이 아닙니다. `--fps <number>`는 두 format 모두에서 최대 30의 양수 출력 rate를 명시적으로 선택하며 원본 timestamp, 장면 hold나 오디오 offset을 바꾸지 않습니다. 결과는 측정한 인코딩 `fps`, `selected_fps`, `fps_source`와 `encoded_duration_ms`를 manifest 길이와 구별합니다. 분수 rate는 분수로 유지합니다. 인코딩은 최종 끝점을 frame 간격으로 양자화합니다. 150ms와 한 frame 중 더 큰 값 이하의 허용 오차로 길이/디코딩 점검을 유지합니다. 비공개로 생성한 concat 목록은 마이크로초 이미지 time base를 사용하여 선택 rate filter가 실행되기 전에 25fps 이미지 기본값이 40ms 미만 캡처 간격을 버리지 못하게 합니다.
-
-브라우저 MP4는 별도 선택이 없으면 30fps를 목표로 합니다. 목표와 실제 움직임 구간의 고유 프레임 빈도, 인코딩 FPS를 구분합니다. `source_fps`는 실측값만 씁니다. 출력 FPS를 올려도 누락된 상태나 원래 움직임의 부드러움을 복구할 수 없습니다.
-
-정지 이미지 설명은 명시한 hold를 우선합니다. 없으면 3000ms, 자막 글자당 125ms, 측정 내레이션 길이에 800ms를 더한 값 중 최댓값을 씁니다. 실제 읽을 시간은 독자 관점에서 확인합니다.
-
-```json
-{"mode":"explainer","frames":[{"path":"/absolute/run/diagram.png","source_kind":"rendered","source_in_picture":true,"caption":"The request enters the queue","hold_ms":3000},{"path":"/absolute/run/actual-state.png","source_kind":"capture","caption":"Observed result","hold_ms":4000}]}
-```
-
-Render된 카드의 `source_in_picture: true`는 이미지에 이미 존재하며 검사된 출처 tag를 선언하고 자막 prefix를 생략합니다. 이 선언은 frame을 캡처로 표시하지 않습니다. 값이 없으면 `source_label`로 독자 언어의 비어 있지 않은 label을 제공합니다. 한국어 기본값은 `렌더링 장면`입니다. [자막 선택 기준](../../media-preferences.md#caption-choice)에 따라 별도 자막을 넣을 때는 출처 표시만으로 빈 내레이션 자막이 범위 검사를 통과할 수 없습니다. 별도 자막을 생략할 때는 manifest에 `caption_style: none`과 `caption_delivery: none`을 지정하고 모든 렌더링 카드 안에 출처를 표시합니다.
-
-관찰된 장면별 내레이션은 `evidence` manifest에 `scenes: [{"start_ms": 0, "audio_path": "/absolute/run/scene.wav"}]`를 추가합니다. 시작점은 `end_ms` 안의 실제 장면 경계이며 엄격히 증가해야 합니다. 측정한 클립은 다음 장면/종료 전까지 들어맞아야 합니다. 초기 간격과 무음 장면을 보존합니다. 개별 evidence frame에 장면 오디오를 할당하지 않습니다. 내레이션 속도에 맞춘 재캡처는 캡처 담당자에게 속하며 승인된 비변경 시나리오로 제한됩니다.
-
-`explainer`의 장면별 오디오는 해당 frame에 `audio_path`를 추가합니다. 도우미는 실제 길이를 측정하고 위 읽기/내레이션 규칙으로 기본 hold를 정하며 각 장면을 hold까지 채우고 클립을 순서대로 연결합니다. 오디오보다 짧은 명시적 hold는 거부합니다. `narration_requested: true`는 선택한 내레이션이 없거나 무음일 때 실패 미디어 결과를 유지합니다. 내레이션을 선택하지 않았거나 자막 전용 fallback을 수용한 경우에만 false를 사용합니다. 장면 오디오와 별도의 전체 track `--audio` 입력을 결합하지 않습니다. 글자 수로 길이를 추측하지 않습니다. 수용된 현재 장면 텍스트에만 오디오를 연결하고 자막이 켜져 있으면 이를 모두 다루도록 합니다. 내레이션 실패는 어떤 경우에도 관찰 대기 시간을 만들어 낼 권한을 주지 않습니다. `evidence`는 원본에 `timing: observed`, 위 도우미의 `capture_edit`가 있으면 원본 시각·해시와 구간을 대조하고 원본 간격으로 FPS를 추정한 뒤 `timing: edited`를 반환하고 `explainer`는 `timing: presentation`을 반환합니다. 어느 쪽도 타이밍 판정이 아닙니다.
-
-일치하지 않거나 너무 긴 선택적 track은 경고와 함께 생략합니다. 선택했지만 누락된 내레이션의 한계는 유지합니다.
 
 <a id="continuous-rendered-video"></a>
 ## 연속 렌더링 영상
@@ -88,23 +54,11 @@ Soft MP4는 픽셀에 입히지 않는 `mov_text` 트랙과 SRT/WebVTT를 제공
 
 제작 전에 [미디어 선택](../../media-preferences.md)으로 선택한 표현만 적용합니다. 명시적으로 선택한 style을 우선합니다. 관찰 캡처·카드는 `band`와 무변환 frame, 연속 렌더의 hard 자막은 `overlay-rounded`가 대체값입니다. 평가자 한 사람의 선호는 해당 제작자의 선택에만 참고하며 보편적 기본값이나 학습 개선 근거로 삼지 않습니다.
 
-```json
-{
-  "caption_style": "overlay-rounded",
-  "callouts": [{"start_ms": 1000, "end_ms": 4000, "x": 620, "y": 340, "text": "Revenue, margin and orders", "size": 24}],
-  "highlights": [{"start_ms": 1000, "end_ms": 4000, "rects": [{"x": 120, "y": 320, "w": 420, "h": 120}], "zoom": true, "margin": 32, "max_scale": 2}]
-}
-```
-
-모든 좌표는 짝수 padding, zoom이나 자막 band 적용 전의 동일 크기 원본 캡처 frame 안의 픽셀입니다. 기록기의 viewport `cue_targets`는 실제 screenshot 배율, crop 원점과 frame 치수로 변환합니다. 이 매핑과 캡처 전용 출처를 보존합니다. 관찰한 beat 시간을 재사용하고 scroll/레이아웃 변경 후 좌표를 갱신합니다. 기하 구조가 바뀌면 구간을 나눕니다. 오래된 사각형은 움직이는 대상을 보호할 수 없습니다. `rects`는 이미 캡처한 강조 영역을 설명합니다. 조립은 UI 상태를 만들어 내거나 사라짐 badge를 그리지 않습니다. 필요한 이미지 내 출처 tag를 보호 사각형에 포함하거나 자막에 출처 label을 유지합니다.
+`callouts`(화면에 붙이는 설명 카드)나 `highlights`(외곽선 강조, 확대, 자막이 가리지 않을 영역)를 쓰면 manifest를 만들기 전에 [콜아웃, 강조와 확대](callouts-zoom.md)를 읽습니다.
 
 - `caption_style`: `none`(별도 자막과 band, SRT 생략), `band`(기본값), `overlay`(모서리가 각진 50% 검정 ASS 상자) 또는 `overlay-rounded`(50% 검정 ASS vector 상자와 흰 텍스트)입니다. Overlay는 기존 짝수 padding을 제외하고 원본 높이를 보존합니다. 기본 크기와 위치는 [화면 비율에 따른 자막 배치](#caption-splitting)를 따릅니다. 사용자가 지정한 `--caption-size`를 우선합니다. Style은 SRT sidecar를 변경하지 않습니다. `none`일 때도 선택한 내레이션에는 `narration_requested: true`를 유지합니다. 자막 범위만 건너뛰며 누락/무음 오디오는 여전히 실패합니다. Receipt는 `subtitles: none`, `subtitles_reason: user-disabled`, `captions_path: null`을 반환하며 sidecar는 없습니다. 기본 hold에서 자막 전용 읽기 시간은 제외하지만 측정 오디오와 여유 공간 및 명시적 hold는 계속 적용됩니다. 작성한 자막 텍스트는 원본에 남을 수 있으나 render되지 않습니다. Callout은 별도로 선택된 상태를 유지하고 여전히 libass가 필요합니다. 자막 끄기는 선택한 callout이나 그 점검을 비활성화하지 않습니다.
-- `callouts`: 원본 frame의 왼쪽 위 `x/y`, 일반 `text`, 관찰 구간과 선택적 명목 `size`(기본값은 원본 높이의 2.5%, 최소 12px)입니다. 얇은 테두리, 왼쪽 강조선, 어두운 텍스트와 옅은 그림자가 있는 흰 카드를 render합니다. 실제 libass 글리프 경계로 줄바꿈과 padding을 결정하며 추가 이미지 library는 필요하지 않습니다. 너무 큰 카드, 누락 글리프, 겹치는 카드나 활성 대상을 가리는 카드는 실패하며 작성 수정이 필요합니다.
-- `highlights`: 순서가 있고 겹치지 않는 구간입니다. 각 `rects`는 줌 대상인 동시에 기본적으로 외곽선 강조 대상입니다. `outline`(기본 true), `outline_color`(RRGGBB, 기본 `FFCC00`), `outline_width`(기본 4px), `outline_radius`(기본 8px), `outline_padding`(기본 4px)으로 지정합니다. 박스는 확대 전에 원본 좌표계에서 그리며 각 highlight의 ASS 구간 시작/끝에 맞춰 종료됩니다. 색은 대상 화면의 기존 강조색과 혼동되지 않게 고릅니다. `outline: false`면 박스 없이 확대만 합니다. 동시 group은 하나의 `rects` 목록에 결합합니다. `zoom` 기본값은 true이며 false는 확대하지 않고 대상을 자막으로부터 보호합니다. 모든 사각형과 구간에 겹치는 모든 callout의 합집합에 `margin`(기본값 32px, 정수 crop을 위해 내부적으로 최소 2px)을 더하고 출력 종횡비에 맞춘 뒤 원본 범위로 제한합니다. 배율은 영역 맞춤과 `max_scale`(기본값 2, 허용 1-10)로 제한됩니다. 고정 크기 `zoompan`은 입력 frame 번호/출력 fps를 사용하며 양 끝에 500ms smoothstep을 적용합니다. 1초 미만 구간은 각 전환에 길이의 절반을 사용합니다. 원본 타이밍을 늘이지 않습니다. 정수 crop에도 약간의 움직임 떨림이 생길 수 있습니다. 원점을 범위 제한하고 올림 처리한 RGB crop은 최종 4:2:0 인코딩 전에 원본 가장자리에 맞닿은 테두리를 보존합니다.
 
-Filter 순서는 fps/짝수 padding, callout, 고정 canvas zoom, 선택적 band, 자막 순입니다. 카드는 UI와 함께 확대되지만 자막 크기는 유지됩니다. 가변 크기 `scale` 뒤의 `crop`은 filter를 재초기화하고 시간/frame counter를 재설정할 수 있습니다. Animation zoom에 사용하지 않습니다.
-
-각 overlay 자막은 실제 ASS centisecond 경계(요청 시간과 함께 보고됨)를 사용하여 전체 구간과 zoom 전환에 걸쳐 보호 대상/카드 기하 구조를 점검합니다. 아래 상자가 겹치면 위 위치를 사용하고 `caption moved to top to keep highlights visible: <time>`을 기록합니다. 두 위치 모두 충돌하면 실패 처리하고 `band`를 사용하거나 명확한 안전 영역으로 다시 캡처합니다. 반환된 `presentation` 기하 정보를 읽고 디코딩 frame을 검사합니다. 기하 점검은 cue 사실, 글리프 가독성이나 미관을 입증하지 못합니다. 각 callout의 중간 frame과 각 zoom의 전환/중간 frame을 확인합니다. **각 highlight마다 중간 시점의 디코딩된 프레임 시트를 확인해 외곽선이 정확한 대상 전체를 감싸는지 검사합니다.** 구간 시작/끝 직전·직후에도 인접 highlight의 박스가 새어 나오지 않는지 확인하고, 실패하면 결과를 완료로 취급하지 않습니다. 실제 상자 padding을 비교합니다(자막 좌우 차이는 글자 크기의 최대 30%, 카드 상하 차이는 최대 20%). 다른 style을 위해 원본 캡처 frame을 보존합니다. libass가 없으면 필수 텍스트 효과와 그에 의존하는 zoom을 차단합니다. 의존성 설치나 완료 주장 권한을 부여하지 않습니다.
+각 overlay 자막은 실제 ASS centisecond 경계(요청 시간과 함께 보고됨)를 사용하여 전체 구간과 zoom 전환에 걸쳐 보호 대상/카드 기하 구조를 점검합니다. 아래 상자가 겹치면 위 위치를 사용하고 `caption moved to top to keep highlights visible: <time>`을 기록합니다. 두 위치 모두 충돌하면 실패 처리하고 `band`를 사용하거나 명확한 안전 영역으로 다시 캡처합니다. 반환된 `presentation` 기하 정보를 읽고 디코딩 frame을 검사합니다. 기하 점검은 cue 사실, 글리프 가독성이나 미관을 입증하지 못합니다. 실제 상자 padding을 비교합니다(자막 좌우 차이는 글자 크기의 최대 30%). 다른 style을 위해 원본 캡처 frame을 보존합니다. 필수 텍스트 효과에 필요한 libass가 없으면 그 효과를 차단하며, 의존성 설치나 완료 주장 권한을 부여하지 않습니다.
 
 <a id="quality-and-recovery"></a>
 ## 품질과 복구
@@ -199,17 +153,10 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 공통 HTML 자원은 도우미가 함께 설치된 `tk-explain`에서 찾습니다. 누락·식별 불일치로 거절하면 이 부가 HTML 분기만 중단합니다. 공유 HTML에는 압축해 검증한 MP4와 포스터 및 자막을 내장하고 원본은 작업 묶음에 보존합니다. 다운로드 버튼을 누르면 HTML에 내장한 Base64를 MP4 바이트로 복원합니다. 재생과 다운로드가 같은 MP4를 쓰면 HTML에도 한 번만 포함합니다. 호스트의 파일 크기 상한을 알고 있으면 `--max-html-bytes`로 비교합니다. 피드백 HTML은 GIF에서 생략합니다.
 만든 플레이어와 내장하기 전 공유용 MP4를 [재생 검사 도우미](../../../../tk-explain/references/html/references/html-packaging.md#media-check)에 함께 넘겨 재생·종료와 다운로드 바이트를 확인합니다.
 생성 실패는 사유와 함께 보고하며 완성 영상 전달은 계속합니다.
-플레이어는 영상 메타데이터를 읽으면 표시 영역을 원본 비율로 맞춥니다. `영역 비율`에서 4:3, 16:9, 9:16을 고르면 영상 전체가 그 안에 들어갑니다.
-영상 아래 현재 자막은 한 줄로 표시하고 긴 문장은 말줄임합니다. `전문`은 대본의 해당 시각으로 이동합니다. 넓은 화면은 옆의 대본 상자 안에서 재생 위치를 따라갑니다. 좁은 화면에서는 영상과 피드백 아래에서 대본을 펼치고 페이지를 스크롤합니다.
-배속(0.75×–2×), 시스템/라이트/다크 테마와 영상 로드 실패 시 로컬 파일 선택을 제공합니다.
-입력 시작(focus 또는 첫 input)의 시각을 기록하고 기본적으로 일시정지합니다. 입력 중 seek는 기록 시각을 바꾸지 않습니다. 내용이 있고 현재 위치와 기록 시각이 1초 이상 다르면 `지금 위치(mm:ss)로 바꾸기` 버튼을 보여 줍니다. 버튼은 기록 시각과 자막만 바꾸고 쓴 내용과 입력 커서는 유지하며 툴팁으로 동작을 설명합니다.
-저장 버튼 또는 Ctrl/⌘+Enter로 누적하며 IME 조합 중에는 확정 뒤 저장합니다. 빈 내용은 거부합니다.
-목록은 시각순으로 선택·이동·수정·삭제할 수 있고 선택 항목을 Markdown으로 복사합니다. 모두 지우기는 확인을 거칩니다.
-`localStorage` 키는 `video-feedback:` 뒤에 `[플레이어의 정확한 경로, 영상 이름, 영상 sha256 앞 12자와 cue를 결합한 해시]`를 JSON으로 직렬화합니다. 영상 바이트나 cue가 바뀌면 같은 플레이어·영상의 이전 판 키만 지우고, 같은 입력을 다시 만들면 목록을 유지합니다. 다른 파일·배속·공통 `archify-theme` 키는 보존합니다. 저장 불가 시 복사를 안내하고 계속 동작합니다. 수정은 제자리 저장·취소·IME 확정 뒤 단축키 저장을 지원하며 빈 수정은 거부하고 `edited_at`을 기록합니다. Esc는 수정만 취소합니다. 외부 요청·CDN·폰트 다운로드는 없습니다.
-입력 밖 K/스페이스는 재생·정지, J/L은 5초 이동, </>는 배속, N은 입력, Esc는 입력 종료입니다.
+화면 배치, 단축키와 저장 방식은 [플레이어의 화면과 동작](feedback-player.md)에 있으며, 만들고 전달할 때는 읽지 않습니다.
 
 복사 결과는 제목·영상 파일명·건수와 `- [00:12] 피드백` 및 있는 경우에만 그 시각 자막을 포함합니다. SRT가 없으면 --captions를 생략하며 대본 열을 숨깁니다.
-위치 찍기를 켜면 일시정지하고 크게 표시한 영상의 실제 프레임에 드래그하거나 키보드로 좌표 입력을 조정합니다. 저장은 시각·퍼센트 좌표·텍스트만 유지하고 이미지는 저장하지 않습니다. 목록의 시각 버튼은 프레임으로 이동해 영역을 다시 표시합니다. 복사 예: `- [00:12] (x62 y8 w20 h10) 피드백`. 수신 측은 원본 MP4에서 ffmpeg로 해당 시각의 프레임과 영역을 추출합니다. 자막 없는 MP4의 입력·저장·목록·복사 및 위치 복원은 실제 브라우저에서 확인합니다.
+영역을 지정한 피드백의 복사 예: `- [00:12] (x62 y8 w20 h10) 피드백`. 좌표는 화면 왼쪽 위를 기준으로 한 퍼센트입니다. 수신 측은 원본 MP4에서 ffmpeg로 해당 시각의 프레임과 영역을 추출합니다. 자막 없는 MP4의 입력·저장·목록·복사 및 위치 복원은 실제 브라우저에서 확인합니다.
 피드백 본문의 줄바꿈은 ` / `로 합칩니다. 붙여 넣은 피드백은 시각으로 beat을 찾고 같은 지적이
 다른 장면에도 해당하는지 원고 전체를 검색해 함께 고칩니다. 실제 OS 한글 입력기·클립보드와 브라우저별
 동작을 검사하지 않았다면 합성 이벤트나 문자열 확인을 실제 입력·복사 검증으로 보고하지 않습니다.
