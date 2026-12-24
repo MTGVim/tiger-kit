@@ -23,11 +23,11 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
     '--force-webrtc-ip-handling-policy=disable_non_proxied_udp', `--proxy-server=${proxy}`,
     `--proxy-bypass-list=${['<-loopback>', ...local.map(host => `${host}:${localPort}`)].join(';')}`,
     // Cross-origin frames share the page's CDP session only when they share its process.
-    ...(localPort ? ['--disable-site-isolation-trials', '--disable-features=IsolateOrigins,site-per-process,IsolateSandboxedIframes'] : []),
+    '--disable-site-isolation-trials', '--disable-features=IsolateOrigins,site-per-process,IsolateSandboxedIframes',
     'about:blank',
   ], {stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe']});
-  let sequence = 0, pending = Buffer.alloc(0), stderr = '', closed = false;
-  const calls = new Map(), contexts = new Map();
+  let sequence = 0, pending = Buffer.alloc(0), stderr = '', closed = false, pageSession;
+  const calls = new Map(), contexts = new Map(), requests = [], errors = [];
   const exited = new Promise(resolve => child.once('close', resolve));
   const fail = error => { closed = true; for (const {reject} of calls.values()) reject(error); calls.clear(); };
   child.on('error', fail);
@@ -43,10 +43,19 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
       const data = pending.subarray(0, end); pending = pending.subarray(end + 1);
       let message;
       try { message = JSON.parse(data.toString()); } catch { fail(new Error('Invalid Chrome pipe response')); continue; }
+      // Contexts of watched workers belong to their own sessions.
+      if (message.sessionId && message.sessionId !== pageSession && message.method?.startsWith('Runtime.executionContext')) continue;
       if (message.method === 'Runtime.executionContextCreated' && message.params.context.auxData?.isDefault) {
         contexts.set(message.params.context.id, message.params.context.auxData.frameId);
       } else if (message.method === 'Runtime.executionContextDestroyed') contexts.delete(message.params.executionContextId);
       else if (message.method === 'Runtime.executionContextsCleared') contexts.clear();
+      // Blocked requests are still announced here, so callers can report them.
+      if (message.method === 'Network.requestWillBeSent') requests.push(message.params.request.url);
+      else if (message.method === 'Network.webSocketCreated') requests.push(message.params.url);
+      else if (message.method === 'Runtime.exceptionThrown') {
+        const {text, exception} = message.params.exceptionDetails;
+        errors.push(String(exception?.description || (exception && 'value' in exception ? `${text} ${exception.value}` : text)).slice(0, 300));
+      } else if (message.method === 'Target.attachedToTarget' && message.sessionId) watch(message.params.sessionId).catch(() => {});
       const call = calls.get(message.id);
       if (!call) continue;
       calls.delete(message.id);
@@ -62,6 +71,15 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
       child.stdio[3].write(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}) + '\0');
     });
   }
+  // Workers run in sessions of their own, paused until watched.
+  const autoAttach = {autoAttach: true, waitForDebuggerOnStart: true, flatten: true};
+  async function watch(session) {
+    // A worker lacks some of these domains.
+    const setup = [['Runtime.enable', {}], ['Network.enable', {}], ['Target.setAutoAttach', autoAttach]]
+      .map(([method, params]) => send(method, params, session).catch(() => {}));
+    await send('Runtime.runIfWaitingForDebugger', {}, session);
+    await Promise.all(setup);
+  }
   const close = async () => {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
     const timer = setTimeout(() => child.kill('SIGKILL'), 1000);
@@ -73,6 +91,7 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
     await requireMutedChrome(send);
     const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
     const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
+    pageSession = sessionId;
     const command = (method, params) => send(method, params, sessionId);
     await command('Page.enable');
     await command('Runtime.enable');
@@ -81,6 +100,9 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
     if (!localPort) await command('Network.setBlockedURLs', {urls: ['http://*', 'https://*', 'ws://*', 'wss://*', 'ftp://*']});
     const page = {
       cdp: command,
+      requests,
+      errors,
+      watchWorkers: () => command('Target.setAutoAttach', autoAttach),
       frames: () => [...contexts].map(([contextId, frameId]) => ({contextId, frameId})),
       async evaluate(expression, options = {}) {
         const {result, exceptionDetails} = await command('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true, ...options});

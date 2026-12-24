@@ -10,12 +10,13 @@ async function main() {
   if (!input || !evidenceDir || !widthsJson || !runtimeFile) throw Error('required arguments: html evidence widths runtime');
   const widths = JSON.parse(widthsJson);
   const runtime = JSON.parse(await readFile(runtimeFile, 'utf8'));
-  const results = [];
+  const results = [], network = new Set();
   await mkdir(evidenceDir, {recursive: true});
   const captureDir = await mkdtemp(join(evidenceDir, 'chrome-pipe-'));
   for (const width of widths) {
     await withPage(async page => {
       await page.setViewportSize({width, height: 900});
+      await page.watchWorkers();
       await page.goto(pathToFileURL(input).href);
       for (const theme of ['light', 'dark']) {
         const changed = await evaluate(page, '(() => { const theme=' + JSON.stringify(theme) +
@@ -32,7 +33,7 @@ async function main() {
             '); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); return (' + runtime.inspect + ')();})()');
           row.theme = theme;
           row.ratio = ratio;
-          row.page_errors = [];
+          row.page_errors = page.errors.slice();
           if ([0, 0.5, 1].includes(ratio) && [360, 375, 1440].includes(width)) {
             await evaluate(page, "Promise.all(document.getAnimations().filter(animation => " +
               "animation.effect?.target?.hasAttribute('data-tk-floating')).map(animation => animation.finished.catch(() => {})))");
@@ -44,9 +45,10 @@ async function main() {
           results.push(row);
         }
       }
-    }, {viewport: {width, height: 900}});
+      for (const url of page.requests) if (/^(https?|wss?|ftp):/i.test(url)) network.add(url);
+    }, {viewport: {width, height: 900}, pipe: true});
   }
-  process.stdout.write(JSON.stringify({views: results, blocked_network: [],
+  process.stdout.write(JSON.stringify({views: results, blocked_network: [...network].sort(),
     visual_inspection: 'not performed by this script',
     delivery_transport: 'Chrome pipe local file navigation; network blocked by proxy and Chrome settings; file:// behavior tested'}));
 }

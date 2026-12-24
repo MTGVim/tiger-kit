@@ -46,6 +46,7 @@
 
 ## HTML 빌더와 저장 방식
 
+- `check-page-chrome.mjs`나 `chrome-pipe.mjs`를 바꾸면 Python Playwright가 없는 환경에서 `check_page.py --browser`를 실행합니다. 예외, Promise 거부, 외부 fetch, 외부 WebSocket을 하나씩 넣은 페이지는 1로, 정상 전달본은 0으로 끝나야 합니다.
 - HTML 빌더와 저장 방식을 바꾸면 Playwright와 Chrome이 있는 환경에서 `REPORT_BROWSER_REQUIRED=1 python3 -B -m unittest discover -s skills/tk-explain/references/html/scripts`와 `REPORT_BROWSER_REQUIRED=1 python3 -B skills/tk-code-tour/tests/test_saved_tour.py`를 실행합니다. 직접 작성한 단일 HTML의 `--profile gallery` 결과를 개별 주입·패키징·검사와 대조하고 빌더 출력에는 `report` 검사를 유지합니다. 쓰기나 검사 실패 시 이번 실행이 만든 파일만 정리하고 같은 이름의 교체본을 보존하는지 확인합니다. 명시한 테마는 실제 문서 루트와 다운로드에 반영하고 본문 예시·다른 속성·독자 선택을 보존하는지 확인합니다. 도구 모음 검사에서 작업 폴더에 이미지를 남기지 않고 전달 검사가 설치본에 캐시를 만들지 않는지 확인합니다. 전달본과 실제로 내려받은 HTML·ZIP을 오프라인에서 열어 본문 크기, 플로팅 도구, 목차·테마·코드 보기와 재저장을 확인합니다. 저장본에서 피드백 기능과 원고 경로가 빠졌는지도 확인합니다. 6컷 예시를 1280px의 두 열과 390px의 한 열로 읽을 때 순서와 대체 텍스트를 대조합니다. 만화 컷 확대 버튼은 평소 숨고 Tab으로 초점을 받으면 나타나는지, Enter로 같은 컷을 확대하고 Escape로 닫으면 초점이 돌아오는지 확인합니다.
 
 ## 블라인드 비교 화면
