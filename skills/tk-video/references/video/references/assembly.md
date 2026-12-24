@@ -43,7 +43,7 @@ receipt의 `source_audio_preserved`, `audio_compacted`와 실제 codec·채널·
 
 [공통 입력과 명령](#inputs-and-timing)과 [자막·효과](#optional-captions-callouts-and-zoom)를 함께 적용합니다. 모션도 합성·자막·고지 조립을 거친 MP4만 전달합니다. 고지는 영상 전체에, 자막은 측정한 발화 구간에 맞춥니다.
 
-Animation hard 자막은 기본 `overlay-rounded`로 원본 canvas와 종횡비를 유지합니다. 충돌하면 자막을 줄이거나 나누고 diagram의 안전 영역을 조정합니다. Letterbox를 넣거나 임의로 band로 바꾸지 않습니다. 사용자가 `band`를 따로 요청해야 전체 원본 아래 최대 3줄과 여백을 담는 검정 band를 추가합니다. 너비·FPS·타이밍은 유지하고 늘어난 높이를 보고합니다. 가장 긴 cue와 전환을 포함해 모든 cue를 직접 검사합니다. 기하 receipt만으로 겹침이 없다고 볼 수 없습니다. 넘치면 원고를 줄이거나 나누고 `--caption-size`를 조정합니다. 단어 경계에서 줄을 바꾸며 SRT/WebVTT는 줄바꿈을 유지하되 cue를 분리할 빈 줄만 제거합니다. Soft/off는 원래 치수를 유지합니다. 선택한 style과 기본 delivery를 지킵니다.
+Animation hard 자막은 기본 `overlay-rounded`로 원본 canvas와 종횡비를 유지합니다. 충돌하면 자막을 줄이거나 나누고 diagram과 label의 안전 영역을 조정합니다. Letterbox를 넣거나 임의로 band로 바꾸지 않습니다. 사용자가 `band`를 따로 요청해야 전체 원본 아래 최대 3줄과 여백을 담는 검정 band를 추가합니다. 너비·FPS·타이밍은 유지하고 늘어난 높이를 보고합니다. 가장 긴 cue와 전환을 포함해 모든 cue를 직접 검사합니다. 기하 receipt만으로 겹침이 없다고 볼 수 없습니다. 넘치면 원고를 줄이거나 나누고 `--caption-size`를 조정합니다. 단어 경계에서 줄을 바꾸며 SRT/WebVTT는 줄바꿈을 유지하되 cue를 분리할 빈 줄만 제거합니다. Soft/off는 원래 치수를 유지합니다. 선택한 style과 기본 delivery를 지킵니다.
 
 <a id="optional-captions-callouts-and-zoom"></a>
 ## 선택적 자막, 콜아웃과 확대
@@ -67,7 +67,7 @@ MP4는 `libx264`, `yuv420p`와 명시적 CRF 18을 사용합니다. 전체 색 �
 
 도우미는 실제 codec, 길이와 전체 디코딩을 확인하고 미디어 품질을 기존 애플리케이션 필드 `verification_status: not-assessed`와 별도로 보고합니다. 사실 내용을 판단하거나 사람이 내레이션을 들었음을 입증할 수는 없습니다. Contact sheet와 실제 frame을 검사합니다. 반복 frame 경고는 `evidence`에 관한 것입니다. `explainer`에서 정지 이미지를 유지하는 것은 의도적입니다.
 
-Hard 자막은 실제 `subtitles` 필터를 사전 점검하고 `filename` 옵션을 사용합니다. 필수 필터가 없으면 사전 검사와 조립 모두 파일 생성 전에 exit 2, `media_status: blocked`, `prerequisite: ffmpeg-subtitles-filter`, `output_created: false`로 끝납니다. 별도 자막 대안이 허용되면 `caption_delivery: soft`로 다시 검사·조립합니다. MP4는 자막 트랙과 SRT·WebVTT, GIF는 별도 자막 파일만 제공합니다. 필수 합성 고지·텍스트 효과·외곽선에 필터가 필요하면 계속 차단합니다. Hard 자막 완료로 보고하지 않습니다. 누락된 필터는 [영상 도구 준비](../../external-production.md)에 따라 복구하고 재검사합니다. 직접 복구할 수 없는 사용자 조작만 `tk-wizard`에 인계합니다. Frame 합성 자막을 구현하지 않습니다. ffmpeg-full 같은 플랫폼별 패키지를 제안하기 전에 기존 패키지/PATH 충돌을 검사합니다.
+Hard 자막은 실제 `subtitles` 필터를 사전 점검하고 `filename` 옵션을 사용합니다. 필수 필터가 없으면 사전 검사와 조립 모두 파일 생성 전에 exit 2, `media_status: blocked`, `prerequisite: ffmpeg-subtitles-filter`, `output_created: false`로 끝납니다. 별도 자막 대안이 허용되면 `caption_delivery: soft`로 다시 검사·조립합니다. MP4는 자막 트랙과 SRT·WebVTT, GIF는 별도 자막 파일만 제공합니다. 필수 합성 고지·텍스트 효과·외곽선에 필터가 필요하면 계속 차단합니다. Hard 자막은 차단 상태로 보고하고 완료로 보고하지 않습니다. 누락된 필터는 [영상 도구 준비](../../external-production.md)에 따라 복구하고 재검사합니다. 직접 복구할 수 없는 사용자 조작만 `tk-wizard`에 인계합니다. Frame 합성 자막을 구현하지 않습니다. ffmpeg-full 같은 플랫폼별 패키지를 제안하기 전에 기존 패키지/PATH 충돌을 검사합니다.
 
 UI 녹화(`evidence`)의 기본 hard 자막은 검정 하단 band(`pad`)를 추가하여 전체 UI를 보존합니다. 기본 명목 글자 크기는 최종 출력 높이의 5%입니다. `--caption-size <px>`로 재정의합니다(양수이며 최대 원본 높이의 절반). Band는 글자 높이 2개를 담으며 최소 48px입니다. 도우미는 크기와 가운데 정렬 세로 여백을 libass의 288-unit SRT 좌표계로 변환합니다. Receipt는 명목 `caption_size_px`와 `caption_band_px`를 노출합니다. 실제 글리프 경계는 설치 font에 따라 달라집니다. 한국어 자막의 글꼴 후보와 배포 조건은 [한글 글꼴 참고](korean-fonts.md)를 확인합니다. Soft 자막 style은 player가 계속 담당합니다. 디코딩 frame에서 글리프 지원, 줄바꿈과 band 넘침을 검사하고 필요하면 자막을 줄이거나 나눕니다. Render된 explainer 카드는 작성한 레이아웃을 유지합니다.
 
@@ -177,7 +177,7 @@ python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --cap
 <a id="tts-disclosure-gate"></a>
 ## TTS 고지 게이트
 
-TTS 엔진이나 외부 합성 도구를 사용한 모든 음성은 실행 소유 폴더의 receipt를 `tts_receipts: ["/absolute/run/tts.json"]`로 전달합니다. tiger-audio의 `--json` 출력은 그대로 receipt로 씁니다. 조립기는 기본 고지를 `AI 합성 음성`으로 한 번 표시합니다. 이전 기본 문구의 receipt도 같은 짧은 문구로 처리하며 별도로 제공한 추가 고지는 보존합니다. 외부 도구가 receipt를 제공하지 않으면 [공통 TTS 고지 정본](../../../../tk-audio/references/tts/workflow.md#synthetic-speech-disclosure)에 따라 TigerKit receipt를 작성합니다. 조립기는 waveform만으로 합성 음성을 알아낼 수 없으므로 `tts_receipts`가 비어 있으면 합성 음성 고지를 만들지 않습니다. TTS를 사용했는데 receipt가 빠졌으면 `media_status: ready`도 고지 증거가 아니므로 전달을 보류하고 receipt를 추가해 다시 조립합니다. `disclosure_required`와 `disclosure_notice`가 없는 receipt에도 조립기는 같은 기본 고지를 적용하고, 명시적으로 고지를 끄거나 빈 문구를 전달하면 실패 처리합니다. 공통 문구와 엔진 예외 없음 계약은 [음성 모듈의 합성 고지](../../../../tk-audio/references/tts/workflow.md#synthetic-speech-disclosure)를 따르고 receipt가 추가한 문구도 표시합니다.
+TTS 엔진이나 외부 합성 도구를 사용한 모든 음성은 실행 소유 폴더의 receipt를 보존하고 `tts_receipts: ["/absolute/run/tts.json"]`로 전달합니다. tiger-audio의 `--json` 출력은 그대로 receipt로 씁니다. 조립기는 기본 고지를 `AI 합성 음성`으로 한 번 표시합니다. 이전 기본 문구의 receipt도 같은 짧은 문구로 처리하며 별도로 제공한 추가 고지는 보존합니다. 외부 도구가 receipt를 제공하지 않으면 tk-audio가 [공통 TTS 고지 정본](../../../../tk-audio/references/tts/workflow.md#synthetic-speech-disclosure)에 따라 TigerKit receipt를 작성합니다. 조립기는 waveform만으로 합성 음성을 알아낼 수 없으므로 `tts_receipts`가 비어 있으면 합성 음성 고지를 만들지 않습니다. TTS를 사용했는데 receipt가 빠졌으면 `media_status: ready`도 고지 증거가 아니므로 전달을 보류하고 receipt를 추가해 다시 조립합니다. `disclosure_required`와 `disclosure_notice`가 없는 receipt에도 조립기는 같은 기본 고지를 적용하고, 명시적으로 고지를 끄거나 빈 문구를 전달하면 실패 처리합니다. 공통 문구와 엔진 예외 없음 계약은 [음성 모듈의 합성 고지](../../../../tk-audio/references/tts/workflow.md#synthetic-speech-disclosure)를 따르고 receipt가 추가한 문구도 표시합니다.
 
 조립기는 캡처·카드·연속 렌더링 영상의 전 구간에 옅은 회색 고지를 표시합니다. 글자는 화면의 짧은 변에 맞춰 키우되 작은 프레임에서도 한글 획을 구별할 수 있도록 최소 크기를 둡니다. 배경 상자 없이 짙은 회색 둘레로 글자와 장면을 구분합니다.
 
