@@ -521,13 +521,31 @@ export function collectRows(reviews, inlineComments, issueComments) {
   ].filter((row) => row.timestamp);
 }
 
+function dropRerunChecks(repo, sha, checks) {
+  const laterSuccesses = (check) => (check.status === 'completed' && ['cancelled', 'stale'].includes(check.conclusion)
+    ? checks.filter((later) => later.status === 'completed' && SUCCESS_CONCLUSIONS.has(later.conclusion)
+      && later.name === check.name && later.app?.slug === check.app?.slug
+      && new Date(later.started_at) > new Date(check.started_at))
+    : []);
+  if (!checks.some((check) => laterSuccesses(check).length)) return checks;
+  const runs = ghList(`repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`, 'workflow_runs');
+  if (!runs.ok) return checks;
+  const workflows = new Map(runs.data.map((item) => [item.check_suite_id, `${item.workflow_id}:${item.event}`]));
+  return checks.filter((check) => {
+    const suite = check.check_suite?.id;
+    // Equal names inside one suite are separate jobs, not a rerun.
+    return !workflows.has(suite) || !laterSuccesses(check).some((later) =>
+      later.check_suite?.id !== suite && workflows.get(later.check_suite?.id) === workflows.get(suite));
+  });
+}
+
 function checkState(repo, sha) {
   const checkRuns = ghList(`repos/${repo}/commits/${sha}/check-runs?per_page=100`, 'check_runs');
   const statuses = ghList(`repos/${repo}/commits/${sha}/status?per_page=100`, 'statuses');
   const failures = [];
   const pending = [];
   if (checkRuns.ok) {
-    for (const check of checkRuns.data) {
+    for (const check of dropRerunChecks(repo, sha, checkRuns.data)) {
       const completed = check.status === 'completed';
       if (!completed || !SUCCESS_CONCLUSIONS.has(check.conclusion)) {
         (completed ? failures : pending).push({
