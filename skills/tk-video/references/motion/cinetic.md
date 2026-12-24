@@ -12,6 +12,8 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 
 ## 음성과 장면의 시간표
 
+원고나 구성을 바꾸면 이전 원고와 `timeline.json`을 먼저 보존하고 콘티를 고칩니다. 전체 원고에 [합성 전 원고 점검](../video/references/narration.md#pre-synthesis-copy-check)을 다시 적용해 결과를 기록한 뒤 바뀐 문장만 합성합니다.
+
 1. 내레이션이 있으면 승인된 녹음을 쓰거나 [tk-audio](../../../tk-audio/SKILL.md)로 문장별 WAV를 먼저 합성합니다. 엔진과 화자, 합성 기록을 보존하고 발음과 쉼을 확인합니다. [표시용 자막과 낭독 원고](../video/references/narration.md#caption-and-speech-text)를 문장 번호로 연결합니다. 음악과 효과음도 tk-audio에서 만들거나 사용자가 제공한 파일을 씁니다. Cinetic 문서의 음원 검색(`sound.py suggest`)과 외부 음원 내려받기는 사용자가 요청한 경우에만 씁니다.
 2. 장면별 WAV를 `timeline.json`에 적고 배치 도우미를 실행합니다. `path`는 `timeline.json` 위치 기준입니다. `fps`는 따로 정하지 않았으면 60을 씁니다. 장면 `id`는 함수 이름이 되므로 영문자, 숫자와 `_`만 쓰고 숫자로 시작하지 않습니다.
 
@@ -49,6 +51,19 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 - 연출은 `vendor/cinetic-studio/`의 문서에서 필요한 절만 읽습니다. 새 영상의 전환과 효과는 `references/effects.md`, 글자 움직임은 `references/type-and-vfx.md`, 제품 소개는 `references/launch.md`, 화면 조작 설명은 `references/directing.md`에 있습니다. 음성·음악·자막·합성 고지와 최종 조립에는 이 문서와 TigerKit의 기준을 우선 적용합니다. 설명 영상에서는 Cinetic이 권하는 빠른 편집보다 대사를 듣고 화면을 이해하는 시간을 먼저 확보합니다.
 
 <a id="cinetic-3d"></a>
+### 설명 영상에 쓸 기능
+
+콘티를 쓸 때 다음 표에서 장면을 이을 방법을 고릅니다. 프로젝트를 만들기 전에도 참고할 수 있습니다.
+
+| 설명에서 필요한 일 | 기능 | 쓰지 않을 때 |
+| --- | --- | --- |
+| 앞 화면의 물건이 다음 화면에서도 같은 물건임을 보이기 | `stage.Pose.match`, `stage.track` | 서로 다른 대상을 같은 것으로 오해할 때 |
+| 그림과 숫자를 같은 순간에 바꾸기 | `motion.sweep` | 숫자를 먼저 읽어야 할 때 |
+| 비교할 자료를 새 묶음으로 바꾸기 | `fx.bands`를 흐림 없이 사용 | 같은 자료의 분류만 바뀔 때 |
+| 움직이는 물건이 글자를 가리는지 확인하기 | `motion.quad_gap` | 기울어진 글자나 복잡한 외곽은 스틸로 확인 |
+| 말풍선이 메모처럼 다른 모양으로 이어지기 | `motion.contour` | 읽어야 할 글자가 안에 남아 있을 때 |
+| 오래 멈춘 구간 찾기 | `tempo.py` | 이해하도록 일부러 멈춘 구간은 유지 |
+
 ### 3D 장면
 
 깊이, 회전이나 가림이 설명에 필요한 장면만 3D로 만듭니다. 모델과 셰이딩 코드는 그 편의 프로젝트 폴더에 새 모듈로 작성하고, 계산한 화면을 `s.image`로 합성합니다. 구나 단순한 입체는 NumPy로 직접 계산할 수 있습니다. 같은 자세를 여러 번 그리면 결과를 캐시합니다. 메시, 반사나 물리 계산이 필요해 CPU로 그리기 어려우면 Three.js 같은 렌더러를 같은 프로젝트의 `vendor/`에 두고 프레임을 만들어 합성하거나, 사용자에게 영향을 알리고 이 편만 [ExplainRoo와 Three.js](explainroo.md#장면과-3d-구현)로 만듭니다.
@@ -61,14 +76,19 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 
 ```bash
 uv run --no-project film/film.py still intro@2.4 outro@0.5 --sheet
+uv run --no-project film/film.py still --cues
 uv run --no-project film/film.py render preview.mp4 --from 1 --to 4 --scale 0.5
 uv run --no-project film/film.py render picture.mp4
 ```
 
 - `still`은 장면 안의 초를 받아 `stills/`에 PNG를 저장합니다. `--sheet`를 붙이면 적은 순서대로 이름을 달아 `contact-sheet.png` 한 장에도 모으고 그 경로만 출력합니다. 가로 화면은 한 줄에 3장, 세로 화면은 5장까지 놓이며, 글자를 읽으려면 한 번에 12장 안쪽으로 나눕니다. 글자 겹침과 화면 밖으로 나간 요소는 자동으로 검사하지 않으므로 장면마다 직접 봅니다. [썸네일](../video/references/assembly.md#영상-미리보기-이미지)은 `scenes.py`에 시간표에 없는 함수 `thumbnail(c, s)`를 추가하고 `still thumbnail`로 저장합니다.
+첫 판과 구성을 바꾼 판은 전체 렌더가 끝나면 조립이나 검토를 시작하기 전에 파일 경로와 달라진 장면을 사용자에게 보냅니다. 답을 기다리지 않고 다음 단계를 진행합니다.
+
+- 전체 렌더 전에 바뀐 장면을 `still --cues`로 확인합니다. 문장이 시작되고 0.3초 뒤와 장면의 첫·마지막 프레임을 뽑아 `contact-sheet-<장면>.png`로 모읍니다. 뒤에 장면 이름을 적으면 그 장면만 뽑습니다. 12장이 넘으면 여러 장으로 나눕니다. 조립한 영상의 장면 경계는 [`scan_visual.py --at`](../video/workflow.md#visual-scan)으로 확인합니다.
 - 동작을 바꾸면 전환을 포함한 구간만 먼저 렌더합니다. 1초 정도의 구간으로 전체 시간을 어림한 뒤 전체를 렌더합니다. 기본으로 네 프로세스가 나눠 그리며, 다른 작업과 컴퓨터를 함께 쓰면 `--jobs`를 줄입니다.
 - 렌더 조각은 `work/parts/`에 남습니다. 중단했거나 같은 입력으로 다시 렌더하면 끝난 조각을 재사용합니다. 프로젝트의 파일이 하나라도 바뀌면 전체를 다시 그립니다. `work/`, `stills/`, 이름이 `.`으로 시작하는 파일과 `assets/` 밖의 MP4는 비교에서 빠지므로 장면이 읽는 영상은 `assets/`에 둡니다. 출력 이름은 실행마다 새로 정합니다.
 - 출력은 고정 프레임률의 무음 H.264이며 `yuv420p`, 제한 색 범위입니다. 음량이나 자막만 바뀌고 장면 시각이 같으면 기존 화면 렌더를 재사용합니다.
+- 전체 렌더가 끝나면 그 판을 만든 `.py` 파일을 `.source/<출력 이름>/`에 저장합니다. 이전 판으로 돌아가거나 비교할 때 씁니다. 원고와 `timeline.json`은 저장되지 않으므로 따로 보존합니다.
 
 ## 최종 음원과 조립
 

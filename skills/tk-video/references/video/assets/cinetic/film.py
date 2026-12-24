@@ -12,9 +12,11 @@
 
   uv run --no-project film.py still intro@2.4 outro@0.5       PNG stills in stills/
   uv run --no-project film.py still intro@2.4 outro@0.5 --sheet   and stills/contact-sheet.png with all of them
+  uv run --no-project film.py still --cues intro outro        every sentence start and both ends of these scenes
   uv run --no-project film.py still thumbnail                 a scenes.py function outside the timeline
   uv run --no-project film.py render preview.mp4 --from 1 --to 4 --scale 0.5
-  uv run --no-project film.py render picture.mp4              the whole picture, without sound
+  uv run --no-project film.py render picture.mp4              the whole picture, without sound,
+                                                              and this project's code in .source/picture.mp4/
 
 Made by make_film_project.py, which writes this file again on every run. Edit scenes.py instead.
 """
@@ -178,7 +180,7 @@ def save(pixels, path):
     return path
 
 
-def stills(moments, folder, sheet):
+def stills(moments, folder, sheet, name="contact-sheet.png"):
     """Save each still. With sheet, also tile them in the given order, each under its own name."""
     columns = min(len(moments), 3 if timing.WIDTH >= timing.HEIGHT else 5)
     width, label = min(1920 // columns, timing.WIDTH), 32
@@ -195,7 +197,38 @@ def stills(moments, folder, sheet):
             Scene(canvas, "", 0, 0).text(moment, x + 8, y + label / 2, 20, align=0)
     if sheet:
         # No still can take this name: scene names have no hyphen.
-        print(save(pixels, folder / "contact-sheet.png"))
+        print(save(pixels, folder / name))
+
+
+def cues(idents, folder):
+    """Tile each scene just after every sentence starts and at both ends, where an empty screen hides."""
+    for ident in idents or timing.SCENES:
+        if ident not in timing.SCENES:
+            raise ValueError(f"no scene {ident!r}; scenes: {', '.join(timing.SCENES)}")
+        row = timing.SCENES[ident]
+        end = max(0, row["duration_s"] - 1 / timing.FPS)
+        offsets = sorted({round(min(second, end), 3) for second in (0, *(at + .3 for at in row["at_s"]), end)})
+        moments = [f"{ident}@{offset:g}" for offset in offsets]
+        for index in range(0, len(moments), 12):  # more than 12 tiles are too small to read
+            number = f"-{index // 12 + 1}" if len(moments) > 12 else ""
+            stills(moments[index:index + 12], folder, True, f"contact-sheet-{ident}{number}.png")
+
+
+def code():
+    """This project's own Python files and their contents."""
+    paths = [path.relative_to(ROOT) for path in inputs()]
+    return {part: (ROOT / part).read_bytes() for part in paths if part.suffix == ".py" and part.parts[0] != "vendor"}
+
+
+def keep_source(name, files):
+    """Save the code a finished film was drawn with, so the next version cannot lose this one."""
+    base = ROOT / ".source"
+    folder, number = base / name, 2
+    while folder.exists():
+        folder, number = base / f"{name}-{number}", number + 1
+    for part, content in files.items():
+        (folder / part).parent.mkdir(parents=True, exist_ok=True)
+        (folder / part).write_bytes(content)
 
 
 def part(job):
@@ -214,6 +247,7 @@ def render(out, first, last, scale, jobs):
         raise ValueError(f"the film lasts {timing.DURATION} s; give 0 <= --from < --to and 0 < --scale <= 1")
     if out.exists():
         raise ValueError(f"{out} exists; give a new name")
+    drawn = code()
     out.parent.mkdir(parents=True, exist_ok=True)
     (ROOT / "work").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="join-", dir=ROOT / "work") as folder:
@@ -224,13 +258,18 @@ def render(out, first, last, scale, jobs):
             shutil.move(parts[0][0], out)
         else:
             stage._assemble(parts, Path(folder), out, timing.FPS, last - first)
+    if last - first == total:
+        keep_source(out.name, drawn)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     one = commands.add_parser("still", help="save single frames")
-    one.add_argument("moments", nargs="+", metavar="scene@seconds")
+    one.add_argument("moments", nargs="*", metavar="scene@seconds")
+    one.add_argument("--cues", action="store_true",
+                     help="take scene names, or none for all, and tile every sentence start and both ends of each scene "
+                          "into contact-sheet-<scene>.png")
     one.add_argument("--out", type=Path, default=ROOT / "stills")
     one.add_argument("--sheet", action="store_true", help="also tile the stills into contact-sheet.png and print only its path")
     many = commands.add_parser("render", help="save a silent MP4")
@@ -244,7 +283,11 @@ def main():
     try:
         if missing:
             raise ValueError(f"scenes.py needs a function for each scene; missing: {', '.join(missing)}")
-        if args.command == "still":
+        if args.command == "still" and args.cues:
+            cues(args.moments, args.out)
+        elif args.command == "still":
+            if not args.moments:
+                raise ValueError("give scene@seconds, or --cues")
             stills(args.moments, args.out, args.sheet)
         else:
             render(args.out, args.first, args.last, args.scale, args.jobs)
