@@ -25,6 +25,7 @@ from html_controls import component_assets, external_link, safe_link
 STUDIO_MARK = 'feedback-studio'
 REPORT_TOKENS = ('--text', '--panel')
 CSS_NON_CODE = re.compile('(?s)/\\*.*?\\*/|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'')
+REMOTE_CSS = re.compile(r'''(?i)(?:@import\s*|url\(\s*)["']?\s*((?:https?:|//)[^\s"')]*)''')
 
 
 class Document(HTMLParser):
@@ -45,6 +46,18 @@ class Document(HTMLParser):
         self.built_report = False
         self.report_sheets = []
         self.report_css = None
+        self.style_css = None
+
+    def check_remote(self, value):
+        url = urlsplit(value)
+        if url.netloc or url.scheme in ('http', 'https'):
+            self.errors.append('automatic remote resource: ' + value)
+
+    def check_css(self, css):
+        css = CSS_NON_CODE.sub(lambda match: ' ' if match[0].startswith('/*') else match[0], css)
+        css = re.sub(r'(?i)@namespace\b[^;{}]*;', ' ', css)  # a name, never fetched
+        for value in REMOTE_CSS.findall(css):
+            self.errors.append('automatic remote resource: ' + value)
 
     def handle_comment(self, data):
         if not self.inert and data.strip() == STUDIO_MARK:
@@ -62,7 +75,9 @@ class Document(HTMLParser):
             self.errors.append(f'line {self.getpos()[0]}: external link requires target="_blank" and rel="noopener noreferrer"')
         if tag == 'html' and 'data-tk-report' in attrs:
             self.built_report = True
+        self.check_css(attrs.get('style') or '')
         if tag == 'style':
+            self.style_css = []
             if 'data-tk-components' in attrs:
                 self.component_css = []
             elif self.built_report:
@@ -83,12 +98,18 @@ class Document(HTMLParser):
             self.ids.add(attrs['id'])
         if tag in ('img', 'script', 'iframe', 'video', 'audio', 'source', 'link'):
             value = attrs.get('src') or (attrs.get('href') if tag == 'link' else '')
-            if value and (urlsplit(value).netloc or urlsplit(value).scheme in ('http', 'https')):
-                self.errors.append('automatic remote resource: ' + value)
+            self.check_remote(value or '')
+        self.check_remote(attrs.get('poster') or '')
+        # srcset candidates: a URL runs to whitespace, so commas inside data: URLs stay with it.
+        for value in re.findall(r'[\s,]*(\S*[^\s,])(?:\s+[^,]*)?', attrs.get('srcset') or ''):
+            self.check_remote(value)
 
     def handle_endtag(self, tag):
         if tag == 'template' and self.inert:
             self.inert -= 1
+        if tag == 'style' and self.style_css is not None:
+            self.check_css(''.join(self.style_css))
+            self.style_css = None
         if tag == 'style' and self.component_css is not None:
             self.component_sheets.append(''.join(self.component_css))
             self.component_css = None
@@ -97,6 +118,8 @@ class Document(HTMLParser):
             self.report_css = None
 
     def handle_data(self, data):
+        if self.style_css is not None:
+            self.style_css.append(data)
         if self.component_css is not None:
             self.component_css.append(data)
         if self.report_css is not None:

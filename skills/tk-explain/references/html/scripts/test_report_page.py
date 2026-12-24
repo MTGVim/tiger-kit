@@ -295,6 +295,19 @@ class ReportPageTests(unittest.TestCase):
         self.assertTrue(any('download button without embedded export' in error
                             for error in check_page.static_check(page)))
 
+    def test_static_check_rejects_remote_css_poster_and_srcset(self):
+        for body in ('<style>@import "https://fonts.example/a.css";</style>',
+                     '<div style="background:url(//cdn.example/a.png)"></div>',
+                     '<video poster="https://cdn.example/p.jpg"></video>',
+                     '<img srcset="a.png 1x, https://cdn.example/b.png 2x">'):
+            errors = check_page.static_check("<h1>t</h1>" + body, "gallery")
+            self.assertTrue(any("automatic remote resource" in error for error in errors), body)
+        allowed = ('<pre><code>@import url(https://x.example/a.css)</code></pre><a href="#f">a</a>'
+                   "<style>/* url(https://x.example) */a{filter:url(#f);"
+                   "background:url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>\")}</style>"
+                   '<img srcset="data:image/png;base64,AA 1x,">')
+        self.assertEqual(check_page.static_check("<h1>t</h1>" + allowed, "gallery"), [])
+
     def test_manual_toc_is_not_a_valid_report_shell(self):
         manual = '<html><body><h1>제목</h1><nav class="toc">목차</nav></body></html>'
         errors = check_page.static_check(manual)
