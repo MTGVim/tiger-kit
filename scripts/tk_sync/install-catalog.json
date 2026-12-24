@@ -177,6 +177,7 @@
       "requires": [
         "tk-ask-repo",
         "tk-develop",
+        "tk-merge-conflict",
         "tk-questioning",
         "tk-writing"
       ]

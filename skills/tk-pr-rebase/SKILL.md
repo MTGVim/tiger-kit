@@ -79,7 +79,12 @@ python3 /absolute/installed-skills/tk-pr-rebase/scripts/base_readiness.py --repo
 <a id="rebase-and-conflict"></a>
 ## rebase와 충돌
 
-정확한 `base_sha` 위로 rebase합니다. 충돌에는 `tk-merge-conflict`의 의도·index·마커·검증 계약을 적용하고 의미가 모호하면 선택을 보류합니다.
+정확한 `base_sha` 위로 rebase합니다. 충돌이 나면 해결하기 전에 [tk-merge-conflict](../tk-merge-conflict/SKILL.md)를 읽고 의도·index·마커·검증 계약을 적용합니다. 의미가 모호하면 선택을 보류합니다. 충돌 직후 `snapshot`으로 상태를 기록하고, 해결한 경로를 stage한 뒤 `git rebase --continue` 직전에 `verify`로 다시 확인합니다. 다음 커밋에서 또 충돌하면 새로 기록합니다.
+
+```sh
+python3 /absolute/installed-skills/tk-merge-conflict/scripts/conflict_state.py snapshot --repo <worktree> > <snapshot.json>
+python3 /absolute/installed-skills/tk-merge-conflict/scripts/conflict_state.py verify --repo <worktree> --snapshot <snapshot.json>
+```
 
 Git 작업 완료, 깨끗한 워크스페이스와 index, 새 HEAD의 조상인 `base_sha`, 의도한 커밋·diff 보존과 관련 테스트·검사 통과를 검증합니다. 재작성할 필요가 없으면 강제 push하지 않습니다.
 
