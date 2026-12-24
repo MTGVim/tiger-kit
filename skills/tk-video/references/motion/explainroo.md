@@ -2,6 +2,20 @@
 
 기존 ExplainRoo 프로젝트를 수정하거나, 사용자가 ExplainRoo를 지정하거나, [기본값을 되돌린](../backend-selection.md#rollback) 경우에 따릅니다. 새 영상의 기본 도구는 [Cinetic Studio](cinetic.md)입니다. [콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 새 프로젝트는 npm 최신판과 같은 버전의 로컬 CLI를 사용합니다. 새 패키지가 필요하면 설치 승인 후 `npx --yes --package=explainroo@latest -c 'command -v explainroo && explainroo version'`으로 경로와 버전을 확인합니다. 아래 명령의 `explainroo` 자리에 확인한 실행 파일의 절대 경로를 넣습니다. 프로젝트에 실행 버전과 경로를 기록하고 수정과 최종 렌더에도 같은 CLI를 사용합니다. 버전이 바뀌면 해당 버전의 `docs`와 대표 장면으로 입력 형식, 언어 지원과 렌더 옵션을 확인합니다. 새 프로젝트는 아래 [시간표](#음성과-장면의-시간표)를 정한 뒤 프로젝트 도우미로 만듭니다. ExplainRoo의 내장 음성을 쓰는 영상만 `explainroo init film --size 16:9 --title "제목"`으로 시작합니다. 비율과 제목은 콘티에 맞춥니다.
 
+<a id="explainroo-environment"></a>
+## 실행 환경
+
+Node.js 20.11 이상, Chrome 또는 Chromium, FFmpeg와 FFprobe를 확인합니다.
+
+새 프로젝트는 `npm view explainroo dist-tags.latest`로 최신 배포 버전을 확인합니다. 같은 버전의 로컬 CLI가 있으면 재사용합니다. 새 패키지가 필요하면 승인 후 이 문서 첫 문단의 최신판 실행 명령을 사용합니다. 기존 프로젝트는 제작 기록과 호환되는 버전을 우선합니다. 최신판 조회가 실패하면 확인한 로컬 버전과 조회 실패를 알립니다. 선택한 CLI에서 `version`과 `doctor --json`을 실행합니다. `doctor`의 종료 코드와 항목별 상태를 함께 확인합니다. 외부 WAV 조립에서는 내장 음성 런타임·모델, espeak-ng와 misaki의 누락을 화면 렌더에 필요한 Node.js·Chrome·FFmpeg 오류와 구분합니다. 이 경로에서는 `doctor --fetch`와 내장 음성 생성을 생략합니다.
+
+<a id="gpu-render"></a>
+ExplainRoo는 GPU를 쓸 수 있으면 반드시 GPU로 렌더합니다. 0.6.2의 기본 헤드리스 브라우저는 macOS에서 WebGL을 CPU(SwiftShader)로 그립니다. macOS에서는 첫 실행 전에 `export EXPLAINROO_CHROME=<tk-video>/references/video/scripts/gpu_chrome.sh`로 [GPU 래퍼](../video/scripts/gpu_chrome.sh)의 절대 경로를 지정하고 `still`, `sheet`, 구간 렌더와 최종 렌더에 계속 사용합니다. 래퍼는 CPU 렌더용 인자를 빼고 설치된 Google Chrome이나 Chromium을 Metal로 실행합니다. 실행 권한이 없다는 오류가 나면 래퍼에 `chmod +x`를 적용합니다. 이미 다른 브라우저로 렌더한 프로젝트를 이어받으면 대표 장면의 글꼴과 색을 다시 비교합니다.
+
+3D 장면이 있으면 대표 장면에서 `WEBGL_debug_renderer_info`의 `UNMASKED_RENDERER_WEBGL` 값을 확인하고, 1초 이내 구간을 렌더한 시간으로 전체 소요 시간을 추정합니다. 이름에 `SwiftShader`나 `llvmpipe`가 있으면 CPU로 그리는 상태입니다. GPU가 있는 환경이면 GPU로 바꾼 뒤 전체 렌더를 시작합니다. GPU를 쓸 수 없으면 이유와 늘어난 예상 시간을 먼저 알립니다. 래퍼는 macOS에서만 확인했고 Linux 설정은 미검증입니다.
+
+3D 장면이 있으면 렌더 브라우저의 WebGL 2 지원과 로컬 Three.js, 필요한 애드온과 물리 라이브러리의 사용 가능 여부를 확인합니다. 새 ExplainRoo 3D 프로젝트는 `npm view three dist-tags.latest`로 최신판을 확인합니다. 물리 계산에 cannon-es를 쓸 때만 `npm view cannon-es dist-tags.latest`도 실행합니다. 같은 버전이 있으면 재사용하고, 설치가 필요하면 승인 후 프로젝트 안에서 `three@latest`와 필요한 경우에만 `cannon-es@latest`를 준비합니다. 조회에 실패하면 로컬 버전과 확인하지 못한 항목을 알립니다. 제작 중이거나 기존 영상을 수정할 때는 [프로젝트에 기록한 버전](#장면과-3d-구현)을 유지합니다. 버전 기록이 없는 기존 프로젝트는 `vendor/`의 본체와 애드온, 기존 물리 라이브러리와 잠금 파일을 그대로 사용합니다.
+
 ## 음성과 장면의 시간표
 
 1. 내레이션이 있으면 승인된 녹음을 사용하거나 [tk-audio](../../../tk-audio/SKILL.md)로 먼저 문장별 WAV를 합성합니다. 엔진과 화자, 합성 기록을 보존하고 발음과 쉼을 확인합니다. [표시용 자막과 낭독 원고](../video/references/narration.md#caption-and-speech-text)를 문장 번호로 연결합니다. 내레이션이 없으면 콘티에서 정한 동작과 읽는 시간으로 장면 길이를 정합니다.
@@ -33,14 +47,14 @@ ExplainRoo의 `captions: "auto"`는 세로·정사각형 영상에서 내레이�
 
 2D는 장면의 안전 영역인 `s.safe` 안에 글자와 도형을 배치합니다. `s.draw`로 직접 그린 내용은 검사기가 내부 글자까지 확인할 수 없으므로 실제 크기에서 읽어 봅니다.
 
-- 새 3D 프로젝트는 [최신판 점검](../external-production.md)을 마친 뒤 실제로 사용한 Three.js와 물리 라이브러리의 버전을 제작 기록에 남깁니다. 수정과 재렌더에는 이 버전을 재사용합니다.
+- 새 3D 프로젝트는 [최신판 점검](#explainroo-environment)을 마친 뒤 실제로 사용한 Three.js와 물리 라이브러리의 버전을 제작 기록에 남깁니다. 수정과 재렌더에는 이 버전을 재사용합니다.
 - Three.js 본체와 애드온은 같은 npm 패키지에서 가져와 프로젝트 `vendor/`에 둡니다. 예를 들어 Three.js의 `three.module.js`와 필요한 `RoundedBoxGeometry`, `Reflector`를 사용합니다. 불러오는 하위 모듈도 상대 경로 구조대로 보존합니다. 애드온의 `three` 참조가 같은 로컬 모듈로 해석되도록 상대 경로나 로컬 번들을 사용합니다. 전체 렌더 전에 외부 네트워크 없이 대표 장면에서 모듈 로딩과 WebGL 2, 사용한 애드온과 물리 동작을 확인합니다. 호환성 문제가 생기면 오류와 영향을 알리고 버전을 바꿀 때는 같은 장면을 다시 검사합니다.
 - 모델과 카메라, 조명과 재질을 구성하고 화면 밖 캔버스에 그립니다. `s.draw` 안에서 장면 시각 `s.t` 또는 전체 시각 `s.T`로 자세와 카메라를 정한 뒤 `renderer.render(scene, camera)` 직후 `ctx.drawImage(renderer.domElement, …)`로 합성합니다. 렌더러와 모델은 재사용하되 직전 프레임의 자세나 실시간 타이머에 의존하지 않습니다.
 - 충돌이나 낙하는 필요할 때만 cannon-es 등으로 고정 시간 간격마다 미리 계산합니다. 위치와 회전을 로컬 JS 모듈로 내보내고 두 표본 사이를 보간합니다. 0.6.2의 프로젝트 서버는 JSON 파일 요청을 거부합니다. 같은 시각을 순서대로 재생할 때와 되감아 볼 때 비교하고, 접촉 직전과 직후의 깊이·가림·반사를 확인합니다. WebGL이 실패하면 실제 렌더 브라우저의 오류를 확인하고, 합의한 3D 표현을 바꿔야 할 때는 그 변경을 먼저 확인합니다.
 
 ## 수정과 렌더
 
-모든 명령에 [GPU 렌더 설정](../external-production.md#gpu-render)을 적용합니다. 수정한 장면은 `explainroo still film intro@2.4`처럼 장면 ID와 장면 안의 시각을 지정해 확인합니다. 전체 흐름은 `explainroo sheet film`으로 확인합니다. 여러 `still` 결과나 렌더한 영상의 여러 시각은 [프레임 시트 도우미](../video/workflow.md#visual-scan)로 한 장에 모읍니다. 동작이 바뀌면 전환을 포함한 해당 구간만 먼저 렌더합니다. 아래 초 단위 범위는 실제 장면에 맞춥니다. 검토본과 전체본은 별도 경로에 쓰고, 기존 통과본이 있으면 새 파일명을 사용합니다.
+모든 명령에 [GPU 렌더 설정](#gpu-render)을 적용합니다. 수정한 장면은 `explainroo still film intro@2.4`처럼 장면 ID와 장면 안의 시각을 지정해 확인합니다. 전체 흐름은 `explainroo sheet film`으로 확인합니다. 여러 `still` 결과나 렌더한 영상의 여러 시각은 [프레임 시트 도우미](../video/workflow.md#visual-scan)로 한 장에 모읍니다. 동작이 바뀌면 전환을 포함한 해당 구간만 먼저 렌더합니다. 아래 초 단위 범위는 실제 장면에 맞춥니다. 검토본과 전체본은 별도 경로에 쓰고, 기존 통과본이 있으면 새 파일명을 사용합니다.
 
 ```sh
 explainroo render film --from 1 --to 4 --quality fast --scale 0.5 --out preview.mp4
