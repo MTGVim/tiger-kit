@@ -2,7 +2,7 @@
 name: tk-audit
 description: "감사 현황, 진행률, 장부, 검증 대기 또는 티켓 후보를 조회할 때 사용합니다. 원격 기본 브랜치를 여러 축으로 장부에 이어서 조사하거나 저장소 전체 또는 특정 범주의 기술적 문제와 개선 기회를 감사할 때 사용합니다. 실제 제품 과업의 마찰과 개선 기회를 관찰·조사하는 읽기 전용 요청을 담당하며, 대안 비교가 함께 요청된 경우도 포함합니다. 일반 코드 질문, 특정 변경의 독립 리뷰, 버그 수정, 구현 요청에 자동 적용하지 않습니다."
 license: MIT
-argument-hint: "show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]"
+argument-hint: "show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full]"
 disable-model-invocation: false
 metadata:
   tigerkit:
@@ -17,18 +17,13 @@ metadata:
 ## 사용법
 
 ```text
-/tk-audit show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full] | [depth quick|standard|deep] [focus security|perf|tests|architecture|docs|policy] [scope branch] [next] [save [<경로>]]
+/tk-audit show [tickets|pending|all] [repo <저장소>] [axis <축 목록>] | [repo <저장소>] [axis <축 목록>] [scope <범위>] [full]
 ```
 
 - `show` · 현재 worktree가 속한 저장소의 전체 축 현황과 티켓 후보를 표로 봅니다. `repo`와 `axis`로 대상을 좁힙니다. `tickets`는 티켓 후보만, `pending`은 검증 대기만, `all`은 기각·해결을 포함한 전체 기록을 표시합니다.
 - 인자 없이 부르면 확인한 현재 저장소에서 버그 감사를 한 라운드 진행한다고 알립니다. 대상이나 감사 목적을 근거로 정할 수 없을 때만 질문합니다. 전체 검사는 `full`을 붙입니다.
 - `axis` · `bugs` 버그(기본), `security` 보안, `perf` 성능, `structure` 구조, `tests` 테스트, `product` 제품 중 하나 이상을 쉼표로 구분합니다. 각 축에서 관련 문서도 대조합니다. [축별 검토 기준](references/progressive.md#축별-검토-기준)에 따라 기존 축 ID도 지원합니다. 선택한 축을 한 라운드에 함께 조사하고 메인 checkout의 장부에 자동 기록합니다. `repo`로 로컬 저장소를, `scope`로 경로나 과업을 지정합니다. `full`은 해당 범위의 발굴과 검증을 반복합니다.
-- 아래 옵션은 기존 일회성 감사에만 사용합니다. 이전 옵션 앞의 두 하이픈은 생략합니다.
-- `depth` · `quick`은 핵심 경로, `standard`는 표준 범위(기본값), `deep`은 상세 근거까지 점검합니다.
-- `focus` · `security` 보안, `perf` 성능, `tests` 테스트, `architecture` 아키텍처, `docs` 문서, `policy` 비즈니스 정책 중 하나를 고릅니다.
-- `scope branch` · merge-base 이후의 변경과 직접 소비자로 범위를 좁힙니다. `focus`와 함께 쓸 수 있습니다.
-- `next` · 근거가 있는 후속 작업을 발굴하고 기존 작업 항목과 중복되는지 확인합니다.
-- `save` · 감사 결과를 저장합니다. 경로를 생략하면 현재 worktree의 감사 장부에 보존합니다.
+- 장부에 이어 쓰지 않고 한 번만 조사하려면 옵션 대신 문장으로 요청합니다. 깊이, 범주, 후속 작업 발굴과 저장할 경로도 문장에 적습니다.
 
 ```text
 /tk-audit show
@@ -36,12 +31,12 @@ metadata:
 /tk-audit axis structure,product full
 /tk-audit axis bugs scope "결제 흐름"
 /tk-audit repo admin axis bugs,tests full
-/tk-audit depth quick focus perf
-/tk-audit scope branch focus security save
-/tk-audit next
+/tk-audit 장부 없이 성능만 빠르게 한 번 조사해 줘
 ```
 
-`repo`, 자연어 `scope`나 `full`만 지정해도 점진 감사를 사용합니다. `scope branch`는 일회성 변경 감사에만 사용합니다. 두 방식의 옵션을 섞으면 사용법을 안내하고 멈춥니다.
+`repo`, `scope`나 `full`만 지정해도 점진 감사를 사용합니다.
+
+이전 옵션인 `depth`, `focus`, `scope branch`, `next`, `save`나 그 앞에 두 하이픈을 붙인 표기가 들어오면 조사를 시작하지 않고 위 사용법과 대체 방법을 안내합니다. 브랜치 변경 검토는 `tk-review`로, 나머지는 위 예시처럼 문장으로 요청하면 됩니다.
 
 감사와 요청한 결과 저장을 수행합니다. 구현은 tk-develop이 담당합니다.
 
@@ -101,7 +96,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 ## 안전
 
 부분 감사 중에는 기존 발견 사항을 삭제하지 않고 감사하지 않은 범위를 표시합니다.
-현재 HEAD 또는 발견 사항에 명시적으로 고정한 `docs` 비교 commit에서 근거를 재현할 수 없으면 검증했다고 주장하지 않습니다. upstream에서만 성립하는 근거를 로컬 HEAD에 귀속하지 않습니다.
+현재 HEAD 또는 발견 사항에 명시적으로 고정한 문서 비교 commit에서 근거를 재현할 수 없으면 검증했다고 주장하지 않습니다. upstream에서만 성립하는 근거를 로컬 HEAD에 귀속하지 않습니다.
 이 기록은 현재 worktree에 귀속된 로컬 상태입니다. 전역 archive나 현재 위치 pointer를 만들지 않습니다.
 
 완료 시 핵심 `finding`과 감사하지 않은 범위를 간결하게 요약합니다.
