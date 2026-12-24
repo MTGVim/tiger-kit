@@ -48,11 +48,12 @@ LOG = [
 class SessionMessages(unittest.TestCase):
     def run_on(self, *flags):
         with tempfile.TemporaryDirectory() as home:
-            for name, records in (("one", LOG), ("copy", LOG[:2]), ("bot", [{**user("b1", "자동"), "entrypoint": "sdk-cli"}]),
-                                  ("fork", [user("f1", "/wtd", forkedFrom={"messageUuid": "u1"})])):
+            for age, (name, records) in enumerate((("one", LOG), ("copy", LOG[:2]), ("bot", [{**user("b1", "자동"), "entrypoint": "sdk-cli"}]),
+                                  ("fork", [user("f1", "/wtd", forkedFrom={"messageUuid": "u1"})]))):
                 path = Path(home, "projects", "p", f"{name}.jsonl")
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("not json\n" + "\n".join(json.dumps(item) for item in records))
+                os.utime(path, (NOW.timestamp() + age,) * 2)  # logs are read oldest first; one tick would tie them
             done = subprocess.run([sys.executable, str(SCRIPT), *flags], capture_output=True, text=True, check=True,
                                   env={**os.environ, "CLAUDE_CONFIG_DIR": home})
         return done.stdout
