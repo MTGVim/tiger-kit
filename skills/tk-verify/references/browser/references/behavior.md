@@ -32,6 +32,7 @@ Space 동작이 통과해도 Enter 동작의 실패가 해결되지는 않습니
 흐름에서 UI 전환, 요청/응답과 최종 UI 상태를 연결합니다. 응답, 토스트 또는 로컬 DOM 변경만으로는
 충분하지 않습니다.
 
+<a id="write-guard"></a>
 저장 흐름에서는 리디렉션, `history.back()`과 bfcache 복원 후에도 기록이 남도록 페이지 JS 문맥이
 아닌 제공자 측 기록기를 사용합니다. Playwright CLI에서는 같은 세션의 공식 `run-code`로 동작 전에
 `page.on('request')`, `response`, `requestfailed`를 관찰하고 method·안전한 path·status·실패 이유와
