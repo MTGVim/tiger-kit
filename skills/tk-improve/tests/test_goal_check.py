@@ -1,10 +1,11 @@
-"""goal_check.py against a stand-in codexbar."""
+"""goal_check.py against stand-ins for the hosts' command lines."""
 import datetime
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -16,13 +17,14 @@ def ahead(**span) -> str:
 
 
 class GoalCheck(unittest.TestCase):
-    def check(self, *flags, week=10, short=10, reset=None, output=None):
+    def check(self, *flags, week=10, short=10, reset=None, output=None, tool="claude"):
         with tempfile.TemporaryDirectory() as folder:
-            shown = output if output is not None else json.dumps([{"usage": {
-                "primary": {"usedPercent": short, "resetsAt": reset or ahead(hours=1)},
-                "secondary": {"usedPercent": week, "resetsAt": ahead(days=2)}}}])
+            shown = output if output is not None else "배너\n{}\n" + json.dumps({"usage_report": {"rate_limits": {"limits": [
+                {"kind": "session", "percent": short, "resets_at": reset or ahead(hours=1)},
+                {"kind": "weekly_scoped", "percent": 99, "resets_at": None},
+                {"kind": "weekly_all", "percent": week, "resets_at": ahead(days=2)}]}}})
             Path(folder, "out").write_text(shown)
-            fake = Path(folder, "codexbar")
+            fake = Path(folder, tool)
             fake.write_text(f"#!/bin/sh\ncat '{folder}/out'\n")
             fake.chmod(0o755)
             done = subprocess.run([sys.executable, str(SCRIPT), *flags], capture_output=True, text=True,
@@ -67,8 +69,37 @@ class GoalCheck(unittest.TestCase):
         self.assertEqual(self.check("--guard", week="99")[0], "SAVE")
 
     def test_unreadable_usage_stops(self):
-        for output in ("", "[]", '[{"usage": {"primary": null, "secondary": {"usedPercent": 1}}}]'):
+        for output in ("", '{"usage_report": null}', '{"usage_report": {"rate_limits": {"limits": [{"kind": "session", '
+                       '"percent": 1, "resets_at": null}]}}}'):
             self.assertEqual(self.check(*self.limits(), output=output)[0], "STOP")
+        self.assertEqual(self.check(*self.limits(), "--provider", "hermes")[0], "STOP")
+        self.assertEqual(self.check("--guard", "--provider", "hermes")[0], "GO")
+
+    def test_a_silent_wrapper_is_stopped_with_its_child(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for tool in ("claude", "codex"):
+                Path(folder, tool).write_text(f"#!/bin/sh\necho $$ >> '{folder}/pids'\nsleep 30; true\n")
+                Path(folder, tool).chmod(0o755)
+                start = time.monotonic()
+                done = subprocess.run([sys.executable, str(SCRIPT), "--guard", "--provider", tool], text=True,
+                                      capture_output=True, env={**os.environ, "PATH": f"{folder}:/usr/bin:/bin",
+                                                                "GOAL_CHECK_PATIENCE": "0.5"})
+                self.assertEqual((done.stdout[:2], done.stderr), ("GO", ""))
+                self.assertLess(time.monotonic() - start, 10)
+            for group in Path(folder, "pids").read_text().split():
+                with self.assertRaises(OSError):
+                    os.killpg(int(group), 0)
+
+    def test_codex_windows_are_told_apart_by_length(self):
+        def answer(*windows):
+            rows = [{"usedPercent": used, "windowDurationMins": length, "resetsAt": 4102444800}
+                    for used, length in windows] + [None]
+            return '{"id": 1}\n{"method": "x"}\n' + json.dumps(
+                {"id": 2, "result": {"rateLimits": {"primary": rows[0], "secondary": rows[1]}}}) + "\n"
+        flags = (*self.limits(), "--provider", "codex")
+        self.assertEqual(self.check(*flags, tool="codex", output=answer((10, 300), (20, 10080)))[0], "GO")
+        self.assertIn("주간 95%/90%", self.check(*flags, tool="codex", output=answer((95, 10080), (5, 300)))[2])
+        self.assertEqual(self.check(*flags, tool="codex", output=answer((8, 43200)))[0], "STOP")  # monthly plan
 
     def test_guard_saves_near_a_limit_and_goes_on_when_unreadable(self):
         self.assertEqual(self.check("--guard", week=94, short=84)[:2], ("GO", 0))

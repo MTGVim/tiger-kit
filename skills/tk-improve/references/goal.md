@@ -5,7 +5,7 @@
 <a id="goal-sentence"></a>
 ## 목표 문장
 
-종료 일시, 주간 한도, 5시간 한도가 모두 있어야 합니다. 사용자가 정하지 않은 값은 주간 리셋 30분 전, 90%, 80%를 채워 질문의 선택지에 보여 줍니다. 주간 리셋 시각은 `codexbar usage --provider <제공자> --format json`의 `secondary.resetsAt`에서 읽습니다. 사용자가 고른 뒤에만 겁니다.
+종료 일시, 주간 한도, 5시간 한도가 모두 있어야 합니다. 사용자가 정하지 않은 값은 주간 리셋 30분 전, 90%, 80%를 채워 질문의 선택지에 보여 줍니다. 주간 리셋 시각은 `goal_check.py --guard --provider <제공자>`의 출력에서 읽습니다. 사용량은 Claude Code의 `/usage`와 Codex의 `account/rateLimits/read`로 확인하며 모델을 호출하지 않습니다. 다른 호스트이거나 요금제에 5시간·주간 한도가 없으면 이 출력에 리셋 시각 대신 `한도 보호 없이 진행`이 붙습니다. 이때는 `GO`여도 회차마다 하는 확인이 `STOP`이 되므로, 반복을 걸지 않고 그 사실을 알립니다. 사용자가 고른 뒤에만 겁니다.
 
 ```text
 /goal tk-improve <볼 것> <대상>, <어디까지>를 회차마다 반복. 회차를 시작하기 전에 goal_check.py --provider <claude나 codex 등 지금 호스트의 제공자> --until '<YYYY-MM-DD HH:MM>' --weekly <숫자> --session <숫자>를 실행하고 출력 한 줄을 답변에 적는다. 그 줄이 STOP이거나, 이번 범위에서 할 일이 없어 STOP을 적었으면 완료.

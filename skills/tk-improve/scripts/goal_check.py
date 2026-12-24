@@ -5,13 +5,18 @@ The host's goal judge only sees the conversation, so everything it needs is on t
 Whatever cannot be checked is STOP: a limit nobody can read is a limit nobody keeps.
 """
 import argparse
+import contextlib
 import datetime
 import json
 import math
+import os
+import signal
 import subprocess
+import threading
 import time
 
-GUARD = {"secondary": 95, "primary": 85}  # percent used from which an unattended round starts no new agents
+GUARD = {"week": 95, "short": 85}  # percent used from which an unattended round starts no new agents
+PATIENCE = float(os.environ.get("GOAL_CHECK_PATIENCE", 25))  # seconds for one answer; two tries fit in a minute
 NAP = 6900  # seconds; under the two hours a host lets one background command run
 
 
@@ -33,23 +38,78 @@ class Parser(argparse.ArgumentParser):
         raise SystemExit(1)
 
 
+def window(used, reset) -> dict:
+    return {"used": percent(used), "reset": moment(reset) if isinstance(reset, str) else
+            datetime.datetime.fromtimestamp(reset, datetime.timezone.utc).astimezone() if reset else None}
+
+
+def ask(command: list, wanted, *sent) -> dict:
+    """The first JSON line the command prints that is wanted. Whatever it started ends with it, or after PATIENCE."""
+    host = subprocess.Popen(command, stdin=subprocess.PIPE if sent else subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True, start_new_session=True)
+
+    def stop():
+        with contextlib.suppress(OSError):  # already gone
+            os.killpg(host.pid, signal.SIGKILL)  # a wrapper's child would keep the pipe open
+
+    timer = threading.Timer(PATIENCE, stop)
+    timer.start()
+    try:
+        for message in sent:
+            host.stdin.write(json.dumps(message) + "\n")
+        if sent:
+            host.stdin.flush()
+        answers = (json.loads(line) for line in host.stdout if line.startswith("{"))  # a wrapper may print a banner
+        return next(found for found in answers if wanted(found))
+    finally:
+        timer.cancel()
+        stop()
+        with contextlib.suppress(OSError):
+            host.communicate()
+
+
+def claude_usage() -> dict:
+    """/usage is a local command: it calls no model. Hooks and MCP servers are left out only to save time."""
+    answer = ask(["claude", "-p", "/usage", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
+                  "--strict-mcp-config", "--settings", '{"disableAllHooks":true}'], lambda found: "usage_report" in found)
+    rows = {row["kind"]: window(row["percent"], row["resets_at"])
+            for row in answer["usage_report"]["rate_limits"]["limits"]}
+    return {"short": rows["session"], "week": rows["weekly_all"]}
+
+
+def codex_usage() -> dict:
+    answer = ask(["codex", "app-server"], lambda found: found.get("id") == 2,
+                 {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "tk-improve", "version": "1"}}},
+                 {"method": "initialized"}, {"id": 2, "method": "account/rateLimits/read"})
+    limits = answer["result"]["rateLimits"]
+    # Which window is "primary" depends on the plan, so they are told apart by length.
+    rows = {row["windowDurationMins"]: window(row["usedPercent"], row["resetsAt"])
+            for row in (limits["primary"], limits["secondary"]) if row}
+    return {"short": rows[300], "week": rows[10080]}
+
+
+READERS = {"claude": claude_usage, "codex": codex_usage}
+
+
 def usage(provider: str) -> dict:
-    """{'primary': 5-hour window, 'secondary': weekly window} as CodexBar reports them."""
-    # shortcut: CodexBar is the only source; add another when a host without it needs a repeated goal.
+    """{'short': 5-hour window, 'week': weekly window}, asked of the host's own command line."""
+    if provider not in READERS:
+        raise RuntimeError(f"사용량을 읽을 수 없는 제공자: {provider}")
     problem = None
     for attempt in range(2):
         if attempt:
             time.sleep(1)
         try:
-            shown = subprocess.run(["codexbar", "usage", "--provider", provider, "--format", "json"],
-                                   capture_output=True, text=True, timeout=60)
-            found = json.loads(shown.stdout)[0]["usage"]
-            for window in ("primary", "secondary"):
-                found[window]["usedPercent"] = percent(found[window]["usedPercent"])
-            return found
-        except (OSError, ValueError, LookupError, TypeError, subprocess.TimeoutExpired) as error:
+            return READERS[provider]()
+        except (OSError, ValueError, LookupError, TypeError, AttributeError, StopIteration, OverflowError) as error:
             problem = error
     raise RuntimeError(f"사용량을 읽지 못함({type(problem).__name__})")
+
+
+def shown_state(found: dict, weekly: float, session: float) -> str:
+    reset = found["week"]["reset"]
+    return (f"주간 {found['week']['used']:g}%/{weekly:g}%" + (f"({reset:%m-%d %H:%M} 리셋)" if reset else "")
+            + f" · 5시간 {found['short']['used']:g}%/{session:g}%")
 
 
 def guard(provider: str):
@@ -58,9 +118,8 @@ def guard(provider: str):
         found = usage(provider)
     except RuntimeError as error:
         return "GO", f"{error}, 한도 보호 없이 진행"
-    week, short = found["secondary"]["usedPercent"], found["primary"]["usedPercent"]
-    state = f"주간 {week:g}%/{GUARD['secondary']}% · 5시간 {short:g}%/{GUARD['primary']}%"
-    if week >= GUARD["secondary"] or short >= GUARD["primary"]:
+    state = shown_state(found, GUARD["week"], GUARD["short"])
+    if any(found[name]["used"] >= limit for name, limit in GUARD.items()):
         return "SAVE", f"하위 에이전트를 새로 띄우지 않음 · {state}"
     return "GO", state
 
@@ -80,15 +139,12 @@ def judge(args, now: datetime.datetime):
         found = usage(args.provider)
     except RuntimeError as error:
         return "STOP", str(error)
-    short, week = found["primary"], found["secondary"]
-    state = (f"주간 {week['usedPercent']:g}%/{args.weekly:g}% · 5시간 {short['usedPercent']:g}%/{args.session:g}%"
-             f" · 종료 {until:%m-%d %H:%M}")
-    if week["usedPercent"] >= args.weekly:
+    state = f"{shown_state(found, args.weekly, args.session)} · 종료 {until:%m-%d %H:%M}"
+    if found["week"]["used"] >= args.weekly:
         return "STOP", f"주간 한도에 닿음 · {state}"
-    if short["usedPercent"] >= args.session:
-        try:
-            reset = moment(short["resetsAt"])
-        except (KeyError, TypeError, AttributeError, ValueError):
+    if found["short"]["used"] >= args.session:
+        reset = found["short"]["reset"]
+        if not reset:
             return "STOP", f"5시간 한도에 닿았지만 리셋 시각을 읽지 못함 · {state}"
         if reset >= until:
             return "STOP", f"5시간 한도가 종료 일시 전에 리셋되지 않음 · {state}"
@@ -102,7 +158,7 @@ def main() -> None:
     parser.add_argument("--until", help="종료 일시(예: '2026-12-25 11:30', 시간대가 없으면 현지 시각)")
     parser.add_argument("--weekly", type=percent, help="주간 사용률 상한(%%)")
     parser.add_argument("--session", type=percent, help="5시간 사용률 상한(%%)")
-    parser.add_argument("--provider", default="claude", help="codexbar의 제공자 이름(기본 claude)")
+    parser.add_argument("--provider", default="claude", help="사용량을 물을 호스트: claude나 codex(기본 claude)")
     parser.add_argument("--guard", action="store_true", help="한도를 정하지 않은 실행용: 한도에 가까우면 SAVE")
     args = parser.parse_args()
     now = datetime.datetime.now().astimezone()
