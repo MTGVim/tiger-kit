@@ -15,6 +15,8 @@ export async function launchChromePipe(executable, profile, proxy, viewport, dev
   const local = localPort ? ['127.0.0.1', 'localhost', '*.localhost'] : [];
   const child = spawn(executable, [
     '--headless=new', '--enable-automation', '--mute-audio', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
+    // Without this, macOS shows a "keychain not found" dialog whenever HOME is redirected.
+    '--use-mock-keychain',
     '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-gpu',
     '--disable-background-networking', '--disable-quic',
     `--host-resolver-rules=${['MAP * ~NOTFOUND', ...local.map(host => `EXCLUDE ${host}`)].join(', ')}`,
