@@ -106,7 +106,7 @@ update_tigerkit() {
 script_dir="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 guidance_script="$script_dir/install_user_guidance.py"
 skills_script="$script_dir/update-global-skills.mjs"
-tigerkit_install=(npx -y skills add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y --quiet)
+tigerkit_install=(npx -y skills@latest add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y --quiet)
 
 stamp="${XDG_CACHE_HOME:-$HOME/.cache}/tk-sync-sha-hermes-agent"
 revision=''

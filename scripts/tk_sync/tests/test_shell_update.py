@@ -57,7 +57,7 @@ class ShellUpdate(unittest.TestCase):
             result = self.update(*args)
             self.assertEqual(result.returncode, 0, result.stderr)
         lines = self.events.read_text().splitlines()
-        self.assertEqual(sum('skills add MTGVim/tiger-kit' in line for line in lines), 2)
+        self.assertEqual(sum('skills@latest add MTGVim/tiger-kit' in line for line in lines), 2)
         checks = [line for line in lines if 'node "$TIGERKIT_UPDATE_SKILLS_SCRIPT"' in line]
         self.assertEqual(len(checks), 3)
         self.assertTrue(all('--all' not in line for line in checks))
@@ -87,7 +87,7 @@ class ShellUpdate(unittest.TestCase):
                  'tk-external': {**external, 'skillFolderHash': 'b' * 40}}
         lock.write_text(json.dumps({'skills': before}))
         self.env['SKILL_LOCK_AFTER'] = json.dumps({'skills': after})
-        self.command('npx', """if [[ "$2" == skills ]]; then
+        self.command('npx', """if [[ "$2" == skills@latest ]]; then
     if [[ -n "$SKILL_LOCK_AFTER" ]]; then
         printf '%s' "$SKILL_LOCK_AFTER" > "$SKILL_LOCK"
     fi
