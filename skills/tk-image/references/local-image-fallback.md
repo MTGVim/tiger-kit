@@ -58,12 +58,6 @@ python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --jobs "$JOBS_JSON"
 
 ## 출처와 조정
 
-이전 ComfyUI 비교에서 병합 경량판은 가중치 용량이 35.3% 작았고, 두 과제 모두 PNG 생성 시간과 프로세스 피크 메모리가 늘었습니다. 현재 직접 실행 경로는 서버 없이 로컬에서 생성하려는 선택에 따릅니다. 이전 구성의 모델 명세와 다음 출처는 ComfyUI 비교를 재현할 때 사용합니다.
-
-2026-11-15 다음 고정 출처를 확인했습니다.
-
-- [Comfy-Org/MOSS-Image@2929efe3cdd506c0a430bcfca70a9a8d805cc095](https://huggingface.co/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095): SFT·text encoder·VAE의 경로와 파일 메타데이터를 `keep`합니다. [공식 workflow@79b02f4a79e233c07ec4923e39f40be27448549d](https://github.com/Comfy-Org/workflow_templates/blob/79b02f4a79e233c07ec4923e39f40be27448549d/templates/image_moss_image_t2i.json)는 조합 확인 출처이며 설치된 runtime과의 호환성 보증은 아닙니다.
-- [akhaliq/MOSS-Image-SFT-4-steps@2ded95c37a029360245926fe72e475e30039bbfb](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps/tree/2ded95c37a029360245926fe72e475e30039bbfb): Euler-native LoRA·4-step/CFG1 계약을 `adapt`합니다. 공식 SFT 본체와 커뮤니티 증류 LoRA를 구분하고 속도·텍스트 정확성 홍보를 보장으로 가져오지 않습니다.
-- [ComfyUI@eee59185ff4f43ae2d9ad122b245619d27d9daad](https://github.com/Comfy-Org/ComfyUI/tree/eee59185ff4f43ae2d9ad122b245619d27d9daad): 공식 런타임/설치 확인 출처입니다. 사용자 환경의 호환 revision과 플랫폼 의존성은 개별 설치 계획에서 확정합니다.
 - 오디오 설치 검증에서 사용한 읽기 전용 조사·별도 설치 승인·파일 고정·전용 환경·캐시 재사용·실제 생성 검사 패턴을 이미지 런타임에 적용합니다.
-- `tk-retro`로 확인한 로컬 비교에서는 원생 한글 오류가 의미를 바꾸기도 했고, 정확한 원고를 별도 조판하면 그림과 문자 검수를 분리할 수 있었습니다. 이 관찰은 사용자 요청으로 `adapt`한 폴백 계약이며 모든 장치/주제의 품질 우월성을 입증하지 않습니다. 자동 모델 전환·무승인 설치·생성된 그림 속 문자 덧칠은 `omit`합니다.
+- 병합 가중치는 공식 SFT 본체에 커뮤니티 증류 4-step LoRA를 합친 것입니다. 둘을 구분하고 속도·텍스트 정확성 홍보를 보장으로 가져오지 않습니다.
+- ComfyUI 경로를 선택했거나 이전 ComfyUI 비교를 재현할 때는 실행·설치 계획 전에 [이전 ComfyUI 비교의 고정 출처](image/references/sources.md#local-fallback-sources)를 읽습니다. 이 문서를 유지보수할 때도 읽습니다.
