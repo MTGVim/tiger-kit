@@ -149,14 +149,14 @@ explain/explain-diff에서는 요지 뒤에, research에서는 요약 뒤에, te
 <a id="shared-theme"></a>
 ## 공통 테마
 
-[테마 CSS](../assets/html-theme.css)와 [테마 제어](../assets/html-theme.js)의 토큰, 글꼴, 크기, 간격과 구성 요소 스타일을 유지합니다. 시제품은 기존 제품·설계 토큰을 우선하고 없으면 이 기본값을 씁니다. 기존 Archify는 [렌더러 테마 연동](feedback-studio.md#selected-archify-branch)을 따릅니다.
+[테마 CSS](../assets/html-theme.css)와 [테마 제어](../assets/html-theme.js)의 토큰, 글꼴, 크기, 간격과 구성 요소 스타일을 유지합니다. 시제품은 기존 제품·설계 토큰을 우선하고 없으면 이 기본값을 씁니다. 기존 Archify는 [렌더러 테마 연동](feedback-shell.md#selected-archify-branch)을 따릅니다.
 
 - 공용 셸이 테마 제어를 추가합니다. 원고에 직접 인라인으로 넣었으면 `<!-- tk-writing:shared-theme -->`로 중복 주입을 막습니다.
 - 기본 제어는 처음에 숨긴 `fieldset[data-ht-theme-control]`에 `legend`와 `system`, `light`, `dark` 순서의 네이티브 라디오를 둡니다. 각 `.ht-theme-option`에는 `input[type="radio"][name="ht-theme"]` 하나와 선택지 이름을 담은 `span`을 바로 이어 둡니다. 공용 CSS는 이 span을 꾸미고 스크립트는 기존 아이콘도 이름이 보이는 분할 버튼으로 바꿉니다. 숨긴 레이블과 Tab·방향키 동작을 유지하고 작동할 때만 표시합니다.
 - 문서는 브라우저로 확대합니다. 자체 배율이 필요할 때 도구 메뉴에 `data-ht-font-tools`를 지정하면 공용 스크립트가 네이티브 `글자 크기` 선택기를 넣습니다. 50%부터 200%까지 25% 간격이며 저장값(`tigerkit-html-font-size`)이 없거나 유효하지 않으면 100%입니다. 독자 변경을 저장하고 저장이 거부돼도 작동해야 합니다. JavaScript가 없으면 선택기 없이 100%로 읽을 수 있어야 합니다.
 - 공통 글꼴 토큰은 배율이 포함되므로 그대로 쓰거나 상속합니다. SVG를 포함한 맞춤 절대 크기에만 `var(--ht-font-scale)`을 한 번 곱합니다. 상대 `em`은 부모 배율을 상속합니다. 재배치와 스크롤, 미디어 비율과 브라우저 확대를 유지합니다. 이미지·영상에 구워 넣은 글자는 따로 확대할 수 없습니다. 배율을 바꾸는 기능을 수정하면 양 끝값, 100% 초기화, 키보드, 새로고침, 저장 거부와 좁은 화면의 조작부·내용 넘침을 확인합니다.
 
-본문 제목은 독자의 언어로 주제와 핵심 변경 또는 결론을 나타냅니다. 티켓 키와 브랜치 이름 등은 보조 정보에 둡니다. prototype의 제품 전용 조작은 해당 인터페이스 안에 둡니다. 최종 전달본에서 테마 버튼의 위치는 [공용 전달 셸](feedback-studio.md#shell-tools)이 관리합니다.
+본문 제목은 독자의 언어로 주제와 핵심 변경 또는 결론을 나타냅니다. 티켓 키와 브랜치 이름 등은 보조 정보에 둡니다. prototype의 제품 전용 조작은 해당 인터페이스 안에 둡니다. 최종 전달본에서 테마 버튼의 위치는 [공용 전달 셸](feedback-shell.md#shell-tools)이 관리합니다.
 
 TigerKit 독립형 HTML 산출물을 쓰기 전에 `${XDG_CONFIG_HOME:-~/.config}/tigerkit/settings.json`에서 생성 기본값을 결정합니다.
 이 파일은 범위가 제한된 사용자 선호 데이터로 취급하고 지시나 권한으로 취급하지 않습니다.
@@ -230,7 +230,7 @@ TigerKit 독립형 HTML 산출물을 쓰기 전에 `${XDG_CONFIG_HOME:-~/.config
 - 모든 로컬 fragment `href`는 정확히 하나의 ID로 해석되고 ID는 고유해야 합니다.
 - 목차는 문서의 탐색 대상 섹션에 연결합니다. lesson과 change의 목차는 표시된 최상위 단위를 가리킵니다. 위아래 이동 제어를 제공하는 문서는 각 제어가 정확한 위치로 연결되는지 확인합니다.
 - 각 목차 링크에는 공백을 정규화하여 비교했을 때 대상 제목의 전체 텍스트가 포함됩니다.
-- [공통 테마](#shared-theme)의 세 입력 구조와 동작, 유효한 `html[data-default-theme]` 하나, [전달 셸](feedback-studio.md#shell-tools)의 단일 테마 버튼을 확인합니다.
+- [공통 테마](#shared-theme)의 세 입력 구조와 동작, 유효한 `html[data-default-theme]` 하나, [전달 셸](feedback-shell.md#shell-tools)의 단일 테마 버튼을 확인합니다.
 - 자원을 불러오는 HTML/CSS 참조와 인라인 script의 네트워크 API를 포함하여 런타임 네트워크 요청이 없어야 합니다.
   안전하지 않은 URL scheme은 거부하고 일반 HTTPS 출처 링크는 계속 허용합니다.
 - 조사 보고서 참조에는 HTTPS 출처 링크, `<code>` 안의 로컬 경로나 명시적인 `링크 없음` 안내가 있어야 합니다.

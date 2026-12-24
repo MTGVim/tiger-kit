@@ -5,7 +5,7 @@
 <a id="download-and-file-sharing"></a>
 ## 다운로드와 파일 공유
 
-직접 작성한 HTML에 다운로드·공유를 제공하려면 [공용 내보내기 JavaScript](../assets/html-theme.js)와 필요한 CSS를 인라인으로 포함합니다. 숨긴 `button[data-ht-download]`에 접근성 이름을 붙이고, 공유를 제공할 때는 숨긴 `button[data-ht-share]`를 추가합니다. `[data-ht-export-status]`에 결과를 알립니다. `.ht-document-actions`에서 테마 왼쪽에 다운로드를 둡니다. 공용 전달 셸에서 조작 위치와 표시 여부는 [피드백 studio](feedback-studio.md#shell-tools)를 따릅니다. 셸만 따로 주입했다면 아래 명령을 실행합니다.
+직접 작성한 HTML에 다운로드·공유를 제공하려면 [공용 내보내기 JavaScript](../assets/html-theme.js)와 필요한 CSS를 인라인으로 포함합니다. 숨긴 `button[data-ht-download]`에 접근성 이름을 붙이고, 공유를 제공할 때는 숨긴 `button[data-ht-share]`를 추가합니다. `[data-ht-export-status]`에 결과를 알립니다. `.ht-document-actions`에서 테마 왼쪽에 다운로드를 둡니다. 공용 전달 셸에서 조작 위치와 표시 여부는 [셸의 동작과 배치](feedback-shell.md#shell-tools)를 따릅니다. 셸만 따로 주입했다면 아래 명령을 실행합니다.
 `python3 <tk-explain>/references/html/scripts/package_html.py --root <artifact-directory> --name document.html document.html`.
 `<tk-explain>/references/html`은 호출자가 아니라 현재 설치된 모음의 해당 소유 스킬로 해석합니다.
 연결된 페이지에는 `--name course.zip index.html lessons/one.html`을 사용하고 모든 로컬 의존성을 허용 목록에 넣습니다.
