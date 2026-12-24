@@ -87,6 +87,8 @@ python3 /absolute/installed-skills/tk-pr-open/scripts/check_video.py <file> [--m
 <a id="verification"></a>
 ## 올린 뒤 확인
 
+PR 본문을 발행하면서 올렸으면 [발행](../SKILL.md#publication)의 `pr_verify.py`에 `--attach`를 넘겨 1번의 주소와 본문 대조, 2번의 바이트 대조를 한 번에 합니다. 댓글과 [첨부만 하기](#attach-only)에서는 아래 항목을 직접 확인합니다.
+
 1. 원격 본문을 다시 읽습니다. 승인한 첨부마다 주소가 한 번씩 있고 로컬 경로가 남지 않았는지, 역할과 캡션이 맞는지, 첨부 외의 본문이 그대로인지 봅니다. `gh --jq`는 출력 끝에 줄바꿈을 하나 더하므로 비교할 때 뺍니다. 최종 본문의 GFM 렌더링도 확인합니다.
 2. `gh api <첨부 주소> > <새 파일>`로 받은 바이트가 원본과 같은지, `gh api -i <첨부 주소> | LC_ALL=C grep -a -i -m1 '^content-type:'`의 값이 `image/*` 또는 `video/mp4`인지 확인합니다. 비공개 저장소의 첨부는 로그인하지 않은 요청에 404를 돌려줍니다.
 3. 움직임이나 재생을 주장하려면 렌더링한 본문을 브라우저에서 확인합니다. GIF와 WebP는 몇 초 간격으로 캡처해 화면이 바뀌는지, MP4는 재생 뒤 `currentTime`이 늘어나는지 봅니다. HTML 요소가 있다는 사실만으로 표시나 재생을 입증하지 않습니다. 브라우저를 쓸 수 없으면 바이트 확인과 구분해 재생은 `Unverifiable`로 보고합니다.

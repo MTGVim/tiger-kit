@@ -164,13 +164,13 @@ PR 제목·본문을 작성하거나 업데이트하기 전에 [PR 본문 준비
 
 `merge`, `close`, `tag`, `release`를 수행하거나 보존된 소스 브랜치를 삭제하거나 무관한 ref를 정리하지 않습니다.
 
-제목·본문 수정, 첨부와 스택 연결까지 마친 뒤, PR마다 열린 상태, head SHA, base, 스택 연결, `draft | ready`와 정확한 제목·본문의 대조를 설치된 도우미 한 번으로 수행합니다. 첨부를 반영한 최종 승인 본문을 UTF-8 파일로 넘깁니다. 줄바꿈 형식(CRLF)과 본문 끝 공백 차이는 같다고 봅니다.
+제목·본문 수정, 첨부와 스택 연결까지 마친 뒤, PR마다 열린 상태, head SHA, base, 스택 연결, `draft | ready`와 정확한 제목·본문의 대조를 설치된 도우미 한 번으로 수행합니다. 첨부를 반영한 최종 승인 본문을 UTF-8 파일로 넘깁니다. `gh --attach`로 올렸으면 로컬 경로를 적은 승인 본문을 그대로 넘기고 파일마다 `--attach=<로컬 파일>`을 붙입니다. 줄바꿈 형식(CRLF)과 본문 끝 공백 차이는 같다고 봅니다.
 
 ```sh
-python3 /absolute/installed-skills/tk-pr-open/scripts/pr_verify.py --repo=<owner>/<repo> --number=<PR> --head=<pushed-full-sha> --base=<base-branch> --state=<draft|ready> --title=<승인 제목> --body-file=<최종 승인 본문 파일>
+python3 /absolute/installed-skills/tk-pr-open/scripts/pr_verify.py --repo=<owner>/<repo> --number=<PR> --head=<pushed-full-sha> --base=<base-branch> --state=<draft|ready> --title=<승인 제목> --body-file=<최종 승인 본문 파일> [--attach=<로컬 파일> ...]
 ```
 
-종료 코드 0은 모든 값 일치(`Match`), 1은 불일치(`problems`에 필드별 기대값·실제값, 본문은 처음 다른 줄), 2는 PR을 읽지 못한 `Blocked`나 인자 오류입니다. 제목·본문·상태 불일치는 승인 범위의 `gh pr edit`·`gh pr ready`로 고친 뒤 다시 실행합니다. head·base 불일치나 고칠 수 없는 불일치, 2가 남으면 아래 부분 발행 규칙을 적용합니다. `stack` 문제는 같은 저장소의 열린 PR 위에 있는데 그 PR과 같은 스택으로 묶이지 않았다는 뜻입니다. 승인 범위에서 [연결](references/split-to-stack.md#stack-on-open-pr)한 뒤 다시 실행합니다. 스택 없이 발행하기로 승인받았거나 base가 통합 브랜치일 때만 `--allow-unstacked`를 붙입니다. 발행 뒤 외부 연동이 본문 끝에 참조 링크 정의(`[키]: URL`)만 덧붙였으면 불일치로 보지 않고 `appended_references`에 표시합니다. URL은 출력의 `url`을 사용합니다. 템플릿 준수, 근거 상태와 최종 본문의 첨부는 도우미가 판정하지 않으므로 직접 확인합니다. `stacked`에서는 기계 판독 스택 상태도 다시 읽습니다.
+종료 코드 0은 모든 값 일치(`Match`), 1은 불일치(`problems`에 필드별 기대값·실제값, 본문은 처음 다른 줄), 2는 PR을 읽지 못한 `Blocked`나 인자 오류입니다. 제목·본문·상태 불일치는 승인 범위의 `gh pr edit`·`gh pr ready`로 고친 뒤 다시 실행합니다. head·base 불일치나 고칠 수 없는 불일치, 2가 남으면 아래 부분 발행 규칙을 적용합니다. `stack` 문제는 같은 저장소의 열린 PR 위에 있는데 그 PR과 같은 스택으로 묶이지 않았다는 뜻입니다. 승인 범위에서 [연결](references/split-to-stack.md#stack-on-open-pr)한 뒤 다시 실행합니다. 스택 없이 발행하기로 승인받았거나 base가 통합 브랜치일 때만 `--allow-unstacked`를 붙입니다. 발행 뒤 외부 연동이 본문 끝에 참조 링크 정의(`[키]: URL`)만 덧붙였으면 불일치로 보지 않고 `appended_references`에 표시합니다. URL은 출력의 `url`을 사용합니다. `--attach`를 주면 승인 본문의 그 경로 자리에 온 업로드 주소(폭만 지정한 `<img>` 포함)를 일치로 보고, 내려받은 바이트를 원본과 대조합니다. 본문에 경로가 없어 끝에 덧붙은 첨부는 불일치입니다. 템플릿 준수, 근거 상태, 첨부의 역할·캡션과 렌더링은 직접 확인합니다. `stacked`에서는 기계 판독 스택 상태도 다시 읽습니다.
 PR이 하나라도 생성되었지만 필수 메타데이터·근거나 승인 범위에 포함된 부가 자료 발행이 실패했다면 실제 원격 상태를 보존하고
 부분 발행을 숨기지 말고 완료 상태를 `Blocked`로 보고합니다.
 
