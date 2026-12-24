@@ -16,7 +16,10 @@ import threading
 import time
 
 GUARD = {"week": 95, "short": 85}  # percent used from which an unattended round starts no new agents
-PATIENCE = float(os.environ.get("GOAL_CHECK_PATIENCE", 25))  # seconds for one answer; two tries fit in a minute
+PATIENCE = float(os.environ.get("GOAL_CHECK_PATIENCE", 25))  # seconds for one answer
+# Seconds from the first try to each later one. Hosts have failed for over a minute and then answered.
+# The last try and its PATIENCE end by 100 seconds, inside the two minutes a host lets one command run.
+RETRY = [float(at) for at in os.environ.get("GOAL_CHECK_RETRY", "30,75").split(",")]
 NAP = 6900  # seconds; under the two hours a host lets one background command run
 
 
@@ -71,7 +74,8 @@ def ask(command: list, wanted, *sent) -> dict:
 def claude_usage() -> dict:
     """/usage is a local command: it calls no model. Hooks and MCP servers are left out only to save time."""
     answer = ask(["claude", "-p", "/usage", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
-                  "--strict-mcp-config", "--settings", '{"disableAllHooks":true}'], lambda found: "usage_report" in found)
+                  "--strict-mcp-config", "--settings", '{"disableAllHooks":true}'],
+                 lambda found: "usage_report" in found or found.get("type") == "result" and not found.get("is_error"))
     rows = {row["kind"]: window(row["percent"], row["resets_at"])
             for row in answer["usage_report"]["rate_limits"]["limits"]}
     return {"short": rows["session"], "week": rows["weekly_all"]}
@@ -81,6 +85,8 @@ def codex_usage() -> dict:
     answer = ask(["codex", "app-server"], lambda found: found.get("id") == 2,
                  {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "tk-improve", "version": "1"}}},
                  {"method": "initialized"}, {"id": 2, "method": "account/rateLimits/read"})
+    if "error" in answer:  # often a lost connection, so not a LookupError
+        raise ValueError(answer["error"])
     limits = answer["result"]["rateLimits"]
     # Which window is "primary" depends on the plan, so they are told apart by length.
     rows = {row["windowDurationMins"]: window(row["usedPercent"], row["resetsAt"])
@@ -95,15 +101,18 @@ def usage(provider: str) -> dict:
     """{'short': 5-hour window, 'week': weekly window}, asked of the host's own command line."""
     if provider not in READERS:
         raise RuntimeError(f"사용량을 읽을 수 없는 제공자: {provider}")
-    problem = None
-    for attempt in range(2):
-        if attempt:
-            time.sleep(1)
+    problem, start = None, time.monotonic()
+    for at in (0, *RETRY):
+        time.sleep(max(0, start + at - time.monotonic()))
         try:
             return READERS[provider]()
-        except (OSError, ValueError, LookupError, TypeError, AttributeError, StopIteration, OverflowError) as error:
+        except (FileNotFoundError, LookupError) as error:  # no such command, or a plan without these windows
             problem = error
-    raise RuntimeError(f"사용량을 읽지 못함({type(problem).__name__})")
+            break
+        except (OSError, ValueError, TypeError, AttributeError, StopIteration, OverflowError) as error:
+            problem = error
+    detail = " ".join(f"{type(problem).__name__}: {problem}".split())[:120]  # one line, whatever the error says
+    raise RuntimeError(f"사용량을 읽지 못함({detail.rstrip(': ')})")
 
 
 def shown_state(found: dict, weekly: float, session: float) -> str:
