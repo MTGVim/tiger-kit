@@ -142,12 +142,3 @@ API 대상을 확인하되 비밀 값은 노출하지 않습니다. 기본 포�
 
 브라우저/버전, 대상, 관련된 경우 viewport/DPR, 작업 트리, 서버 프로세스/cwd, 자산 파이프라인과
 제공 버전 입증을 간결한 사실로 기록합니다.
-
-## 출처와 확인 범위
-
-2026-11-02에 [Chromium `d7abebf49569e8b6d1cd24fba645b1dec8fd6bf6`](https://github.com/chromium/chromium/blob/d7abebf49569e8b6d1cd24fba645b1dec8fd6bf6/chrome/browser/devtools/remote_debugging_server.cc)의
-loopback socket factory·port fallback·포트 0 처리와 같은 revision의 `remote_debugging_server_unittest.cc`를
-읽었습니다. **keep:** 제공자의 전송 방식과 실제 endpoint를 유지합니다. **adapt:** 직접 실행의
-실행 소유 PID/프로필 대조를 연결 전 관문으로 구체화합니다. **omit:** 고정 포트·주소 옵션만으로
-소유권을 보장하는 가정과 새 실행 관리 체계를 도입하지 않습니다. Chromium 테스트 실행과 실제
-브라우저의 포트 충돌 재현은 이 문서 확인으로 입증되지 않습니다.

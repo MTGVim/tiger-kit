@@ -67,6 +67,20 @@
   **adapt:** 성공한 기능을 같은 CLI 세션으로 대체합니다. **omit:** 비교적 쉬운 fixture의 성공을
   모든 앱의 보장으로 확대하거나 호환성 ID를 기술적 필수 의존성으로 취급하지 않습니다.
 
+- 원격 디버깅 연결(2026-11-02): [Chromium `d7abebf49569e8b6d1cd24fba645b1dec8fd6bf6`](https://github.com/chromium/chromium/blob/d7abebf49569e8b6d1cd24fba645b1dec8fd6bf6/chrome/browser/devtools/remote_debugging_server.cc)의
+  loopback socket factory·port fallback·포트 0 처리와 같은 revision의 `remote_debugging_server_unittest.cc`를
+  읽었습니다. **keep:** 제공자의 전송 방식과 실제 endpoint를 유지합니다. **adapt:** 직접 실행의
+  실행 소유 PID/프로필 대조를 연결 전 관문으로 구체화합니다. **omit:** 고정 포트·주소 옵션만으로
+  소유권을 보장하는 가정과 새 실행 관리 체계를 도입하지 않습니다. Chromium 테스트 실행과 실제
+  브라우저의 포트 충돌 재현은 이 문서 확인으로 입증되지 않습니다.
+
+- 프로토콜 화면 녹화(2026-11-02): [CDP `92be9c279a8ff3af17009705bb357241932128e4`의 Page](https://github.com/ChromeDevTools/devtools-protocol/blob/92be9c279a8ff3af17009705bb357241932128e4/pdl/domains/Page.pdl)와
+  같은 revision의 `Network.pdl` 시간 타입을 확인했습니다. **keep:** 이벤트별 ack·원래 시각·유휴
+  화면의 마지막 프레임 유지와 제공자 소유권을 유지합니다. **adapt:** 선택한 프로토콜의 실제 시간
+  필드와 움직임 구간의 전달 속도를 확인합니다. **omit:** 고정 30fps 수신 보장, optional 필드 지원
+  가정과 반복 스크린샷으로 동영상을 대체하는 동작은 도입하지 않습니다. 실제 브라우저의 screencast
+  프레임률은 프로토콜 명세만으로 검증되지 않습니다.
+
 <a id="playwright-cli"></a>
 ## Playwright CLI
 
