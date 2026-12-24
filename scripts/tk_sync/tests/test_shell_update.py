@@ -285,6 +285,17 @@ exports.removeSkills = async ([name]) => {
         self.assertIn('스킬 1개는 원본과 대조하지 못했습니다.', report())
         self.assertNotIn('원본과 같습니다', report())
 
+    @unittest.skipUnless(shutil.which('node'), 'Node required')
+    def test_global_update_helper_rejects_unknown_arguments_without_updating(self):
+        self.command('skills', 'printf "skills %s\\n" "$*" >> "$EVENTS"')
+        command = [shutil.which('node'), str(UPDATE.with_name('update-global-skills.mjs'))]
+        for args, code in ((('--help',), 0), (('-h',), 1), (('--al',), 1), (('--all', '--dry-run'), 1)):
+            with self.subTest(args=args):
+                result = subprocess.run([*command, *args], env=self.env, text=True, capture_output=True)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertIn('사용법:', result.stdout if code == 0 else result.stderr)
+                self.assertFalse(self.events.exists())
+
     def test_global_update_does_not_consume_input_for_retired_packages(self):
         self.command('npx.skills', 'if read -r line; then exit 5; fi')
         result = self.update(input_text='unexpected input\n')

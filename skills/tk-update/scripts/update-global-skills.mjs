@@ -371,8 +371,16 @@ async function main() {
     return failed ? 1 : 0;
 }
 
+const usage = '사용법: update-global-skills.mjs [--all | --snapshot-tigerkit | --summarize-tigerkit]';
+
 try {
-    if (process.argv[2] === '--snapshot-tigerkit') {
+    const args = process.argv.slice(2);
+    if (args.includes('--help')) {
+        console.log(usage);
+    } else if (args.length > 1
+        || (args.length && !['--all', '--snapshot-tigerkit', '--summarize-tigerkit'].includes(args[0]))) {
+        throw new Error(`알 수 없는 인자 ${args.join(' ')}\n${usage}`);
+    } else if (process.argv[2] === '--snapshot-tigerkit') {
         console.log(JSON.stringify(tigerKitSnapshot()));
     } else if (process.argv[2] === '--summarize-tigerkit') {
         summarizeTigerKit(JSON.parse(readFileSync(0, 'utf8')));
