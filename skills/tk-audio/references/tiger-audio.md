@@ -2,7 +2,7 @@
 
 ## 읽기 전용 확인
 
-Apple Silicon macOS와 Linux x86_64(glibc 2.28 이상)에서 `command -v uv`, `command -v git`, `command -v tiger-audio`를 확인합니다. CLI가 있으면 `tiger-audio --version`으로 0.0.3 이상인지 확인하고 `tiger-audio doctor --json`의 종료 코드와 선택한 엔진 상태를 읽습니다. 종료 코드 3이어도 선택하지 않은 엔진에만 문제가 있으면 이번 작업의 준비 여부는 선택한 엔진으로 판정합니다. `not_installed`는 첫 준비가 필요한 상태이며, `incomplete`이면 누락 항목을 확인합니다. 음성은 `supertonic.voices`에서 선택 화자를 확인하고, VoxCPM2를 쓰면 0.0.5 이상인지와 `voxcpm2`의 상태를 확인합니다. 음악은 `ace-step`의 `instrumental_ready` 또는 `vocal_ready`를 확인합니다. 음악이나 VoxCPM2의 실행 환경에 빌드가 필요하면 Mac의 명령줄 개발 도구 또는 Linux C/C++ 컴파일러를 확인합니다. 합성 경로가 여러 개라면 한 경로의 누락을 확인한 뒤에도 다른 선택 경로의 점검은 계속합니다. 엔진과 모델의 새 버전은 `check_backends.py tk-audio`가 설치본의 고정값을 읽어 확인합니다.
+Apple Silicon macOS와 Linux x86_64(glibc 2.28 이상)에서 `command -v uv`, `command -v git`, `command -v tiger-audio`를 확인합니다. CLI가 있으면 `tiger-audio --version`으로 0.0.3 이상인지 확인하고 `tiger-audio doctor --json`의 종료 코드와 선택한 엔진 상태를 읽습니다. 종료 코드 3이어도 선택하지 않은 엔진에만 문제가 있으면 이번 작업의 준비 여부는 선택한 엔진으로 판정합니다. `not_installed`는 첫 준비가 필요한 상태이며, `incomplete`이면 누락 항목을 확인합니다. 음성은 `supertonic.voices`에서 선택 화자를 확인하고, VoxCPM2를 쓰면 0.0.5 이상인지와 `voxcpm2`의 상태를, PulipTTS를 쓰면 0.0.6 이상인지와 `pulip`의 상태를 확인합니다. 음악은 `ace-step`의 `instrumental_ready` 또는 `vocal_ready`를 확인합니다. 음악이나 VoxCPM2의 실행 환경에 빌드가 필요하면 Mac의 명령줄 개발 도구 또는 Linux C/C++ 컴파일러를 확인합니다. 합성 경로가 여러 개라면 한 경로의 누락을 확인한 뒤에도 다른 선택 경로의 점검은 계속합니다. 엔진과 모델의 새 버전은 `check_backends.py tk-audio`가 설치본의 고정값을 읽어 확인합니다.
 
 설치나 다운로드가 필요하면 [외부 도구 준비](../../tk-skill-vet/references/external-tools.md)에 따라 출처, 설치 위치, 이번에 받을 모델과 용량을 확인합니다. CLI와 모델의 준비 범위가 함께 확정되면 필요한 항목을 한 번에 승인받거나 이전 승인을 재사용합니다. CLI 설치는 `uv tool install git+https://github.com/MTGVim/tiger-audio --python 3.12`, 기존 uv 설치본의 갱신은 `uv tool upgrade tiger-audio`를 사용합니다. 생성 명령은 부족한 자산을 자동으로 내려받으므로 실행 전에 선택한 엔진·화자·음악 모드의 승인 범위를 확인합니다. 기본 자산 경로는 `~/.tigeraudio/`이며, 검증한 기존 모델은 공식 안내의 `TIGER_AUDIO_MODEL_SOURCE`로 재사용할 수 있습니다. [설치, 다운로드와 모델 재사용](https://github.com/MTGVim/tiger-audio#첫-실행과-다운로드)
 
@@ -11,6 +11,7 @@ Apple Silicon macOS와 Linux x86_64(glibc 2.28 이상)에서 `command -v uv`, `c
 예시의 파일과 폴더는 실행 소유의 새 절대 경로로 바꿉니다.
 
 ```bash
+tiger-audio tts --file narration.txt --engine pulip --voice baram --split -o /absolute/clips --json
 tiger-audio tts --file narration.txt --lang ko --voice F2 --split -o /absolute/clips --json
 tiger-audio sfx "rain" --loop --duration 20 -o /absolute/rain.wav --json
 tiger-audio sfx --sound page/turn --n 2 -o /absolute/takes --json
@@ -18,6 +19,7 @@ tiger-audio sfx --set film -o /absolute/effects --json
 tiger-audio music "warm ambient piano" --duration 30 -o /absolute/music.wav --json
 ```
 
+- <a id="puliptts"></a>PulipTTS는 `--engine pulip`으로 쓰며 한국어만 읽습니다. 낭독 원고에서 영어, 버전 번호와 음수는 미리 한글 발음으로 적고 자막 원문은 그대로 둡니다. 결과의 `respell`은 사전에 없어 철자로 읽었거나 빠뜨린 말입니다. 그 말을 한글 발음으로 고쳐 해당 문장만 다시 합성합니다. 철자로 읽는 것이 맞는 약어는 그대로 둡니다.
 - <a id="voxcpm2"></a>감정을 연기하는 인물의 대사는 `--engine voxcpm2`로 만듭니다. 인물마다 목소리를 먼저 하나 만들고 그 WAV로 모든 대사를 읽어 같은 목소리를 유지합니다. 옵션과 예시, 내려받는 용량과 필요한 메모리는 `tiger-audio tts --help`에서 확인합니다. 메모리가 모자라 멈추면 오류의 `hint`를 따릅니다. Supertonic을 제안하면 목소리가 달라진다는 점을 알리고 바꿀지 확인합니다. 제안이 없으면 메모리를 확보할 때까지 합성을 멈춥니다.
 - 효과음은 설치된 카탈로그의 소리로만 만들며, 영어 설명에 그 소리가 따르지 못하는 조건이 있으면 종료 코드 2로 거절됩니다. `doctor`에서 `earshot`이 `ready`이면 만들기 전에 필요한 소리를 한 번에 검색해 ID와 설명을 확인합니다.
 

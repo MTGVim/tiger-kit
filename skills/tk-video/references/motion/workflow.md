@@ -11,7 +11,7 @@
 
 메인 세션은 사용자가 정한 대상, 시청 환경, 보여 줄 변화, 길이와 비율을 기획에 전달합니다. 추천할 근거가 있는 가역적 스타일과 연출은 방법과 이유를 한 줄로 알리고 적용합니다. [백엔드와 표현 선택](../../../tk-questioning/references/backend-decisions.md)에 따라 남은 결정을 고르고, 사용자 결정이 필요한 사항만 [공통 질문 기준](../../../tk-questioning/references/questions.md)에 따라 화면과 소리에 주는 차이를 설명하고 질문 도구로 하나씩 묻습니다.
 
-대사가 있으면 콘티에서 말하는 사람과 목소리를 정합니다. 해설 한 명이면 Supertonic 화자 하나로 끝까지 읽고, 화자가 여럿이거나 상황극이면 [화자 배정](../../../tk-audio/references/tts/workflow.md#cast)에 따라 나눕니다. 설명하기 좋은 영상을 목소리 때문에 상황극으로 바꾸지 않습니다. 고른 목소리는 한 줄로 공유하고 제작을 계속합니다.
+대사가 있으면 콘티에서 말하는 사람과 목소리를 정합니다. [화자 배정](../../../tk-audio/references/tts/workflow.md#cast)에 따라 해설 한 명이면 화자 하나로 끝까지 읽고, 화자가 여럿이거나 상황극이면 나눕니다. 설명하기 좋은 영상을 목소리 때문에 상황극으로 바꾸지 않습니다. 고른 목소리는 한 줄로 공유하고 제작을 계속합니다.
 
 [내레이션 선택](../video/workflow.md#narration-choice), [화자 선택](../../../tk-audio/references/tts/workflow.md#voice-selection)과 [미디어 선호와 자막 선택 기준](../media-preferences.md#caption-choice)을 적용합니다. 반복은 사용자가 요청한 경우에만 화면과 플레이어에 적용합니다.
 
