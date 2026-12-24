@@ -30,8 +30,8 @@ Git의 실제 worktree 최상위에서 `.tigerkit/`을 상태 루트로 사용�
 
 ## Git 외부 세션 기록
 
-Git 저장소 밖에서는 `session-resolve --cwd <절대 cwd>`와 `session-create --cwd <절대 cwd>`가 지정한 작업 디렉터리의 `.tigerkit/`을 사용합니다. 새 회고도 `retro_state.py prepare --cwd <절대 cwd>`가 작업 디렉터리의 `.tigerkit/retro/`에 준비합니다. Git 안에서는 실제 worktree 최상위를 사용합니다. 회고를 만들 때는 전역 보관 자료를 정리하지 않습니다.
+Git 저장소 밖에서는 `session-resolve --cwd <절대 cwd>`와 `session-create --cwd <절대 cwd>`가 지정한 작업 디렉터리의 `.tigerkit/`을 사용합니다. 새 회고도 `retro_state.py prepare --cwd <절대 cwd>`가 작업 디렉터리의 `.tigerkit/retro/`에 준비합니다. 상류용 회고 파일만 `~/.tigerkit/retro/<소유자>-<저장소>/`에 둡니다. Git 안에서는 실제 worktree 최상위를 사용합니다. 회고를 만들 때는 전역 보관 자료를 정리하지 않습니다.
 
 ## 기존 전역 자료와 정리
 
-기존 `~/.tigerkit/worktrees/`, `~/.tigerkit/sessions/`, `~/.tigerkit/retro/` 자료는 명시한 경로에서 열 수 있습니다. 이 자료와 레거시 worktree 자료의 조회·이전·정리·복원을 사용자가 명시적으로 요청했을 때만 [레거시 상태 이전과 정리](legacy-state.md)를 읽고 따릅니다.
+기존 `~/.tigerkit/worktrees/`, `~/.tigerkit/sessions/`와 `~/.tigerkit/retro/`의 이전 실행 폴더는 명시한 경로에서 열 수 있습니다. 이 자료와 레거시 worktree 자료의 조회·이전·정리·복원을 사용자가 명시적으로 요청했을 때만 [레거시 상태 이전과 정리](legacy-state.md)를 읽고 따릅니다.

@@ -14,9 +14,11 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from worktree_state import (StateError, project_directory, local_state_root, local_ignore, checked_directory,
-                            tree_files, maintenance, exclusive, WRITER_LOCK,
-                            identity, initialize_local_workspace)
+                            tree_files, maintenance, exclusive, info, WRITER_LOCK,
+                            identity, initialize_local_workspace, store)
 from retro_reports import KST, RUN_DATE_FORMAT, RUN_NAME, merged_report, outline, upstream_reports
+
+REPOSITORY = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)?")
 
 
 def cleanup(base, *, dry_run=False, selected=None):
@@ -76,15 +78,34 @@ def prepare_run(root, session, created):
     raise StateError("No free retro run directory")
 
 
+def upstream_path(repository, name):
+    """Upstream reports outlive the worktree: one file per run, moved to done/ once upstream has it."""
+    folder = store("retro", create=True) / repository
+    checked_directory(folder, create=True)
+    target = folder / f"{name}.md"
+    if any(info(path) is not None for path in (target, folder / "done" / target.name)):
+        raise StateError(f"Upstream report already exists: {target}")
+    return target
+
+
+def merge_output(args):
+    created = datetime.now(KST)
+    texts = {}
+    first_number = 1
+    for filename, reports in sorted(upstream_reports(args.runs).items()):
+        texts[filename] = merged_report(filename, reports, args.session, created, first_number)
+        first_number += sum(len(rows) for _, rows in reports)
+    name = f"{created.strftime(RUN_DATE_FORMAT)}-{args.session}"
+    targets = {upstream_path(Path(filename).stem, name): text for filename, text in texts.items()}
+    for target, text in targets.items():
+        with target.open("x", encoding="utf-8") as report:
+            report.write(text)
+    return {"files": [str(target) for target in targets]}
+
+
 def prepare_output(args):
     created = datetime.now(KST)
-    files = {}
-    if args.command == "merge":
-        first_number = 1
-        for filename, reports in sorted(upstream_reports(args.runs).items()):
-            files[filename] = merged_report(filename, reports, args.session, created, first_number)
-            first_number += sum(len(rows) for _, rows in reports)
-    template = outline("<주제>", args.session, created) if args.session and not files else None
+    template = outline("<주제>", args.session, created) if args.session else None
     cwd, is_git = project_directory(args.cwd)
     state = local_state_root(cwd, is_git=is_git, create=True)
     with exclusive(state / WRITER_LOCK):
@@ -100,20 +121,12 @@ def prepare_output(args):
         run = prepare_run(root, args.session, created)
         result["run"] = str(run)
         with exclusive(run / WRITER_LOCK):
-            if args.upstream or files:
-                checked_directory(run / "upstream", create=True)
-            if template is not None:
-                target = run / ".template.md"
-                target.write_text(template, encoding="utf-8")
-                result["template"] = str(target)
-            if files:
-                paths = []
-                for filename, text in sorted(files.items()):
-                    target = run / "upstream" / filename
-                    with target.open("x", encoding="utf-8") as report:
-                        report.write(text)
-                    paths.append(str(target))
-                result["files"] = paths
+            target = run / ".template.md"
+            target.write_text(template, encoding="utf-8")
+            result["template"] = str(target)
+            if args.upstream:
+                result["upstream"] = [str(upstream_path(repository.replace("/", "-"), run.name))
+                                      for repository in args.upstream]
         return result
 
 
@@ -122,15 +135,18 @@ def main():
     p.add_argument("command", choices=("prepare", "merge", "cleanup", "cleanup-plan"))
     p.add_argument("--cwd", type=Path, default=Path.cwd())
     p.add_argument("--session", help="first eight characters of the session identifier")
-    p.add_argument("--upstream", action="store_true", help="create a run-specific upstream directory")
+    p.add_argument("--upstream", action="append", metavar="OWNER/REPO",
+                   help="also return where this run's report for that repository goes")
     p.add_argument("--run", type=Path, help="absolute path of the approved legacy retro run")
-    p.add_argument("--runs", nargs="+", type=Path, help="absolute paths of the source retro runs to merge")
+    p.add_argument("--runs", nargs="+", type=Path, help="absolute paths of the source retro runs or upstream report files to merge")
     args=p.parse_args()
     if args.session is not None and (args.command not in ("prepare", "merge")
                                      or not re.fullmatch(r"[A-Za-z0-9_-]{1,8}", args.session)):
         p.error("--session requires prepare or merge and a 1–8 character session identifier")
     if args.upstream and not (args.command == "prepare" and args.session):
         p.error("--upstream requires prepare with --session")
+    if any(not REPOSITORY.fullmatch(repository) for repository in args.upstream or ()):
+        p.error("--upstream requires <owner>/<repo>")
     if args.command == "merge" and not (args.runs and args.session):
         p.error("merge requires --session and --runs")
     if args.runs and args.command != "merge":
@@ -151,7 +167,7 @@ def main():
                 raise StateError(f"Approved retro run is missing or no longer eligible: {args.run}")
             result = {"candidates": removed} if args.command == "cleanup-plan" else {"root": None, "removed": removed}
         else:
-            result = prepare_output(args)
+            result = merge_output(args) if args.command == "merge" else prepare_output(args)
         print(json.dumps(result, ensure_ascii=False))
     except PermissionError as exc:
         path = exc.filename or args.cwd

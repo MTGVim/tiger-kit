@@ -2,7 +2,7 @@
 
 사용자가 기존 전역 상태나 레거시 worktree 자료의 조회·이전·정리·복원을 명시적으로 요청했을 때 [worktree 상태 경로](worktree-state.md)와 함께 적용합니다.
 
-기존 `~/.tigerkit/worktrees/`, `~/.tigerkit/sessions/`, `~/.tigerkit/retro/` 자료는 명시한 경로에서 열 수 있습니다. 이전이나 정리는 정확한 대상과 별도 승인을 확인한 뒤에만 수행합니다. 기존 세션은 `worktree_state.py session-inventory`로 읽기 전용으로 확인합니다. 회고는 [tk-retro](../../../../tk-retro/SKILL.md)의 전역 회고 정리 절차를 따릅니다. 세션 기록 중 사용자가 정리를 요청한 경로는 `session-cleanup-plan <key> [<key> ...]`의 원본 경로와 대조하고, 별도 승인 뒤 같은 키와 토큰으로 `session-cleanup-apply <key> [<key> ...] --approve <token>`을 실행해 휴지통으로 옮깁니다. 회고는 사용자가 승인한 절대 경로 하나를 `retro_state.py cleanup --run <절대 경로>`에 전달합니다. 도우미는 같은 경로의 적격 여부를 다시 확인합니다. 아래 레거시 이전 도구는 로컬 상태가 이미 활성화된 작업 디렉터리를 보호합니다.
+기존 `~/.tigerkit/worktrees/`, `~/.tigerkit/sessions/`와 `~/.tigerkit/retro/`의 이전 실행 폴더는 명시한 경로에서 열 수 있습니다. `~/.tigerkit/retro/<소유자>-<저장소>/`에 있는 상류 회고 파일은 지금 쓰는 자료이므로 이전하거나 정리하지 않습니다. 이전이나 정리는 정확한 대상과 별도 승인을 확인한 뒤에만 수행합니다. 기존 세션은 `worktree_state.py session-inventory`로 읽기 전용으로 확인합니다. 회고는 [tk-retro](../../../../tk-retro/SKILL.md)의 전역 회고 정리 절차를 따릅니다. 세션 기록 중 사용자가 정리를 요청한 경로는 `session-cleanup-plan <key> [<key> ...]`의 원본 경로와 대조하고, 별도 승인 뒤 같은 키와 토큰으로 `session-cleanup-apply <key> [<key> ...] --approve <token>`을 실행해 휴지통으로 옮깁니다. 회고는 사용자가 승인한 절대 경로 하나를 `retro_state.py cleanup --run <절대 경로>`에 전달합니다. 도우미는 같은 경로의 적격 여부를 다시 확인합니다. 아래 레거시 이전 도구는 로컬 상태가 이미 활성화된 작업 디렉터리를 보호합니다.
 
 실행 전에 설치된 관련 소비 스킬을 같은 새 판본으로 맞추고 구 판본의 writer를 종료합니다. 구 writer는 새 lock에 협조하지 않습니다. 활성 writer, lock이나 파일 충돌이 확인되면 데이터를 보존합니다.
 

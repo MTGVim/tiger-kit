@@ -1,6 +1,7 @@
 import ast
 from importlib.machinery import PathFinder
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -42,6 +43,8 @@ class InstalledScriptTests(unittest.TestCase):
             installed.mkdir()
             source, target = SKILLS / "tk-retro", installed / "tk-retro"
             shutil.copytree(source, target)
+            home = root / "home"
+            home.mkdir()
             for is_git in (False, True):
                 with self.subTest(is_git=is_git):
                     project = root / ("git-project" if is_git else "project")
@@ -50,13 +53,14 @@ class InstalledScriptTests(unittest.TestCase):
                         subprocess.run(["git", "init", "-q"], cwd=project, check=True)
                     result = subprocess.run(
                         [sys.executable, "-I", "-B", str(target / "scripts/retro_state.py"), "prepare",
-                         "--cwd", str(project), "--session", "test", "--upstream"],
-                        cwd=project, capture_output=True, text=True,
+                         "--cwd", str(project), "--session", "test", "--upstream", "owner/repo"],
+                        env={**os.environ, "HOME": str(home)}, cwd=project, capture_output=True, text=True,
                     )
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    run = Path(json.loads(result.stdout)["run"])
+                    prepared = json.loads(result.stdout)
+                    run = Path(prepared["run"])
                     self.assertEqual(run.parent, project / ".tigerkit/retro")
-                    self.assertTrue((run / "upstream").is_dir())
+                    self.assertEqual(prepared["upstream"], [str(home / ".tigerkit/retro/owner-repo" / f"{run.name}.md")])
 
 
     def test_bundled_worktree_state_matches_its_source(self):

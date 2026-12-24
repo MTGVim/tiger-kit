@@ -20,6 +20,12 @@ class RetroStateTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
+        self.home = self.root / "home"
+        self.home.mkdir()
+        home = patch.dict(os.environ, {"HOME": str(self.home), "USERPROFILE": str(self.home)})
+        home.start()
+        self.addCleanup(home.stop)
+        self.reports = self.home / ".tigerkit" / "retro"
 
     def invoke(self, command, *args, cwd=None, check=True):
         return subprocess.run(
@@ -37,10 +43,12 @@ class RetroStateTests(unittest.TestCase):
                     subprocess.run(["git", "init", "-q", str(project)], check=True)
                     cwd = project / "nested"
                     cwd.mkdir()
-                response = json.loads(self.invoke("prepare", "--session", "abcdef12", "--upstream", cwd=cwd).stdout)
+                response = json.loads(self.invoke("prepare", "--session", "abcdef12",
+                                                  "--upstream", "Owner/Kit", cwd=cwd).stdout)
                 run = Path(response["run"])
                 self.assertEqual(run.parent, project / ".tigerkit" / "retro")
-                self.assertTrue((run / "upstream").is_dir())
+                self.assertEqual(response["upstream"], [str(self.reports / "Owner-Kit" / f"{run.name}.md")])
+                self.assertEqual(list((self.reports / "Owner-Kit").iterdir()), [])
                 self.assertFalse((run / "user-local.md").exists())
                 template = Path(response["template"]).read_text()
                 self.assertTrue(template.startswith("# 회고 · <주제> · 세션 abcdef12\n"))
@@ -78,14 +86,13 @@ class RetroStateTests(unittest.TestCase):
         source_directories = (first, first_file.parent, second, second_file.parent)
         prior_directories = {path: path.stat().st_mtime_ns for path in source_directories}
         result = json.loads(self.invoke("merge", "--session", "merge123", "--runs", str(first), str(second)).stdout)
-        run = Path(result["run"])
-        self.assertNotIn(run, (first, second))
-        output = run / "upstream"
-        self.assertEqual({file.name for file in output.iterdir()}, {"TigerKit.md", "OtherRepo.md"})
-        merged = (output / "TigerKit.md").read_text()
+        outputs = {Path(file).parent.name: Path(file) for file in result["files"]}
+        self.assertEqual(set(outputs), {"TigerKit", "OtherRepo"})
+        self.assertTrue(all(file.parent.parent == self.reports for file in outputs.values()))
+        merged = outputs["TigerKit"].read_text()
         self.assertIn("| 2 | 대상 | 문제 \\| 재현 | 조치 A | `dda138cd:#4` | #3 |", merged)
         self.assertIn("| 3 | 대상 | 문제 \\| 재현 | 조치 B | `f784d73c:#8` | #2 |", merged)
-        other = (output / "OtherRepo.md").read_text()
+        other = outputs["OtherRepo"].read_text()
         self.assertIn("| 1 | 별도 | 이슈 | 조치 C | `f784d73c:#6` | - |", other)
         self.assertIn("2026-12-10 13:17:15", merged)
         self.assertIn("2026-12-10 13:38:49", merged)
@@ -105,6 +112,54 @@ class RetroStateTests(unittest.TestCase):
         merged = Path(result["files"][0]).read_text(encoding="utf-8")
         self.assertRegex(merged, r"`dda138cd` .*\| 원본 파일에 있음 \|\n.*`f784d73c` .*\| - \|")
         self.assertNotIn("PATCHBODY", merged)
+
+    def test_merge_groups_older_file_names_by_the_repository_in_the_heading(self):
+        heading = "| 1 | {0} | 문제 | 조치 |\n"
+        runs = []
+        for name, repository in (("2026-12-10-131715-dda138cd", "kit"), ("2026-12-10-133849-f784d73c", "Owner-Kit")):
+            run, report = self.source_run(name, repository, heading.format(repository))
+            report.write_text(report.read_text(encoding="utf-8").replace("# 원본\n", "# 원본\n\n**📤 upstream · Owner/Kit**\n"),
+                              encoding="utf-8")
+            runs.append(str(run))
+        result = json.loads(self.invoke("merge", "--session", "merge123", "--runs", *runs).stdout)
+        self.assertEqual([Path(file).parent for file in result["files"]], [self.reports / "Owner-Kit"])
+
+    def test_merge_reads_upstream_reports_from_the_home_folder_and_done(self):
+        rows = "# 원본\n\n- 세션: `{0}`\n\n| # | 대상 | 이슈 | 해결방안 |\n| --- | --- | --- | --- |\n| 1 | {0} | 문제 | 조치 |\n"
+        folder = self.reports / "Owner-Kit"
+        (folder / "done").mkdir(parents=True)
+        left = folder / "2026-12-10-131715-dda138cd.md"
+        finished = folder / "done" / "2026-12-10-133849-f784d73c.md"
+        left.write_text(rows.format("dda138cd"), encoding="utf-8")
+        finished.write_text(rows.format("f784d73c"), encoding="utf-8")
+        for path in (self.home / ".tigerkit", self.reports, folder, folder / "done"):
+            path.chmod(0o700)
+        result = json.loads(self.invoke("merge", "--session", "merge123", "--runs", str(left), str(finished)).stdout)
+        self.assertEqual([Path(file).parent for file in result["files"]], [folder])
+        merged = Path(result["files"][0]).read_text(encoding="utf-8")
+        self.assertIn("| 1 | dda138cd | 문제 | 조치 | `dda138cd:#1` | - |", merged)
+        self.assertIn("| 2 | f784d73c | 문제 | 조치 | `f784d73c:#1` | - |", merged)
+        lock = folder / ".worktree-write.lock"
+        lock.mkdir()
+        busy = self.invoke("merge", "--session", "merge456", "--runs", str(left), check=False)
+        self.assertIn("active writer", busy.stderr)
+
+    def test_upstream_names_stay_inside_the_retro_folder(self):
+        for name in ("../escape", ".hidden/kit", "a/b/c", "owner/"):
+            with self.subTest(name=name):
+                result = self.invoke("prepare", "--session", "abcdef12", "--upstream", name, check=False)
+                self.assertEqual(result.returncode, 2)
+        self.assertFalse(self.reports.exists())
+
+    def test_cleanup_never_lists_upstream_reports(self):
+        folder = self.reports / "Owner-Kit"
+        folder.mkdir(parents=True)
+        report = folder / "2000-01-01-000000-abcd1234.md"
+        report.write_text("keep", encoding="utf-8")
+        os.utime(report, (1, 1))
+        for path in (self.home / ".tigerkit", self.reports, folder):
+            path.chmod(0o700)
+        self.assertEqual(json.loads(self.invoke("cleanup-plan").stdout), {"candidates": []})
 
     def test_merge_accepts_findings_rows_without_a_trailing_pipe(self):
         run, _ = self.source_run("2026-12-10-131715-dda138cd", "TigerKit",
@@ -138,7 +193,7 @@ class RetroStateTests(unittest.TestCase):
         result = self.invoke("merge", "--session", "merge123", "--runs", str(run), check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Unsafe file", result.stderr)
-        self.assertFalse((self.root / ".tigerkit" / "retro").exists())
+        self.assertFalse(self.reports.exists())
 
     def test_merge_rejects_source_changes_even_after_a_writer_releases_its_lock(self):
         base = self.root
@@ -186,7 +241,7 @@ class RetroStateTests(unittest.TestCase):
                         loaded["main"]()
                 self.assertEqual(caught.exception.code, 1)
                 self.assertIn("Source retrospective changed during collection", stderr.getvalue())
-                self.assertFalse((self.root / ".tigerkit" / "retro").exists())
+                self.assertFalse(self.reports.exists())
 
     def test_merge_rejects_a_symlink_upstream_directory(self):
         run, report = self.source_run("2026-12-10-131715-dda138cd", "TigerKit",
@@ -197,7 +252,7 @@ class RetroStateTests(unittest.TestCase):
         result = self.invoke("merge", "--session", "merge123", "--runs", str(run), check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Unsafe directory", result.stderr)
-        self.assertFalse((self.root / ".tigerkit" / "retro").exists())
+        self.assertFalse(self.reports.exists())
 
     def test_prepare_without_session_creates_only_root(self):
         response = json.loads(self.invoke("prepare").stdout)
