@@ -509,20 +509,18 @@ def scene_audio(scenes: list, root: Path, stage: Path, env: dict, ffmpeg: str) -
 caption_layout = style_module.caption_layout
 
 
-def caption_text(value: str) -> str:
-    # Keep authored line breaks without allowing blank lines to split subtitle cues.
-    return html.escape(style_module.caption_body(value), quote=False)
-
-
 def caption_srt(captions):
+    # FFmpeg never decodes entities in SRT but drops <String> as a tag; U+2060 keeps it literal.
+    # The same mark tells a literal &lt; from the escaped < of SRT files made before this.
     return "\n\n".join(f"{i+1}\n{srt_time(c['start_ms'])} --> {srt_time(c['end_ms'])}\n" +
-                       caption_text(c["text"]) for i, c in enumerate(captions)) + "\n"
+                       re.sub(r"<(?=[^<>]*>)|&(?=(?:amp|lt|gt);)", "\\g<0>\u2060", style_module.caption_body(c["text"]))
+                       for i, c in enumerate(captions)) + "\n"
 
 
 def caption_vtt(captions):
     return "WEBVTT\n\n" + "\n\n".join(
         f"{i + 1}\n{srt_time(c['start_ms']).replace(',', '.')} --> {srt_time(c['end_ms']).replace(',', '.')}\n" +
-        caption_text(c["text"]) for i, c in enumerate(captions)) + "\n"
+        html.escape(style_module.caption_body(c["text"]), quote=False) for i, c in enumerate(captions)) + "\n"
 
 
 def band_caption_boxes(captions, band_filter, width, height, ffmpeg, stage, env):

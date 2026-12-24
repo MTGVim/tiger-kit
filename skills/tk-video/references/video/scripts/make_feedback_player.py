@@ -66,6 +66,7 @@ def parse_srt(text, preserve_lines=False, decode_text=False):
         text = separator.join(line.strip() for line in lines[1:])
         if decode_text:
             text = re.sub(r"&(amp|lt|gt);", lambda match: unescape(match[0]), text)
+        text = re.sub("([<&])\u2060", r"\1", text)
         cues.append({"start_ms": start_ms, "end_ms": end_ms, "text": text})
     if not cues:
         raise ValueError("SRT has no cues")
@@ -309,6 +310,8 @@ def selftest():
     assert '"native_captions": true' in native and '첫 줄\\n둘째 줄' in native
     decoded = parse_srt("1\n00:00:00,000 --> 00:00:01,000\nA &amp; B &lt; C &amp;lt; D", decode_text=True)
     assert decoded[0]["text"] == "A & B < C &lt; D"
+    assert parse_srt("1\n00:00:00,000 --> 00:00:01,000\nList<\u2060String>")[0]["text"] == "List<String>"
+    assert parse_srt("1\n00:00:00,000 --> 00:00:01,000\n&\u2060lt; R&D", decode_text=True)[0]["text"] == "&lt; R&D"
     style = check_caption_style(style_module.spec(1920, 1080))
     overlay = render("시험", "clean.mp4", parse_srt(srt, preserve_lines=True), overlay_style=style)
     data = json.loads(re.search(r'<script id="fp-data" type="application/json">(.*?)</script>', overlay, re.S).group(1))
