@@ -53,7 +53,7 @@
 python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 --flash \
   --details <실행 소유 절대경로>/flash.json
 python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 \
-  --captions final.srt --details <실행 소유 절대경로>/layout.json
+  --captions final.srt --top .15 --details <실행 소유 절대경로>/layout.json
 python3 <tk-video>/references/video/scripts/scan_visual.py --video final.mp4 \
   --at 0,2.96,3,8.5 --sheet review-sheet.png
 python3 <tk-video>/references/video/scripts/scan_visual.py --images out/stills/*.png \
@@ -67,6 +67,7 @@ python3 <tk-video>/references/video/scripts/scan_visual.py --images out/stills/*
 `--flash`와 SRT 배치 검사(`--captions final.srt`)는 심볼릭 링크가 없는 실행 소유 디렉터리의 새 파일에 전체 JSON을 저장합니다(`--details <절대경로>/scan.json`). 표준 출력에서는 다음 요약만 확인합니다.
 
 - 밝기 검사에서는 후보 수와 모든 [변화 시각, 복귀 시각] 쌍(`flash_intervals_s`, 초)을 확인합니다. 밝기 변화량과 회복 비율은 파일에서 확인합니다.
+- 배치 검사의 `--top .15`는 화면 위 15%에 놓인 제목을 검사에서 뺍니다. 제목이 더 아래까지 내려오면 값을 늘립니다. 뺀 부분은 가장자리 검사에서도 빠지므로 제목 영역은 스틸로 확인합니다.
 - 배치 검사에서는 표본 수와 빈 화면·가장자리 후보 구간을 확인합니다. 프레임별 좌표는 파일에서 확인합니다.
 
 <a id="return"></a>
