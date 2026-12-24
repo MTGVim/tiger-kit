@@ -47,7 +47,7 @@ Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 �
 
 미설치 외부 도구는 실제로 사용할 작업의 담당 스킬에서 확인합니다. Open Artifacts도 [등록·조회가 필요할 때](../tk-artifacts/references/library.md#open-artifacts-준비와-복구) 확인합니다. 영상 도구인 Cinetic Studio는 영상 프로젝트마다 고정 커밋을 복사해 쓰므로 `full`에서도 갱신하지 않습니다. 버전은 TigerKit을 갱신할 때 함께 바뀌고 기존 프로젝트의 사본은 그대로 남습니다.
 
-갱신이 끝나면 `check_backends.py --all`로 설치된 스킬이 쓰는 외부 도구의 새 버전을 함께 보여 줍니다. 7일이 지난 항목만 조회하고, 알릴 것이 없으면 표시하지 않습니다. 새 버전이 나오면 [새 버전 확인](../tk-skill-vet/references/external-tools.md#new-versions)에 따라 알리고, 교체나 [시험](../tk-skill-vet/references/external-tools.md#trial-version)은 사용자가 요청할 때 진행합니다. 조회 실패는 갱신 결과에 영향을 주지 않습니다.
+갱신이 끝나면 `check_backends.py --all`로 설치된 스킬이 쓰는 외부 도구의 새 버전을 함께 보여 줍니다. 7일이 지난 항목만 조회하고, 알릴 것이 없으면 표시하지 않습니다. 새 버전이 나오면 [새 버전 확인](../tk-skill-vet/references/external-tools.md#new-versions)에 따라 알리고, 교체나 [시험](../tk-skill-vet/references/trial-version.md)은 사용자가 요청할 때 진행합니다. 조회 실패는 갱신 결과에 영향을 주지 않습니다.
 
 새 영상은 Cinetic Studio로 만듭니다. 예전 도구인 ExplainRoo를 npm 전역으로 설치해 두었다면 `full`에서 함께 갱신합니다. 기본 영상 도구를 되돌리는 방법은 [ExplainRoo로 되돌리기](../tk-video/references/explainroo-rollback.md)에 있습니다.
 

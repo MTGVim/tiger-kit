@@ -36,7 +36,7 @@ python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --prompt-file "$PROMPT_FILE
 python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --jobs "$JOBS_JSON"
 ```
 
-- 모델은 허깅페이스 캐시에서, `sd-cli`는 `PATH`와 `~/.local/share/tigerkit/stable-diffusion.cpp/build/bin`에서 찾습니다. 다른 곳에 있거나 같은 이름의 다른 파일이 둘 이상이면 `--sd-cli`, `--diffusion-model`, `--llm`, `--tokenizer`, `--vae` 가운데 오류에 나온 옵션으로 경로를 지정합니다. [시험 버전](../../tk-skill-vet/references/external-tools.md#trial-version)을 쓰는 프로젝트에서는 기록된 경로를 같은 옵션으로 넘기고 `used:` 줄과 대조합니다.
+- 모델은 허깅페이스 캐시에서, `sd-cli`는 `PATH`와 `~/.local/share/tigerkit/stable-diffusion.cpp/build/bin`에서 찾습니다. 다른 곳에 있거나 같은 이름의 다른 파일이 둘 이상이면 `--sd-cli`, `--diffusion-model`, `--llm`, `--tokenizer`, `--vae` 가운데 오류에 나온 옵션으로 경로를 지정합니다. [시험 버전](../../tk-skill-vet/references/trial-version.md)을 쓰는 프로젝트에서는 기록된 경로를 같은 옵션으로 넘기고 `used:` 줄과 대조합니다.
 - 크기는 768×768, 시드는 42가 기본이며 `--width`, `--height`, `--seed`로 바꿉니다. 출력은 부모 디렉터리가 존재하는 새 PNG 경로로 지정합니다.
 - 여러 장은 `[{"prompt": "...", "output": "a.png", "seed": 7}]` 형식의 파일을 `--jobs`로 넘깁니다. `seed`, `width`, `height`는 장마다 생략할 수 있고 출력 경로는 이 파일의 위치를 기준으로 합니다. 한 장씩 만들며 처음 실패한 장에서 멈춥니다. 다시 실행하면 이미 있는 출력은 건너뛰므로, 프롬프트를 바꾼 장은 새 출력 이름을 씁니다.
 
