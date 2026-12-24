@@ -6,7 +6,7 @@
 
 첫 근거를 쓰기 전에 [산출물 경로](../../../../tk-ask-repo/references/output-paths.md)에 따라 현재 worktree의 상태 루트와 실행 소유 경로를 확인합니다. 경로를 안전하게 확인할 수 없으면 파일 쓰기를 보류하고 `Unverifiable`을 반환합니다.
 
-바이너리 근거는 이번 실행이 소유한 `<state-root>/evidence/tk-browser-verify/<run-id>/`에 저장할 수 있습니다. 변경 전 기준 비교에는
+바이너리 근거는 이번 실행이 소유한 `<state-root>/evidence/tk-verify/<run-id>/`에 저장할 수 있습니다. 변경 전 기준 비교에는
 `baseline/`, `after/`와 변경 불가능한 `failed-<attempt>/` 하위 디렉터리를 사용합니다. **첫 스크린샷 전에** 실행 소유
 `README.md`를 생성하고 첫 줄에 `sensitive_regions: <selector 목록 | none(이유)>`를 실제 값으로
 기록합니다. 민감 영역 목록은 캡처 전 DOM/화면 상태의 안전한 점검으로 정하며 미가공 시험 이미지를

@@ -104,7 +104,7 @@ def build(path: Path, *, repo: Path, resolver: Path, single: bool = False) -> di
     if (not all(hasattr(os, name) for name in ("O_DIRECTORY", "O_NOFOLLOW"))
             or os.open not in os.supports_dir_fd):
         return {"status": "Skipped", "reason": "safe directory handles unavailable", "sheets": []}
-    with evidence_writer(repo, resolver, path, existing=True, owner="tk-browser-verify") as root:
+    with evidence_writer(repo, resolver, path, existing=True, owners=("tk-verify", "tk-browser-verify")) as root:
         return build_sheet(root, single=single)
 
 

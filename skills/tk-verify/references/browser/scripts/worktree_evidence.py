@@ -41,13 +41,13 @@ def state_root(repo: Path, resolver: Path) -> Path:
     return root
 
 
-def evidence_path(root: Path, output: Path, *, existing: bool, owner: str | None) -> Path:
+def evidence_path(root: Path, output: Path, *, existing: bool, owners: tuple[str, ...]) -> Path:
     if not output.is_absolute() or ".." in output.parts:
         raise ValueError("an absolute evidence path without parent traversal is required")
     relative = output.relative_to(root).parts
     if (len(relative) < 3 or relative[0] != "evidence"
             or any(part.startswith(".") for part in relative)
-            or (owner is not None and (len(relative) != 3 or relative[1] != owner))):
+            or (owners and (len(relative) != 3 or relative[1] not in owners))):
         raise ValueError("expected a run directory under the selected worktree's evidence root")
     directory = output if existing else output.parent
     while directory != root:
@@ -63,14 +63,14 @@ def evidence_path(root: Path, output: Path, *, existing: bool, owner: str | None
 
 @contextmanager
 def evidence_writer(repo: Path, resolver: Path, output: Path, *, existing: bool,
-                    owner: str | None = None):
+                    owners: tuple[str, ...] = ()):
     root = state_root(repo, resolver)
-    target = evidence_path(root, output, existing=existing, owner=owner)
+    target = evidence_path(root, output, existing=existing, owners=owners)
     lock = root / ".worktree-write.lock"
     lock.mkdir()
     try:
         if state_root(repo, resolver) != root:
             raise ValueError("worktree state changed before the evidence write")
-        yield evidence_path(root, target, existing=existing, owner=owner)
+        yield evidence_path(root, target, existing=existing, owners=owners)
     finally:
         lock.rmdir()
