@@ -415,6 +415,7 @@ export function classifyPullRequest({
   conflict,
   checksFailed,
   checksUnverifiable,
+  checksPending = false,
   decision,
   authorRespondedToChangeRequest,
   latestExternalActionable,
@@ -437,6 +438,7 @@ export function classifyPullRequest({
   if (latestExternalActionable) {
     return authorRespondedToLatestExternal ? 'awaiting_re_review' : 'needs_reply';
   }
+  if (checksPending) return 'checks_pending';
   if (decision === 'APPROVED') return 'approved';
   return 'pending_review';
 }
@@ -528,28 +530,33 @@ function checkState(repo, sha) {
   const checkRuns = ghList(`repos/${repo}/commits/${sha}/check-runs?per_page=100`, 'check_runs');
   const combined = ghObject(`repos/${repo}/commits/${sha}/status`);
   const failures = [];
+  const pending = [];
   if (checkRuns.ok) {
     for (const check of checkRuns.data) {
-      if (check.status === 'completed' && !SUCCESS_CONCLUSIONS.has(check.conclusion)) {
-        failures.push({
+      const completed = check.status === 'completed';
+      if (!completed || !SUCCESS_CONCLUSIONS.has(check.conclusion)) {
+        (completed ? failures : pending).push({
           kind: 'check_run',
           name: check.name,
-          state: check.conclusion,
+          state: completed ? check.conclusion : check.status,
           provider: checkProvider(check),
           app: check.app?.slug || check.app?.name || null,
         });
       }
     }
   }
-  if (combined.ok && ['failure', 'error'].includes(combined.data.state)) {
+  if (combined.ok) {
+    const failed = ['failure', 'error'].includes(combined.data.state);
+    // A combined state without statuses is also "pending", so only listed statuses count.
     for (const status of combined.data.statuses || []) {
-      if (['failure', 'error'].includes(status.state)) {
-        failures.push({ kind: 'status', name: status.context, state: status.state, provider: 'unknown' });
-      }
+      const item = { kind: 'status', name: status.context, state: status.state, provider: 'unknown' };
+      if (failed && ['failure', 'error'].includes(status.state)) failures.push(item);
+      else if (status.state === 'pending') pending.push(item);
     }
   }
   return {
     failures,
+    pending,
     errors: [checkRuns, combined].filter((result) => !result.ok).map((result) => result.error),
   };
 }
@@ -658,6 +665,7 @@ async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarker
       conflict: detail.data.mergeable_state === 'dirty',
       checksFailed: check.failures.length > 0,
       checksUnverifiable: check.errors.length > 0,
+      checksPending: check.pending.length > 0,
       decision: review.decision,
       authorRespondedToChangeRequest: Boolean(changeResponse),
       latestExternalActionable: reply.outstanding.length > 0 || reply.responded.length > 0,
@@ -675,6 +683,7 @@ async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarker
       summaryComment,
       replyEvidence: reply,
       failedChecks: check.failures,
+      pendingChecks: check.pending,
       checkErrors: check.errors,
       unresolvedThreads,
     }));

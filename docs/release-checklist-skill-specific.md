@@ -33,7 +33,7 @@
 
 ## PR 스윕 조회
 
-- `skills/tk-pr-sweep/scripts/triage.mjs`를 바꾸면 가짜 `gh`를 `PATH` 앞에 두고 실행해 확인합니다. 승인된 PR과 리뷰 대기 PR이 목록과 건수에 나오는지, 사람이 `LGTM`과 함께 쓴 수정 요청은 `needs_reply`가 되고 도구가 쓴 요약 댓글은 계속 제외되는지 대조합니다.
+- `skills/tk-pr-sweep/scripts/triage.mjs`를 바꾸면 가짜 `gh`를 `PATH` 앞에 두고 실행해 확인합니다. 승인된 PR과 리뷰 대기 PR이 목록과 건수에 나오는지, 사람이 `LGTM`과 함께 쓴 수정 요청은 `needs_reply`가 되고 도구가 쓴 요약 댓글은 계속 제외되는지 대조합니다. 끝나지 않은 check run과 `pending` 상태는 `checks_pending`으로 나오고, 상태 항목이 없는 PR은 대기로 나오지 않으며, 실패와 대기가 섞이면 실패가 먼저인지 확인합니다.
 
 ## 저장소 개선 회차
 

@@ -59,3 +59,5 @@ scheduler, 전역 lock, 용량 설정이나 원장을 만들지 않습니다. �
 ## 완료
 
 PR은 최종 triage가 필수 검사와 발행 상태, 처리 가능한 스레드의 종료, 모든 필수 검토자의 현재 재검토 요청 또는 요약 이후 검토(활성 `CHANGES_REQUESTED` 검토자와 현재 head의 `<!-- tigerkit:pr-rereview:<HEAD_SHA>:<LOGIN> -->` 마커에 명시된 검토자), 필요한 현재 head 요약 마커 `<!-- tigerkit:pr-summary:<HEAD_SHA> -->`를 입증할 때만 완료됩니다. 요약 본문은 담당 SKILL.md의 발행 계약에 따라 검증되어야 합니다.
+
+`checks_pending`이거나 `pendingChecks`가 비어 있지 않은 PR은 완료가 아니라 검사 대기로 보고합니다. push 직후 검사가 아직 등록되지 않았으면 검사 결과를 미확인으로 적습니다.
