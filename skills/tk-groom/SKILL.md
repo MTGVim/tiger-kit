@@ -2,7 +2,7 @@
 name: tk-groom
 description: "에이전트 환경의 기존 스킬·규칙·메모리·훅·플러그인과 런타임을 읽기 전용으로 점검하거나, 별도로 승인된 기계적 정리 작업을 할 때 사용합니다."
 disable-model-invocation: false
-argument-hint: "[<감사 범위>] [apply]"
+argument-hint: "[apply] [<감사 범위>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -15,7 +15,7 @@ metadata:
 ## 사용법
 
 ```text
-/tk-groom [<감사 범위>] [apply]
+/tk-groom [apply] [<감사 범위>]
 ```
 
 - `<감사 범위>`는 점검할 에이전트, 작업 디렉터리와 스킬·규칙·메모리·훅·플러그인·런타임 범위를 나타냅니다. 생략하면 현재 호스트와 설치 상태를 가볍게 확인합니다.
@@ -24,6 +24,7 @@ metadata:
 ```text
 /tk-groom
 /tk-groom Claude Code의 스킬과 훅을 점검해 줘
+/tk-groom apply Claude Code의 중복 훅
 ```
 
 ## 공통 저작 품질 관문

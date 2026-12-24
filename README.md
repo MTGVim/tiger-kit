@@ -146,7 +146,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) | `hybrid` | 아이디어와 제품 설계를 논의하고 미결 사항이 있는 티켓 초안도 대화에서 정리합니다. 필요하면 UI 배치와 시제품을 비교합니다. |
 | [tk-inquiry](skills/tk-inquiry/SKILL.md) | `hybrid` | 다른 담당자에게 보낼 질문이나 받은 질문에 대한 답글 초안을 작성합니다. |
 | [tk-adhd](skills/tk-adhd/SKILL.md) | `hybrid` | 현재 맥락을 복구하고 사용자·에이전트의 다음 행동을 구분하며 잘못된 판단도 읽기 전용으로 교정합니다. |
-| [tk-rewrite](skills/tk-rewrite/SKILL.md) | `hybrid` | 기존 글을 요청에 맞춰 다듬습니다. `--mode check`로 글을 검수합니다. |
+| [tk-rewrite](skills/tk-rewrite/SKILL.md) | `hybrid` | 기존 글을 요청에 맞춰 다듬습니다. `mode check`로 글을 검수합니다. |
 
 ### 세션·환경 관리
 

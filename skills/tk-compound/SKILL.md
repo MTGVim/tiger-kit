@@ -2,7 +2,7 @@
 name: tk-compound
 description: "[user] 여러 완료 PR과 관련 세션 이력에 나타난 반복 문제와 재발 방지 기회를 분석하는 명시 호출 전용 읽기 전용 회고입니다. 단일 PR 리뷰·세션 회고·일반 구현 완료에 자동 연결하지 않습니다."
 license: MIT
-argument-hint: "[--since <기간>] [--focus <범주>] [<PR>...]"
+argument-hint: "[since <기간>] [focus <범주>] [<PR>...]"
 disable-model-invocation: true
 metadata:
   tigerkit:
@@ -16,15 +16,15 @@ metadata:
 ## 사용법
 
 ```text
-/tk-compound [--since <기간>] [--focus <범주>] [<PR>...]
+/tk-compound [since <기간>] [focus <범주>] [<PR>...]
 ```
 
-- `--since <기간>` · 리뷰 활동 기간을 지정합니다. 기본값은 최근 30일입니다.
-- `--focus <범주>` · 진단 범주를 지정합니다.
+- `since <기간>` · 리뷰 활동 기간을 지정합니다. 기본값은 최근 30일입니다.
+- `focus <범주>` · 진단 범주를 지정합니다.
 
 ```text
-/tk-compound --since 30d --focus testing
-/tk-compound --focus review 124 135
+/tk-compound since 30d focus testing
+/tk-compound focus review 124 135
 ```
 
 완료된 PR의 반복 문제를 읽기 전용으로 조사합니다. 현재 세션의 작업 과정은 tk-retro가 담당합니다.
@@ -54,7 +54,7 @@ metadata:
 <a id="scope-and-evidence"></a>
 ## 범위와 근거
 
-`--since <기간>`은 리뷰 활동 기간을 덮어쓰고, `--focus <범주>`는 진단 주제의
+`since <기간>`은 리뷰 활동 기간을 덮어쓰고, `focus <범주>`는 진단 주제의
 범위를 좁힙니다(예: `testing` 또는 `review`). 명시적인 PR은 후보 집합을 제한합니다.
 잘못되거나 상충하는 수식 인수는 확인이 필요합니다.
 

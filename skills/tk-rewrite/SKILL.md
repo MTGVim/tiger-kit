@@ -2,7 +2,7 @@
 name: tk-rewrite
 description: "이미 작성된 글이나 답변을 사용자가 원하는 어조·뉘앙스·독자·상황에 맞게 다듬습니다. 더 부드럽게·단호하게·자연스럽게, AI 말투 제거, 글 구성 개선과 검토 요청에 사용합니다. 새 설명 자료 제작, 세션 조회, 코드 수정에는 사용하지 않습니다."
 disable-model-invocation: false
-argument-hint: "[<글 또는 문서>] [--mode tone|nuance|structure|deslop|check]"
+argument-hint: "[mode tone|nuance|structure|deslop|check] [<글 또는 문서>]"
 metadata:
   tigerkit:
     kind: hybrid
@@ -16,14 +16,14 @@ metadata:
 ## 사용법
 
 ```text
-/tk-rewrite [<글 또는 문서>] [--mode tone|nuance|structure|deslop|check]
+/tk-rewrite [mode tone|nuance|structure|deslop|check] [<글 또는 문서>]
 ```
 
-- `--mode` · 말투(`tone`), 뉘앙스(`nuance`), 구조(`structure`), AI 말투 제거(`deslop`), 검수(`check`) 중 요청을 구체화합니다. 기존 값 `review`도 `check`와 동일하게 처리합니다.
+- `mode` · 말투(`tone`), 뉘앙스(`nuance`), 구조(`structure`), AI 말투 제거(`deslop`), 검수(`check`) 중 요청을 구체화합니다. 기존 값 `review`도 `check`와 동일하게 처리합니다.
 
 ```text
-/tk-rewrite 이 문단을 조금 더 단호하게 써 줘 --mode tone
-/tk-rewrite --mode check
+/tk-rewrite mode tone 이 문단을 조금 더 단호하게 써 줘
+/tk-rewrite mode check
 ```
 
 기존 글의 의도와 사실을 보존합니다. 새 독립 설명 자료 제작은 tk-artifacts가 담당합니다.
@@ -48,7 +48,7 @@ metadata:
 <a id="intent-first"></a>
 ## 요청한 어조와 뉘앙스부터 반영
 
-`--mode`와 사용자가 지정한 독자·관계·쓰임·앞선 맥락을 우선합니다. 필요한 미결 사항만 묻습니다. ‘다듬어줘’는 최소한으로 고치고 이미 명확한 대목은 유지합니다.
+`mode`와 사용자가 지정한 독자·관계·쓰임·앞선 맥락을 우선합니다. 필요한 미결 사항만 묻습니다. ‘다듬어줘’는 최소한으로 고치고 이미 명확한 대목은 유지합니다.
 
 - `tone`·`nuance`는 강도·거리감·공손함을 조절합니다. 기본적으로 내용과 순서를 유지하며 어조만 바꾸면 구조 재편을 생략합니다. 부드럽게 써도 요청과 기한을 남기고, 단호하게 써도 근거 없는 위협·확신·요구는 보태지 않습니다. 사실이나 주장 변경은 명시적으로 요청한 경우만 검토합니다. 책임·계획·승인·합의를 바꾸려면 근거가 필요합니다.
 - `structure`는 이해에 필요한 정보 순서와 문단을 조정합니다. 구조만 바꾸면 가능한 한 표현을 유지하고 문체 교정은 건너뜁니다. 요약·전면 재구성은 요청 범위에서만 합니다.

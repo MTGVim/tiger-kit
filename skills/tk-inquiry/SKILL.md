@@ -2,7 +2,7 @@
 name: tk-inquiry
 description: "사용자가 답할 수 없는 사실이나 결정을 다른 담당자에게 묻기 위한 Slack 메시지, GitHub 댓글, Jira 댓글, 이메일 또는 문서용 질문 초안을 작성합니다. 받은 질문이나 제보에 보낼 답글 초안도 작성합니다. 답변을 요구하지 않는 공지나 공유 메시지는 tk-writing 기준으로 작성합니다. 현재 사용자와 결정을 확정하는 tk-brainstorm, 메시지 전송, 이슈 수정은 담당하지 않습니다."
 disable-model-invocation: false
-argument-hint: "<수신자와 필요한 답 또는 답할 메시지> [--channel slack|github|jira|email|markdown] [--save [<경로>]]"
+argument-hint: "[channel slack|github|jira|email|markdown] [save [<경로>]] <수신자와 필요한 답 또는 답할 메시지>"
 metadata:
   tigerkit:
     kind: hybrid
@@ -15,15 +15,15 @@ metadata:
 ## 사용법
 
 ```text
-/tk-inquiry <수신자와 필요한 답 또는 답할 메시지> [--channel slack|github|jira|email|markdown] [--save [<경로>]]
+/tk-inquiry [channel slack|github|jira|email|markdown] [save [<경로>]] <수신자와 필요한 답 또는 답할 메시지>
 ```
 
-- `--channel` · 초안을 붙여 넣을 채널을 정합니다.
-- `--save` · 초안을 Markdown 파일로 저장합니다. 경로를 생략하면 산출물 경로 기준을 적용합니다.
+- `channel` · 초안을 붙여 넣을 채널을 정합니다. `slack`, `github`, `jira`, `email`, `markdown` 중 하나를 씁니다.
+- `save` · 초안을 Markdown 파일로 저장합니다. 경로를 생략하면 산출물 경로 기준을 적용합니다.
 
 ```text
-/tk-inquiry 배포 담당자에게 롤백 기준을 물어봐 줘 --channel slack
-/tk-inquiry API 팀에 삭제 정책을 묻는 초안을 작성해 줘 --save questions.md
+/tk-inquiry channel slack 배포 담당자에게 롤백 기준을 물어봐 줘
+/tk-inquiry save questions.md API 팀에 삭제 정책을 묻는 초안을 작성해 줘
 /tk-inquiry 이 제보에 보낼 답글을 써 줘 <스레드 링크>
 ```
 
@@ -53,7 +53,7 @@ metadata:
 2. 기존 이슈·스레드라면 정확한 이력과 제공된 대화를 읽고 참여자·모순·평소 말투를 확인합니다. 접근할 수 없으면 한계를 밝히고 제공된 근거만 씁니다. 작성 직전 상대의 메시지를 처음부터 대조해 이미 답한 질문은 뺍니다. 말줄임표·예시 목록은 같은 반복이 문맥에서 확인될 때만 확장합니다. 해석이나 반복 범위에 따라 후속 행동이 달라질 때만 해당 부분을 한 줄로 확인합니다.
 3. 문체·양식·프로젝트 정책이 중요하면 [설정](references/configuration.md)을 읽습니다. 사용자 템플릿과 해당 `questionnaire` 정책을 정확히 따릅니다. 스레드에 요청자의 글이 없으면 사용자 문체 지침이나 `questionnaire.policy`를 적용합니다. 둘 다 없을 때만 같은 공간에서 접근 가능한 최근 요청자 메시지 몇 개를 참고합니다. 근거가 없으면 정중한 중립 어조를 쓰고 초안 뒤에 알립니다. 승인된 출처와 해당 이력·설정·템플릿을 확인하고도 전달에 중요한 사용자 몫의 정보가 빠졌을 때만 수신자·채널·필요한 회신 등을 하나씩 묻습니다. 직접 찾지 못한 필수 양식만 요청합니다. 수신자만 아는 답은 사용자에게 묻지 않습니다.
 4. 다음 행동을 바꾸는 답 하나를 중심으로 질문을 씁니다. 원래 대화 없이 답할 만큼 맥락을 담고 읽기 쉬울 때만 묶습니다. 수신자가 열 수 있는 상세 문서에 설명이 있으면 링크를 붙이고 본문은 채널별 분량에 맞게 줄입니다. 아래 수신자·근거·채널 조건을 함께 적용합니다.
-5. `--channel`이 지정한 채널 또는 요청에서 확인된 목적지의 참조만 읽습니다. [Slack](references/channels/slack.md),
+5. `channel`로 지정한 채널 또는 요청에서 확인된 목적지의 참조만 읽습니다. [Slack](references/channels/slack.md),
    [GitHub](references/channels/github.md), [Jira](references/channels/jira.md),
    [이메일](references/channels/email.md) 또는 [Markdown](references/channels/markdown.md)입니다.
    해당 서식과 멘션 규칙을 적용합니다. 설정된 템플릿은 이 서식 역할에만 사용합니다.
@@ -63,7 +63,7 @@ metadata:
    실제 목적지에 붙여 넣을 수 있으며, 그대로 출력되어 버리는 채팅 전용 마크업이 없는 텍스트를
    사용합니다. clipboard 도구가 있으면 마지막에 복사를 제안하고 사용자가 수락한 뒤에만 복사합니다.
    복사는 게시가 아닙니다. 명시적 저장 요청이 있고 산출물 경로 안전 점검을 마친 뒤에만 Markdown
-   파일을 만듭니다. `--save <경로>`는 해당 출력 경로를 지정합니다. `--save`에서 경로를 생략하면 [산출물 경로](#artifact-paths)의 기준을 적용합니다. 모든 메시지에 산출물을 만들지 않습니다.
+   파일을 만듭니다. `save <경로>`는 해당 출력 경로를 지정합니다. `save`에서 경로를 생략하면 [산출물 경로](#artifact-paths)의 기준을 적용합니다. 모든 메시지에 산출물을 만들지 않습니다.
 
 <a id="reply-draft"></a>
 ## 답글 초안
