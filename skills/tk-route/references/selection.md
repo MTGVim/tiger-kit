@@ -98,6 +98,6 @@ python3 scripts/recommend_models.py /absolute/path/research.json --preview --con
 
 ## 4. 지원 및 적용
 
-최신 모델은 후보에 포함하되 단지 새 버전이라는 이유로 승격하지 않습니다. 공식 Active/Deprecated/Shutdown 상태와 이전 기한을 확인합니다. Codex의 정확한 모델 ID와 effort 지원은 현재 계정의 `model/list`로 확인하고 미확인 별칭은 임의 교체하지 않습니다. 모델 설정 추천, 레거시 별칭 정리, 사용자 파일 이전, 호스트 프로필 적용은 별도 변경 항목입니다. 모두 최종 승인 후에만 적용합니다.
+최신 모델은 후보에 포함하되 단지 새 버전이라는 이유로 승격하지 않습니다. 공식 Active/Deprecated/Shutdown 상태와 이전 기한을 확인합니다. Codex의 정확한 모델 ID와 effort 지원은 현재 계정의 [`model/list`](codex-catalog.md)로 확인하고 미확인 별칭은 임의 교체하지 않습니다. 모델 설정 추천, 레거시 별칭 정리, 사용자 파일 이전, 호스트 프로필 적용은 별도 변경 항목입니다. 모두 최종 승인 후에만 적용합니다.
 
 설정 변경 제안에는 위의 최신성 기준을 충족하는 측정을 사용합니다. 코딩 성능은 공개 벤치와 확인 가능한 실행 근거로 검토합니다. 설계와 마이그레이션 근거는 [ADR 0010](../../../docs/adr/0010-route-mode-single-mapping.md)에 기록합니다.

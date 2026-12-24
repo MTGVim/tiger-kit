@@ -69,7 +69,7 @@ Visual 설정을 해제하려면 해당 공급자와 범위를 확인하고 승�
 
 사용자가 명시적으로 상태 조회만 요청한 경우에는 1단계만 수행합니다. 사용자가 변경까지 승인했더라도 외부 배포, 인증 수정, 다른 프로필의 변경을 승인으로 확대하지 않습니다.
 
-현재 Codex 계정의 정확한 모델 ID는 [Codex 카탈로그 대조](references/hosts.md#codex-모델-카탈로그-대조)에 따라 확인합니다. `luna`, `terra`, `sol`을 이름만 보고 치환하지 않습니다. 정확한 ID/effort와 현재 호스트 적용 가능성을 확인하지 못한 모델은 승인된 설정에도 강제로 쓰지 않습니다. Claude Code, Codex 및 Hermes 세부 절차는 [호스트 안내](references/hosts.md)와 [Hermes 안내](references/hermes-setup.md)를 따릅니다.
+현재 Codex 계정의 정확한 모델 ID는 [Codex 카탈로그 대조](references/codex-catalog.md)에 따라 확인합니다. `luna`, `terra`, `sol`을 이름만 보고 치환하지 않습니다. 정확한 ID/effort와 현재 호스트 적용 가능성을 확인하지 못한 모델은 승인된 설정에도 강제로 쓰지 않습니다. Claude Code, Codex 및 Hermes 세부 절차는 [호스트 안내](references/hosts.md)와 [Hermes 안내](references/hermes-setup.md)를 따릅니다.
 
 <a id="route-host-setup"></a>
 ## 호스트 설정 적용
