@@ -134,6 +134,8 @@ Git 작업 완료, 깨끗한 워크스페이스와 index, 새 HEAD의 조상인 
 
 관찰하지 않은 답글·해결 처리·리뷰·검사 상태에 대해 성공을 주장하지 않습니다.
 
+사용자에게 보내는 마지막 응답은 [종결 카드](../tk-writing/references/delivery.md#closure-card)로 시작합니다. 진행 줄은 `rebase → 검증 → push → CI`입니다. 제목은 push한 뒤 원격 head가 `new_head`인지 확인했으면 `🔀 rebase해서 PR에 올렸습니다`, `Pending`이면 `⏳ 로컬에서 rebase했고 push 승인을 기다립니다`, 사용자가 로컬까지만 요청했으면 `🔀 로컬에서 rebase를 마쳤습니다`, 재작성할 필요가 없었으면 `🔀 이미 최신 기준 위에 있어 rebase하지 않았습니다`입니다. 진행 줄에는 맡은 단계만 쓰고, rebase하지 않았으면 생략합니다.
+
 <a id="artifact-paths"></a>
 ## 산출물 경로
 

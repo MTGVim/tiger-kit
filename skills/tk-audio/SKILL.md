@@ -34,4 +34,6 @@ metadata:
 3. [통합 산출물 경로](../tk-artifacts/references/artifact-paths.md)의 `audio` 묶음이나 상위 제작에서 지정한 절대 경로를 사용합니다. 독립 산출물의 출처는 [출처 캡처](../tk-artifacts/references/library.md#capture-source)로 제작 전에 확정합니다. 상위 제작에서 캡처한 출처는 재사용합니다.
 4. 검증된 절대 경로, 실제 길이와 사용한 엔진 정보를 반환합니다. TTS에는 화자와 [합성 고지 기록](references/tts/workflow.md#synthetic-speech-disclosure), 효과음 세트에는 파일 목록을 담은 manifest, 음악에는 사용한 seed를 전달합니다. 기술 검사와 사람의 청취 결과는 각각 확인한 내용을 적습니다.
 
+사용자에게 보내는 마지막 응답은 [종결 카드](../tk-writing/references/delivery.md#closure-card)로 시작합니다. 제목은 `🎧 오디오를 만들었습니다`이고 진행 줄은 생략합니다. 결과물에는 파일 링크와 길이를 쓰고 4번의 나머지 정보는 카드 아래에 씁니다.
+
 기존 제작자가 받은 파일로 장면 조립과 최종 전달을 수행합니다. 독립 요청의 개인 라이브러리 등록은 사용자가 요청하면 [tk-artifacts](../tk-artifacts/SKILL.md)에 맡깁니다.

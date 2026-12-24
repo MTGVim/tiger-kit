@@ -153,7 +153,7 @@ vendor 관리 후보를 보고 전용으로 유지합니다.
 ## 출력 계약
 
 독립적으로 규범적 효력이 있는 각 지침·workflow에 최초 식별 순서대로 `GR-01`, `GR-02`, ...를
-한 번 부여합니다. 먼저 `## Disposition` 표 하나를 출력합니다.
+한 번 부여합니다. [종결 카드](../../../tk-writing/references/delivery.md#closure-card) 아래에 먼저 `## Disposition` 표 하나를 출력합니다.
 
 | ID | Item | Tier | Action | Target | Basis |
 | --- | --- | --- | --- | --- | --- |

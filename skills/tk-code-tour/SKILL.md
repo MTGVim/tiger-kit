@@ -45,6 +45,8 @@ metadata:
 
 `diff`·`explore`를 실행할 때는 [제작과 검증](references/production.md)에서 [검증과 전달](references/production.md#verify-and-deliver)까지 읽습니다. 공개 PR이나 승인된 로컬 저장소의 고정 리비전만 사용합니다. 요청받은 경우에만 등록하고 외부 전송과 PR 게시는 별도 승인을 받습니다.
 
+사용자에게 보내는 마지막 응답은 [종결 카드](../tk-writing/references/delivery.md#closure-card)로 시작합니다. 제목은 새로 만들었으면 `🗺️ 코드 투어를 만들었습니다`, 피드백을 반영했으면 `🗺️ 코드 투어를 고쳤습니다`이고 진행 줄은 생략합니다. 인자 없이 호출해 대상만 추천할 때는 쓰지 않습니다.
+
 ## feedback-studio
 
 기존 투어를 고칠 때는 [피드백 처리](references/production.md#feedback-studio)를 읽습니다. 이 문맥에 검사 규칙이 없으면 [검증과 전달](references/production.md#verify-and-deliver)을 함께 읽습니다. 수정한 원고로 다시 검사하고 빌드합니다.

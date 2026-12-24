@@ -184,6 +184,7 @@ worktree에 귀속되는 입력 파일을 사용할 때는 공통 resolver로 �
 ## 완료
 
 마지막에는 사용자가 무엇을 완료했고 어떻게 검증했는지 짧게 설명합니다.
+사용자에게 보내는 마지막 응답은 [종결 카드](../tk-writing/references/delivery.md#closure-card)로 시작합니다. 제목은 검증까지 마쳤으면 `🪄 <설정 이름> 설정을 마쳤습니다`, 사용자의 단계가 끝날 때까지 이 작업을 접어 두면 `⏳ <남은 단계>를 기다립니다`이고 진행 줄에는 설정 단계를 씁니다. 대화로 단계를 하나씩 안내하고 답을 기다리는 답변에는 쓰지 않습니다. 아래의 `Status:`는 카드 아래에 둡니다.
 기본적으로 `stage` `table`, `secret` `inventory`, 내부 상태 머신이나 긴 `receipt`를 노출하지 않습니다.
 
 `Status: Pass | Pending | Blocked | Unverifiable | Fail` 중 실제 상태를 정확히 하나 사용하여 `terminal` `token`으로 삼습니다.

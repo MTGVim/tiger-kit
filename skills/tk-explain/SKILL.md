@@ -42,6 +42,8 @@ metadata:
 
 직접 작성과 공용 빌더는 모두 [오프라인·접근성](references/html/references/html-output.md#common-single-html-contract), [정적 검사](references/html/references/html-output.md#static-checks-and-render-verification), [공용 전달 절차](references/html/references/feedback-studio.md#deliver-procedure)를 따릅니다. 독자가 이해할 내용을 가장 잘 보여 주는 [그림 형식](references/explanation/workflow.md#illustration)을 고릅니다. 새 AI 일러스트가 필요하면 tk-image의 승인된 경로를 적용합니다. 최종 HTML은 작업공간에 보관하고 전달합니다. 개인 라이브러리 등록을 요청받으면 [준비](../tk-artifacts/references/library.md#open-artifacts-준비와-복구)와 [등록](../tk-artifacts/references/library.md#등록-및-전달)으로 공유 HTML과 지정한 부속 파일을 `page`에 등록합니다. 등록한 리비전을 열어 원본과 동일한 콘텐츠, 상호작용과 공개 부속 경로를 확인한 뒤 Page 경로를 전달합니다. 등록이나 확인이 막히면 보존한 로컬 파일과 실패 이유를 전달합니다.
 
+사용자에게 보내는 마지막 응답은 [종결 카드](../tk-writing/references/delivery.md#closure-card)로 시작합니다. 제목은 새로 만들었으면 `🎓 설명 페이지를 만들었습니다`, 피드백을 반영했으면 `🎓 설명 페이지를 고쳤습니다`, 요청받은 등록이 막혔으면 `⚠️ 설명 페이지를 만들었지만 등록하지 못했습니다`, 등록한 뒤 확인이 막혔으면 `⚠️ 설명 페이지를 등록했지만 열어서 확인하지 못했습니다`입니다. 진행 줄은 생략합니다. Playground만 열 때는 쓰지 않습니다.
+
 ## Playground 열람
 
 `playground` 단독 호출은 [설치된 Playground](references/design-system-playground.html)를 읽기 전용으로 엽니다. 호스트에 열람 기능이 없으면 확인한 절대 경로를 전달합니다.

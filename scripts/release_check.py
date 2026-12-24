@@ -8,6 +8,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+# 질문에 바로 답하거나(tk-ask-repo) 다른 스킬이 읽는 공통 기준이라 종결 카드를 쓰지 않는 스킬.
+NO_CLOSURE_CARD = {'tk-ask-repo', 'tk-delegation', 'tk-questioning', 'tk-writing'}
 
 
 def run(*command, env=None):
@@ -81,6 +83,16 @@ def markdown_links():
     return run(sys.executable, '-B', 'skills/tk-docs/scripts/check_links.py')
 
 
+def closure_cards():
+    # RELEASE_CHECKLIST: 작업을 끝내는 스킬은 완료 보고에 종결 카드를 연결한다.
+    # 스킬에 링크가 하나라도 있는지만 본다. 완료 절이 여러 개면 절마다 사람이 확인한다.
+    missing = [skill.name for skill in sorted(ROOT.glob('skills/tk-*')) if (skill / 'SKILL.md').is_file()
+               and skill.name not in NO_CLOSURE_CARD
+               and not any('delivery.md#closure-card' in path.read_text(encoding='utf-8')
+                           for path in skill.rglob('*.md'))]
+    return not missing, '\n'.join(f'{name}의 완료 보고에 종결 카드를 연결하세요.' for name in missing)
+
+
 def other_path(prefix, suffix, skill, name_only):
     # URL(고정 링크 포함)과 다른 스킬 이름(tk-x/) 뒤의 일치는 다른 파일을 가리킨다.
     # 이름만 찾을 때는 더 긴 이름(clear-writing.md, story.mdx)의 일부도 제외한다. 한글 조사는 이름에 넣지 않는다.
@@ -134,6 +146,7 @@ CHECKS = [
     ('git diff --check', diff_whitespace),
     ('파일명 규칙', filenames),
     ('Markdown 링크', markdown_links),
+    ('종결 카드', closure_cards),
     ('이전 경로 참조', renamed_references),
 ]
 
