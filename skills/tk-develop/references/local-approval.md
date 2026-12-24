@@ -18,7 +18,7 @@
 - 로컬 구현이 포함될 수 있으면: [로컬 실행](local-execution.md), [의미 기반 리뷰 계획](../../tk-review/references/review-planning.md)
 - 코드를 바꾸는 준비이면: [엔지니어링과 테스트 준비](preparation.md#engineering-and-testing-readiness)에 적힌 절 가운데 아직 읽지 않은 절
 - 런타임 UI에 영향이 있으면: [런타임 UI 계획](runtime-verification.md)
-- 사실을 단정하는 코드 주석·JSDoc을 추가하거나 바꾸면: [커밋되는 주장의 근거](artifact-claims.md)
+- 사실을 단정하는 코드 주석·JSDoc을 추가하거나 바꾸면, 또는 기존 주석이 있는 함수나 컴포넌트의 동작을 바꾸면: [커밋되는 주장의 근거](artifact-claims.md)
 - 완료 보고를 전달할 때: [대화 전달](../../tk-writing/references/delivery.md)
 
 완료 보고 직전에도 해당 조건의 참조를 읽었는지 확인합니다.

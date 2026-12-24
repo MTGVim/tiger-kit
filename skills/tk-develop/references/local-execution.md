@@ -45,7 +45,7 @@ worker에 위임하는 경우에만 디스패치 전 [단일 worker 위임](dire
 
 직접 변경은 [엔지니어링과 테스트 준비](preparation.md#engineering-and-testing-readiness)에 적힌 절을 따릅니다. 동작 변경은 [RED 주기](testing.md#red-green-refactor)로 실패를 먼저 확인하고, 동작 보존 리팩터링은 [편집 전 GREEN](testing.md#behavior-preserving-refactoring)을 먼저 통과시킵니다. 그런 다음 [자체 검토](testing.md#self-review), 정확한 변경 범위의 읽기 전용 리뷰, 범위 내 수정·재리뷰, 최종 후보에 결부한 검증, 커밋 순서로 진행합니다.
 준비 때 계획하지 않았어도 구현이나 리뷰 수정에서 현재 동작·이유·범위를 사실로 단정하는 코드 주석이나
-JSDoc을 새로 쓰거나 고치면, 최종 리뷰 또는 수정 후 재리뷰 전에 [커밋되는 주장의 근거](artifact-claims.md)를 읽고 적용합니다.
+JSDoc을 새로 쓰거나 고치거나, 기존 주석이 있는 함수나 컴포넌트의 동작을 바꾸면, 최종 리뷰 또는 수정 후 재리뷰 전에 [커밋되는 주장의 근거](artifact-claims.md)를 읽고 적용합니다.
 
 런타임 검증을 계획했거나 렌더링에 영향을 줄 수 있으면 첫 제품 편집 전에 [수집과 구현 재개](runtime-capture.md#runtime-capture)를 읽습니다. 승인된 검증 계획에 따라 변경 전후 수집과 단기 인증 절차를 적용합니다. 기준 수집은 중간 결과입니다. 기준을 확보할 수 없으면 승인된 제약 안에서만 진행합니다.
 
