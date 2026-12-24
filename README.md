@@ -83,10 +83,6 @@ using tk-adhd, 지금 무슨 상황이고 제가 무엇을 해야 하나요?
 
 한 설정을 골라 적용하면 `tk-video`와 `tk-image` 등에서 기획·제작·시각 검증을 위임할 때 사용합니다. 미설정이면 기존 Top을 사용합니다. `/tk-route set visual`은 현재 worktree에서 모든 위임을 Visual로 고정할 때만 사용하세요.
 
-### 캐릭터와 만화 만들기
-
-만화와 캐릭터는 독립 도구 [tiger-comics](https://github.com/MTGVim/tiger-comics)로 만듭니다. 4컷 만화, 세로 웹툰과 개념 설명 만화를 그리고, 캐릭터 작업실에서 표정과 옷, 소품을 바꿀 수 있습니다. TigerKit 스킬은 이 도구를 사용하지 않습니다. 기존 `tk-comics`와 `tk-char` 사용자는 [이전 안내](MIGRATION.md#tiger-comics)를 확인하세요.
-
 ### PR 변경을 화면으로 비교하기
 
 PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면, 바뀐 곳을 표시한 전후 비교 이미지를 본문과 함께 보여 줍니다. 조작 순서나 횟수가 달라지면 실제 조작을 녹화한 움직이는 비교도 더합니다.
@@ -108,7 +104,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 기획과 API를 확인해 준비된 범위부터 구현하고 검증합니다. |
-| [tk-improve](skills/tk-improve/SKILL.md) | `hybrid` | 주제 없이 호출하면 무엇을 볼지, 어디까지 할지, `/goal`로 반복할지를 묻고, 답을 받을 수 없으면 문서·안정화·토큰 효율을 검토합니다. `효율`은 토큰 효율과 스크립트화를 함께 가리키고, `개선안 도출`은 최근 사용 사례에서 찾은 개선안을 장부에 쌓습니다. `알아서`를 고르면 사용자가 정할 후보도 평가자 세 명이 정합니다. 미시험 후보를 이어 받고 새 후보를 찾아 최대 다섯 건을 시험하며, 입증한 개선을 각각 로컬에 커밋합니다. |
+| [tk-improve](skills/tk-improve/SKILL.md) | `hybrid` | 주제 없이 호출하면 무엇을 볼지, 어디까지 할지, `/goal`로 반복할지를 묻고, 답을 받을 수 없으면 문서·안정화·토큰 효율을 검토합니다. `효율`은 토큰 효율과 스크립트화를 함께 가리키고, `개선안 도출`은 최근 사용 사례에서 찾은 개선안을 장부에 쌓습니다. 사용자가 정할 후보는 장부 맨 위 `🚦 정할 것`에 모으고, `알아서`를 고르면 평가자 세 명이 정합니다. `/goal` 반복은 종료 일시와 사용량 한도에서 멈춥니다. 미시험 후보를 이어 받고 새 후보를 찾아 최대 다섯 건을 시험하며, 입증한 개선을 각각 로컬에 커밋합니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그·보안·성능·구조·테스트·제품 중 여러 축을 골라 한 라운드씩 이어 가거나 전체를 탐색합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
@@ -137,8 +133,8 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | --- | --- | --- |
 | [tk-ask-repo](skills/tk-ask-repo/SKILL.md) | `hybrid` | 저장소의 동작과 근거를 설명합니다. |
 | [tk-code-tour](skills/tk-code-tour/SKILL.md) | `hybrid` | `/tk-code-tour`는 현재 작업에 맞는 투어를 제안하고, `/tk-code-tour --help`는 사용법을 보여 줍니다. |
-| [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작해 Page로 등록합니다. |
-| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Cinetic Studio로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 전달용 HTML을 등록합니다. ExplainRoo도 선택할 수 있습니다. |
+| [tk-explain](skills/tk-explain/SKILL.md) | `hybrid` | HTML 설명과 지식 도감을 제작합니다. 요청하면 개인 라이브러리에 Page로 등록합니다. |
+| [tk-video](skills/tk-video/SKILL.md) | `hybrid` | Cinetic Studio로 2D·3D 영상을 만들거나 녹화를 조립해 MP4와 피드백 HTML을 전달합니다. ExplainRoo도 선택할 수 있습니다. |
 | [tk-artifacts](skills/tk-artifacts/SKILL.md) | `hybrid` | 완성된 산출물의 Open Artifacts 등록·조회·갱신·전달과 고아 항목 정리를 맡습니다. |
 | [tk-audio](skills/tk-audio/SKILL.md) | `hybrid` | 새 음성·음악·효과음을 만들고 검증한 WAV와 제작에 필요한 기록을 전달합니다. |
 | [tk-research](skills/tk-research/SKILL.md) | `hybrid` | 근거와 접근법을 비교하고 스킬·프롬프트의 행동 변화와 성능 개선 효과를 평가합니다. |
@@ -159,7 +155,8 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
-| [tk-update](skills/tk-update/SKILL.md) | `hybrid` | TigerKit 스킬을 설치·갱신하고, 선택하면 사용자 도구도 갱신합니다. |
+| [tk-update](skills/tk-update/SKILL.md) | `hybrid` | TigerKit 스킬과 공통 사용자 지침을 갱신하고, `full`이면 타사 스킬과 사용자 도구도 갱신합니다. |
+| [tk-route](skills/tk-route/SKILL.md) | `hybrid` | 위임 모델 대응표를 비교·추천하고 현재 worktree의 위임 티어를 정합니다. |
 | [tk-groom](skills/tk-groom/SKILL.md) | `hybrid` | 기존 스킬·규칙·메모리·훅·플러그인·런타임을 점검합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
 
@@ -186,7 +183,6 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | 인포그래픽·카드뉴스 | 개념 설명, 지식 요약, SNS 캐러셀 |
 | 삽화·표지·포스터 | 본문 그림, 기사 표지, 시각 포스터 |
 | 다이어그램 | 흐름도, 시퀀스, 시스템 구조 |
-| 만화 | 교육·지식 만화 |
 | 슬라이드 | 이미지 기반 설명 자료 |
 | 모션·영상 | 작동 원리 설명, 캐릭터 애니메이션, 데모 |
 | 음성·문서·도감 | 내레이션, HTML 문서, 지식 도감 |
