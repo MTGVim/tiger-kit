@@ -63,7 +63,7 @@ python3 scripts/recommend_models.py /absolute/path/research.json
 <a id="option-preview"></a>
 ### 단일 추천표 미리보기
 
-검증한 `research.json`으로 `--preview`를 실행하고 채팅에 다음 형식의 Markdown 표를 제시합니다. 아래는 OpenAI와 Google 연결을 확인한 경우의 예시입니다. 실제 [호스트 확인](hosts.md#configured-hosts) 결과에 따라 `--connected`를 공급사마다 한 번씩 넣고 확인된 곳이 없으면 생략합니다. 이 옵션은 채팅 표시용이며 개인 연결 정보는 공개 HTML과 JSON에 넣지 않습니다.
+검증한 `research.json`으로 `--preview`를 실행하고 채팅에 다음 형식의 Markdown 표를 제시합니다. 아래는 OpenAI와 Google 연결을 확인한 경우의 예시입니다. 실제 [호스트 확인](recommendation.md#configured-hosts) 결과에 따라 `--connected`를 공급사마다 한 번씩 넣고 확인된 곳이 없으면 생략합니다. 이 옵션은 채팅 표시용이며 개인 연결 정보는 공개 HTML과 JSON에 넣지 않습니다.
 
 ```bash
 python3 scripts/recommend_models.py /absolute/path/research.json --preview --connected openai --connected google

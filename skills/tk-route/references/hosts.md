@@ -12,24 +12,13 @@
 
 사용자 제공 Claude Code 실험에서는 파일 변경 직후 같은 턴의 위임에 이전 정의가 사용됐으며, /reload-plugins 뒤 새 값이 반영됐습니다. 세션의 subagents/agent-<id>.jsonl에서 assistant의 message.model과 effort, .meta.json의 agentType을 대조했습니다. 이번 저장소 변경에서는 호스트별 실행을 재현하지 않았습니다. 같은 방법이 현재 호스트에서도 유효한지 확인합니다.
 
-선택 이름은 tier-light, tier-standard, tier-top, tier-visual이며 Hermes의 선택지형 호스트는 light, standard, top, visual을 사용합니다. 지원되지 않는 effort는 unverified로 남깁니다.
+선택 이름은 tier-light, tier-standard, tier-top, tier-visual입니다. 지원되지 않는 effort는 unverified로 남깁니다.
 
-<a id="configured-hosts"></a>
-## 추천에 포함할 호스트
+## Codex·Hermes 세부 절차
 
-기본 추천표에는 OpenAI, Anthropic, Google을 모두 표시합니다. 현재 실행 중인 호스트 또는 설치와 계정·프로필의 사용 가능 상태를 읽기 전용으로 확인한 공급사에만 ✅를 붙입니다. 카탈로그나 과거 대응표, 실행 파일 존재만으로 연결을 판단하지 않습니다. 예를 들어 Antigravity CLI에서 사용 가능해도 T3 Code의 공급자가 비활성 상태라면 표 아래에 확인한 환경을 구분합니다. 연결 표시는 개별 모델 접근이나 실제 위임 성공을 보장하지 않습니다. 상태를 확인하지 못한 공급사도 공개 자료 비교에 포함하되 변경안과 승인 대상에서는 제외합니다.
+현재 호스트가 Codex이거나 Codex 프로필을 적용할 때는 [프로필 로드와 실제 선택](codex-catalog.md#codex-profile-load)을 읽습니다. 저장된 Codex 모델 ID와 effort를 현재 계정에서 쓸 수 있는지 확인하거나 Codex 프로필을 적용하기 전에는 [Codex 모델 카탈로그 대조](codex-catalog.md)를 읽습니다. 모델 ID가 확인되지 않아도 비슷한 이름의 다른 ID로 바꾸지 않으며, 상태 표기는 그 문서를 따릅니다.
 
-## Codex의 프로필 로드와 실제 선택
-
-[Codex subagents 공식 문서](https://learn.chatgpt.com/docs/agent-configuration/subagents)에 따르면 사용자 custom agent는 `~/.codex/agents/`의 standalone TOML 파일로 정의할 수 있습니다. 필수 키는 `name`, `description`, `developer_instructions`이며 모델과 effort는 `model`, `model_reasoning_effort`를 사용합니다. 이름의 정본은 `name`입니다. 파일에 지정한 모델과 effort의 우선순위 및 지원 범위를 현재 문서와 대조합니다.
-
-현재 호출 도구의 스키마에 이름 선택 인자가 없다는 사실과 호스트 전체의 custom agent 지원 여부는 별개입니다. 먼저 실제 클라이언트 버전과 현재 문서로 지원 여부를 확인합니다. 파일 작성·TOML 검사, 세션의 agent_type 목록 등 로드 증거, 이름을 선택한 실제 위임 실행과 호스트 기록을 따로 확인합니다. 파일이나 목록만으로 실행을 검증했다고 보고하지 않습니다. 현재 세션에서 이름이 보이지 않으면 새 세션이나 확인된 reload 후 다시 확인하고, 그래도 선택 또는 실효값 확인이 불가능하면 unverified로 둡니다. 사용자 수준 지침의 실제 로드 여부와 동등한 티어 선택 규칙도 검사합니다.
-
-저장된 모델 ID와 effort를 현재 계정에서 쓸 수 있는지 확인하거나 프로필을 적용하기 전에는 [Codex 모델 카탈로그 대조](codex-catalog.md)를 읽습니다. 모델 ID가 확인되지 않아도 비슷한 이름의 다른 ID로 바꾸지 않으며, 상태 표기는 그 문서를 따릅니다.
-
-## Hermes 위임 대상 인자
-
-Hermes의 `model_map`에는 위임 대상 이름을 `option`으로, `profile_routes`에는 `profile`로 전달합니다. 현 연동 도구의 스키마 제한과 Hermes CLI의 기능 지원은 분리합니다. 현재 세션에 옛 스키마가 남아 있으면 새 세션으로 확인합니다.
+현재 호스트가 Hermes이면 선택 이름과 전달 인자가 다르므로 [Hermes의 위임 대상 인자](hermes-setup.md#hermes-target)를 읽습니다.
 
 <a id="session-defaults"></a>
 ## 새 세션 기본값 설정

@@ -5,9 +5,9 @@
 
 새 세션을 여는 앱과 그 앱이 실행하는 에이전트를 각각 확인합니다. 앱에 우선하는 모델 선택이 있으면 그 선택과 적용 범위를 승인 항목에 넣습니다. 앱과 에이전트 설정을 모두 바꿀 때는 각 변경을 표시합니다. 프로젝트 설정, 프로필이나 실행 옵션이 저장값보다 우선하면 새 세션에 어떤 값이 적용되는지와 그 이유를 안내합니다. 현재 프로젝트만 요청했다면 그 프로젝트를 대상으로 합니다. 환경 전체의 기본값은 대상 환경이 명시된 경우에만 변경합니다.
 
-- **Codex**는 `$CODEX_HOME/config.toml`(기본 `~/.codex/config.toml`)의 최상위 `model`과 `model_reasoning_effort`를 사용합니다. `route_mode.py codex-session-default --tier top --model <모델 ID> --effort <effort>`로 미리보고, 승인 후 같은 명령에 `--apply <미리보기의 approval 값>`을 붙입니다. 이 도우미는 적용 직전에 승인한 값과 선택한 저장 티어가 일치하는지 확인합니다. 현재 위임 설정과 Top 후보가 다르면 정확한 모델 ID와 effort 지원을 확인하고 최종 승인에 명시된 세션 설정에서 두 키만 변경합니다. 기존 파일의 백업은 미리보기에 표시하는 사용자 홈의 `~/.config/route-mode/backups` 아래에 저장합니다. Codex가 설치 파일과 별도로 모델을 지정하는 호스트에서 시작된다면 실제 시작 설정도 확인합니다. [Codex 설정 문서](https://learn.chatgpt.com/docs/config-file/config-reference)
+- **Codex**는 [Codex의 새 세션 기본값](codex-catalog.md#codex-session-default)을 따릅니다.
 - **Claude Code**는 사용자 `settings.json`(기본 `~/.claude/settings.json`)의 `model`과 `modelSettings.<정규 모델 ID>.effortLevel`을 사용합니다. 모델별 키는 Claude Code v2.1.251 이상에서 지원합니다. 최신 Claude 모델의 사용자 범위 effort는 모델별 키로 지정합니다. 기존 JSON의 다른 모델별 키, 프로젝트 설정과 관리 설정을 보존합니다. [Claude Code 설정 문서](https://code.claude.com/docs/en/settings-reference#modelsettings)
-- **Hermes Agent**는 활성 프로필 `config.yaml`의 `model.default`에 모델을, `agent.reasoning_overrides`에서 그 모델에 해당하는 항목에 effort를 지정합니다. 모델별 설정이 전역 `agent.reasoning_effort`보다 우선합니다. Top 후보에 다른 공급자 경로가 필요하면 적용 전에 현재 프로필에서 지원되는지 확인하고 공급자 변경도 승인에 포함합니다. 다른 모델의 override, 위임 경로, 인증 설정을 보존합니다. [Hermes 설정 문서](https://hermesagent.com/docs/user-guide/configuration#reasoning-effort)
+- **Hermes Agent**는 [Hermes의 새 세션 기본값](hermes-setup.md#hermes-session-default)을 따릅니다.
 
 파일은 원본을 백업하고, 앱 설정은 현재 값과 원래 상속 여부를 확인해 되돌릴 수 있게 합니다. 저장된 값과 새 세션에서 읽힌 값을 구분해 보고합니다. 실행 검증은 승인된 새 세션에서 모델이나 effort를 따로 지정하지 않은 상태로 수행합니다.
 

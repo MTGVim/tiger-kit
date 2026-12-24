@@ -1,6 +1,6 @@
 # Hermes 모델 경로 위임 설정·실행 검증
 
-이 문서는 `tk-route`가 Hermes Agent에 model_map 티어를 적용하거나 검증할 때 사용합니다. [Hermes Advanced Delegation](https://github.com/NousResearch/hermes-official-plugins/blob/main/advanced-delegation/README.md)과 [Subagent Delegation](https://hermes-agent.nousresearch.com/docs/user-guide/features/delegation)을 참고합니다. 사용자 제공 2026-11-18 실행 결과는 다른 호스트에서의 재현 근거가 아닙니다.
+이 문서는 `tk-route`가 Hermes Agent에 model_map 티어를 적용하거나 검증할 때, 위임 대상 인자나 새 세션 기본값을 확인할 때 사용합니다. [Hermes Advanced Delegation](https://github.com/NousResearch/hermes-official-plugins/blob/main/advanced-delegation/README.md)과 [Subagent Delegation](https://hermes-agent.nousresearch.com/docs/user-guide/features/delegation)을 참고합니다. 사용자 제공 2026-11-18 실행 결과는 다른 호스트에서의 재현 근거가 아닙니다.
 
 ## 적용 전 확인
 
@@ -18,6 +18,13 @@ hermes delegation config --show
 
 위 설치와 편집 명령은 사전 승인 후 대상 Hermes 프로필에서 실행합니다. `hermes delegation config`에서 **Model routes** (`delegation.backend: model_map`)를 선택하고 각 route의 `name`, `description`, `provider`, `model`, `reasoning_effort`를 설정합니다. Hermes 모델 선택기에서 현재 공급자, 모델 및 effort의 지원을 확인합니다.
 
+모델과 effort는 현재 단일 대응표와 사용자 override에서 확인합니다. 변경이 필요하면 [모델 선정 기준](selection.md)을 적용하고, 대상 Hermes 프로필이 정확한 공급자·모델 ID·effort를 지원하는지 확인합니다. 적용할 값은 위 변경 계획에 포함합니다.
+
+<a id="hermes-target"></a>
+## 위임 대상 인자
+
+선택 이름은 `light`, `standard`, `top`, `visual`이며, `model_map`에서는 `delegate_task`에 `option`으로 전달합니다. 현 연동 도구의 스키마 제한과 Hermes CLI의 기능 지원은 분리합니다. 현재 세션에 옛 스키마가 남아 있으면 새 세션으로 확인합니다.
+
 | `option` | 역할 |
 | --- | --- |
 | `light` | 사실 수집·분류·기계적 검사 |
@@ -25,9 +32,7 @@ hermes delegation config --show
 | `top` | 아키텍처·미지 문제 조사 |
 | `visual` | 모션·이미지·영상의 기획·제작·시각 검증 |
 
-모델과 effort는 현재 단일 대응표와 사용자 override에서 확인합니다. 변경이 필요하면 [모델 선정 기준](selection.md)을 적용하고, 대상 Hermes 프로필이 정확한 공급자·모델 ID·effort를 지원하는지 확인합니다. 적용할 값은 위 변경 계획에 포함합니다.
-
-`model_map`은 개별 `delegate_task` 항목의 `option`을 사용합니다. `profile_routes`의 `profile`을 사용하거나 다른 프로필의 인증정보·SOUL.md·터미널 정책을 자동 전달하는 기능과 혼동하지 않습니다. `model_map`이 활성화되면 기본 `delegation.model`·`delegation.provider`는 경로를 결정하지 않습니다. 경로를 고르지 않으면 별도의 default 설정 또는 부모 모델이 사용되므로 테스트 시 명시적으로 `option`을 넘깁니다.
+`model_map`은 개별 `delegate_task` 항목의 `option`을 사용합니다. `profile_routes`를 쓰는 설정에서는 위임 대상 이름을 `profile`로 전달합니다. 이 방식이나, 다른 프로필의 인증정보·SOUL.md·터미널 정책을 자동 전달하는 기능을 `model_map`과 혼동하지 않습니다. `model_map`이 활성화되면 기본 `delegation.model`·`delegation.provider`는 경로를 결정하지 않습니다. 경로를 고르지 않으면 별도의 default 설정 또는 부모 모델이 사용되므로 테스트 시 명시적으로 `option`을 넘깁니다.
 
 ## 새 세션에서의 실제 확인 기준
 
@@ -46,3 +51,8 @@ hermes delegation config --show
 ## 안전한 복구
 
 설치 실패·모델 미지원·세션 스키마 갱신 실패는 각각 실제 실패 상태로 기록합니다. 스킬의 적용 기록과 승인받은 지속 백업으로 사용자 소유 설정의 변경 범위를 복구합니다. Hermes의 `/delegation default`는 별도 승인된 기본 backend 복원 수단이며 기존 모델 경로 정의를 삭제하지 않습니다. 인증정보와 다른 프로필의 설정을 건드리지 않습니다.
+
+<a id="hermes-session-default"></a>
+## Hermes의 새 세션 기본값
+
+Hermes Agent는 활성 프로필 `config.yaml`의 `model.default`에 모델을, `agent.reasoning_overrides`에서 그 모델에 해당하는 항목에 effort를 지정합니다. 모델별 설정이 전역 `agent.reasoning_effort`보다 우선합니다. Top 후보에 다른 공급자 경로가 필요하면 적용 전에 현재 프로필에서 지원되는지 확인하고 공급자 변경도 승인에 포함합니다. 다른 모델의 override, 위임 경로, 인증 설정을 보존합니다. [Hermes 설정 문서](https://hermesagent.com/docs/user-guide/configuration#reasoning-effort)

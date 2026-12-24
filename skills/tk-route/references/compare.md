@@ -30,7 +30,7 @@ Top 후보 영역의 기본 기준점은 조사 당시 [추천식으로 계산�
 <a id="recommendation-evidence"></a>
 ## 추천 자료와 계산 전 검사
 
-`recommend`는 기본적으로 세 회사의 공개 구독 자료를 조사합니다. 명시적으로 범위를 좁힌 경우에만 해당 회사로 제한합니다. `research.json`은 `scope: "recommendation"`으로 작성합니다. 추천표에는 자료와 출처를 연결합니다. 사용자가 비교 HTML이나 개인 Page도 요청하면 [검증본을 재사용하거나 생성합니다](#comparison-build-reuse). [연결 확인](hosts.md#configured-hosts) 결과는 채팅에서만 표시합니다. 사용자 계정 상태와 설정값은 등록할 HTML이나 공개 부속 자료에 넣지 않습니다.
+`recommend`는 기본적으로 세 회사의 공개 구독 자료를 조사합니다. 명시적으로 범위를 좁힌 경우에만 해당 회사로 제한합니다. `research.json`은 `scope: "recommendation"`으로 작성합니다. 추천표에는 자료와 출처를 연결합니다. 사용자가 비교 HTML이나 개인 Page도 요청하면 [검증본을 재사용하거나 생성합니다](#comparison-build-reuse). [연결 확인](recommendation.md#configured-hosts) 결과는 채팅에서만 표시합니다. 사용자 계정 상태와 설정값은 등록할 HTML이나 공개 부속 자료에 넣지 않습니다.
 
 계산 전에 다음 네 항목을 확인합니다.
 

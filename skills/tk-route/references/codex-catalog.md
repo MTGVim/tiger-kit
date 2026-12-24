@@ -1,4 +1,4 @@
-# Codex 모델 카탈로그 대조
+# Codex 모델 카탈로그 대조, 프로필 로드와 새 세션 기본값
 
 [Codex App Server 공식 `model/list`](https://learn.chatgpt.com/docs/app-server)은 현재 인증·공급자에 따라 `model`, `id`, `supportedReasoningEfforts`, `hidden`을 반환합니다. 상태 조회에서 이 목록을 **읽기 전용**으로 확인합니다. 모델 ID가 목록에 존재한다는 사실과 실제 위임 실행 성공은 별도 결과입니다.
 
@@ -9,3 +9,15 @@
 5. 각 티어마다 `대응표 모델/effort | Codex agent 모델/effort | 정확한 모델 ID 목록 결과 | effort 목록 결과 | 실제 위임 기록`을 보고합니다. 프로필을 적용하기 전에 저장된 ID가 현재 호스트에 허용되는지 점검하고, `not-listed` 또는 `alias-unresolved`이면 자동으로 유사한 다른 ID를 쓰거나 설정을 저장하지 않습니다. 마지막 열은 실제 실행 근거가 확인된 경우에만 `verified`로 기록합니다. 인증 오류, 설정과 실제 agent 파일의 불일치도 한 번에 보고하며 수정 전에 승인을 받습니다.
 
 OpenAI 공용 API의 `/v1/models`, `codex debug models --bundled`, 저장된 `models_cache.json`, CLI의 `/model` 표시 목록은 **현재 계정의 완전한 실효 모델 목록**을 대신하지 못할 수 있습니다. 해당 결과를 현재 Codex의 모델 지원 증거로 대체하거나 `codex models list`와 같은 미확인 명령을 가정하지 않습니다. 조회가 불가능하면 이유와 `unverified`를 명시합니다.
+
+<a id="codex-profile-load"></a>
+## Codex의 프로필 로드와 실제 선택
+
+[Codex subagents 공식 문서](https://learn.chatgpt.com/docs/agent-configuration/subagents)에 따르면 사용자 custom agent는 `~/.codex/agents/`의 standalone TOML 파일로 정의할 수 있습니다. 필수 키는 `name`, `description`, `developer_instructions`이며 모델과 effort는 `model`, `model_reasoning_effort`를 사용합니다. 이름의 정본은 `name`입니다. 파일에 지정한 모델과 effort의 우선순위 및 지원 범위를 현재 문서와 대조합니다.
+
+현재 호출 도구의 스키마에 이름 선택 인자가 없다는 사실과 호스트 전체의 custom agent 지원 여부는 별개입니다. 먼저 실제 클라이언트 버전과 현재 문서로 지원 여부를 확인합니다. 파일 작성·TOML 검사, 세션의 agent_type 목록 등 로드 증거, 이름을 선택한 실제 위임 실행과 호스트 기록을 따로 확인합니다. 파일이나 목록만으로 실행을 검증했다고 보고하지 않습니다. 현재 세션에서 이름이 보이지 않으면 새 세션이나 확인된 reload 후 다시 확인하고, 그래도 선택 또는 실효값 확인이 불가능하면 unverified로 둡니다. 사용자 수준 지침의 실제 로드 여부와 동등한 티어 선택 규칙도 검사합니다.
+
+<a id="codex-session-default"></a>
+## Codex의 새 세션 기본값
+
+Codex는 `$CODEX_HOME/config.toml`(기본 `~/.codex/config.toml`)의 최상위 `model`과 `model_reasoning_effort`를 사용합니다. `route_mode.py codex-session-default --tier top --model <모델 ID> --effort <effort>`로 미리보고, 승인 후 같은 명령에 `--apply <미리보기의 approval 값>`을 붙입니다. 이 도우미는 적용 직전에 승인한 값과 선택한 저장 티어가 일치하는지 확인합니다. 현재 위임 설정과 Top 후보가 다르면 정확한 모델 ID와 effort 지원을 확인하고 최종 승인에 명시된 세션 설정에서 두 키만 변경합니다. 기존 파일의 백업은 미리보기에 표시하는 사용자 홈의 `~/.config/route-mode/backups` 아래에 저장합니다. Codex가 설치 파일과 별도로 모델을 지정하는 호스트에서 시작된다면 실제 시작 설정도 확인합니다. [Codex 설정 문서](https://learn.chatgpt.com/docs/config-file/config-reference)
