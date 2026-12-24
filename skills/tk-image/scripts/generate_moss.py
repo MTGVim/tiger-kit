@@ -2,14 +2,17 @@
 """Generate PNGs one at a time with the local MOSS 4-step Metal profile."""
 
 import argparse
+import contextlib
 import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 CACHE_FILES = {  # argument: path below models--*/snapshots/* in the Hugging Face cache
     "diffusion_model": ("*", "MOSS-Image-SFT-4step-v2.0-merged-Q4_0.gguf"),
@@ -63,6 +66,21 @@ def used(args):
             "sd_cli_version": (version.stdout + version.stderr).strip().partition("\n")[0]}
 
 
+@contextlib.contextmanager
+def quiet_log(path):
+    """Collect the runner's log (about 10,000 characters an image); show its warnings, or all but the progress bars on failure."""
+    started, done = time.monotonic(), False
+    try:
+        with path.open("wb") as stream:
+            yield stream
+        done = True
+    finally:
+        text = path.read_text(encoding="utf-8", errors="replace").replace("\x1b[K", "\n").replace("\r", "\n")
+        lines = [line for line in text.splitlines() if line.strip() and not line.startswith("  |")]  # "  |" is a progress bar
+        print(f"sd-cli: {'done' if done else 'failed'} after {time.monotonic() - started:.0f}s",
+              *(line for line in lines if not done or re.search(r"^\[[WE]|error|fail", line, re.I)), sep="\n", file=sys.stderr, flush=True)
+
+
 def generate(args):
     check_files(args, (*MODEL_ARGS, "prompt_file"))
     if not args.prompt_file.read_text(encoding="utf-8").strip():
@@ -78,7 +96,7 @@ def generate(args):
     if os.path.lexists(output):
         raise FileExistsError(f"output already exists: {output}")
 
-    with tempfile.TemporaryDirectory(prefix=".moss-", dir=output.parent) as work:
+    with tempfile.TemporaryDirectory(prefix=".moss-", dir=output.parent) as work, quiet_log(Path(work) / "sd-cli.log") as log:
         image = Path(work) / "output.png"
         command = [
             str(args.sd_cli), "--diffusion-model", str(args.diffusion_model),
@@ -91,7 +109,7 @@ def generate(args):
             "--prompt-file", str(args.prompt_file), "--seed", str(args.seed),
             "--width", str(args.width), "--height", str(args.height), "-o", str(image),
         ]
-        subprocess.run(command, check=True, timeout=900)
+        subprocess.run(command, check=True, timeout=900, stdout=log, stderr=subprocess.STDOUT)
 
         check = subprocess.run(
             ["/usr/bin/sips", "-g", "format", "-g", "pixelWidth", "-g", "pixelHeight",

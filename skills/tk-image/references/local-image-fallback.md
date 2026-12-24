@@ -28,7 +28,7 @@ TigerKit의 로컬 텍스트→이미지 폴백은 MOSS 4-step v2.0의 `sd-cli` 
 
 ## 생성과 자원 경계
 
-[MOSS 실행기](../scripts/generate_moss.py)는 Python 3 표준 라이브러리와 macOS 기본 `sips`를 사용합니다. 먼저 `--check`로 준비 상태를 확인합니다. 모델을 읽거나 내려받지 않고, 쓸 파일의 경로와 `sd-cli`의 버전을 출력하거나 없거나 쓸 수 없는 파일을 알립니다. 생성할 때도 같은 값을 `used:` 줄로 표준 오류에 남깁니다.
+[MOSS 실행기](../scripts/generate_moss.py)는 Python 3 표준 라이브러리와 macOS 기본 `sips`를 사용합니다. 먼저 `--check`로 준비 상태를 확인합니다. 모델을 읽거나 내려받지 않고, 쓸 파일의 경로와 `sd-cli`의 버전을 출력하거나 없거나 쓸 수 없는 파일을 알립니다. 생성할 때도 같은 값을 `used:` 줄로 표준 오류에 남깁니다. `sd-cli`의 로그는 성공하면 걸린 시간과 경고·오류 줄만, 실패하면 진행 막대를 뺀 전체를 표준 오류에 보여 줍니다. 생성 중에는 출력 폴더의 `.moss-*/sd-cli.log`에서 진행 상황을 볼 수 있습니다.
 
 ```bash
 python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --check
