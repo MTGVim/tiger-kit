@@ -456,7 +456,7 @@ function reviewThreads(repo, number) {
     }
   }`;
   const result = run('gh', [
-    'api', 'graphql', '--paginate',
+    'api', 'graphql', '--paginate', '--slurp',
     '-f', `query=${query}`,
     '-F', `owner=${owner}`,
     '-F', `name=${name}`,
@@ -464,9 +464,7 @@ function reviewThreads(repo, number) {
   ], { allowFailure: true });
   if (!result.ok) return result;
   try {
-    const pages = result.stdout
-      ? result.stdout.split('\n').filter(Boolean).map((line) => JSON.parse(line))
-      : [];
+    const pages = JSON.parse(result.stdout || '[]');
     const data = pages.flatMap((page) =>
       page?.data?.repository?.pullRequest?.reviewThreads?.nodes || []);
     return { ok: true, data };
@@ -494,13 +492,10 @@ function ghObject(path) {
 }
 
 function ghList(path, arrayField = null) {
-  const result = run('gh', ['api', path, '--paginate'], { allowFailure: true });
+  const result = run('gh', ['api', path, '--paginate', '--slurp'], { allowFailure: true });
   if (!result.ok) return result;
   try {
-    const pages = result.stdout
-      ? result.stdout.split('\n').filter(Boolean).map((line) => JSON.parse(line))
-      : [];
-    return { ok: true, data: flattenPages(pages, arrayField) };
+    return { ok: true, data: flattenPages(JSON.parse(result.stdout || '[]'), arrayField) };
   } catch (error) {
     return { ok: false, error: `Invalid paginated JSON from ${path}: ${error.message}` };
   }
@@ -528,7 +523,7 @@ export function collectRows(reviews, inlineComments, issueComments) {
 
 function checkState(repo, sha) {
   const checkRuns = ghList(`repos/${repo}/commits/${sha}/check-runs?per_page=100`, 'check_runs');
-  const combined = ghObject(`repos/${repo}/commits/${sha}/status`);
+  const statuses = ghList(`repos/${repo}/commits/${sha}/status?per_page=100`, 'statuses');
   const failures = [];
   const pending = [];
   if (checkRuns.ok) {
@@ -545,19 +540,18 @@ function checkState(repo, sha) {
       }
     }
   }
-  if (combined.ok) {
-    const failed = ['failure', 'error'].includes(combined.data.state);
-    // A combined state without statuses is also "pending", so only listed statuses count.
-    for (const status of combined.data.statuses || []) {
+  if (statuses.ok) {
+    // The combined state is also "pending" without any status, so only listed statuses count.
+    for (const status of statuses.data) {
       const item = { kind: 'status', name: status.context, state: status.state, provider: 'unknown' };
-      if (failed && ['failure', 'error'].includes(status.state)) failures.push(item);
+      if (['failure', 'error'].includes(status.state)) failures.push(item);
       else if (status.state === 'pending') pending.push(item);
     }
   }
   return {
     failures,
     pending,
-    errors: [checkRuns, combined].filter((result) => !result.ok).map((result) => result.error),
+    errors: [checkRuns, statuses].filter((result) => !result.ok).map((result) => result.error),
   };
 }
 
