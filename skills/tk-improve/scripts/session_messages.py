@@ -31,6 +31,11 @@ NAMED = re.compile(r"((?:password|passwd|token|secret|api[_-]?key|access[_-]?key
 TYPED = re.compile(r"(?:.*?\s)??/([\w:.-]+)(?![\w:./-])")
 
 
+# Hosts deliver notices, scheduled prompts and other agents' messages as user messages under these headings.
+SENT = re.compile(r"\s*\[(?:T3 Code|Orca)\b")
+CITED = re.compile(r"<assistant_citations>(?:(?!<assistant_citations>).)*?</assistant_citations>", re.S)
+
+
 def plain(content) -> str:
     if isinstance(content, str):
         return content
@@ -42,6 +47,7 @@ def spoken(text: str) -> str:
     """The user's own words: a slash command as they typed it, without the skill body a host appends."""
     if NOISE.match(text):
         return ""
+    text = CITED.sub("", text)
     name = COMMAND.search(text)
     if name:
         args = ARGS.search(text)
@@ -82,7 +88,8 @@ def read(path: Path):
                 elif not any(record.get(flag) for flag in ("isMeta", "isCompactSummary", "hookFeedback",
                                                            "isVisibleInTranscriptOnly", "sourceToolUseID")):
                     if (record.get("origin") or {}).get("kind") in (None, "human"):
-                        yield when, ident, "말", cwd, entry, spoken(plain(content))
+                        text = plain(content)
+                        yield when, ident, "자동" if SENT.match(text) else "말", cwd, entry, spoken(text)
 
 
 def moment(when: str) -> datetime.datetime:
@@ -93,7 +100,7 @@ def once(said: list) -> list:
     """Drop a queued message that the host stored again, minutes later and under another id, as a normal one."""
     typed = collections.defaultdict(list)
     for when, session, kind, _, text in said:
-        if kind == "말":
+        if kind in ("말", "자동"):
             typed[session, text].append(moment(when))
     kept = []
     for row in sorted(said):
@@ -102,7 +109,7 @@ def once(said: list) -> list:
         if copy:
             copies.remove(copy)
         else:
-            kept.append(row)
+            kept.append((*row[:2], "자동", *row[3:]) if SENT.match(row[4]) else row)
     return kept
 
 
@@ -120,10 +127,16 @@ def main() -> None:
     start = datetime.datetime.fromtimestamp(since, datetime.timezone.utc).isoformat()
     root = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
     seen, said, calls = set(), [], collections.defaultdict(list)
-    for path in sorted(root.glob("*/*.jsonl"), key=lambda item: item.stat().st_mtime):
-        if path.stat().st_mtime < since:
+    recent = []
+    for path in root.glob("*/*.jsonl"):
+        try:  # other tools delete their short sessions while this runs
+            changed = path.stat().st_mtime
+            if changed >= since:
+                recent.append((changed, path, list(read(path))))
+        except OSError:
             continue
-        for when, ident, kind, cwd, entry, text in read(path):
+    for _, path, found in sorted(recent, key=lambda item: item[:2]):
+        for when, ident, kind, cwd, entry, text in found:
             if (when < start or not text or ident in seen or not re.search(args.cwd, cwd)
                     or entry.startswith("sdk") and not args.headless):
                 continue

@@ -65,6 +65,24 @@ class SessionMessages(unittest.TestCase):
         for text in ("숨김", "지난달", "BODY", "자동", KEY, "hunter2x"):
             self.assertNotIn(text, shown)
 
+    def test_host_messages_and_quotes_are_not_the_users_words(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = Path(home, "projects", "p")
+            folder.mkdir(parents=True)
+            Path(folder, "one.jsonl").write_text("\n".join(json.dumps(item, ensure_ascii=False) for item in (
+                user("h1", "[T3 Code: 예약] 알림"), user("h2", "봐줘<assistant_citations>인용</assistant_citations>"))))
+            Path(folder, "gone.jsonl").symlink_to(Path(home, "deleted"))  # a session deleted while the list is made
+            shown = subprocess.run([sys.executable, str(SCRIPT)], capture_output=True, text=True, check=True,
+                                   env={**os.environ, "CLAUDE_CONFIG_DIR": home}).stdout
+        self.assertIn("자동 [alpha/wt] [T3 Code: 예약] 알림", shown)
+        self.assertIn("말 [alpha/wt] 봐줘\n", shown)
+        self.assertNotIn("인용", shown)
+        for quoted in ("", "\n<assistant_citations>\nQ\n</assistant_citations>"):
+            self.assertEqual(session_messages.spoken("<assistant_citations> 태그를 잘라 줘" + quoted), "<assistant_citations> 태그를 잘라 줘")
+        twice = [("2026-01-01T00:00:00Z", "s", "끼어듦", "/w", "[Orca] 알림"), ("2026-01-01T00:01:00Z", "s", "자동", "/w", "[Orca] 알림")]
+        self.assertEqual(session_messages.once(twice), twice[1:])
+        self.assertEqual(session_messages.once(twice[:1])[0][2], "자동")
+
     def test_same_words_hours_apart_are_two_messages(self):
         rows = [("2026-01-01T00:00:00Z", "s", "말", "/w", "계속"), ("2026-01-01T05:00:00Z", "s", "끼어듦", "/w", "계속")]
         self.assertEqual(session_messages.once(rows), rows)
