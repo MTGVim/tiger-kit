@@ -2,7 +2,7 @@
 
 ## 읽기 전용 확인
 
-Apple Silicon macOS와 Linux x86_64(glibc 2.28 이상)에서 `command -v uv`, `command -v git`, `command -v tiger-audio`를 확인합니다. CLI가 있으면 `tiger-audio --version`으로 0.0.3 이상인지 확인하고 `tiger-audio doctor --json`의 종료 코드와 선택한 엔진 상태를 읽습니다. 종료 코드 3이어도 선택하지 않은 엔진에만 문제가 있으면 이번 작업의 준비 여부는 선택한 엔진으로 판정합니다. `not_installed`는 첫 준비가 필요한 상태이며, `incomplete`이면 누락 항목을 확인합니다. 음성은 `supertonic.voices`에서 선택 화자를, 음악은 `ace-step`의 `instrumental_ready` 또는 `vocal_ready`를 확인합니다. 음악 실행 환경에 빌드가 필요하면 Mac의 명령줄 개발 도구 또는 Linux C/C++ 컴파일러를 확인합니다. 합성 경로가 여러 개라면 한 경로의 누락을 확인한 뒤에도 다른 선택 경로의 점검은 계속합니다.
+Apple Silicon macOS와 Linux x86_64(glibc 2.28 이상)에서 `command -v uv`, `command -v git`, `command -v tiger-audio`를 확인합니다. CLI가 있으면 `tiger-audio --version`으로 0.0.3 이상인지 확인하고 `tiger-audio doctor --json`의 종료 코드와 선택한 엔진 상태를 읽습니다. 종료 코드 3이어도 선택하지 않은 엔진에만 문제가 있으면 이번 작업의 준비 여부는 선택한 엔진으로 판정합니다. `not_installed`는 첫 준비가 필요한 상태이며, `incomplete`이면 누락 항목을 확인합니다. 음성은 `supertonic.voices`에서 선택 화자를 확인하고, VoxCPM2를 쓰면 0.0.5 이상인지와 `voxcpm2`의 상태를 확인합니다. 음악은 `ace-step`의 `instrumental_ready` 또는 `vocal_ready`를 확인합니다. 음악이나 VoxCPM2의 실행 환경에 빌드가 필요하면 Mac의 명령줄 개발 도구 또는 Linux C/C++ 컴파일러를 확인합니다. 합성 경로가 여러 개라면 한 경로의 누락을 확인한 뒤에도 다른 선택 경로의 점검은 계속합니다. 엔진과 모델의 새 버전은 `check_backends.py tk-audio`가 설치본의 고정값을 읽어 확인합니다.
 
 설치나 다운로드가 필요하면 [외부 도구 준비](../../tk-skill-vet/references/external-tools.md)에 따라 출처, 설치 위치, 이번에 받을 모델과 용량을 확인합니다. CLI와 모델의 준비 범위가 함께 확정되면 필요한 항목을 한 번에 승인받거나 이전 승인을 재사용합니다. CLI 설치는 `uv tool install git+https://github.com/MTGVim/tiger-audio --python 3.12`, 기존 uv 설치본의 갱신은 `uv tool upgrade tiger-audio`를 사용합니다. 생성 명령은 부족한 자산을 자동으로 내려받으므로 실행 전에 선택한 엔진·화자·음악 모드의 승인 범위를 확인합니다. 기본 자산 경로는 `~/.tigeraudio/`이며, 검증한 기존 모델은 공식 안내의 `TIGER_AUDIO_MODEL_SOURCE`로 재사용할 수 있습니다. [설치, 다운로드와 모델 재사용](https://github.com/MTGVim/tiger-audio#첫-실행과-다운로드)
 
@@ -18,6 +18,7 @@ tiger-audio sfx --set film -o /absolute/effects --json
 tiger-audio music "warm ambient piano" --duration 30 -o /absolute/music.wav --json
 ```
 
+- <a id="voxcpm2"></a>감정을 연기하는 인물의 대사는 `--engine voxcpm2`로 만듭니다. 인물마다 목소리를 먼저 하나 만들고 그 WAV로 모든 대사를 읽어 같은 목소리를 유지합니다. 옵션과 예시, 내려받는 용량과 필요한 메모리는 `tiger-audio tts --help`에서 확인합니다. 메모리가 모자라 멈추면 오류의 `hint`를 따릅니다. Supertonic을 제안하면 목소리가 달라진다는 점을 알리고 바꿀지 확인합니다. 제안이 없으면 메모리를 확보할 때까지 합성을 멈춥니다.
 - 효과음은 설치된 카탈로그의 소리로만 만들며, 영어 설명에 그 소리가 따르지 못하는 조건이 있으면 종료 코드 2로 거절됩니다. `doctor`에서 `earshot`이 `ready`이면 만들기 전에 필요한 소리를 한 번에 검색해 ID와 설명을 확인합니다.
 
   ```bash
@@ -54,5 +55,6 @@ tiger-audio music "warm ambient piano" --duration 30 -o /absolute/music.wav --js
   - `hit_s`는 효과음에서 가장 큰 순간을 그 시각에 맞추고, `start_s`는 파일의 시작을 맞춥니다.
   - `lufs`를 빼면 전체 음량은 그대로 두고 최대 피크만 제한합니다. 나머지 필드와 기본값은 `--help`에 있습니다.
   - 결과 JSON에서 `voice_over_music_db`(말하는 동안 낭독이 음악보다 큰 정도), `over_mix_db`(효과음이 그 순간을 가운데 둔 0.5초 동안의 낭독과 음악보다 큰 정도. 그 구간이 무음이면 `null`), `music_ends_s`를 읽고 `gain_db`를 고칩니다. `limited_db`가 0보다 크면 피크를 그만큼 눌렀다는 뜻이며, 그 순간의 낭독도 함께 작아집니다. 값이 크면 겹치는 큰 효과음의 `gain_db`나 `lufs`를 낮춥니다.
+  - 여러 사람의 대사만 이어 한 파일로 만들 때는 음량을 맞춘 문장을 `effects`에 `start_s`와 함께 적습니다. 음악도 넣으려면 이렇게 만든 WAV를 `voice`로 지정해 한 번 더 섞어야 말하는 동안 음악이 작아집니다. 영상에 넣을 대사는 [배치 도우미](../../tk-video/references/motion/cinetic.md#음성과-장면의-시간표)로 장면에 맞춥니다.
   - 다시 섞을 때는 새 파일 이름을 씁니다. 균형은 직접 들어 본 경우에만 확인했다고 보고합니다.
 - 종료 코드 0과 JSON의 `files`를 확인합니다. CLI는 WAV 전체의 형식과 신호를 검사한 뒤 저장합니다. 오류가 있으면 `error.message`, `error.hint`와 결과에 표시된 후보를 전달합니다. 근거가 있고 기존 요구와 권한을 충족하는 방법으로 복구할 수 있으면 방법을 알리고 진행합니다. 사용자가 정한 조건이나 권한을 바꿔야 하면 [공통 질문 기준](../../tk-questioning/references/questions.md)에 따라 필요한 결정이나 승인을 확인합니다.

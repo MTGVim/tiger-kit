@@ -9,7 +9,7 @@
 
 ## 새로 합성하는 소리
 
-tiger-audio를 사용하거나 후보로 검토할 때 [tk-audio의 읽기 전용 확인](../../tk-audio/references/tiger-audio.md#읽기-전용-확인)을 적용합니다. 내레이션은 선택한 화자, 배경음악은 무보컬 또는 보컬 모드, 효과음은 Earshot의 상태를 확인합니다. 호스트나 외부 음성 도구를 선택하면 [파일 합성 요건](../../tk-audio/references/tts/workflow.md#host-file-synthesis)을 적용합니다. 필요한 설치·다운로드는 해당 범위의 승인을 확인한 뒤 진행합니다.
+tiger-audio를 사용하거나 후보로 검토할 때 [tk-audio의 읽기 전용 확인](../../tk-audio/references/tiger-audio.md#읽기-전용-확인)을 적용합니다. 내레이션은 선택한 엔진과 화자, 배경음악은 무보컬 또는 보컬 모드, 효과음은 Earshot의 상태를 확인합니다. 호스트나 외부 음성 도구를 선택하면 [파일 합성 요건](../../tk-audio/references/tts/workflow.md#host-file-synthesis)을 적용합니다. 필요한 설치·다운로드는 해당 범위의 승인을 확인한 뒤 진행합니다.
 
 ## 화면 조립 환경
 

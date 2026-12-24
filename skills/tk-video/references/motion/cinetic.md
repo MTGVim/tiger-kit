@@ -15,6 +15,7 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 원고나 구성을 바꾸면 이전 원고와 `timeline.json`을 먼저 보존하고 콘티를 고칩니다. 전체 원고에 [합성 전 원고 점검](../video/references/narration.md#pre-synthesis-copy-check)을 다시 적용해 결과를 기록한 뒤 바뀐 문장만 합성합니다.
 
 1. 내레이션이 있으면 승인된 녹음을 쓰거나 [tk-audio](../../../tk-audio/SKILL.md)로 문장별 WAV를 먼저 합성합니다. 엔진과 화자, 합성 기록을 보존하고 발음과 쉼을 확인합니다. [표시용 자막과 낭독 원고](../video/references/narration.md#caption-and-speech-text)를 문장 번호로 연결합니다. 음악과 효과음도 tk-audio에서 만들거나 사용자가 제공한 파일을 씁니다. Cinetic 문서의 음원 검색(`sound.py suggest`)과 외부 음원 내려받기는 사용자가 요청한 경우에만 씁니다.
+   화자가 여럿이면 [화자 배정](../../../tk-audio/references/tts/workflow.md#cast)에 따라 화자마다 따로 합성합니다. 모든 문장을 [음량 후처리](../../../tk-audio/references/tts/references/postprocessing.md)로 한꺼번에 맞춘 다음 말하는 순서대로 시간표에 넣습니다. 엔진이 달라도 배치 도우미가 샘플레이트를 맞춥니다.
 2. 장면별 WAV를 `timeline.json`에 적고 배치 도우미를 실행합니다. `path`는 `timeline.json` 위치 기준입니다. `fps`는 따로 정하지 않았으면 60을 씁니다. 장면 `id`는 함수 이름이 되므로 영문자, 숫자와 `_`만 쓰고 숫자로 시작하지 않습니다.
 
    ```json
