@@ -109,13 +109,13 @@ python3 <tk-verify>/references/browser/scripts/dev_server.py stop --repo <절대
 ```
 
 한 명령이 API와 화면 서버를 함께 띄우면 `--port`로 화면 서버의 포트를 지정합니다.
-`start`가 `ready`를 출력하면 그 `url`로만 접속합니다. `--port`를 생략했는데 서버가 포트를 옮겼으면 `url`이 실제 포트이고, 같은 명령이 연 다른 포트는 `other_ports`에 나옵니다.
+`start`가 `ready`를 출력하면 그 `url`로만 접속합니다.
 이어서 프로젝트와 bundle 식별 검사로 제공 버전을 입증하고, 출력의 URL·포트·PID·cwd와 함께 보존합니다.
 실패하면 원래 포트로 접속하지 않고 `Unverifiable`로 중단합니다. container처럼 `lsof`로 리스너를 대조할 수
 없는 환경에서는 호스트의 소유 프로세스 핸들로 같은 사실을 직접 확인합니다.
 
 각 캡처 단계 후에는 `stop`을 실행합니다. 포트나 프로세스 이름으로 찾아 종료하는 대신 이 명령을 씁니다.
-`already_exited`는 기록한 서버가 이미 끝나 있었다는 뜻입니다. `stop`이 실패하면 출력된 PID를 정리 잔여물로 보고합니다. 사용자 소유 또는 다른 실행의 서버를 중지하지 않습니다.
+`stop`이 실패하면 출력된 PID를 정리 잔여물로 보고합니다.
 
 <a id="server-and-serving-source"></a>
 ## 서버와 제공 소스
@@ -125,10 +125,6 @@ python3 <tk-verify>/references/browser/scripts/dev_server.py stop --repo <절대
 접속 환경이나 부작용이 달라지고 근거만으로 정할 수 없을 때는 공통 질문 절차로 확인합니다.
 `nested` 실행에서는 상위 담당자가 확정한 명령을 재사용합니다. `react-scripts`/CRA 서버에는
 `BROWSER=NONE` 또는 저장소에 문서화된 동등한 `auto-open` 억제를 포함합니다.
-호스트가 지원하는 백그라운드 프로세스 API로 `long-running server`를 시작하고, 시작에서 반환한
-소유 PID/핸들, `cwd`, 명령 근거, `port`와 제한된 `log` 경로를 기록합니다.
-`bounded timeout` 안에 구체적인 `HTTP`/`port` `readiness signal`을 polling하고,
-프로세스 종료를 기다리지 말고 `readiness` 후 계속합니다.
 
 서버를 선택하거나 시작하기 전에 관련 package script와 환경 파일에서 의도한 hostname, port와
 API 대상을 확인하되 비밀 값은 노출하지 않습니다. 기본 포트로 벗어나지 말고 저장소 관례를 따릅니다.

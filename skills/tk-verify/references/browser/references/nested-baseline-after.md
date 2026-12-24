@@ -22,7 +22,7 @@
 - 전체 기준 항목 ID/범위, 화면/진입 경로·실제 렌더링 텍스트, 승인된 **읽기 전용** 탐색 단계,
   캡처 목적·상태, `appear | disappear | change | remain unchanged` 분류.
 - 제공자의 실제 ID/버전/실행 명령, 설치된 Playwright CLI 기본값 또는 명시적 선택의 출처,
-  **현재 확인한** headless 모드·실행 소유 세션/프로필, 개발 서버 명령·준비 상태·소유 PID/핸들.
+  **현재 확인한** headless 모드·실행 소유 세션/프로필, 개발 서버 명령·작업 폴더·기대 포트.
   이전 실행의 소유권, 포트나 인증된 브라우저를 그대로 재사용하지 않습니다. 부트스트랩/연결 방식이
   미확인이라면 [제공자 선택](../../verification/references/provider-selection.md),
   [환경](environment.md), [세션 수명 주기](session-lifecycle.md)로 전환합니다.
@@ -37,8 +37,14 @@
 ## 2. 캡처 이전: 가림 선언이 먼저입니다
 
 제품에 상호작용하기 전에 공유 clipboard·사용자 파일·알림·계정·외부 네트워크를 **변경하지 않음**을 확인합니다.
-실행 소유 브라우저/서버만 열고 헤드리스를 재확인합니다. 민감한 화면의 선택자를 원시
-스크린샷 없이 DOM/사전 계획으로 식별합니다. README를 처음 작성하기 전에 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)을 읽습니다. **첫 캡처 전에** [공통 worktree 상태 경로](../../../../tk-ask-repo/references/repository/references/worktree-state.md)의
+실행 소유 브라우저/서버만 열고 헤드리스를 재확인합니다. 개발 서버는 아래 명령으로 띄우고 같은 `--repo`, `--run-id`의
+`stop`으로 끕니다. 출력의 `url`에서 제공 버전을 확인합니다. 실패하면 [서버 절](environment.md#run-owned-development-server)을 읽습니다.
+
+```sh
+python3 <tk-verify>/references/browser/scripts/dev_server.py start --repo <절대-worktree> --run-id <run-id> [--cwd <하위 앱>] [--port <포트>] -- <서버 명령>
+```
+
+민감한 화면의 선택자를 원시 스크린샷 없이 DOM/사전 계획으로 식별합니다. README를 처음 작성하기 전에 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)을 읽습니다. **첫 캡처 전에** [공통 worktree 상태 경로](../../../../tk-ask-repo/references/repository/references/worktree-state.md)의
 `worktree_state.py create --scope evidence`로 상태 루트를 준비합니다. 새 근거 및 단계 디렉터리를 만들 때 공통 쓰기 잠금을 획득하고 소유권과 심볼릭 링크 여부를 확인합니다. 근거
 `<state-root>/evidence/tk-verify/<run-id>/README.md`를 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)의 `state-write`로 잠금 밖에서 생성하고,
 **첫 줄**을 `sensitive_regions: <selector 목록 | none(이유)>`의 실제 값으로 씁니다.
@@ -66,8 +72,8 @@
    참조·후보·차이 측정값을 남깁니다. 미검사 축, 원치 않은 보존 영역 차이나
    기준이 프레임 밖인 이미지는 `Pass`가 아닙니다. 상세 시각 판정이나 콘텐츠 출처
    확인이 필요하면 [시각 검증](visual.md)과 [근거와 결과](results.md)를 읽습니다.
-4. 캡처 직후 실행 소유 브라우저/컨텍스트와 개발 서버를 **단계마다 즉시 종료**하고
-   실제 PID/핸들·종료·잔여물을 확인합니다. 사용자 자원은 종료하지 않습니다.
+4. 캡처 직후 실행 소유 브라우저/컨텍스트와 개발 서버(`stop`)를 **단계마다 즉시 종료**하고
+   종료·잔여물을 확인합니다. 사용자 자원은 종료하지 않습니다.
    다음 단계에는 살아 있는 세션 대신 같은 `run_id`의 baseline/재생 기록을 사용합니다.
 
 5. README를 아래 뼈대로 재구성하고 반환 직전에 다시 읽습니다. [공통 형식의 반환 전 점검](../../verification/references/verification.md#evidence-readme-format)에 따라 링크·실제 이미지·기준별 확인할 점과 근거를 대조합니다.
