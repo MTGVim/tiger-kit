@@ -488,3 +488,7 @@ printf '%s\\n' {table} '│    new trailing advice' >&2
         self.command('git', 'printf "changed\\trefs/heads/main\\n"')
         self.assertEqual(self.update().returncode, 1)
         self.assertEqual(target.read_text(), stale)
+
+
+if __name__ == "__main__":
+    unittest.main()

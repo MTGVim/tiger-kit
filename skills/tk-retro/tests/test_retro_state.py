@@ -217,3 +217,7 @@ class RetroStateTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue()), {"candidates": [str(old)]})
         self.assertEqual(report.read_text(encoding="utf-8"), "preserve preview data")
         self.assertTrue(current.is_dir())
+
+
+if __name__ == "__main__":
+    unittest.main()
