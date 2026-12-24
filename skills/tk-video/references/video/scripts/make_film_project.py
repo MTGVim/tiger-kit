@@ -25,7 +25,7 @@ from caption_times import load
 
 
 # To go back to ExplainRoo for every new film, set this to "explainroo" and follow
-# references/backend-selection.md#rollback for the documents that name the default.
+# references/explainroo-rollback.md for the documents that name the default.
 DEFAULT_BACKEND = "cinetic"
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"

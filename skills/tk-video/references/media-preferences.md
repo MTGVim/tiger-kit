@@ -78,4 +78,4 @@ JSON·버전과 경로 소유권을 다시 검증합니다. 승인한 `evidenceM
 zoom 요청은 선택된 예외로서 준수하고 검사해야 합니다.
 `none`은 강조 없음이라는 뜻입니다. 어떤 표현 방식을 사용하든 눈에 보이는 비교와 출처의 사실을 보존합니다.
 
-`explainerRenderer`는 새 설명 영상의 제작자에게 전달합니다. 현재 요청과 기존 프로젝트의 [제작 경로](backend-selection.md)가 우선합니다. 저장된 `explainroo`는 사용자가 정한 값이므로 새 영상에도 [ExplainRoo](motion/explainroo.md)를 씁니다. 기본값을 되돌리는 범위별 방법은 [ExplainRoo로 되돌리기](backend-selection.md#rollback)에 있습니다. 사용자가 새 값의 저장을 요청하면 위 저장 절차를 적용합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.
+`explainerRenderer`는 새 설명 영상의 제작자에게 전달합니다. 현재 요청과 기존 프로젝트의 [제작 경로](backend-selection.md)가 우선합니다. 저장된 `explainroo`는 사용자가 정한 값이므로 새 영상에도 [ExplainRoo](motion/explainroo.md)를 씁니다. 기본값을 되돌리는 범위별 방법은 [ExplainRoo로 되돌리기](explainroo-rollback.md)에 있습니다. 사용자가 새 값의 저장을 요청하면 위 저장 절차를 적용합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.

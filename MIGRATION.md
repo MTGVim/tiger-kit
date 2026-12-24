@@ -474,7 +474,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 2026-12-23부터 `/tk-video`는 새 설명·소개·캐릭터 애니메이션을 [Cinetic Studio](skills/tk-video/references/motion/cinetic.md)로 만듭니다. `/tk-update`로 스킬과 공통 사용자 지침을 함께 갱신하면 적용됩니다. 도구는 영상 프로젝트를 만들 때 준비하므로 미리 설치할 것은 없으며, `uv`와 FFmpeg가 필요합니다.
 
-기존 ExplainRoo 프로젝트는 그대로 두고 [ExplainRoo 절차](skills/tk-video/references/motion/explainroo.md)로 수정합니다. 사용자 설정의 `explainerRenderer`에 `explainroo`를 저장해 두었으면 새 영상도 계속 ExplainRoo로 만듭니다. 새 ExplainRoo 프로젝트를 도우미로 만들 때는 `--backend explainroo`를 붙입니다. 이전 기본값으로 돌아가려면 [ExplainRoo로 되돌리기](skills/tk-video/references/backend-selection.md#rollback)를 따릅니다.
+기존 ExplainRoo 프로젝트는 그대로 두고 [ExplainRoo 절차](skills/tk-video/references/motion/explainroo.md)로 수정합니다. 사용자 설정의 `explainerRenderer`에 `explainroo`를 저장해 두었으면 새 영상도 계속 ExplainRoo로 만듭니다. 새 ExplainRoo 프로젝트를 도우미로 만들 때는 `--backend explainroo`를 붙입니다. 이전 기본값으로 돌아가려면 [ExplainRoo로 되돌리기](skills/tk-video/references/explainroo-rollback.md)를 따릅니다.
 
 ## 저장할 수 있는 영상 설정 축소
 

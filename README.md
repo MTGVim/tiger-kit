@@ -187,7 +187,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | 모션·영상 | 작동 원리 설명, 캐릭터 애니메이션, 데모 |
 | 음성·문서·도감 | 내레이션, HTML 문서, 지식 도감 |
 
-새 모션은 `/tk-video`에서 2D와 3D를 함께 지원합니다. 기본 도구는 Cinetic Studio이며, 요청에 “ExplainRoo로”라고 적으면 이전 도구로 만듭니다. 기본값을 바꾸려면 [ExplainRoo로 되돌리기](skills/tk-video/references/backend-selection.md#rollback)를 참고하세요. 녹화 조립과 편집이 필요할 때는 [영상 제작 경로](skills/tk-video/references/backend-selection.md)를 참고하세요.
+새 모션은 `/tk-video`에서 2D와 3D를 함께 지원합니다. 기본 도구는 Cinetic Studio이며, 요청에 “ExplainRoo로”라고 적으면 이전 도구로 만듭니다. 기본값을 바꾸려면 [ExplainRoo로 되돌리기](skills/tk-video/references/explainroo-rollback.md)를 참고하세요. 녹화 조립과 편집이 필요할 때는 [영상 제작 경로](skills/tk-video/references/backend-selection.md)를 참고하세요.
 
 ## 참고
 

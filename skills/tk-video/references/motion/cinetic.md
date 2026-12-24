@@ -1,6 +1,6 @@
 # Cinetic Studio로 영상 만들기
 
-새 영상의 기본 제작 경로입니다. [콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행하고, 도구와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 기본값을 되돌리는 방법은 [ExplainRoo로 되돌리기](../backend-selection.md#rollback)에 있습니다.
+새 영상의 기본 제작 경로입니다. [콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행하고, 도구와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 기본값을 되돌리는 방법은 [ExplainRoo로 되돌리기](../explainroo-rollback.md)에 있습니다.
 
 Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3f7836b6b7b49f09c4b9768d8930b1ca8004164b/skills/cinetic-studio)의 `cinetic-studio` 폴더만 씁니다. 프로젝트 도우미가 이 폴더를 영상 프로젝트의 `vendor/`에 복사하고 전체 파일의 지문을 확인합니다. 저장소를 플러그인으로 설치하면 Remotion을 쓰는 Cinetic 2까지 들어오므로 영상 프로젝트마다 이 폴더만 복사합니다.
 

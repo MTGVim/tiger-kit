@@ -18,7 +18,7 @@
 
 ## 되돌리기
 
-[ExplainRoo로 되돌리기](../../skills/tk-video/references/backend-selection.md#rollback)에 영상 한 편, 사용자 설정, TigerKit 기본값의 방법을 한 표로 모았습니다. 코드의 기본값은 [make_film_project.py](../../skills/tk-video/references/video/scripts/make_film_project.py)의 `DEFAULT_BACKEND` 한 곳입니다.
+[ExplainRoo로 되돌리기](../../skills/tk-video/references/explainroo-rollback.md)에 영상 한 편, 사용자 설정, TigerKit 기본값의 방법을 한 표로 모았습니다. 코드의 기본값은 [make_film_project.py](../../skills/tk-video/references/video/scripts/make_film_project.py)의 `DEFAULT_BACKEND` 한 곳입니다.
 
 ## 알려진 제약
 

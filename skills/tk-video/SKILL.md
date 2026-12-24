@@ -34,7 +34,7 @@ metadata:
 
 영상 제작 요청을 받으면 [작업별 경로](references/backend-selection.md)를 구분하고 **자료 조사와 기획 전에** [영상 제작 도구와 음원 점검](references/external-production.md)을 먼저 마칩니다. 대본이나 기획안만 요청받으면 제작 도구 점검을 생략합니다.
 
-새 2D·3D 영상은 도구 점검 직후 [영상 기획](references/motion/workflow.md#video-planning-frontier)을 바로 시작합니다. 메인 세션은 [백엔드와 표현 선택](../tk-questioning/references/backend-decisions.md)에 따라 확정한 조건과 맡긴 선택을 넘기고, 사용자가 직접 정할 사항을 확인합니다. 기본 도구인 [Cinetic Studio](references/motion/cinetic.md)에서는 내레이션이 있으면 실측 음성에 맞춰 장면을 만들고, 3D는 필요한 장면만 그 영상의 프로젝트 안에서 구현합니다. 기존 ExplainRoo 프로젝트는 [원래 도구](references/motion/explainroo.md)로 수정하고, 기본 도구를 바꾸려면 [ExplainRoo로 되돌리기](references/backend-selection.md#rollback)를 따릅니다.
+새 2D·3D 영상은 도구 점검 직후 [영상 기획](references/motion/workflow.md#video-planning-frontier)을 바로 시작합니다. 메인 세션은 [백엔드와 표현 선택](../tk-questioning/references/backend-decisions.md)에 따라 확정한 조건과 맡긴 선택을 넘기고, 사용자가 직접 정할 사항을 확인합니다. 기본 도구인 [Cinetic Studio](references/motion/cinetic.md)에서는 내레이션이 있으면 실측 음성에 맞춰 장면을 만들고, 3D는 필요한 장면만 그 영상의 프로젝트 안에서 구현합니다. 기존 ExplainRoo 프로젝트는 [원래 도구](references/motion/explainroo.md)로 수정하고, 기본 도구를 바꾸려면 [ExplainRoo로 되돌리기](references/explainroo-rollback.md)를 따릅니다.
 
 기존 녹화 조립이나 편집, 사용자가 지정한 다른 도구는 [작업별 경로](references/backend-selection.md)와 해당 [영상 워크플로](references/video/workflow.md)를 따릅니다.
 

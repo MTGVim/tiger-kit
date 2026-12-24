@@ -1,6 +1,6 @@
 # ExplainRoo로 2D와 3D 영상 만들기
 
-기존 ExplainRoo 프로젝트를 수정하거나, 사용자가 ExplainRoo를 지정하거나, [기본값을 되돌린](../backend-selection.md#rollback) 경우에 따릅니다. 새 영상의 기본 도구는 [Cinetic Studio](cinetic.md)입니다. [콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 새 프로젝트는 npm 최신판과 같은 버전의 로컬 CLI를 사용합니다. 새 패키지가 필요하면 설치 승인 후 `npx --yes --package=explainroo@latest -c 'command -v explainroo && explainroo version'`으로 경로와 버전을 확인합니다. 아래 명령의 `explainroo` 자리에 확인한 실행 파일의 절대 경로를 넣습니다. 프로젝트에 실행 버전과 경로를 기록하고 수정과 최종 렌더에도 같은 CLI를 사용합니다. 버전이 바뀌면 해당 버전의 `docs`와 대표 장면으로 입력 형식, 언어 지원과 렌더 옵션을 확인합니다. 새 프로젝트는 아래 [시간표](#음성과-장면의-시간표)를 정한 뒤 프로젝트 도우미로 만듭니다. ExplainRoo의 내장 음성을 쓰는 영상만 `explainroo init film --size 16:9 --title "제목"`으로 시작합니다. 비율과 제목은 콘티에 맞춥니다.
+기존 ExplainRoo 프로젝트를 수정하거나, 사용자가 ExplainRoo를 지정하거나, [기본값을 되돌린](../explainroo-rollback.md) 경우에 따릅니다. 새 영상의 기본 도구는 [Cinetic Studio](cinetic.md)입니다. [콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행합니다. 도구 설치와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 새 프로젝트는 npm 최신판과 같은 버전의 로컬 CLI를 사용합니다. 새 패키지가 필요하면 설치 승인 후 `npx --yes --package=explainroo@latest -c 'command -v explainroo && explainroo version'`으로 경로와 버전을 확인합니다. 아래 명령의 `explainroo` 자리에 확인한 실행 파일의 절대 경로를 넣습니다. 프로젝트에 실행 버전과 경로를 기록하고 수정과 최종 렌더에도 같은 CLI를 사용합니다. 버전이 바뀌면 해당 버전의 `docs`와 대표 장면으로 입력 형식, 언어 지원과 렌더 옵션을 확인합니다. 새 프로젝트는 아래 [시간표](#음성과-장면의-시간표)를 정한 뒤 프로젝트 도우미로 만듭니다. ExplainRoo의 내장 음성을 쓰는 영상만 `explainroo init film --size 16:9 --title "제목"`으로 시작합니다. 비율과 제목은 콘티에 맞춥니다.
 
 <a id="explainroo-environment"></a>
 ## 실행 환경

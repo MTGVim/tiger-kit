@@ -28,7 +28,7 @@ tiger-audio를 사용하거나 후보로 검토할 때 [tk-audio의 읽기 전�
 
 ## ExplainRoo 실행 환경
 
-기존 ExplainRoo 프로젝트를 수정하거나, 사용자가 ExplainRoo를 지정하거나, [기본값을 되돌린](backend-selection.md#rollback) 경우에는 이 점검에서 [ExplainRoo 실행 환경과 GPU 렌더](motion/explainroo.md#explainroo-environment)를 읽고 확인합니다.
+기존 ExplainRoo 프로젝트를 수정하거나, 사용자가 ExplainRoo를 지정하거나, [기본값을 되돌린](explainroo-rollback.md) 경우에는 이 점검에서 [ExplainRoo 실행 환경과 GPU 렌더](motion/explainroo.md#explainroo-environment)를 읽고 확인합니다.
 
 ## 다른 도구를 지정한 경우
 
