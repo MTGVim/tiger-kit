@@ -152,7 +152,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
-| [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. 상류용 회고 파일에는 바로 적용할 패치를 넣고, 설치본에도 반영할지 묻습니다. |
+| [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. 상류용 회고 파일을 홈에 모으고, 요청한 제안은 패치로 만듭니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
 | [tk-update](skills/tk-update/SKILL.md) | `hybrid` | TigerKit 스킬과 공통 사용자 지침을 갱신하고, `full`이면 타사 스킬과 사용자 도구도 갱신합니다. |
