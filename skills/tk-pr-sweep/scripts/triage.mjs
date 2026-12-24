@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -513,6 +513,23 @@ function currentRepository() {
   return remote.ok ? parseRepoFromRemote(remote.stdout) : null;
 }
 
+function localWorktrees() {
+  const repository = currentRepository()?.toLowerCase();
+  const list = repository
+    ? run('git', ['worktree', 'list', '--porcelain', '-z'], { allowFailure: true })
+    : { ok: false };
+  const worktrees = new Map();
+  for (const record of list.ok ? list.stdout.split('\0\0') : []) {
+    const fields = record.split('\0');
+    const path = fields.find((field) => field.startsWith('worktree '))?.slice('worktree '.length);
+    const branch = fields.find((field) => field.startsWith('branch refs/heads/'))?.slice('branch refs/heads/'.length);
+    if (!path || !branch || !existsSync(path)) continue;
+    const records = ['evidence', 'tmp'].map((name) => join(path, '.tigerkit', name)).filter((entry) => existsSync(entry));
+    worktrees.set(`${repository}:${branch}`, { path, records });
+  }
+  return worktrees;
+}
+
 export function collectRows(reviews, inlineComments, issueComments) {
   return [
     ...reviews.map((review) => ({ login: review.user?.login, userType: review.user?.type, timestamp: review.submitted_at || review.created_at, body: normalizeGitHubText(review.body), rawBody: review.body, url: review.html_url || null, kind: 'review', state: review.state, replyEligible: false })),
@@ -624,7 +641,9 @@ function checkState(repo, sha) {
   };
 }
 
-function pullItem(repo, pull, category, evidence = {}) {
+function pullItem(repo, pull, category, evidence, worktrees) {
+  // The head repository keeps a fork's branch from matching a local branch of the same name.
+  const worktree = worktrees.get(`${pull.head?.repo?.full_name?.toLowerCase()}:${pull.head?.ref}`);
   return {
     repository: repo,
     number: pull.number,
@@ -636,6 +655,7 @@ function pullItem(repo, pull, category, evidence = {}) {
     base: pull.base?.ref,
     draft: Boolean(pull.draft),
     category,
+    ...(worktree && { worktree }),
     evidence,
   };
 }
@@ -669,7 +689,7 @@ async function verifiedPull(repo, listed) {
   return { ok: false, error: 'mergeability remained unknown after retry' };
 }
 
-async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarkers = [], informationalCommentMarkers = [], bodiesDirectory = null) {
+async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarkers = [], informationalCommentMarkers = [], bodiesDirectory = null, worktrees = new Map()) {
   const openPulls = ghList(`repos/${repo}/pulls?state=open&per_page=100`);
   if (!openPulls.ok) return { repository: repo, items: [], failures: [openPulls.error] };
   const items = [];
@@ -682,7 +702,7 @@ async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarker
         items.push(pullItem(repo, pull, 'review_requested', {
           requestedReviewer: requested ? login : null,
           requestedTeams: requestedTeams.map((team) => `${team.organization?.login || team.organization?.name}/${team.slug}`),
-        }));
+        }, worktrees));
       }
       continue;
     }
@@ -750,7 +770,7 @@ async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarker
       pendingChecks: check.pending,
       checkErrors: check.errors,
       unresolvedThreads,
-    });
+    }, worktrees);
     items.push(bodiesFile ? { ...item, bodiesFile } : item);
   }
   return { repository: repo, items, failures };
@@ -801,6 +821,7 @@ async function main() {
     }
     : loadOrBootstrapConfig(configPath, [currentRepository()].filter(Boolean), { allowBootstrap: !args.noBootstrap });
   const repos = target.repositories;
+  const worktrees = localWorktrees();
   const results = [];
   for (const repo of [...new Set(repos)]) {
     results.push(await triageRepository(
@@ -810,6 +831,7 @@ async function main() {
       target.toolAuthoredCommentMarkers,
       target.informationalCommentMarkers,
       args.bodies,
+      worktrees,
     ));
   }
   const items = results.flatMap((result) => result.items);
