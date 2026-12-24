@@ -29,7 +29,7 @@ metadata:
 
 사람이 읽는 글을 작성·수정·검수할 때 [저작 관문](references/authoring-gate.md)과 [명확한 글쓰기](references/clear-writing.md)를 적용합니다. 독자가 물은 내용에 대한 답이 있는지, 앞뒤 문장이 어떤 근거로 이어지는지, 시제가 실제 사건과 맞는지 확인합니다. 두 문서는 긴 diff와 분리해 끝까지 읽고, 출력이 잘리면 빠진 구간만 이어 읽습니다. 최종 결과를 채팅으로 전달할 때는 [채팅 전달](references/delivery.md)을 읽습니다.
 
-문서의 목적과 독자에 맞는 구성을 정할 때는 [Diátaxis](references/diataxis.md)를, 설명 문서의 서식을 정할 때는 [독자용 서식](references/reader-formatting.md)을 읽습니다. 초안 직후와 인계 직전에는 저작 관문의 공통 검사를 적용합니다. 파일 원고나 독립 독자 검사에는 [해당 검사 절차](references/writing-checks.md)도 적용합니다.
+문서의 목적과 독자에 맞는 구성을 정할 때는 [Diátaxis](references/diataxis.md)를, 설명 문서의 서식을 정할 때는 [독자용 서식](references/reader-formatting.md)을 읽습니다. 초안 직후와 인계 직전에는 저작 관문의 공통 검사를 적용합니다. 파일 원고에는 [실행 검사](references/writing-checks.md)를, 대사·화면 문구를 독립 리뷰할 때는 [독립 독자 검사](references/copy-review.md)도 적용합니다.
 
 현재 업무의 저작 단계 안에서 적용하며 별도 수정 업무·에이전트·승인 라운드를 시작하지 않습니다. 원문의 의미·사실·권한·리터럴과 호출자의 출력 계약을 유지합니다. 글 자체의 재작성을 요청받은 업무는 `tk-rewrite` 등 원래 담당자가 소유합니다.
 
