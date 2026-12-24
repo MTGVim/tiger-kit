@@ -59,7 +59,7 @@ DPR, 폰트, UI 상태, 대상 환경과 재생 조건을 독립적으로 재현
 2. 실행이 만든 컨텍스트를 정리합니다.
 3. 이 실행이 직접 시작한 브라우저 인스턴스를 정리합니다.
 4. 실행 소유 개발 서버를 정리합니다(먼저 정상 종료하고, 필요하면 검증된 정확한 소유 PID/핸들을 사용합니다).
-5. 서버가 중지된 뒤 실행 소유 `<state-root>/tmp/tk-browser-verify/<run-id>/baseline-source/` 트리를 정리합니다.
+5. 서버가 중지된 뒤 실행 소유 `<state-root>/tmp/tk-browser-verify/<run-id>/baseline-source/` 트리를 `base_checkout.py remove`로 정리합니다.
 
 파일시스템 정리 삭제에는 이 실행에서 이미 기록한, 완전히 해석된 실행 소유 절대 경로를 리터럴로
 씁니다. 명령 치환, 다시 읽은 경로 파일 또는 `head`나 `tail`로 파이프한 glob에서 삭제 대상을

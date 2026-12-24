@@ -33,8 +33,18 @@ mockup이나 변경된 시각 AC가 없어도 해당 분기의 적용 조건을 
 `baseline/` 아래에 직접 캡처하며 after 호출에 쓸 run ID를 보존합니다. 후보 편집 후 baseline 없이
 호출되면 승인된 변경 범위와 저장소 근거에서 정확한 변경 전 소스를 식별하고, 현재 checkout,
 commit, ref나 공유 Git 메타데이터를 수정하지 않은 채 실행 소유
-`<state-root>/tmp/tk-browser-verify/<run-id>/baseline-source/` 트리에 안전하게 구체화한 뒤
-baseline을 먼저 캡처합니다. 확인된 변경 전 ref의 동일한 비교 영역으로 baseline을 확보합니다.
+`<state-root>/tmp/tk-browser-verify/<run-id>/baseline-source/` 트리를 아래 명령으로 만든 뒤
+baseline을 먼저 캡처합니다. 출력의 `not_linked`에 나온 폴더는 그 checkout 안에서 의존성을 따로 준비합니다.
+그 코드의 서버는 원래 worktree를 `--repo`로, `baseline-source`를 `--cwd`로 주고 현재 서버와 다른 실행 ID로 띄웁니다.
+`baseline-source`를 `--repo`로 주면 그 안에 상태 폴더가 생겨 정리가 거부됩니다. 서버를 끝낸 뒤 `create`와 같은
+`--repo`, `--skill`, `--run-id`로 `remove`를 실행합니다.
+
+```sh
+python3 /absolute/installed-skills/tk-ask-repo/scripts/base_checkout.py create --repo <절대-worktree> --skill tk-browser-verify --run-id <run-id> --rev <변경 전 commit> [--copy <비추적 파일>]
+python3 <tk-verify>/references/browser/scripts/dev_server.py start --repo <절대-worktree> --run-id <run-id>-before --cwd <baseline-source 경로> [--port <기대 포트>] -- <서버 명령>
+```
+
+확인된 변경 전 ref의 동일한 비교 영역으로 baseline을 확보합니다.
 기존 작업 때문에 해당 소스가 모호하거나 변경 전 트리를 실행할 수 없거나 비교 가능한 조건을
 재현할 수 없으면 제한과 미검증 상태를 기록합니다.
 

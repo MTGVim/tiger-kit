@@ -14,3 +14,10 @@ HEAD를 새로 조회합니다. 정확한 계획과 격리 체크아웃에 대�
 변경 전에 작업 브랜치가 `origin/main`, `origin/dev`, `origin/production` 같은 공유 통합 브랜치를 추적하지 않는지
 검증합니다. 해당 upstream 설정을 해제하거나, 안전한 격리를 입증할 수 없으면 `Blocked`를 반환합니다.
 무관한 ignore 수정이나 격리 설정용 커밋을 만들지 않습니다.
+
+수정하지 않고 이전 코드와 비교하거나 기준 테스트만 실행할 때는 작업 브랜치 대신 아래 명령으로 임시 checkout을 만들고, 끝나면 같은 `--repo`, `--skill`, `--run-id`로 `remove`를 실행합니다.
+
+```sh
+python3 /absolute/installed-skills/tk-ask-repo/scripts/base_checkout.py create --repo <절대-worktree> --skill tk-develop --run-id <run-id> --rev <commit> [--copy <비추적 파일>]
+```
+
