@@ -34,7 +34,7 @@ def scan(texts: list[str], messages: list[str], terms: list[str],
     files = []
     for index, text in enumerate(texts, 1):
         # Exemptions never mask the private identifier inventory.
-        identifiers = sum(text.count(term) for term in terms if term)
+        identifiers = sum(normalize(text).count(term) for term in map(normalize, terms) if term)
         target = mask(normalize(text), exemptions)
         runs = []
         for start in range(len(target) - minimum + 1):
