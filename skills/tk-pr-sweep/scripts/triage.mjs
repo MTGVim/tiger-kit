@@ -8,6 +8,8 @@ import { dirname, join } from 'node:path';
 const SUCCESS_CONCLUSIONS = new Set(['success', 'neutral', 'skipped']);
 const NO_ACTION_PATTERN = /(?:no action|nothing to change|looks good|lgtm|이상 발견 없음|조치 없음)/i;
 const REQUEST_PATTERN = /(?:\?|please\b|could you\b|would you\b|\b(?:should|must|need(?:s|ed)? to)\b|(?:^|[\n.!?]\s*)(?:please\s+)?(?:change|rename|remove|add|use|replace|update|fix|move|extract|avoid|prefer|document|test|handle|return|make|consider)\b|부탁|요청|해\s*주(?:세요|시겠|길)?|(?:수정|변경|추가|삭제|제거|교체|적용|처리|분리|이동|확인)(?:해|하세요|해주세요|해야|할 필요))/i;
+// Thanks and "no need to" repeat request words without asking for anything.
+const COURTESY_PATTERN = /(?:(?:수정|변경|추가|삭제|제거|교체|적용|처리|분리|이동|확인)\s*)?해\s*주(?:셔서|시느라|신(?=[^\n.!?]{0,20}(?:감사|고맙|확인했)))|(?:수정|변경|추가|삭제|제거|교체|적용|처리|분리|이동|확인)해\s*(?:봤|보니|보았)|요청\s*(?:드린|드렸던|하신|했던|한|사항|대로)(?=[^\n.!?]{0,20}(?:반영(?:된|됐|되었|하|해)|확인했|감사|고맙))|(?:\b(?:no|not)|n['’]t)\s+need(?:ed)?\s+to\b/gi;
 
 export function localTimeZone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -62,10 +64,14 @@ export function stripNoise(body = '') {
   return normalizeGitHubText(body).replace(/<!--[\s\S]*?-->/g, '').replace(/<details>[\s\S]*?<\/details>/gi, '').trim();
 }
 
-export function isActionableText(body = '') {
+export function isActionableText(body = '', humanAuthored = false) {
   const text = stripNoise(body);
-  const normalized = text.replace(/(^|\n)\s*(?:[-*#>]+\s*)+/g, '$1');
-  return Boolean(text) && !NO_ACTION_PATTERN.test(text) && REQUEST_PATTERN.test(normalized);
+  let normalized = text.replace(/(^|\n)\s*(?:[-*#>]+\s*)+/g, '$1');
+  if (NO_ACTION_PATTERN.test(text)) {
+    if (!humanAuthored) return false;
+    normalized = normalized.replace(COURTESY_PATTERN, '_');
+  }
+  return Boolean(text) && REQUEST_PATTERN.test(normalized);
 }
 
 export function parseRepoFromRemote(remote) {
@@ -291,8 +297,8 @@ export function computeReplyEvidence(
   };
   const eligibleRows = rows.filter((row) => !matchCommentMarker(row.body, informationalCommentMarkers));
   const actionable = latestExternalMessagesByScope(eligibleRows, authorLogin)
-    .filter((row) => !NO_ACTION_PATTERN.test(stripNoise(row.body)))
-    .filter((row) => threadByScope.has(row.scope) || isActionableText(row.body))
+    .filter((row) => isActionableText(row.body, classifyCommentAuthorship(row, toolAuthoredCommentMarkers).kind === 'human-authored')
+      || (threadByScope.has(row.scope) && !NO_ACTION_PATTERN.test(stripNoise(row.body))))
     .filter((row) => activeThread(row) || !afterTimestamp || new Date(row.timestamp) > new Date(afterTimestamp));
   const outstanding = [];
   const responded = [];
@@ -661,19 +667,17 @@ async function triageRepository(repo, login, teamKeys, toolAuthoredCommentMarker
       missingSummaryComment: summaryComment.malformed || (summaryComment.required && !summaryComment.verified),
     });
     failures.push(...check.errors.map((error) => `#${pull.number}: ${error}`));
-    if (!['approved', 'pending_review'].includes(category)) {
-      items.push(pullItem(repo, pull, category, {
-        reviewDecision: review.decision,
-        decisiveAt: review.decisiveAt,
-        reReview,
-        summaryComment,
-        replyEvidence: reply,
-        failedChecks: check.failures,
-        checkErrors: check.errors,
-        mergeableState: detail.data.mergeable_state,
-        unresolvedThreads,
-      }));
-    }
+    const summary = { reviewDecision: review.decision, mergeableState: detail.data.mergeable_state };
+    items.push(pullItem(repo, pull, category, ['approved', 'pending_review'].includes(category) ? summary : {
+      ...summary,
+      decisiveAt: review.decisiveAt,
+      reReview,
+      summaryComment,
+      replyEvidence: reply,
+      failedChecks: check.failures,
+      checkErrors: check.errors,
+      unresolvedThreads,
+    }));
   }
   return { repository: repo, items, failures };
 }
