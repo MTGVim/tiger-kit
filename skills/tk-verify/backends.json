@@ -1,0 +1,26 @@
+{
+  "backends": [
+    {
+      "name": "Playwright CLI",
+      "kind": "npm",
+      "source": "@playwright/cli",
+      "installed": [
+        "playwright-cli",
+        "--version"
+      ],
+      "verified": "0.1.23",
+      "checked_on": "2026-12-24"
+    },
+    {
+      "name": "Cua Driver",
+      "kind": "github-release",
+      "source": "https://github.com/trycua/cua.git",
+      "tag": "cua-driver-rs-v(\\d+\\.\\d+\\.\\d+)",
+      "installed": [
+        "cua-driver",
+        "--version"
+      ],
+      "checked_on": "2026-12-24"
+    }
+  ]
+}

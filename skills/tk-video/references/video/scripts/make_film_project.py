@@ -29,8 +29,9 @@ from caption_times import load
 DEFAULT_BACKEND = "cinetic"
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
-CINETIC_COMMIT = "3f7836b6b7b49f09c4b9768d8930b1ca8004164b"
-CINETIC_DIGEST = "f22eb9a033353e777877ef0627695e95a890dcc74d8ba0ca1c102e3f937e6934"
+CINETIC = next(item for item in json.loads(
+    (Path(__file__).resolve().parents[3] / "backends.json").read_text(encoding="utf-8"))["backends"]
+    if item["name"] == "Cinetic Studio")
 CINETIC_FONT = ASSETS / "pretendard/pretendard-regular.otf"
 CINETIC_SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "shorts": (1080, 1920), "1:1": (1080, 1080)}
 CINETIC_MARK = "# Made by make_film_project.py from the timeline. Run it again instead of editing.\n"
@@ -61,25 +62,26 @@ def schedule(timeline, ffmpeg, backend):
     return data
 
 
-def cinetic_files(source):
-    """Read cinetic-studio from a folder, or from GitHub at the pinned commit, and check every byte of it."""
+def cinetic_files(source, ref):
+    """Read cinetic-studio from a folder or from GitHub, and check every byte unless ref asks for another commit."""
+    commit = ref or CINETIC["revision"]
     if source:
         root = source.resolve()
         files = {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*")
                  if path.is_file() and "__pycache__" not in path.parts}
     else:
-        url = f"https://codeload.github.com/Leonxlnx/cinetic/tar.gz/{CINETIC_COMMIT}"
+        url = f"https://codeload.github.com/Leonxlnx/cinetic/tar.gz/{commit}"
         with urllib.request.urlopen(url, timeout=60) as response:
             packed = io.BytesIO(response.read())
         with tarfile.open(fileobj=packed, mode="r:gz") as archive:
-            prefix = f"cinetic-{CINETIC_COMMIT}/skills/cinetic-studio/"
+            prefix = f"cinetic-{commit}/{CINETIC['path']}/"
             files = {item.name[len(prefix):]: archive.extractfile(item).read() for item in archive
                      if item.isfile() and item.name.startswith(prefix)}
     digest = hashlib.sha256("".join(
         f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files)).encode()).hexdigest()
-    if digest != CINETIC_DIGEST:
-        raise ValueError(f"{source or 'the download'} is not cinetic-studio at {CINETIC_COMMIT[:12]} (digest {digest[:12]})")
-    return files
+    if not files or not ref and digest != CINETIC["digest"]:
+        raise ValueError(f"{source or 'the download'} is not cinetic-studio at {commit[:12]} (digest {digest[:12]})")
+    return files, {"revision": commit, "digest": digest}
 
 
 def write_cinetic_times(film, data, size):
@@ -93,18 +95,19 @@ def write_cinetic_times(film, data, size):
     shutil.copyfile(ASSETS / "cinetic/film.py", film / "film.py")
 
 
-def create_cinetic(film, data, title, size, source):
+def create_cinetic(film, data, title, size, source, ref):
     if not title:
         raise ValueError("a new project needs --title")
     if size not in CINETIC_SIZES:
         raise ValueError(f"--size for cinetic is one of {', '.join(CINETIC_SIZES)}, not {size}")
-    files = cinetic_files(source)
+    files, version = cinetic_files(source, ref)
     with tempfile.TemporaryDirectory(prefix=".film-", dir=film.parent) as tmp:
         made = Path(tmp) / "film"
         for name, content in files.items():
             path = made / "vendor/cinetic-studio" / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content)
+        (made / "vendor/cinetic.json").write_text(json.dumps(version, indent=2) + "\n", encoding="utf-8")
         (made / "fonts").mkdir()
         shutil.copyfile(CINETIC_FONT, made / "fonts" / CINETIC_FONT.name)
         starters = "".join(
@@ -200,9 +203,12 @@ def main():
     parser.add_argument("--size", default="16:9", help="used only for a new project, such as 9:16 or shorts (default 16:9)")
     parser.add_argument("--backend", choices=("cinetic", "explainroo"),
                         help=f"used only for a new project (default {DEFAULT_BACKEND})")
-    parser.add_argument("--cinetic", type=Path, metavar="FOLDER",
-                        help="copy cinetic-studio from this folder, such as another project's vendor/cinetic-studio, "
-                             "instead of downloading the pinned commit from GitHub")
+    pick = parser.add_mutually_exclusive_group()
+    pick.add_argument("--cinetic", type=Path, metavar="FOLDER",
+                      help="copy cinetic-studio from this folder, such as another project's vendor/cinetic-studio, "
+                           "instead of downloading the pinned commit from GitHub")
+    pick.add_argument("--cinetic-ref", metavar="COMMIT",
+                      help="try this full commit of Cinetic Studio in this new project only; vendor/cinetic.json records it")
     parser.add_argument("--explainroo", default="explainroo", help="path of the ExplainRoo CLI this project uses")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     args = parser.parse_args()
@@ -212,8 +218,12 @@ def main():
         if args.backend and args.backend != backend:
             raise ValueError(f"{args.film} is a {backend} project; give a new folder for {args.backend}")
         data = schedule(args.timeline, args.ffmpeg, backend)
-        if backend == "cinetic":
-            refresh_cinetic(args.film, data) if found else create_cinetic(args.film, data, args.title, args.size, args.cinetic)
+        if args.cinetic_ref and (found or backend != "cinetic" or not re.fullmatch(r"[0-9a-f]{40}", args.cinetic_ref)):
+            raise ValueError("--cinetic-ref needs a new cinetic project and a full 40-letter commit")
+        if backend == "cinetic" and found:
+            refresh_cinetic(args.film, data)
+        elif backend == "cinetic":
+            create_cinetic(args.film, data, args.title, args.size, args.cinetic, args.cinetic_ref)
         elif found:
             refresh(args.film, data)
         else:

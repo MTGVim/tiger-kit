@@ -48,7 +48,7 @@
 
 승인 전에 확장 기능 자체를 실행하지 않고 `gh extension list`를 확인합니다.
 
-적격 도구는 저장소가 정확히 `github/gh-stack`인, 모호하지 않은 설치된 확장 기능입니다. `gh stack` 설치가 없거나, 중복되거나, 모호하거나, 출처가 다르면 사용할 수 없는 것으로 취급합니다.
+스택을 만들기 전에 `python3 -B <tk-skill-vet>/scripts/check_backends.py tk-pr-open`으로 [새 버전](../../tk-skill-vet/references/external-tools.md#new-versions)을 확인합니다. 적격 도구는 저장소가 정확히 `github/gh-stack`인, 모호하지 않은 설치된 확장 기능입니다. `gh stack` 설치가 없거나, 중복되거나, 모호하거나, 출처가 다르면 사용할 수 없는 것으로 취급합니다.
 
 확장 기능을 자동으로 설치하거나 교체하지 않습니다. 공식 확장 기능이 없다면 발행 계획을 `Pending`으로 유지합니다. 스택이 필요하면 `github/gh-stack`의 공식 설치 안내에서 출처와 적용 범위를 확인하고, 단일 PR도 가능한 경우 그 경로를 제안합니다.
 

@@ -103,6 +103,17 @@ update_tigerkit() {
     fi
 }
 
+# 외부 도구의 새 버전은 알리기만 하고 갱신 결과를 바꾸지 않는다.
+show_backends() {
+    local title="$1" script="$script_dir/../../tk-skill-vet/scripts/check_backends.py" found
+    shift
+    if "$dry_run" || [[ ! -f "$script" ]]; then return 0; fi
+    found=$(python3 -B "$script" "$@") || :
+    if [[ -n "$found" ]]; then
+        printf '\n%s▸ %s%s\n  %s\n' "$accent" "$title" "$reset" "${found//$'\n'/$'\n'  }"
+    fi
+}
+
 script_dir="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 guidance_script="$script_dir/install_user_guidance.py"
 skills_script="$script_dir/update-global-skills.mjs"
@@ -201,7 +212,7 @@ if "$full"; then
     fi
     if command -v gh >/dev/null 2>&1; then run_full_step 'gh extension upgrade --all' 'GitHub CLI 확장' gh extension upgrade --all; fi
     if command -v rustup >/dev/null 2>&1; then run_full_step 'rustup update' 'Rust' rustup update; fi
-    if command -v npm >/dev/null 2>&1; then run_full_step 'npm update -g' '전역 npm 패키지' npm update -g; fi
+    if command -v npm >/dev/null 2>&1; then run_full_step 'npm update -g' '전역 npm 패키지' npm update -g; show_backends '다른 Node에 설치된 npm 도구' --npm-paths; fi
 
     extensions="$HOME/.config/tiger-kit/sync.d"
     if [[ -d "$extensions" && -O "$extensions" && ! -L "$extensions" ]]; then
@@ -219,6 +230,7 @@ if "$full"; then
     fi
 fi
 
+show_backends '스킬이 쓰는 외부 도구' --all
 python3 -B "$script_dir/retired_items.py" || :
 
 if (( ${#failed[@]} )); then

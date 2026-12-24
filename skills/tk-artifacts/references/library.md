@@ -5,7 +5,7 @@
 
 등록이나 조회가 필요한 시점에 실제 `open-artifacts --version`과 `open-artifacts runtime status --json`을 확인합니다. 네이티브 타입이나 에이전트 직접 연동이 필요한 경우에만 해당 기능과 호스트의 연동을 확인합니다. 지원되는 CLI에서 `open-artifacts agents list --json`으로 현재 호스트의 출처와 상태를 확인하고, 실제 세션에서도 도구가 로드되는지 대조합니다. 정적 Page 등록에는 CLI와 로컬 데몬을 사용합니다. [공식 도구](https://open-artifacts.ai/docs/integrating/tools/)
 
-CLI·플러그인·런타임이 없거나 필요한 기능이 작동하지 않으면 [공식 호스트별 설치 안내](https://open-artifacts.ai/install/)에서 해당 경로를 확인합니다. [검토와 설치 승인](../../tk-skill-vet/references/workflow.md#review-and-approval)을 거쳐 정확히 승인한 변경만 수행한 뒤 실제 기능을 다시 확인합니다. 버전 차이가 보여도 필요한 기능을 사용할 수 있으면 기존 설치를 사용합니다. 공유 런타임 갱신은 `open-artifacts runtime status --check`에서 후보를 확인하고 사용자가 일반 터미널에서 `open-artifacts runtime update`를 실행하는 공식 절차를 따릅니다. 등록 실패 시에도 로컬 원본과 목록을 전달합니다. [공유 런타임 갱신](https://open-artifacts.ai/docs/integrating/runtime/#updates)
+CLI·플러그인·런타임이 없거나 필요한 기능이 작동하지 않으면 [공식 호스트별 설치 안내](https://open-artifacts.ai/install/)에서 해당 경로를 확인합니다. [검토와 설치 승인](../../tk-skill-vet/references/workflow.md#review-and-approval)을 거쳐 정확히 승인한 변경만 수행한 뒤 실제 기능을 다시 확인합니다. 준비를 점검할 때 `check_backends.py tk-artifacts`로 [새 버전](../../tk-skill-vet/references/external-tools.md#new-versions)도 확인합니다. 버전 차이가 보여도 필요한 기능을 사용할 수 있으면 기존 설치를 사용합니다. 공유 런타임 갱신은 `open-artifacts runtime status --check`에서 후보를 확인하고 사용자가 일반 터미널에서 `open-artifacts runtime update`를 실행하는 공식 절차를 따릅니다. 등록 실패 시에도 로컬 원본과 목록을 전달합니다. [공유 런타임 갱신](https://open-artifacts.ai/docs/integrating/runtime/#updates)
 
 <a id="등록-및-전달"></a>
 ## 등록 및 전달

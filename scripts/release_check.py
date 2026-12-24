@@ -8,6 +8,9 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'skills/tk-skill-vet/scripts'))
+import check_backends  # noqa: E402
+
 # 질문에 바로 답하거나(tk-ask-repo) 다른 스킬이 읽는 공통 기준이라 종결 카드를 쓰지 않는 스킬.
 NO_CLOSURE_CARD = {'tk-ask-repo', 'tk-delegation', 'tk-questioning', 'tk-writing'}
 
@@ -138,6 +141,15 @@ def renamed_references():
     return True, '\n'.join(dict.fromkeys(found))
 
 
+def backend_ledger():
+    found = check_backends.problems()
+    return not found, '\n'.join(found)
+
+
+def backend_dates():
+    return True, '\n'.join(check_backends.stale())
+
+
 CHECKS = [
     ('의존성 메타데이터', dependencies),
     ('Codex 표시명', display_names),
@@ -148,10 +160,12 @@ CHECKS = [
     ('Markdown 링크', markdown_links),
     ('종결 카드', closure_cards),
     ('이전 경로 참조', renamed_references),
+    ('외부 도구 장부', backend_ledger),
+    ('외부 도구 점검일', backend_dates),
 ]
 
 # 결과가 있어도 실패로 세지 않고 WARN과 위치만 보여 주는 검사.
-ADVISORY = {renamed_references}
+ADVISORY = {renamed_references, backend_dates}
 
 
 def rerun_with_cached_yaml():

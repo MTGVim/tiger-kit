@@ -1,0 +1,15 @@
+{
+  "backends": [
+    {
+      "name": "Open Artifacts",
+      "kind": "npm",
+      "source": "@openartifactsai/cli",
+      "installed": [
+        "open-artifacts",
+        "--version"
+      ],
+      "verified": "0.25.0",
+      "checked_on": "2026-12-24"
+    }
+  ]
+}

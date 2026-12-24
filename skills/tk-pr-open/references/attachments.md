@@ -6,7 +6,7 @@ PR을 발행하면서 이미지나 영상을 올릴 때와 [기존 PR에 첨부�
 <a id="before-upload"></a>
 ## 올리기 전 확인
 
-1. `gh --version`이 2.99.0 이상이고 `gh pr edit --help`에 `--attach`가 있는지 봅니다. 버전이 낮으면 임의로 올리지 말고 설치에 사용한 도구로 갱신하는 방법을 안내합니다. 예를 들어 Homebrew로 설치했으면 `brew upgrade gh`입니다.
+1. `python3 -B <tk-skill-vet>/scripts/check_backends.py tk-pr-open`으로 [새 버전](../../tk-skill-vet/references/external-tools.md#new-versions)을 확인합니다. `gh --version`이 2.99.0 이상이고 `gh pr edit --help`에 `--attach`가 있는지 봅니다. 버전이 낮으면 임의로 올리지 말고 설치에 사용한 도구로 갱신하는 방법을 안내합니다. 예를 들어 Homebrew로 설치했으면 `brew upgrade gh`입니다.
 2. `gh auth status`와 `gh api repos/<owner>/<repo> --jq .permissions.push`로 인증과 쓰기 권한을 확인합니다. 대화형 로그인이나 권한 변경은 `tk-wizard`에 넘깁니다. 쓰기 권한이 없으면 업로드하지 않고 [브라우저 대체 경로](cdp-fallback.md)를 제안합니다. GitHub Enterprise Server는 `--attach`를 지원하지 않으므로 같은 대체 경로를 제안합니다.
 3. 파일을 하나씩 실제로 열어 내용을 봅니다. GitHub는 깨진 이미지도 받아서 종료 코드 0을 돌려주므로, 올리기 전에 디코딩되는지 확인해야 합니다.
 4. 개인정보와 비밀이 보이지 않는지, 승인한 파일과 같은지 확인합니다. 합성 비교 이미지는 [비교 이미지 발행 확인](media-evidence.md#comparison-publication-check)을 적용합니다. 필수 근거로 넘겨받은 파일은 [발행할 근거 확인](media-evidence.md#evidence-requirements)을 통과해야 합니다.

@@ -1,0 +1,83 @@
+{
+  "backends": [
+    {
+      "name": "Cinetic Studio",
+      "kind": "git",
+      "source": "https://github.com/Leonxlnx/cinetic.git",
+      "revision": "3f7836b6b7b49f09c4b9768d8930b1ca8004164b",
+      "path": "skills/cinetic-studio",
+      "digest": "f22eb9a033353e777877ef0627695e95a890dcc74d8ba0ca1c102e3f937e6934",
+      "pinned_in": [
+        "references/motion/cinetic.md"
+      ],
+      "checked_on": "2026-12-24"
+    },
+    {
+      "name": "numpy",
+      "kind": "pypi",
+      "source": "numpy",
+      "version": "2.5.5",
+      "pinned_in": [
+        "references/video/assets/cinetic/film.py",
+        "references/external-production.md",
+        "references/motion/cinetic.md"
+      ],
+      "checked_on": "2026-12-24"
+    },
+    {
+      "name": "opencv-python-headless",
+      "kind": "pypi",
+      "source": "opencv-python-headless",
+      "version": "5.1.0.95",
+      "pinned_in": [
+        "references/video/assets/cinetic/film.py",
+        "references/external-production.md"
+      ],
+      "checked_on": "2026-12-24"
+    },
+    {
+      "name": "skia-python",
+      "kind": "pypi",
+      "source": "skia-python",
+      "version": "144.1",
+      "pinned_in": [
+        "references/video/assets/cinetic/film.py",
+        "references/external-production.md"
+      ],
+      "checked_on": "2026-12-24"
+    },
+    {
+      "name": "uharfbuzz",
+      "kind": "pypi",
+      "source": "uharfbuzz",
+      "version": "0.57.0",
+      "pinned_in": [
+        "references/video/assets/cinetic/film.py",
+        "references/external-production.md"
+      ],
+      "checked_on": "2026-12-24"
+    },
+    {
+      "name": "Pretendard",
+      "kind": "github-release",
+      "source": "https://github.com/orioncactus/pretendard.git",
+      "tag": "v(\\d+\\.\\d+\\.\\d+)",
+      "version": "1.3.9",
+      "pinned_in": [
+        "references/video/references/korean-fonts.md"
+      ],
+      "checked_on": "2026-12-24"
+    },
+    {
+      "name": "ExplainRoo",
+      "kind": "npm",
+      "source": "explainroo",
+      "installed": [
+        "explainroo",
+        "--version"
+      ],
+      "verified": "0.6.2",
+      "checked_on": "2026-12-24"
+    }
+  ]
+}

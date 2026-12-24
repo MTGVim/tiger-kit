@@ -1,0 +1,29 @@
+{
+  "backends": [
+    {
+      "name": "GitHub CLI",
+      "kind": "github-release",
+      "source": "https://github.com/cli/cli.git",
+      "tag": "v(\\d+\\.\\d+\\.\\d+)",
+      "installed": [
+        "gh",
+        "--version"
+      ],
+      "verified": "2.108.0",
+      "checked_on": "2026-12-24"
+    },
+    {
+      "name": "gh-stack",
+      "kind": "github-release",
+      "source": "https://github.com/github/gh-stack.git",
+      "tag": "v(\\d+\\.\\d+\\.\\d+)",
+      "installed": [
+        "gh",
+        "extension",
+        "list"
+      ],
+      "checked_on": "2026-12-24",
+      "installed_pattern": "github/gh-stack\\s+v?(\\d+(?:\\.\\d+)+)"
+    }
+  ]
+}

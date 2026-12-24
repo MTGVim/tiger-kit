@@ -33,7 +33,7 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
    python3 <tk-video>/references/video/scripts/make_film_project.py film --backend cinetic --timeline timeline.json --size 16:9 --title "제목"
    ```
 
-   `vendor/cinetic-studio/`, 한글 글꼴, 실행 파일 `film.py`, 시각표 `timing.py`, 장면마다 빈 함수가 있는 `scenes.py`가 생깁니다. 크기는 `16:9`, `9:16`(`shorts`), `1:1`을 지원합니다. 기본 실행은 GitHub에서 고정 커밋을 내려받습니다. 이미 만든 프로젝트가 있으면 `--cinetic <그 프로젝트>/vendor/cinetic-studio`로 내려받기를 생략합니다. 어느 경로든 지문이 다르면 중단합니다. 대사나 장면 길이를 고치면 같은 명령을 다시 실행합니다. 이때는 `film.py`와 `timing.py`만 바뀌고 `scenes.py`와 추가한 파일은 그대로 남습니다.
+   `vendor/cinetic-studio/`, 한글 글꼴, 실행 파일 `film.py`, 시각표 `timing.py`, 장면마다 빈 함수가 있는 `scenes.py`가 생깁니다. 크기는 `16:9`, `9:16`(`shorts`), `1:1`을 지원합니다. 기본 실행은 GitHub에서 고정 커밋을 내려받습니다. 이미 만든 프로젝트가 있으면 `--cinetic <그 프로젝트>/vendor/cinetic-studio`로 내려받기를 생략합니다. 어느 경로든 지문이 다르면 중단합니다. 새 버전을 시험하는 `--cinetic-ref <전체 커밋>`만 예외입니다. 이 옵션은 새로 만드는 프로젝트에만 적용되고, 넣은 커밋과 지문을 `vendor/cinetic.json`에 기록합니다. 다른 프로젝트와 설치된 스킬은 그대로입니다. 대사나 장면 길이를 고치면 같은 명령을 다시 실행합니다. 이때는 `film.py`와 `timing.py`만 바뀌고 `scenes.py`와 추가한 파일은 그대로 남습니다.
 
 ## 장면 작성
 
@@ -51,7 +51,6 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 - 빠르게 움직이는 화면은 `scenes.py`에 `SAMPLES = 2`처럼 적어 프레임마다 여러 시각을 겹쳐 그립니다. 그만큼 렌더 시간이 늘어납니다.
 - 연출은 `vendor/cinetic-studio/`의 문서에서 필요한 절만 읽습니다. 새 영상의 전환과 효과는 `references/effects.md`, 글자 움직임은 `references/type-and-vfx.md`, 제품 소개는 `references/launch.md`, 화면 조작 설명은 `references/directing.md`에 있습니다. 음성·음악·자막·합성 고지와 최종 조립에는 이 문서와 TigerKit의 기준을 우선 적용합니다. 설명 영상에서는 Cinetic이 권하는 빠른 편집보다 대사를 듣고 화면을 이해하는 시간을 먼저 확보합니다.
 
-<a id="cinetic-3d"></a>
 ### 설명 영상에 쓸 기능
 
 콘티를 쓸 때 다음 표에서 장면을 이을 방법을 고릅니다. 프로젝트를 만들기 전에도 참고할 수 있습니다.
@@ -65,6 +64,7 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 | 말풍선이 메모처럼 다른 모양으로 이어지기 | `motion.contour` | 읽어야 할 글자가 안에 남아 있을 때 |
 | 오래 멈춘 구간 찾기 | `tempo.py` | 이해하도록 일부러 멈춘 구간은 유지 |
 
+<a id="cinetic-3d"></a>
 ### 3D 장면
 
 깊이, 회전이나 가림이 설명에 필요한 장면만 3D로 만듭니다. 모델과 셰이딩 코드는 그 편의 프로젝트 폴더에 새 모듈로 작성하고, 계산한 화면을 `s.image`로 합성합니다. 구나 단순한 입체는 NumPy로 직접 계산할 수 있습니다. 같은 자세를 여러 번 그리면 결과를 캐시합니다. 메시, 반사나 물리 계산이 필요해 CPU로 그리기 어려우면 Three.js 같은 렌더러를 같은 프로젝트의 `vendor/`에 두고 프레임을 만들어 합성하거나, 사용자에게 영향을 알리고 이 편만 [ExplainRoo와 Three.js](explainroo.md#장면과-3d-구현)로 만듭니다.
@@ -76,20 +76,20 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 `film.py`는 uv가 고정한 Python과 패키지로 실행합니다. 첫 실행에서 uv가 패키지를 내려받습니다.
 
 ```bash
-uv run --no-project film/film.py still intro@2.4 outro@0.5 --sheet
 uv run --no-project film/film.py still --cues
+uv run --no-project film/film.py still intro@2.4 outro@0.5 --sheet
 uv run --no-project film/film.py render preview.mp4 --from 1 --to 4 --scale 0.5
 uv run --no-project film/film.py render picture.mp4
 ```
 
-- `still`은 장면 안의 초를 받아 `stills/`에 PNG를 저장합니다. `--sheet`를 붙이면 적은 순서대로 이름을 달아 `contact-sheet.png` 한 장에도 모으고 그 경로만 출력합니다. 가로 화면은 한 줄에 3장, 세로 화면은 5장까지 놓이며, 글자를 읽으려면 한 번에 12장 안쪽으로 나눕니다. 글자 겹침과 화면 밖으로 나간 요소는 자동으로 검사하지 않으므로 장면마다 직접 봅니다. [썸네일](../video/references/assembly.md#영상-미리보기-이미지)은 `scenes.py`에 시간표에 없는 함수 `thumbnail(c, s)`를 추가하고 `still thumbnail`로 저장합니다.
 첫 판과 구성을 바꾼 판은 전체 렌더가 끝나면 조립이나 검토를 시작하기 전에 파일 경로와 달라진 장면을 사용자에게 보냅니다. 답을 기다리지 않고 다음 단계를 진행합니다.
 
 - 전체 렌더 전에 바뀐 장면을 `still --cues`로 확인합니다. 문장이 시작되고 0.3초 뒤와 장면의 첫·마지막 프레임을 뽑아 `contact-sheet-<장면>.png`로 모읍니다. 뒤에 장면 이름을 적으면 그 장면만 뽑습니다. 12장이 넘으면 여러 장으로 나눕니다. 조립한 영상의 장면 경계는 [`scan_visual.py --at`](../video/workflow.md#visual-scan)으로 확인합니다.
+- `still`은 장면 안의 초를 받아 `stills/`에 PNG를 저장합니다. `--sheet`를 붙이면 적은 순서대로 이름을 달아 `contact-sheet.png` 한 장에도 모으고 그 경로만 출력합니다. 가로 화면은 한 줄에 3장, 세로 화면은 5장까지 놓이며, 글자를 읽으려면 한 번에 12장 안쪽으로 나눕니다. 글자 겹침과 화면 밖으로 나간 요소는 자동으로 검사하지 않으므로 장면마다 직접 봅니다. [썸네일](../video/references/assembly.md#영상-미리보기-이미지)은 `scenes.py`에 시간표에 없는 함수 `thumbnail(c, s)`를 추가하고 `still thumbnail`로 저장합니다.
 - 동작을 바꾸면 전환을 포함한 구간만 먼저 렌더합니다. 1초 정도의 구간으로 전체 시간을 어림한 뒤 전체를 렌더합니다. 기본으로 네 프로세스가 나눠 그리며, 다른 작업과 컴퓨터를 함께 쓰면 `--jobs`를 줄입니다.
 - 렌더 조각은 `work/parts/`에 남습니다. 중단했거나 같은 입력으로 다시 렌더하면 끝난 조각을 재사용합니다. 프로젝트의 파일이 하나라도 바뀌면 전체를 다시 그립니다. `work/`, `stills/`, 이름이 `.`으로 시작하는 파일과 `assets/` 밖의 MP4는 비교에서 빠지므로 장면이 읽는 영상은 `assets/`에 둡니다. 출력 이름은 실행마다 새로 정합니다.
-- 출력은 고정 프레임률의 무음 H.264이며 `yuv420p`, 제한 색 범위입니다. 음량이나 자막만 바뀌고 장면 시각이 같으면 기존 화면 렌더를 재사용합니다.
 - 전체 렌더가 끝나면 그 판을 만든 `.py` 파일을 `.source/<출력 이름>/`에 저장합니다. 이전 판으로 돌아가거나 비교할 때 씁니다. 원고와 `timeline.json`은 저장되지 않으므로 따로 보존합니다.
+- 출력은 고정 프레임률의 무음 H.264이며 `yuv420p`, 제한 색 범위입니다. 음량이나 자막만 바뀌고 장면 시각이 같으면 기존 화면 렌더를 재사용합니다.
 
 ## 최종 음원과 조립
 

@@ -2,6 +2,7 @@
   "version": 1,
   "requires": [
     "tk-audio",
+    "tk-skill-vet",
     "tk-writing"
   ]
 }

@@ -20,7 +20,7 @@ TigerKit의 로컬 텍스트→이미지 폴백은 MOSS 4-step v2.0의 `sd-cli` 
 |---|---|
 | 실행기 | [stable-diffusion.cpp Metal 0d71f96](https://github.com/leejet/stable-diffusion.cpp/tree/0d71f96) · [825c96f](https://github.com/leejet/stable-diffusion.cpp/tree/825c96f)에서 실행 스크립트 확인 |
 | 확산 모델 | [MOSS 4-step v2.0 병합 Q4_0](https://huggingface.co/mischiefaudio/MOSS-Image-SFT-4step-merged-GGUF/blob/14f3b3b547e1a72bc91bf5fd753fac57d7a8cae2/MOSS-Image-SFT-4step-v2.0-merged-Q4_0.gguf) |
-| 텍스트 인코더 | [MOSS-Image-Text-Encoder-Heretic Q4_K_M](https://huggingface.co/mradermacher/MOSS-Image-Text-Encoder-Heretic-GGUF/blob/main/MOSS-Image-Text-Encoder-Heretic.Q4_K_M.gguf). Heretic으로 손본 Qwen3.5-9B. SHA-256 `58c092c14e87e79303e8d3999c4fbacbe630719061a1ff415372854e0e0972b8`, 5,780,091,296바이트. 이전 기본값인 stock Qwen3.5-9B Q4_K_M은 이 파일이 `sd-cli`에서 거부되면 되돌리는 파일이다. |
+| 텍스트 인코더 | [MOSS-Image-Text-Encoder-Heretic Q4_K_M](https://huggingface.co/mradermacher/MOSS-Image-Text-Encoder-Heretic-GGUF/blob/4b2ed08441b718a891dbe4514b138c8e411d8590/MOSS-Image-Text-Encoder-Heretic.Q4_K_M.gguf). Heretic으로 손본 Qwen3.5-9B. SHA-256 `58c092c14e87e79303e8d3999c4fbacbe630719061a1ff415372854e0e0972b8`, 5,780,091,296바이트. 이전 기본값인 stock Qwen3.5-9B Q4_K_M은 이 파일이 `sd-cli`에서 거부되면 되돌리는 파일이다. |
 | 토크나이저 | [MOSS-Image-SFT tokenizer.json](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/blob/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/tokenizer/tokenizer.json) |
 | VAE | [FLUX.2 VAE](../scripts/moss-4step-files.json)의 `flux2-vae.safetensors`. 이 JSON의 나머지 항목은 이전 ComfyUI 구성에서 쓰던 파일이다. |
 
@@ -28,7 +28,7 @@ TigerKit의 로컬 텍스트→이미지 폴백은 MOSS 4-step v2.0의 `sd-cli` 
 
 ## 생성과 자원 경계
 
-[MOSS 실행기](../scripts/generate_moss.py)는 Python 3 표준 라이브러리와 macOS 기본 `sips`를 사용합니다. 먼저 `--check`로 준비 상태를 확인합니다. 모델을 읽거나 내려받지 않고, 쓸 파일의 경로를 출력하거나 없거나 쓸 수 없는 파일을 알립니다.
+[MOSS 실행기](../scripts/generate_moss.py)는 Python 3 표준 라이브러리와 macOS 기본 `sips`를 사용합니다. 먼저 `--check`로 준비 상태를 확인합니다. 모델을 읽거나 내려받지 않고, 쓸 파일의 경로와 `sd-cli`의 버전을 출력하거나 없거나 쓸 수 없는 파일을 알립니다. 생성할 때도 같은 값을 `used:` 줄로 표준 오류에 남깁니다.
 
 ```bash
 python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --check
@@ -36,7 +36,7 @@ python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --prompt-file "$PROMPT_FILE
 python3 "$TK_IMAGE_GEN_DIR/scripts/generate_moss.py" --jobs "$JOBS_JSON"
 ```
 
-- 모델은 허깅페이스 캐시에서, `sd-cli`는 `PATH`와 `~/.local/share/tigerkit/stable-diffusion.cpp/build/bin`에서 찾습니다. 다른 곳에 있거나 같은 이름의 다른 파일이 둘 이상이면 `--sd-cli`, `--diffusion-model`, `--llm`, `--tokenizer`, `--vae` 가운데 오류에 나온 옵션으로 경로를 지정합니다.
+- 모델은 허깅페이스 캐시에서, `sd-cli`는 `PATH`와 `~/.local/share/tigerkit/stable-diffusion.cpp/build/bin`에서 찾습니다. 다른 곳에 있거나 같은 이름의 다른 파일이 둘 이상이면 `--sd-cli`, `--diffusion-model`, `--llm`, `--tokenizer`, `--vae` 가운데 오류에 나온 옵션으로 경로를 지정합니다. [시험 버전](../../tk-skill-vet/references/external-tools.md#trial-version)을 쓰는 프로젝트에서는 기록된 경로를 같은 옵션으로 넘기고 `used:` 줄과 대조합니다.
 - 크기는 768×768, 시드는 42가 기본이며 `--width`, `--height`, `--seed`로 바꿉니다. 출력은 부모 디렉터리가 존재하는 새 PNG 경로로 지정합니다.
 - 여러 장은 `[{"prompt": "...", "output": "a.png", "seed": 7}]` 형식의 파일을 `--jobs`로 넘깁니다. `seed`, `width`, `height`는 장마다 생략할 수 있고 출력 경로는 이 파일의 위치를 기준으로 합니다. 한 장씩 만들며 처음 실패한 장에서 멈춥니다. 다시 실행하면 이미 있는 출력은 건너뛰므로, 프롬프트를 바꾼 장은 새 출력 이름을 씁니다.
 

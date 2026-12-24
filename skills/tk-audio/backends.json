@@ -1,0 +1,14 @@
+{
+  "backends": [
+    {
+      "name": "tiger-audio 엔진",
+      "kind": "tiger-audio",
+      "source": "https://github.com/MTGVim/tiger-audio.git",
+      "installed": [
+        "tiger-audio",
+        "doctor",
+        "--json"
+      ]
+    }
+  ]
+}

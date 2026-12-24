@@ -169,6 +169,7 @@
       "requires": [
         "tk-ask-repo",
         "tk-questioning",
+        "tk-skill-vet",
         "tk-verify",
         "tk-writing"
       ]
@@ -268,6 +269,7 @@
     "tk-update": {
       "requires": [
         "tk-audio",
+        "tk-skill-vet",
         "tk-writing"
       ]
     },

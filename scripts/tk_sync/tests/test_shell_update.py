@@ -31,7 +31,9 @@ class ShellUpdate(unittest.TestCase):
             self.env.pop(variable, None)
         self.bash = shutil.which('bash')
         (self.bin / 'dirname').symlink_to(shutil.which('dirname'))
-        (self.bin / 'python3').symlink_to(sys.executable)
+        # The backend check looks things up online, so only its place in the update is tested here.
+        self.command('python3', 'case "$*" in *check_backends.py*) printf "%s" "$BACKENDS"; exit "${BACKENDS_EXIT:-0}";; esac\n'
+                     f'exec "{sys.executable}" "$@"')
         (self.bin / 'mkdir').symlink_to(shutil.which('mkdir'))
         (self.bin / 'grep').symlink_to(shutil.which('grep'))
         if locale := shutil.which('locale'):
@@ -68,6 +70,13 @@ class ShellUpdate(unittest.TestCase):
         self.assertEqual(self.events.read_text().splitlines(), lines)
         self.assertEqual(self.update('--full').returncode, 0)
         self.assertIn('node "$TIGERKIT_UPDATE_SKILLS_SCRIPT" --all', self.events.read_text())
+
+    def test_backend_news_never_fails_the_update(self):
+        self.env.update(BACKENDS='numpy: 새 버전 9\nskia: 새 버전 8', BACKENDS_EXIT='1')
+        result = self.update()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('▸ 스킬이 쓰는 외부 도구\n  numpy: 새 버전 9\n  skia: 새 버전 8\n', result.stdout)
+        self.assertNotIn('외부 도구', self.update('--dry-run').stdout)
 
     @unittest.skipUnless(shutil.which('node'), 'Node required')
     def test_tigerkit_skill_summary_uses_install_lock_before_step_completion(self):

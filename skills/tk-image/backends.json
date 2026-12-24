@@ -1,0 +1,94 @@
+{
+  "backends": [
+    {
+      "name": "stable-diffusion.cpp",
+      "kind": "git",
+      "source": "https://github.com/leejet/stable-diffusion.cpp.git",
+      "revision": "0d71f963af9c94941f4a67e8ea145935651dd756",
+      "pinned_in": [
+        "references/local-image-fallback.md"
+      ],
+      "checked_on": "2026-12-24",
+      "held": {
+        "revision": "43c763e8e1ea88b6fa50a0fa32d420c58ae027ff",
+        "reason": "MOSS 코드와 CLI가 바뀌었습니다. 그림 품질과 실행 옵션을 확인하기 전까지 올리지 않습니다."
+      },
+      "path": [
+        "CMakeLists.txt",
+        "examples/cli",
+        "ggml",
+        "include",
+        "src"
+      ]
+    },
+    {
+      "name": "MOSS 4-step 확산 모델",
+      "kind": "huggingface",
+      "source": "mischiefaudio/MOSS-Image-SFT-4step-merged-GGUF",
+      "revision": "14f3b3b547e1a72bc91bf5fd753fac57d7a8cae2",
+      "files": [
+        "MOSS-Image-SFT-4step-v2.0-merged-Q4_0.gguf"
+      ],
+      "pinned_in": [
+        "scripts/generate_moss.py",
+        "references/local-image-fallback.md"
+      ],
+      "checked_on": "2026-12-24",
+      "quantized": {
+        "base": "OpenMOSS-Team/MOSS-Image-SFT",
+        "name": "4step",
+        "architecture": null,
+        "tensors": 379,
+        "bytes": 3327400800
+      }
+    },
+    {
+      "name": "MOSS 텍스트 인코더",
+      "kind": "huggingface",
+      "source": "mradermacher/MOSS-Image-Text-Encoder-Heretic-GGUF",
+      "revision": "4b2ed08441b718a891dbe4514b138c8e411d8590",
+      "files": [
+        "MOSS-Image-Text-Encoder-Heretic.Q4_K_M.gguf"
+      ],
+      "pinned_in": [
+        "scripts/generate_moss.py",
+        "references/local-image-fallback.md"
+      ],
+      "checked_on": "2026-12-24",
+      "quantized": {
+        "base": "pottokao/MOSS-Image-Text-Encoder-Heretic",
+        "architecture": "qwen35",
+        "tensors": 442,
+        "bytes": 5780091296
+      }
+    },
+    {
+      "name": "MOSS 토크나이저",
+      "kind": "huggingface",
+      "source": "OpenMOSS-Team/MOSS-Image-SFT",
+      "revision": "f972bd4b4b9e3852133cc5da954d87bc32cd8fb9",
+      "files": [
+        "tokenizer/tokenizer.json"
+      ],
+      "pinned_in": [
+        "scripts/generate_moss.py",
+        "references/local-image-fallback.md"
+      ],
+      "checked_on": "2026-12-24"
+    },
+    {
+      "name": "FLUX.2 VAE",
+      "kind": "huggingface",
+      "source": "Comfy-Org/MOSS-Image",
+      "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+      "files": [
+        "vae/flux2-vae.safetensors"
+      ],
+      "pinned_in": [
+        "scripts/generate_moss.py",
+        "scripts/moss-4step-files.json"
+      ],
+      "checked_on": "2026-12-24"
+    }
+  ]
+}

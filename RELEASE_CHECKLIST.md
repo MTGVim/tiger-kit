@@ -13,7 +13,7 @@
 python3 scripts/release_check.py
 ```
 
-도우미는 의존성 메타데이터 검사, Codex 스킬 표시명(`interface.display_name`) 재정의 검사, `skills`·`scripts`의 Python 구문 검사, `skills` 아래 `.js`·`.mjs`의 `node --check`, `git diff --check`, 확장자별 파일명 규칙 검사, Markdown(무시되지 않은 새 문서 포함)의 상대 링크 대상과 `#anchor` 검사, 스킬마다 [종결 카드](skills/tk-writing/references/delivery.md#closure-card)를 연결했는지 보는 검사, 이전 경로 참조 검사를 모두 실행합니다. 링크 검사는 코드 블록과 인라인 코드 안의 링크를 건너뜁니다. 앵커는 제목의 코드 표기와 링크 글자를 살린 GitHub 제목 slug(중복 제목의 `-1` 접미사 포함), 밑줄로 쓴 제목과 제목 끝의 `{#id}`, HTML 태그의 `id`·`name`으로 판정합니다. 참조형 링크, 4칸 들여쓴 코드, 밑줄 강조가 든 제목은 판정하지 않거나 다르게 볼 수 있습니다. 검사마다 `PASS` 또는 `FAIL`을 출력하고 실패한 검사의 출력을 함께 보여 줍니다. 하나라도 실패하면 종료 코드 1로 끝납니다. 이전 경로 참조 검사는 `origin/main`과의 merge-base 대비 이름을 바꾼 파일(커밋했거나 `git add`로 index에 올린 변경)마다, 지금은 없는 이전 전체 경로를 Git 추적 파일 전체에서, `skills/<스킬>/` 뒤의 상대 경로를 같은 스킬 안에서 찾습니다. 같은 이름의 파일이 더 없으면 이전 파일 이름도 저장소 전체에서 찾되 더 긴 이름의 일부(`clear-writing.md`의 `writing.md`)는 건너뜁니다. URL 안의 일치(고정 링크 포함)와 다른 스킬 이름 바로 뒤의 일치(`tk-ask-repo/scripts/…`)도 건너뜁니다. 결과가 있으면 `WARN`과 `파일:줄: 이전 경로`를 출력하고 종료 코드는 바꾸지 않습니다. `origin/main`이 없으면 건너뛴 이유를 `WARN`으로 출력합니다. PyYAML을 Python에서도 uv 캐시에서도 찾지 못하면 앞의 두 검사가 `FAIL`로 나오므로 PyYAML이 있는 승인된 Python으로 다시 실행합니다.
+도우미는 의존성 메타데이터 검사, Codex 스킬 표시명(`interface.display_name`) 재정의 검사, `skills`·`scripts`의 Python 구문 검사, `skills` 아래 `.js`·`.mjs`의 `node --check`, `git diff --check`, 확장자별 파일명 규칙 검사, Markdown(무시되지 않은 새 문서 포함)의 상대 링크 대상과 `#anchor` 검사, 스킬마다 [종결 카드](skills/tk-writing/references/delivery.md#closure-card)를 연결했는지 보는 검사, 이전 경로 참조 검사, 외부 도구 장부와 점검일 검사를 모두 실행합니다. 링크 검사는 코드 블록과 인라인 코드 안의 링크를 건너뜁니다. 앵커는 제목의 코드 표기와 링크 글자를 살린 GitHub 제목 slug(중복 제목의 `-1` 접미사 포함), 밑줄로 쓴 제목과 제목 끝의 `{#id}`, HTML 태그의 `id`·`name`으로 판정합니다. 참조형 링크, 4칸 들여쓴 코드, 밑줄 강조가 든 제목은 판정하지 않거나 다르게 볼 수 있습니다. 검사마다 `PASS` 또는 `FAIL`을 출력하고 실패한 검사의 출력을 함께 보여 줍니다. 하나라도 실패하면 종료 코드 1로 끝납니다. 이전 경로 참조 검사는 `origin/main`과의 merge-base 대비 이름을 바꾼 파일(커밋했거나 `git add`로 index에 올린 변경)마다, 지금은 없는 이전 전체 경로를 Git 추적 파일 전체에서, `skills/<스킬>/` 뒤의 상대 경로를 같은 스킬 안에서 찾습니다. 같은 이름의 파일이 더 없으면 이전 파일 이름도 저장소 전체에서 찾되 더 긴 이름의 일부(`clear-writing.md`의 `writing.md`)는 건너뜁니다. URL 안의 일치(고정 링크 포함)와 다른 스킬 이름 바로 뒤의 일치(`tk-ask-repo/scripts/…`)도 건너뜁니다. 결과가 있으면 `WARN`과 `파일:줄: 이전 경로`를 출력하고 종료 코드는 바꾸지 않습니다. `origin/main`이 없으면 건너뛴 이유를 `WARN`으로 출력합니다. 외부 도구 장부 검사는 스킬마다 둔 `backends.json`의 형식과 날짜가 맞는지, 같은 고정값이 코드에 따로 적히지 않았는지, `pinned_in`에 적은 파일의 값이 장부와 같은지 봅니다. 점검일 검사는 `checked_on`이 7일보다 오래된 항목을 `WARN`으로 알립니다. 두 검사 모두 네트워크를 쓰지 않습니다. PyYAML을 Python에서도 uv 캐시에서도 찾지 못하면 앞의 두 검사가 `FAIL`로 나오므로 PyYAML이 있는 승인된 Python으로 다시 실행합니다.
 
 `dependencies.json`을 바꿨으면 동일한 실제 설치 도우미로 bundled catalog를 갱신한 후 위 검사를 실행합니다.
 
@@ -21,6 +21,17 @@ python3 scripts/release_check.py
 python3 scripts/skill_dependencies.py build-catalog \
   --root . --output scripts/tk_sync/install-catalog.json
 ```
+
+## 외부 도구 장부
+
+- 스킬이 쓰는 외부 도구와 모델의 고정값은 그 스킬의 `backends.json`에서 관리합니다. 새 외부 도구나 모델을 추가한 변경이면 장부에도 넣었는지 확인합니다. 기준은 [새 버전 확인](skills/tk-skill-vet/references/external-tools.md#new-versions)에 있습니다.
+- `외부 도구 점검일`이 `WARN`이면 새 버전을 실제로 조회합니다.
+
+  ```bash
+  python3 -B skills/tk-skill-vet/scripts/check_backends.py --all --now
+  ```
+
+  항목마다 올릴지 보류할지 정하고 `checked_on`을 그날로 바꿉니다. 올리면 짧은 결과물을 실제로 만들어 확인하고, 보류하면 `held`에 검토한 버전과 이유를 적습니다. tiger-audio의 엔진은 [tiger-audio 저장소](https://github.com/MTGVim/tiger-audio)의 `engines.json`에서 같은 방식으로 관리합니다.
 
 ## 파일명 변경과 참조 검증
 

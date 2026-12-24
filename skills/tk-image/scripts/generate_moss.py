@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import sys
 import tempfile
 
 CACHE_FILES = {  # argument: path below models--*/snapshots/* in the Hugging Face cache
@@ -53,6 +54,13 @@ def check_files(args, names):
         setattr(args, name, path)
     if not os.access(args.sd_cli, os.X_OK):
         raise ValueError(f"sd-cli is not executable: {args.sd_cli}")
+
+
+def used(args):
+    """Paths as found, before links are resolved, and the runner's own version, to compare with a planned version."""
+    version = subprocess.run([str(args.sd_cli.absolute()), "--version"], capture_output=True, text=True, timeout=60)
+    return {**{name: str(getattr(args, name).absolute()) for name in MODEL_ARGS},
+            "sd_cli_version": (version.stdout + version.stderr).strip().partition("\n")[0]}
 
 
 def generate(args):
@@ -141,7 +149,7 @@ def main():
     for name in MODEL_ARGS:
         parser.add_argument("--" + name.replace("_", "-"), type=Path, help="found in the standard location when omitted")
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--check", action="store_true", help="print the model paths without generating")
+    mode.add_argument("--check", action="store_true", help="print the model paths and the runner version without generating")
     mode.add_argument("--jobs", type=Path, help='JSON list of {"prompt", "output"[, "seed", "width", "height"]}; outputs are relative to this file')
     mode.add_argument("--prompt-file", type=Path)
     parser.add_argument("--width", type=int, default=768)
@@ -153,11 +161,13 @@ def main():
         parser.error("--prompt-file and --output go together")
     try:
         find_models(args)
+        report = used(args)
         if args.check:
-            paths = {name: str(getattr(args, name)) for name in MODEL_ARGS}
             check_files(args, MODEL_ARGS)
-            print(json.dumps(paths, indent=1))
-        elif args.jobs:
+            print(json.dumps(report, indent=1))
+            return
+        print("used: " + json.dumps(report), file=sys.stderr, flush=True)
+        if args.jobs:
             run_jobs(args)
         else:
             print(generate(args))
