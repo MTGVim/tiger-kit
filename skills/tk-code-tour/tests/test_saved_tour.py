@@ -64,6 +64,14 @@ class SavedTour(unittest.TestCase):
         payload = self.entry.read_text(encoding='utf-8').split('<script id="bundle"')[1]
         return json.loads(gzip.decompress(base64.b64decode(payload.split('>', 1)[1].split('<', 1)[0])))
 
+    def test_map_from_a_subdirectory_reads_the_listed_paths(self):
+        sub = self.entry.parent / 'sub'
+        sub.mkdir()
+        for name, flags in (('diff', ('--commit', 'HEAD')), ('explore', ())):
+            index = self.entry.parent / f'{name}.json'
+            self.tour('map', index, '--repo', sub, *flags)
+            self.tour('read', index, 'example.py')
+
     def test_only_cited_rows_and_context_count_against_budget(self):
         root = self.entry.parent
         paths = [root / f'deps-{n}.lock' for n in range(4)]

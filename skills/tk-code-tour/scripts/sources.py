@@ -62,6 +62,9 @@ def resolve(args):
         if args.commit and args.head:
             raise ValueError("--commit은 지정한 커밋과 첫 부모를 비교합니다.")
         repo = Path(args.repo or ".").resolve()
+        # Diff paths are root-relative, so reading them from a subdirectory would miss the files.
+        if git(repo, "rev-parse", "--is-inside-work-tree").strip() == b"true":
+            repo = Path(git(repo, "rev-parse", "--show-toplevel").decode().removesuffix("\n"))
         head = commit(repo, args.commit or args.head or "HEAD")
         base = None
         if args.commit:
