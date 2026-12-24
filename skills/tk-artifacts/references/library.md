@@ -35,7 +35,7 @@ artifact_source=$(python3 <installed-tk-artifacts>/scripts/artifact_library.py c
 
 ### 등록 옵션과 공개 범위
 
-명령의 ID와 파일명은 예시입니다. 묶음 ID는 유형/안전한 slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 `--tag`를 반복합니다. 묶음의 `artifact.json`은 원본 관리의 정본입니다. 등록은 기존 ID와 생성일을 보존합니다. 최초 등록에는 `--title`이 필요합니다. 같은 ID를 다시 등록할 때 `--title`이나 `--project`를 생략하면 기존 manifest 값이 적용됩니다. 프로젝트를 비우려면 `--project ""`를 전달합니다.
+명령의 ID와 파일명은 예시입니다. 묶음 ID는 유형/안전한 slug이며 entry·studio·thumbnail·export는 묶음 안의 상대 경로입니다. 태그는 `--tag`를 반복합니다. 묶음의 `artifact.json`은 원본 관리의 정본입니다. 등록은 기존 ID와 생성일을 보존합니다. 최초 등록에는 `--title`이 필요합니다. 같은 ID를 다시 등록할 때 `--title`이나 `--project`를 생략하면 기존 manifest 값이 적용됩니다. 프로젝트를 비우려면 `--project ""`를 전달합니다. `--thumbnail`, `--studio`, `--tag`도 생략하면 기존 값을 쓰고, 최초 등록에서는 비워 둡니다. 비우려면 `--thumbnail ""`처럼 빈 문자열을 전달합니다. 생략한 썸네일이나 스튜디오 파일이 `--from-dir`에 없으면 등록된 묶음의 파일을 그대로 씁니다.
 
 기본 등록은 설치된 `open-artifacts artifact`의 `list`와 로컬 `publish`를 사용합니다. 확인한 계약은 Open Artifacts 0.25.0의 기본 `page` 타입입니다. 같은 로컬 묶음 ID의 전용 폴더를 공식 목록에서 찾아 기존 OA ID를 재사용합니다. 기존 묶음은 이 명령으로 다시 등록할 때만 Page에 반영합니다. [공식 Page](https://open-artifacts.ai/docs/types/page/) · [공식 도구](https://open-artifacts.ai/docs/integrating/tools/)
 

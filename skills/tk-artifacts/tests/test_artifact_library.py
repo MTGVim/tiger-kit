@@ -48,6 +48,37 @@ class VideoPageVerificationTests(unittest.TestCase):
         self.assertEqual(status, 0)
         return result
 
+    def test_reregistration_keeps_omitted_options_and_clears_explicit_blanks(self):
+        workspace = tempfile.TemporaryDirectory()
+        self.addCleanup(workspace.cleanup)
+        source = Path(workspace.name).resolve()
+        (source / "sample.mp4").write_bytes(b"fixture payload")
+        (source / "poster.png").write_bytes(b"poster")
+        (source / "studio.html").write_bytes(b"studio")
+
+        def register(*options):
+            status, result = self.cli("register", "--id", "videos/sample", "--title", "Test", "--entry", "sample.mp4",
+                                      "--export", "sample.mp4", "--from-dir", str(source), *options)
+            self.assertEqual(status, 0)
+            return json.loads(Path(result["manifest"]).read_text())
+
+        kept = ("poster.png", "studio.html", ["a", "b"])
+        options = lambda m: (m["thumbnail"], m["studio"], m["tags"])
+        self.assertEqual(options(register("--thumbnail", kept[0], "--studio", kept[1],
+                                          "--tag", "a", "--tag", "b")), kept)
+        (source / "poster.png").unlink()
+        (source / "studio.html").unlink()
+        manifest = register()
+        self.assertEqual(options(manifest), kept)
+        manifest = register("--update-revision", manifest["revision"])
+        self.assertEqual(options(manifest), kept)
+        self.assertEqual((self.root / "videos/sample/poster.png").read_bytes(), b"poster")
+        self.assertEqual(options(register("--thumbnail", "", "--studio", "", "--tag", "")), ("", "", []))
+
+    def test_first_registration_leaves_omitted_options_empty(self):
+        manifest = json.loads(Path(self.register()["manifest"]).read_text())
+        self.assertEqual((manifest["thumbnail"], manifest["studio"], manifest["tags"]), ("", "", []))
+
     def verification_args(self, registration):
         receipt = registration["page_verification"]
         return ("record-page-verification", "--id", registration["id"],

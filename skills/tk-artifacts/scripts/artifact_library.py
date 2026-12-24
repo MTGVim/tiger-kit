@@ -607,7 +607,7 @@ def file_digest(path):
     return digest.digest()
 
 
-def copy_for_registration(root, folder, source, manifest):
+def copy_for_registration(root, folder, source, manifest, kept={}):
     if not source.is_absolute() or not safe(source).is_dir():
         raise ValueError("--from-dir requires an absolute regular bundle directory")
     if source.is_relative_to(root) or root.is_relative_to(source):
@@ -618,7 +618,10 @@ def copy_for_registration(root, folder, source, manifest):
             MANIFEST, "secret-input", "input.json", "feedback", "feedback.json", "feedback.md",
         } for part in name.lower().split("/")):
             raise ValueError(f"private or reserved registration file: {name}")
-        files[name] = regular(within(source, name))
+        original = within(source, name)
+        if name in kept and not os.path.lexists(original):
+            original = kept[name]
+        files[name] = regular(original)
 
     if folder.exists():
         # Existing IDs keep their original bytes when a registration is retried.
@@ -647,7 +650,7 @@ def copy_for_registration(root, folder, source, manifest):
 
 
 @contextlib.contextmanager
-def install_update(root, folder, source, previous, manifest, revision):
+def install_update(root, folder, source, previous, manifest, revision, kept):
     """Replace only declared files, rolling back until the existing Page switches."""
     if not source or source.is_relative_to(root) or root.is_relative_to(source):
         raise ValueError("Feedback requires a rebuilt --from-dir outside the library")
@@ -664,7 +667,7 @@ def install_update(root, folder, source, previous, manifest, revision):
     known = registration_files(previous)
     with registration_stage(root, ".update-") as stage, contextlib.ExitStack() as undo:
         prepared = bundle(stage, ident)
-        copy_for_registration(stage, prepared, source, manifest)
+        copy_for_registration(stage, prepared, source, manifest, kept)
         for name in [*registration_files(manifest), MANIFEST]:
             dest = within(folder, name)
             if dest.exists():
@@ -710,7 +713,10 @@ def register(root, args):
     project = args.project if args.project is not None else previous.get("project", "")
     if not isinstance(project, str):
         raise ValueError("existing project is invalid; provide --project explicitly")
-    m = {"id":args.id,"type":args.id.split("/")[0],"title":title,"project":project,"entry":args.entry,"thumbnail":args.thumbnail,"studio":args.studio,"exports":args.export,"tags":args.tag,"created":previous.get("created",now()),"updated":now(),"revision":uuid.uuid4().hex}
+    thumbnail = args.thumbnail if args.thumbnail is not None else previous.get("thumbnail", "")
+    studio = args.studio if args.studio is not None else previous.get("studio", "")
+    tags = previous.get("tags", []) if args.tag is None else [] if args.tag == [""] else args.tag
+    m = {"id":args.id,"type":args.id.split("/")[0],"title":title,"project":project,"entry":args.entry,"thumbnail":thumbnail,"studio":studio,"exports":args.export,"tags":tags,"created":previous.get("created",now()),"updated":now(),"revision":uuid.uuid4().hex}
     if m["type"] == "explanations":
         m["review_status"] = review_status
         if review_status == "unverifiable":
@@ -730,14 +736,16 @@ def register(root, args):
     if "open_artifacts" not in m and requested_assets is not None:
         m["page_assets"] = requested_assets
     selected_files = m if requested_assets is None else dict(m, page_assets=requested_assets)
+    # An omitted thumbnail or studio may be absent from a rebuilt bundle; its registered copy stands in.
+    kept = {name: within(folder, name)
+            for option, name in ((args.thumbnail, thumbnail), (args.studio, studio))
+            if option is None and name and name not in {args.entry, *args.export}
+            and within(folder, name).is_file()}
     revision = getattr(args, "update_revision", None)
     if revision is not None:
-        for key in ("thumbnail", "studio", "tags"):
-            if not selected_files[key] and previous.get(key):
-                selected_files[key] = previous[key]
-        with install_update(root, folder, source_folder, previous, selected_files, revision) as undo:
+        with install_update(root, folder, source_folder, previous, selected_files, revision, kept) as undo:
             return publish_registration(root, args, folder, selected_files, "", requested_assets, undo=undo)
-    copied = source_folder is not None and copy_for_registration(root, folder, source_folder, selected_files)
+    copied = source_folder is not None and copy_for_registration(root, folder, source_folder, selected_files, kept)
     if copied:
         missing_primary = ""
     else:
@@ -1564,7 +1572,7 @@ def main():
     r.add_argument("--title", help="required for new artifacts; defaults to the saved title on re-registration")
     r.add_argument("--project", help="defaults to the saved project on re-registration")
     r.add_argument("--entry", required=True)
-    r.add_argument("--thumbnail",default="");r.add_argument("--studio",default="")
+    r.add_argument("--thumbnail");r.add_argument("--studio")
     r.add_argument("--primary")
     r.add_argument("--source")
     r.add_argument("--from-dir", type=Path, help="absolute directory containing the files to register")
@@ -1572,7 +1580,7 @@ def main():
     r.add_argument("--review-status", choices=("pass", "unverifiable"))
     r.add_argument("--review-reason")
     r.add_argument("--page-asset", action="append")
-    r.add_argument("--export",action="append",required=True);r.add_argument("--tag",action="append",default=[])
+    r.add_argument("--export",action="append",required=True);r.add_argument("--tag",action="append")
     verify = sub.add_parser("record-page-verification")
     verify.add_argument("--id", required=True)
     verify.add_argument("--revision", required=True)
