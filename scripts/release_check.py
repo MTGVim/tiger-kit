@@ -8,7 +8,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'skills/tk-skill-vet/scripts'))
+sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'skills/tk-skill-vet/scripts')]
+import cached_yaml  # noqa: E402
 import check_backends  # noqa: E402
 
 # 질문에 바로 답하거나(tk-ask-repo) 다른 스킬이 읽는 공통 기준이라 종결 카드를 쓰지 않는 스킬.
@@ -168,25 +169,8 @@ CHECKS = [
 ADVISORY = {renamed_references, backend_dates}
 
 
-def rerun_with_cached_yaml():
-    """Without PyYAML, rerun under uv's offline cache (no download); None if unavailable."""
-    try:
-        import yaml  # noqa: F401
-        return None
-    except ImportError:
-        pass
-    uv = ['uv', 'run', '--offline', '--no-project', '--with', 'PyYAML', 'python', '-B']
-    if os.environ.get('RELEASE_CHECK_RERUN') or not shutil.which('uv'):
-        return None
-    if subprocess.run([*uv, '-c', 'import yaml'], cwd=ROOT, capture_output=True).returncode:
-        return None
-    print('INFO PyYAML이 없어 로컬 uv 캐시(--offline)의 PyYAML로 다시 실행합니다.', flush=True)
-    env = {**os.environ, 'RELEASE_CHECK_RERUN': '1'}
-    return subprocess.run([*uv, str(Path(__file__).resolve())], cwd=ROOT, env=env).returncode
-
-
 def main():
-    code = rerun_with_cached_yaml()
+    code = cached_yaml.rerun(__file__, log=sys.stdout)
     if code is not None:
         return code
     failed = 0

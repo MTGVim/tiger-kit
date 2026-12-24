@@ -18,4 +18,13 @@ validate_dependencies = _MODULE.validate_dependencies
 main = _MODULE.main
 
 if __name__ == '__main__':
+    # retire can move installed copies, so it runs only under the Python the user approved.
+    if sys.argv[1:2] and sys.argv[1] in ('validate', 'build-catalog', 'check', 'plan'):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        sys.dont_write_bytecode = True
+        import cached_yaml
+        sys.dont_write_bytecode = _BYTECODE
+        _code = cached_yaml.rerun(__file__, sys.argv[1:])
+        if _code is not None:
+            sys.exit(_code)
     sys.exit(main())

@@ -7,7 +7,7 @@
 ## 기본 명령
 
 저장소 루트에서 승인된 Python 환경을 사용합니다. 메타데이터 검사는 `Python 3.9+`와 `PyYAML`이 필요하며
-없으면 자동 설치하지 않고 중단합니다. 도우미를 실행한 Python에 PyYAML이 없고 uv가 고른 Python에 맞는 PyYAML이 `uv` 캐시에 있으면, 도우미가 `INFO`를 출력하고 `uv run --offline --no-project --with PyYAML`로 스스로 다시 실행합니다. `--offline`이라 내려받거나 설치하지 않고, 이때 구문 검사를 포함한 모든 검사는 uv가 고른 Python 버전으로 실행됩니다.
+없으면 자동 설치하지 않고 중단합니다. 도우미를 실행한 Python에 PyYAML이 없고 uv가 고른 Python에 맞는 PyYAML이 `uv` 캐시에 있으면, 도우미가 `INFO`를 출력하고 `uv run --offline --no-project --with PyYAML`로 스스로 다시 실행합니다. `--offline`이라 내려받거나 설치하지 않고, 이때 구문 검사를 포함한 모든 검사는 uv가 고른 Python 버전으로 실행됩니다. `scripts/skill_dependencies.py`의 `validate`·`build-catalog`·`check`·`plan`과 `scripts/test_skill_retirement.py`도 같은 방식으로 다시 실행하며, 설치 사본을 옮길 수 있는 `retire`는 다시 실행하지 않습니다.
 
 ```bash
 python3 scripts/release_check.py

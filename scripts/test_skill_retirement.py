@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -328,4 +329,9 @@ class RetirementTest(unittest.TestCase):
 
 
 if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import cached_yaml
+    code = cached_yaml.rerun(__file__, sys.argv[1:])
+    if code is not None:
+        sys.exit(code)
     unittest.main()
