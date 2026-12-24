@@ -143,6 +143,7 @@
       "requires": [
         "tk-ask-repo",
         "tk-audit",
+        "tk-delegation",
         "tk-develop",
         "tk-merge-conflict",
         "tk-questioning",
