@@ -1215,8 +1215,8 @@ def main():
     for name in (
         "resolve", "create", "migrate-plan", "migrate-apply", "legacy-cleanup-plan", "legacy-cleanup-apply",
     ):
-        sub = commands.add_parser(name)
-        sub.add_argument("--repo", required=True, type=Path)
+        sub = commands.add_parser(name, aliases=["path"] if name == "resolve" else [])
+        sub.add_argument("--repo", required=name != "resolve", default=Path.cwd() if name == "resolve" else None, type=Path)
         if name.endswith("-apply"):
             sub.add_argument("--approve", required=True)
         if name not in {"resolve", "create"}:
@@ -1267,6 +1267,8 @@ def main():
             sub.add_argument("--approve", required=True)
         sub.set_defaults(handler=run_session_cleanup)
     args = parser.parse_args()
+    if args.command == "path":
+        args.command = "resolve"
     try:
         args.handler(args)
     except (StateError, OSError, ValueError, subprocess.SubprocessError) as error:
