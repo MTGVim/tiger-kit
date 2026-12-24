@@ -144,7 +144,8 @@ def upstream_reports(runs):
         recorded = re.search(r"^- 세션:\s*`?([A-Za-z0-9_-]{1,8})`?\s*$", text, re.M)
         if recorded and (run.name[18:] == recorded[1] or run.name[18:].startswith(recorded[1] + "-")):
             session = recorded[1]
-        source = (run.name, session, folder_timestamp, modified)
+        patched = bool(re.search(r"^## 패치\s*$", text, re.M))  # merged_report() leaves the patch itself behind
+        source = (run.name, session, folder_timestamp, modified, patched)
         reports[path.name].append((source, list(report_findings(text, path))))
 
     for run in runs:
@@ -160,15 +161,16 @@ def upstream_reports(runs):
 def merged_report(filename, reports, session, created, first_number):
     header = outline(f"{Path(filename).stem} 제안 통합", session, created).partition("\n## ")[0]
     lines = [header.rstrip(), "", "## 원본 회고", "",
-             "| 실행 폴더 이름 | 세션 | 폴더에 기록된 작성 시각 | 원본 파일 마지막 쓰기 (KST) |",
-             "| --- | --- | --- | --- |"]
+             "| 실행 폴더 이름 | 세션 | 폴더에 기록된 작성 시각 | 원본 파일 마지막 쓰기 (KST) | 패치 |",
+             "| --- | --- | --- | --- | --- |"]
     rows = []
     matches = defaultdict(list)
     runs_by_session = defaultdict(set)
     for source, findings in reports:
-        run, original_session, timestamp, modified = source
+        run, original_session, timestamp, modified, patched = source
         runs_by_session[original_session].add(run)
-        lines.append(f"| `{run}` | `{original_session}` | {timestamp} | {modified.removesuffix(' (KST)')} |")
+        lines.append(f"| `{run}` | `{original_session}` | {timestamp} | {modified.removesuffix(' (KST)')} |"
+                     f" {'원본 파일에 있음' if patched else '-'} |")
         for original_number, target, issue, solution in findings:
             key = tuple(" ".join(value.casefold().split()) for value in (target, issue))
             rows.append((run, original_session, original_number, target, issue, solution, key))

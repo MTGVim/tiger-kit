@@ -96,6 +96,16 @@ class RetroStateTests(unittest.TestCase):
         for path, mtime in prior_directories.items():
             self.assertEqual(path.stat().st_mtime_ns, mtime)
 
+    def test_merge_names_the_sources_whose_patch_stays_behind(self):
+        first, report = self.source_run("2026-12-10-131715-dda138cd", "TigerKit", "| 1 | 대상 | 문제 | 조치 |\n")
+        report.write_text(report.read_text(encoding="utf-8") + "\n## 패치\n\n`````diff\n+PATCHBODY\n`````\n",
+                          encoding="utf-8")
+        second, _ = self.source_run("2026-12-10-133849-f784d73c", "TigerKit", "| 1 | 다른 대상 | 문제 | 조치 |\n")
+        result = json.loads(self.invoke("merge", "--session", "merge123", "--runs", str(first), str(second)).stdout)
+        merged = Path(result["files"][0]).read_text(encoding="utf-8")
+        self.assertRegex(merged, r"`dda138cd` .*\| 원본 파일에 있음 \|\n.*`f784d73c` .*\| - \|")
+        self.assertNotIn("PATCHBODY", merged)
+
     def test_merge_accepts_findings_rows_without_a_trailing_pipe(self):
         run, _ = self.source_run("2026-12-10-131715-dda138cd", "TigerKit",
                                  "| 7 | 첫 대상 | 문제 | 조치 A |\n"

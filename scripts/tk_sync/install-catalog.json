@@ -225,6 +225,7 @@
     "tk-retro": {
       "requires": [
         "tk-ask-repo",
+        "tk-develop",
         "tk-questioning",
         "tk-writing"
       ]
