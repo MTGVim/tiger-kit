@@ -36,6 +36,7 @@ import urllib.request
 SKILLS = Path(__file__).resolve().parents[2]
 DAYS = 7
 KINDS = ("git", "npm", "pypi", "huggingface", "github-release", "tiger-audio")
+HELD_BY = {"git": "revision", "github-release": "version"}  # what a tiger-audio hold names
 LICENSES = {"license:apache-2.0", "license:mit"}
 TODAY = datetime.datetime.now(datetime.timezone.utc).date()  # Hugging Face dates are UTC
 
@@ -201,7 +202,7 @@ def tiger_audio_items(item):
     if not all("sources" in engine for engine in engines.values()):
         raise ValueError("설치된 버전에는 엔진 점검 정보가 없습니다. /tk-update로 갱신하세요")
     return [{**source, "name": f"tiger-audio의 {name}", "checked_on": engine["checked_on"], "skill": item["skill"],
-             **({"held": engine["held"]} if source["kind"] == "git" and engine.get("held") else {})}
+             **({"held": engine["held"]} if HELD_BY.get(source["kind"]) in engine.get("held", {}) else {})}
             for name, engine in engines.items() for source in engine["sources"]]
 
 
@@ -357,7 +358,7 @@ def main():
         except Exception as error:  # a broken reply must not stop the task either
             return item, None, error
 
-    errors = []
+    errors, told = [], False
     with ThreadPoolExecutor(8) as pool:
         due = [item for item in items if args.now or last(item) <= limit]
         lists = list(pool.map(lambda item: attempt(tiger_audio_items, item),
@@ -378,6 +379,9 @@ def main():
                 if args.now or mark not in reported:
                     print(line)
                     reported.append(mark)
+                    told = True
+    if told:
+        print("작업을 마칠 때 이 갱신을 요청하는 상류 회고(tk-retro)를 만들지 한 줄로 제안하세요.")
     for item, error in errors:
         print(f"{item['name']}: 새 버전을 조회하지 못했습니다 ({error}). 지금 버전으로 진행합니다.", file=sys.stderr)
     if due or lists:
