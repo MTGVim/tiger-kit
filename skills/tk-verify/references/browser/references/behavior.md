@@ -36,8 +36,16 @@ Space 동작이 통과해도 Enter 동작의 실패가 해결되지는 않습니
 아닌 제공자 측 기록기를 사용합니다. Playwright CLI에서는 같은 세션의 공식 `run-code`로 동작 전에
 `page.on('request')`, `response`, `requestfailed`를 관찰하고 method·안전한 path·status·실패 이유와
 허용 목록에 포함된 비민감 본문 필드만 보존합니다. 헤더나 필터링하지 않은 페이로드는 출력하지 않습니다.
-기본 쓰기 차단에는 요청을 보내는 동작 **전에** `page.route` 또는 필요한 컨텍스트 route를 설치하여
-정확한 요청을 가로채고 `route.abort()`로 전송 방지를 확인합니다. Service Worker 등으로 차단을
+기본 쓰기 차단에는 요청을 보내는 동작 **전에** 아래 명령으로 세션의 상주 프로세스에 차단을 설치합니다.
+요청 가로채기를 짧게 끝나는 별도 프로세스에 두지 않습니다. 그 프로세스가 강제 종료되면 붙잡아 둔 요청이 서버로 전송될 수 있습니다.
+
+```sh
+node <tk-verify>/references/browser/scripts/write-guard.mjs install --session <세션> [--allow 'POST /api/login'] [--mock '{"method":"POST","path":"/api/save","delay_ms":3000,"body":{}}']
+node <tk-verify>/references/browser/scripts/write-guard.mjs status --session <세션>
+```
+
+동작 뒤 `status`의 `denied` 건수로 요청이 전송 전에 막혔는지 확인합니다. 탭이나 세션을 닫기 전에는 `remove`를 실행합니다.
+본문 확인이 필요하면 위 기록기를 함께 씁니다. `--help`의 한계에 해당하는 요청처럼 차단을
 보장할 수 없으면 요청을 유발하지 않고 `Unverifiable`로 남깁니다. 페이로드 구성만 입증한 실행은
 `blocked-intercept`이며 실제 저장 성공이 아닙니다. 정확한 저장이 승인되면 요청/응답 쌍과 새 진입
 페이지의 필드를 다시 읽어 저장 결과를 확인합니다. 실패·예외 경로에서도 관찰자와 route를 제거합니다.
