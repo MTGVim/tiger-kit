@@ -34,7 +34,7 @@ python3 -B <tk-explain>/references/html/scripts/add_feedback_studio.py --input <
 입력과 출력 폴더가 달라도 상대 URL을 자동 수정하거나 자원을 복사하지 않습니다. 원본은 가능한 한 내장 자산으로
 생성하고, 허용된 공개 로컬 자원·링크는 전달 위치를 기준으로 준비합니다. 원본 보존 시 해당 자원과의 대응도 근거에
 기록하고 최종 전달 경로에서 링크·이미지·영상·다운로드를 검사합니다. 근거 폴더로 향하는 링크를 전달물에 남기지 않습니다.
-셸만 주입했고 다운로드 버튼이 있으면 [패키징과 payload 검사](html-output.md#download-and-file-sharing)를 실행합니다. 다운로드를 호스트가 제공하거나 생략하기로 결정한 페이지에는 해당 버튼과 payload를 두지 않습니다. [최종 정적 검사와 필요한 화면 검사](html-output.md#static-checks-and-render-verification)를 수행하고 원본과 전달본의 결과를 기록합니다.
+셸만 주입했고 다운로드 버튼이 있으면 [패키징과 payload 검사](html-packaging.md#download-and-file-sharing)를 실행합니다. 다운로드를 호스트가 제공하거나 생략하기로 결정한 페이지에는 해당 버튼과 payload를 두지 않습니다. [최종 정적 검사와 필요한 화면 검사](html-output.md#static-checks-and-render-verification)를 수행하고 원본과 전달본의 결과를 기록합니다.
 
 후처리에 실패하면 검증한 원본과 실패 사유를 보존하고 기존 유효 전달본을 유지합니다. 저장 후 검사 결과의 출력만 실패했다면 완성된 파일을 다시 검사합니다. 명시적으로 셸을 제외했거나 원본 한 벌을 전달하는 예외를 선택했다면 누락된 기능을 알립니다. 캡처 전용 HTML에는 후처리를 생략합니다. 영상 피드백 플레이어는 자체 목록을 사용합니다. 기존 archify 원본에서만 해당 receipt의 finalize 결과를 보고합니다.
 
@@ -50,7 +50,7 @@ python3 -B <tk-explain>/references/html/scripts/add_feedback_studio.py --input <
 <a id="local-video"></a>
 ## 전달본에 포함한 로컬 영상
 
-압축한 공유용 MP4는 반복 가능한 `--video ID=MP4`로 지정합니다. 대상 요소의 첫 이미지가 포스터와 대체 그림으로 남고, MP4와 로컬 이미지는 전달 HTML에 내장합니다. 원고의 로컬 이미지는 원고 파일 기준 상대 경로로 지정합니다. 완성 HTML 하나를 별도 디렉터리에서 열어 [단일 HTML 내장 기준](html-output.md#self-contained-media)을 확인합니다.
+압축한 공유용 MP4는 반복 가능한 `--video ID=MP4`로 지정합니다. 대상 요소의 첫 이미지가 포스터와 대체 그림으로 남고, MP4와 로컬 이미지는 전달 HTML에 내장합니다. 원고의 로컬 이미지는 원고 파일 기준 상대 경로로 지정합니다. 완성 HTML 하나를 별도 디렉터리에서 열어 [단일 HTML 내장 기준](html-packaging.md#self-contained-media)을 확인합니다.
 
 공용 영상 컴포넌트는 영상 영역을 미리 확보합니다. 사용자가 `재생`을 누르면 0초부터 시작하며, 다운로드는 내장한 MP4를 반환합니다. 로드에 실패하면 포스터와 다시 시도 버튼을 표시합니다. 전체 영상과 자막 피드백은 tk-video 플레이어를 사용합니다.
 

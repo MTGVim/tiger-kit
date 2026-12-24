@@ -53,7 +53,7 @@ node <package>/scripts/check-gallery.mjs <gallery.html> --key <answer-key.json> 
 ```
 
 - **확인하는 것:** PC·모바일과 두 테마의 가로 넘침(대결은 모바일 폭에서 매 경기), 공개 전 화면·접근성 이름·파일 이름과 내보낸 JSON 값에 드러난 후보 이름, 미완료 상태의 공개 확인과 취소, 새로고침 뒤 복원, 내보낸 JSON 가져오기, 클립보드·저장 거부 안내, 공개 뒤 후보별 이름과 통합 결승 우승자, 점수형의 평균, 페이지 오류와 외부 요청입니다.
-- **따로 확인할 것:** 출력의 `unchecked`에 적힌 항목입니다. 점수형의 영상과 다운로드는 원본 파일을 함께 넘긴 [check-media.mjs](../../../../tk-explain/references/html/references/html-output.md#media-check)로 검사합니다. 대결형의 영상은 숨은 경기까지 누르려다 실패하므로 경기를 넘기며 직접 재생합니다. `--screens`로 저장한 네 화면은 직접 열어 봅니다.
+- **따로 확인할 것:** 출력의 `unchecked`에 적힌 항목입니다. 점수형의 영상과 다운로드는 원본 파일을 함께 넘긴 [check-media.mjs](../../../../tk-explain/references/html/references/html-packaging.md#media-check)로 검사합니다. 대결형의 영상은 숨은 경기까지 누르려다 실패하므로 경기를 넘기며 직접 재생합니다. `--screens`로 저장한 네 화면은 직접 열어 봅니다.
 - **옵션과 종료 코드:** 정답표에 없는 별칭이나 도구 이름은 `--forbid`로 더합니다. 0은 통과, 1은 `problems`에 적힌 문제 발견, 2는 실행 불가입니다. 후보 이름이 `결승`이나 `JSON`처럼 화면 문구에도 쓰이는 말이면 함께 걸리므로 출력된 위치를 보고 판단합니다. 숫자로만 된 이름과 ID는 점수와 구별할 수 없어 검사하지 않습니다.
 
 ## 제작 LLM
