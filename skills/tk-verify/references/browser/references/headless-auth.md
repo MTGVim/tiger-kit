@@ -55,7 +55,7 @@ baseline 전에 준비 단계에서 준비 상태를 확립합니다. 공개 대
 승인된 worktree 정리 시 제거합니다. 디렉터리 `0700`과 파일 `0600`을 유지하고, 사용 전에 Git
 제외, 소유권, nonsymlink 일반 파일 상태와 단일 hard link를 재확인합니다.
 
-주입 전에 유한한 숫자형 JWT `exp`나 문서화된 비 JWT 만료를 비공개로 확인합니다.
+주입 전에 만료를 비공개로 확인합니다. JWT는 아래의 `app_auth.py status`로, 비 JWT는 문서화된 만료로 확인합니다.
 디코딩은 서명 검증이나 접근 증명이 아닙니다. 만료되거나 거부된 access 자료를 주입하지 않습니다.
 수명을 알 수 없으면 만료를 만들어 내지 말고 애플리케이션이 지원하는 준비 검사를 사용합니다.
 인증 거부는 별도 refresh grant가 무효임을 입증하지 않습니다.
@@ -116,9 +116,15 @@ python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py secret-
 사용자에게 새 비밀을 요청하기 전에 현재 호스트가 전용 비밀 입력 도구(예: T3 `request_secret`)를
 제공하는지 확인합니다. 파일 전달을 지원하면 [호스트 비밀 입력 계약](../../../../tk-wizard/references/protected-input.md#host-secret-input)에 따라
 필요한 키, 요청 이유와 [대상 환경의 토큰 획득 안내](../../../../tk-wizard/references/protected-input.md#token-request)를 전달합니다.
-반환된 파일은 값을 출력하지 않고 JSON·필수 필드·해당하는 만료 조건을 검증합니다. 검증한 객체를
-보호된 `<state-root>/secret-input/tk-browser-verify-<run-id>/input.json`에 `0600`으로 원자적으로 저장하고,
-아래의 승인된 주입 절차를 계속합니다.
+반환된 파일은 아래 명령으로 저장합니다. 명령은 보호 디렉터리를 만들고 만료를 확인한 뒤
+`<state-root>/secret-input/tk-browser-verify-<run-id>/input.json`에 `0600`으로 저장하며 남은 분만 출력합니다.
+
+```sh
+python3 <tk-verify>/references/browser/scripts/app_auth.py save --repo <절대-worktree> --run-id <run-id> --field token=<호스트가 준 파일>
+python3 <tk-verify>/references/browser/scripts/app_auth.py status --repo <절대-worktree> --run-id <run-id> --field token
+```
+
+`status`가 `valid`이고 앱이 거부하지 않은 토큰은 작업이 끝날 때까지 그대로 두고 다시 씁니다. 작업 중 지우거나 다시 요청하지 않습니다.
 
 파일 전달을 지원하는 전용 도구가 없을 때는 아래의 파일 인계와 감시를 사용합니다. 디렉터리 모드 `0700`, 파일 모드 `0600`으로
 `<state-root>/secret-input/tk-browser-verify-<run-id>/input.json`을 만듭니다.
@@ -156,11 +162,18 @@ python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py secret-
 주입으로 바로 이어갑니다. 완료 메시지를 요청하지 않습니다. 작업이 활성 상태인 동안 만료된 대기
 시간을 갱신합니다. 감시 또는 자동 재개가 불가능하다고 확인되었거나 감시 시작·복구에 실패하고 지원되는 대안도 없을 때만 실행 소유 입력 경로를 그대로 두고 제한 사유와 함께 저장 후 '입력했어요'라는 메시지를 요청합니다. 감시 성공 시에는 완료 메시지를 함께 요청하지 않습니다. 시간 초과를 값이 제공되지 않을 것이라는 증거로 취급하지 않습니다.
 
-대상 hostname과 port가 확정되면 loopback에만 바인딩한 로그 없는 일회성 서버가 검증된 자격
-증명 필드만 추출하여 `Access-Control-Allow-Origin: *`를 반환할 수 있습니다. 페이지 안에서
-가져와 저장소/애플리케이션이 지원하는 cookie, header 또는 storage bootstrap만 적용합니다.
-주입 성공 여부만 반환하고 값이나 JSON 래퍼는 반환하지 않습니다.
+대상 hostname과 port가 확정되고 저장소에서 쿠키나 localStorage의 키 이름을 확인했으면 세션을 연 폴더에서 아래 명령으로 주입합니다.
+명령은 만료된 값을 거부하고, `0600` 상태 파일을 같은 `secret-input/` 디렉터리에 만들어 `state-load`에 넘긴 뒤 성공과 실패에 관계없이 지웁니다.
+세션의 기존 쿠키와 localStorage가 비워지므로 다른 상태를 만들기 전에 실행합니다.
 
-주입 후 정확히 해당하는 실행 소유 loopback 서버를 중지합니다. 위 토큰 보존 및 정리 규칙을
+```sh
+python3 <tk-verify>/references/browser/scripts/app_auth.py load --repo <절대-worktree> --run-id <run-id> --session <세션> \
+  --origin http://localhost:<port> --cookie <쿠키 이름>=token --local-storage <키>=token
+```
+
+앱이 sessionStorage나 header만 받을 때는 loopback에만 바인딩한 로그 없는 일회성 서버(`Access-Control-Allow-Origin: *`)에서
+페이지가 검증된 필드만 가져가게 합니다. 주입 성공 여부만 반환하고 값이나 JSON 래퍼는 반환하지 않습니다.
+
+loopback 서버를 썼으면 주입 후 정확히 해당하는 실행 소유 서버를 중지합니다. 위 토큰 보존 및 정리 규칙을
 적용합니다. cookie 범위는 port가 아니라 hostname을 따르므로 hostname이 바뀌면 승인된 상태를
 다시 확립해야 합니다. 대화형 OAuth/OTP에는 지원된 주입 경로를 사용하거나 `Unverifiable`을 반환합니다.
