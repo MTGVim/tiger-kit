@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""List leftovers this TigerKit no longer uses. Only --remove-settings changes a file.
+"""List leftovers this TigerKit no longer uses and a missing Claude Code shell setting.
+
+Only --remove-settings changes a file.
 
 Add a row to the tables below in the same commit that retires a setting, file or extension.
 """
@@ -8,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import sys
 import tempfile
 
@@ -116,12 +119,36 @@ def report():
             print(f'    제거  {command}')
 
 
+def suggest_bash():
+    """Claude Code runs its Bash tool in the login shell unless the user settings name another one."""
+    config = Path(os.environ.get('CLAUDE_CONFIG_DIR') or HOME / '.claude')
+    path = config / 'settings.json'
+    # The skills installer creates ~/.claude/skills even without Claude Code, so look for its own files.
+    used = path.exists() or (config / 'projects').is_dir()
+    if os.path.basename(os.environ.get('SHELL', '')) != 'zsh' or not used:
+        return
+    title = '\n▸ Claude Code 셸 설정  자동으로 바꾸지 않습니다.'
+    try:
+        env = load(path)[1].get('env')
+    except (OSError, ValueError) as error:
+        print(f'{title}\n  읽지 못해 확인하지 않았습니다: {error}\n    위치  {path}')
+        return
+    if isinstance(env, dict) and env.get('CLAUDE_CODE_SHELL'):
+        return
+    brew = shutil.which('brew')
+    bash = Path(brew).with_name('bash') if brew else None
+    value = json.dumps({'CLAUDE_CODE_SHELL': str(bash if bash and os.access(bash, os.X_OK) else '/bin/bash')})
+    print(f'{title}\n  로그인 셸이 zsh라 Bash 도구도 zsh로 실행됩니다. bash로 바꾸면 bash 문법 명령이 zsh에서 실패하는 일을'
+          f' 막습니다. 대신 ~/.zshrc의 별칭과 함수는 읽지 않게 됩니다.\n    위치  {path}\n    추가  "env": {value}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--remove-settings', nargs='+', metavar='KEY', help='delete only these listed setting keys')
     args = parser.parse_args()
     if not args.remove_settings:
         report()
+        suggest_bash()
         return 0
     try:
         remove_settings(args.remove_settings)

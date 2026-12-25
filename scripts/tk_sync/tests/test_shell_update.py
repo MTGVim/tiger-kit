@@ -377,6 +377,26 @@ exports.removeSkills = async ([name]) => {
         self.assertEqual(remove('evidenceMedia.captions').returncode, 1)
         self.assertEqual(settings.read_text(), '{broken')
 
+    def test_missing_claude_shell_setting_is_suggested_only_for_zsh_logins(self):
+        settings = self.home / '.claude/settings.json'
+        self.env['SHELL'] = '/bin/zsh'
+        (settings.parent / 'skills').mkdir(parents=True)  # The installer makes this without Claude Code.
+        self.assertNotIn('셸 설정', self.update().stdout)
+        (settings.parent / 'projects').mkdir()
+        self.assertIn('"CLAUDE_CODE_SHELL": "/bin/bash"', self.update('--dry-run').stdout)
+        self.command('bash', ':')
+        for text, expected in (('{"env": {"A": "1"}}', f'"CLAUDE_CODE_SHELL": "{self.bin}/bash"'), ('{"env": null}', '추가'),
+                               ('{', '확인하지 않았습니다'), ('{"env": {"CLAUDE_CODE_SHELL": "/bin/zsh"}}', '')):
+            settings.write_text(text)
+            result = self.update()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual('Claude Code 셸 설정' in result.stdout, bool(expected), text)
+            self.assertIn(expected, result.stdout)
+            self.assertEqual(settings.read_text(), text)
+        settings.write_text('{}')
+        self.env['SHELL'] = '/bin/bash'
+        self.assertNotIn('셸 설정', self.update().stdout)
+
     @unittest.skipUnless(shutil.which('zsh'), 'zsh required')
     def test_managed_legacy_alias_is_replaced_by_tk_update(self):
         rc = self.home / '.zshrc'
