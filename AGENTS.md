@@ -2,7 +2,7 @@
 
 ## 제품과 소유권
 
-TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow runner, plugin, scheduler, shared-state framework를 만들지 않습니다. 지원되는 호스트의 `/goal`은 해당 호스트가 담당합니다. 폐기된 `tk-goal`과 동등한 상주 오케스트레이터는 [ADR 0007](docs/adr/0007-retire-tk-goal-use-ralphex-plan.md)에 따라 재도입하지 않습니다. 별도 런타임, 세션 교체 컨트롤러, TUI, 전역 스케줄러와 승인 확대를 TigerKit에 추가하지 않습니다.
+TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow runner, plugin, scheduler, shared-state framework를 만들지 않습니다. 지원되는 호스트의 예약과 `/goal`은 해당 호스트가 담당합니다. 폐기된 `tk-goal`과 동등한 상주 오케스트레이터는 [ADR 0007](docs/adr/0007-retire-tk-goal-use-ralphex-plan.md)에 따라 재도입하지 않습니다. 별도 런타임, 세션 교체 컨트롤러, TUI, 전역 스케줄러와 승인 확대를 TigerKit에 추가하지 않습니다.
 
 - `skills/tk-*/SKILL.md`가 현재 동작·권한·완료 조건의 정본입니다. `references/`는 조건부 지식, `scripts/`는 실제 실행 도우미, `assets/`는 표현 자원입니다.
 - 공통 기준과 자원은 실제 책임 스킬 아래 한 번 둡니다. 업무 스킬은 필요한 조건에서만 정확한 문서를 직접 읽고 설치 의존성을 dependencies.json에 명시합니다. [ADR 0004](docs/adr/0004-shared-reference-skills.md)의 공통 계약과 [ADR 0015](docs/adr/0015-consolidate-skill-entrypoints.md)의 배포 결정을 따릅니다.
