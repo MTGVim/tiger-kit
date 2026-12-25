@@ -3,6 +3,7 @@
 
 import argparse
 import contextlib
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -68,6 +69,18 @@ def used(args):
 
 
 @contextlib.contextmanager
+def turn(runner):
+    """Wait while another run uses this runner. Nothing is left to clean up: the lock ends with its processes."""
+    with runner.open("rb") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("waiting: another image is being generated", file=sys.stderr, flush=True)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield lock
+
+
+@contextlib.contextmanager
 def quiet_log(path):
     """Collect the runner's log (about 10,000 characters an image); show its warnings, or all but the progress bars on failure."""
     started, done = time.monotonic(), False
@@ -97,7 +110,8 @@ def generate(args):
     if os.path.lexists(output):
         raise FileExistsError(f"output already exists: {output}")
 
-    with tempfile.TemporaryDirectory(prefix=".moss-", dir=output.parent) as work, quiet_log(Path(work) / "sd-cli.log") as log:
+    with (tempfile.TemporaryDirectory(prefix=".moss-", dir=output.parent) as work, turn(args.sd_cli) as lock,
+          quiet_log(Path(work) / "sd-cli.log") as log):
         image = Path(work) / "output.png"
         command = [
             str(args.sd_cli), "--diffusion-model", str(args.diffusion_model),
@@ -110,7 +124,8 @@ def generate(args):
             "--prompt-file", str(args.prompt_file), "--seed", str(args.seed),
             "--width", str(args.width), "--height", str(args.height), "-o", str(image),
         ]
-        subprocess.run(command, check=True, timeout=900, stdout=log, stderr=subprocess.STDOUT)
+        subprocess.run(command, check=True, timeout=900, stdout=log, stderr=subprocess.STDOUT,
+                       pass_fds=(lock.fileno(),))  # an orphaned runner keeps its turn
 
         check = subprocess.run(
             ["/usr/bin/sips", "-g", "format", "-g", "pixelWidth", "-g", "pixelHeight",
