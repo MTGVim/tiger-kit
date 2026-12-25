@@ -55,7 +55,7 @@ metadata:
    - `고쳐서 커밋`: 시험을 통과한 후보를 로컬에 커밋하고 `결정 필요`는 남깁니다. 나머지 축의 추천안입니다.
    - `push까지`: 위와 같고 표시한 `<원격>/<브랜치>`에 push합니다. 보호된 브랜치이거나 대상을 확인하지 못하면 이 선택지를 뺍니다.
    - `알아서`: `결정 필요`도 [평가자 세 명](references/discover.md#delegated-decisions)이 정하고 로컬에 커밋합니다. `--push`를 함께 쓴 호출이면 push까지 합니다.
-3. **반복할까요?** 이번 한 번이나 반복입니다. 반복은 [이 호스트에서 쓸 방식](references/repeat.md#repeat-method)을 먼저 확인해 T3 Code나 Orca 등의 예약을 제안하고, 예약이 없을 때만 `/goal`을 제안합니다. 선택지에 [반복 문장](references/repeat.md#repeat-sentence)의 간격, 종료 일시, 주간 한도와 5시간 한도를 채워 보여 줍니다.
+3. **반복할까요?** 이번 한 번이나 반복입니다. 반복은 [지금 호스트의 예약](references/repeat.md#repeat-method)을 제안하고, 그 호스트에 예약이 없을 때만 `/goal`을 제안합니다. 선택지에 [반복 문장](references/repeat.md#repeat-sentence)의 간격, 종료 일시, 주간 한도와 5시간 한도를 채워 보여 줍니다.
 
 ## 등록 주제 이어가기
 
