@@ -75,6 +75,16 @@ class GoalCheck(unittest.TestCase):
         self.assertEqual(self.check(*self.limits(), "--provider", "hermes")[0], "STOP")
         self.assertEqual(self.check("--guard", "--provider", "hermes")[0], "GO")
 
+    def test_lifted_limits_go_on_without_usage_until_the_end_time(self):
+        def lifted(weekly, session, until=None):
+            return self.check("--until", until or ahead(hours=5), "--weekly", weekly, "--session", session, output="")
+        verdict, code, line = lifted("999", "999")
+        self.assertEqual((verdict, code), ("GO", 0))
+        self.assertIn("사용량을 읽지 못함", line)
+        self.assertEqual(lifted("999", "999", ahead(minutes=-1))[0], "STOP")
+        for one_kept in (("999", "80"), ("90", "999"), ("100", "999"), ("999", "100")):
+            self.assertEqual(lifted(*one_kept)[0], "STOP")
+
     def test_a_passing_failure_is_read_again_later_and_a_lasting_one_is_not(self):
         good = json.dumps({"usage_report": {"rate_limits": {"limits": [
             {"kind": kind, "percent": 10, "resets_at": ahead(hours=1)} for kind in ("session", "weekly_all")]}}})

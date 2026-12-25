@@ -2,7 +2,8 @@
 """Say GO, WAIT or STOP for one more round of a repeated goal, from its end time and usage limits. Read-only.
 
 The host's goal judge only sees the conversation, so everything it needs is on the one line this prints.
-Whatever cannot be checked is STOP: a limit nobody can read is a limit nobody keeps.
+Whatever cannot be checked is STOP: a limit nobody can read is a limit nobody keeps. With both limits over 100
+there is none to keep, so only the end time stops the round.
 """
 import argparse
 import contextlib
@@ -147,6 +148,8 @@ def judge(args, now: datetime.datetime):
     try:
         found = usage(args.provider)
     except RuntimeError as error:
+        if min(args.weekly, args.session) > 100:
+            return "GO", f"{error}, 한도 없이 진행 · 종료 {until:%m-%d %H:%M}"
         return "STOP", str(error)
     state = f"{shown_state(found, args.weekly, args.session)} · 종료 {until:%m-%d %H:%M}"
     if found["week"]["used"] >= args.weekly:
