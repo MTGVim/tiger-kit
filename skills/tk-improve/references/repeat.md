@@ -22,8 +22,8 @@
 
 ```text
 tk-improve <볼 것> <대상>, <어디까지>. 한 회차만 한다. 작업 폴더는 <절대 경로>이다.
-먼저 장부 <절대 경로>의 "- 진행 중 회차:" 줄을 확인한다. 그 회차가 아직 돌고 있으면 기다리지 않고 아무것도 바꾸지 않는다. 한 줄로 알리고 이 스레드를 정리한 뒤 바로 끝낸다. 끊겨 있으면 그 회차의 남은 일부터 마무리한다. 줄이 없으면 이 스레드의 줄을 적고 시작하고, 마치면 지운다.
-시작 전에 goal_check.py --provider <claude나 codex 등 지금 호스트의 제공자> --until <YYYY-MM-DDTHH:MM> --weekly <숫자> --session <숫자>를 실행하고 출력 한 줄을 답변에 적는다. STOP이면 회차를 시작하지 않는다.
+먼저 장부 <절대 경로>에서 "- 진행 중 회차:" 줄만 grep으로 확인한다. 이 확인이 끝나기 전에는 다른 파일을 읽거나 찾지 않는다. 그 회차가 아직 돌고 있으면 기다리지 않고 아무것도 바꾸지 않는다. 한 줄로 알리고 이 스레드를 정리한 뒤 바로 끝낸다. 끊겨 있으면 그 회차의 남은 일부터 마무리한다. 줄이 없으면 이 스레드의 줄을 적고 시작하고, 마치면 지운다.
+시작 전에 python3 <설치된 tk-improve의 절대 경로>/scripts/goal_check.py --provider <claude나 codex 등 지금 호스트의 제공자> --until <YYYY-MM-DDTHH:MM> --weekly <숫자> --session <숫자>를 실행하고 출력 한 줄을 답변에 적는다. STOP이면 회차를 시작하지 않는다.
 ```
 
 `/goal` 문장은 완료 조건까지 적습니다.
@@ -39,7 +39,7 @@ push까지 맡았으면 `tk-improve` 바로 뒤에 `--push <원격>/<브랜치>`
 
 같은 대상의 예약이 이미 있으면 꺼져 있어도 새로 만들지 않고 그 예약을 고쳐 켭니다. T3 Code는 `scheduledTaskId`, `enabled: true`, `bindToCurrentThread: false`와 바뀐 `prompt`·`schedule`을, Orca는 `orca automations edit <id> --enabled`에 바뀐 `--prompt`·`--precheck`·`--trigger`를 함께 넘깁니다. 등록한 뒤에는 이번 턴에서 회차를 시작하지 않고 아래 명령으로 첫 회차를 시작시킵니다. 예약 이름, 간격과 다음 실행 시각을 알리고 턴을 마칩니다.
 
-- **T3 Code**: `list_scheduled_tasks`로 기존 예약을 확인하고 `schedule_task`에 `prompt`, `schedule: {type: "interval", everyMs: <밀리초>}`, `bindToCurrentThread: false`를 넘깁니다. 다른 프로젝트이면 `projectId`도 넘깁니다. 새 스레드는 프로젝트 폴더에서 열리고, 앞 회차가 돌고 있어도 제시간에 열립니다. 첫 회차는 `run_scheduled_task_now`로 시작합니다.
+- **T3 Code**: `list_scheduled_tasks`로 기존 예약을 확인하고 `schedule_task`에 `prompt`, `schedule: {type: "interval", everyMs: <밀리초>}`, `bindToCurrentThread: false`를 넘깁니다. 다른 프로젝트이면 `projectId`도 넘깁니다. 새 스레드는 앞 회차가 돌고 있어도 제시간에 열리고, T3 Code의 새 스레드 기본값이 worktree이면 열릴 때마다 worktree가 하나씩 생깁니다. 정리한 스레드의 worktree는 T3 Code의 저장 공간 정리 설정을 켜야 자동으로 지워지므로, 예약을 걸 때 이 사실을 알립니다. 첫 회차는 `run_scheduled_task_now`로 시작합니다.
 - **Orca**: `orca automations list --json`으로 기존 예약을 확인하고 아래처럼 만듭니다. `--precheck`는 `WAIT`(종료 코드 3)인 회차만 모델을 부르지 않고 건너뛰게 합니다. `STOP`은 에이전트가 받아 예약을 끕니다. 플래그가 거절되면 `orca automations create --help`를 따릅니다. 첫 회차는 `goal_check.py`가 `GO`일 때 `orca automations run <id>`로 시작합니다. 이 명령은 `--precheck`를 건너뜁니다.
 
   ```sh
