@@ -7,7 +7,7 @@
 
 지금 이 세션을 실행하는 호스트의 예약에 겁니다. 그 호스트에 예약이 없을 때만 `/goal`을 제안합니다. 같은 컴퓨터에 설치된 다른 호스트는 찾아보거나 제안하지 않습니다.
 
-- **T3 Code 스레드**: `schedule_task` 도구로 지금 스레드 하나에 걸고, 회차마다 그 스레드에서 새 세션으로 시작합니다. 앞 회차의 대화가 다음 회차의 토큰을 늘리지 않습니다.
+- **T3 Code 스레드**: `schedule_task` 도구로 회차마다 새 스레드에서 시작하게 겁니다. 앞 회차의 대화가 다음 회차의 토큰을 늘리지 않고, 겹친 회차는 장부로 막습니다.
 - **Orca가 띄운 세션**: `orca automations`를 씁니다.
 - **그 밖의 호스트**: 세션을 닫아도 남고 이 컴퓨터의 저장소에서 실행되는 예약이 있으면 씁니다. Claude Code의 `/loop`와 `CronCreate`처럼 세션과 함께 끝나는 예약은 없는 것으로 봅니다.
 
@@ -18,10 +18,12 @@
 
 주간 리셋 시각은 `goal_check.py --guard --provider <제공자>`의 출력에서 읽습니다. 사용량은 Claude Code의 `/usage`와 Codex의 `account/rateLimits/read`로 확인하며 모델을 호출하지 않습니다. 다른 호스트이거나 요금제에 5시간·주간 한도가 없으면 이 출력에 리셋 시각 대신 `한도 보호 없이 진행`이 붙습니다. 이때는 `GO`여도 회차마다 하는 확인이 `STOP`이 되므로, 반복을 걸지 않고 그 사실을 알립니다.
 
-예약 문장은 한 회차만 시킵니다.
+예약 문장은 한 회차만 시키고, 겹친 회차를 끝내는 확인을 맨 앞에 둡니다. 등록 주제는 잠금이 겹침을 막으므로 이 문장을 쓰지 않습니다.
 
 ```text
-tk-improve <볼 것> <대상>, <어디까지>. 한 회차만 한다. 시작 전에 goal_check.py --provider <claude나 codex 등 지금 호스트의 제공자> --until <YYYY-MM-DDTHH:MM> --weekly <숫자> --session <숫자>를 실행하고 출력 한 줄을 답변에 적는다. STOP이면 회차를 시작하지 않는다.
+tk-improve <볼 것> <대상>, <어디까지>. 한 회차만 한다. 작업 폴더는 <절대 경로>이다.
+먼저 장부 <절대 경로>의 "- 진행 중 회차:" 줄을 확인한다. 그 회차가 아직 돌고 있으면 기다리지 않고 아무것도 바꾸지 않는다. 한 줄로 알리고 이 스레드를 정리한 뒤 바로 끝낸다. 끊겨 있으면 그 회차의 남은 일부터 마무리한다. 줄이 없으면 이 스레드의 줄을 적고 시작하고, 마치면 지운다.
+시작 전에 goal_check.py --provider <claude나 codex 등 지금 호스트의 제공자> --until <YYYY-MM-DDTHH:MM> --weekly <숫자> --session <숫자>를 실행하고 출력 한 줄을 답변에 적는다. STOP이면 회차를 시작하지 않는다.
 ```
 
 `/goal` 문장은 완료 조건까지 적습니다.
@@ -35,9 +37,9 @@ push까지 맡았으면 `tk-improve` 바로 뒤에 `--push <원격>/<브랜치>`
 <a id="schedule-start"></a>
 ## 예약 걸기
 
-같은 대상의 예약이 이미 있으면 꺼져 있어도 새로 만들지 않고 그 예약을 고쳐 켭니다. T3 Code는 `scheduledTaskId`, `enabled: true`, `freshSession: true`와 바뀐 `prompt`·`schedule`을, Orca는 `orca automations edit <id> --enabled`에 바뀐 `--prompt`·`--precheck`·`--trigger`를 함께 넘깁니다. 등록한 뒤에는 이번 턴에서 회차를 시작하지 않고 아래 명령으로 첫 회차를 시작시킵니다. 예약 이름, 간격과 다음 실행 시각을 알리고 턴을 마칩니다.
+같은 대상의 예약이 이미 있으면 꺼져 있어도 새로 만들지 않고 그 예약을 고쳐 켭니다. T3 Code는 `scheduledTaskId`, `enabled: true`, `bindToCurrentThread: false`와 바뀐 `prompt`·`schedule`을, Orca는 `orca automations edit <id> --enabled`에 바뀐 `--prompt`·`--precheck`·`--trigger`를 함께 넘깁니다. 등록한 뒤에는 이번 턴에서 회차를 시작하지 않고 아래 명령으로 첫 회차를 시작시킵니다. 예약 이름, 간격과 다음 실행 시각을 알리고 턴을 마칩니다.
 
-- **T3 Code**: `list_scheduled_tasks`로 기존 예약을 확인하고 `schedule_task`에 `prompt`, `schedule: {type: "interval", everyMs: <밀리초>}`, `bindToCurrentThread: true`, `freshSession: true`를 넘깁니다. 이 도구는 호출한 스레드에만 예약을 묶으므로 다른 스레드의 반복은 그 스레드에서 겁니다. 첫 회차는 `run_scheduled_task_now`로 시작합니다.
+- **T3 Code**: `list_scheduled_tasks`로 기존 예약을 확인하고 `schedule_task`에 `prompt`, `schedule: {type: "interval", everyMs: <밀리초>}`, `bindToCurrentThread: false`를 넘깁니다. 다른 프로젝트이면 `projectId`도 넘깁니다. 새 스레드는 프로젝트 폴더에서 열리고, 앞 회차가 돌고 있어도 제시간에 열립니다. 첫 회차는 `run_scheduled_task_now`로 시작합니다.
 - **Orca**: `orca automations list --json`으로 기존 예약을 확인하고 아래처럼 만듭니다. `--precheck`는 `WAIT`(종료 코드 3)인 회차만 모델을 부르지 않고 건너뛰게 합니다. `STOP`은 에이전트가 받아 예약을 끕니다. 플래그가 거절되면 `orca automations create --help`를 따릅니다. 첫 회차는 `goal_check.py`가 `GO`일 때 `orca automations run <id>`로 시작합니다. 이 명령은 `--precheck`를 건너뜁니다.
 
   ```sh
@@ -57,13 +59,15 @@ push까지 맡았으면 `tk-improve` 바로 뒤에 `--push <원격>/<브랜치>`
 
 [할 일이 없거나](#nothing-left) 사용자가 멈추라고 해도 예약을 끕니다. T3 Code에서는 프롬프트 머리말에 적힌 `scheduled-task:…`를 `scheduledTaskId`로 넘겨 `schedule_task`를 `enabled: false`로 호출하고, Orca에서는 `orca automations list --json`에서 프롬프트와 작업 폴더가 이번 것과 같은 예약을 찾아 `orca automations edit <id> --disabled`를 실행합니다. 하나로 정해지지 않으면 끄지 않고 후보를 보고합니다.
 
-등록하지 않은 반복은 [후보 장부](discover.md#candidate-ledger)로 회차를 잇습니다. 다음 회차는 새 세션이라 이 대화와 백그라운드 작업을 이어받지 못합니다.
+등록하지 않은 반복은 [후보 장부](discover.md#candidate-ledger)로 회차를 잇습니다. 다음 회차는 새 스레드나 새 세션이라 이 대화와 백그라운드 작업을 이어받지 못합니다.
 
-- 시작할 때 장부의 `- 저장소:` 줄 아래에 `- 진행 중 회차: <시작 시각>, <스레드나 세션 ID>, <하는 일과 작업 폴더>`를 적고, 회차를 마치면 지웁니다.
-- 시작할 때 이 줄이 이미 있으면 그 회차의 작업이 아직 도는지 확인합니다. T3 Code에서는 `t3_thread_read`의 `pendingBackgroundTasks`로 확인하되, 끝난 작업이 남아 있을 수 있으므로 `childThreadId`의 마지막 활동과 작업 폴더의 변경도 함께 봅니다. Orca에서는 `orca automations runs --id <id> --json`의 앞 실행 상태로 확인합니다. 미리보기 서버처럼 계속 켜 두는 것은 세지 않습니다. 돌고 있으면 새 회차를 시작하지 않고 턴을 마칩니다. 끝났거나 끊겼으면 남은 변경을 확인하고 그 회차부터 마무리합니다. `/goal`처럼 예약이 아닌 세션의 회차는 Orca 실행 목록에 나오지 않으므로 확인할 수 없는 것으로 다룹니다. 확인할 수 없거나 그 줄의 작업 폴더가 지금과 다르면 상태를 그대로 두고 그 줄을 보고한 뒤 마칩니다.
+- 시작하면 가장 먼저 장부의 `- 진행 중 회차:` 줄을 봅니다. 없으면 `- 저장소:` 줄 아래에 `- 진행 중 회차: <시작 시각>, <스레드나 세션 ID>, <하는 일과 작업 폴더>`를 적고, 회차를 마치거나 `STOP`·`WAIT`로 끝낼 때 지웁니다.
+- 줄이 있으면 그 회차의 작업이 아직 도는지 확인합니다. T3 Code에서는 `t3_thread_read`로 그 스레드의 상태와 `pendingBackgroundTasks`를, Orca에서는 `orca automations runs --id <id> --json`으로 앞 실행 상태를 봅니다. 미리보기 서버처럼 계속 켜 두는 것은 세지 않습니다.
+  - **돌고 있음**: 끝나기를 기다리지 않고 아무것도 바꾸지 않습니다. 한 줄로 알리고 T3 Code에서는 `t3_thread_organize`의 `settle`로 이번 스레드를 정리한 뒤 턴을 마칩니다.
+  - **끝났거나 끊김**: 남은 변경을 확인하고, 줄의 ID를 이번 것으로 바꾼 뒤 새 회차 대신 그 회차를 마무리합니다.
+  - **확인할 수 없음**: 상태를 그대로 두고 그 줄을 보고한 뒤 마칩니다. 예약이 아닌 세션의 회차는 Orca 실행 목록에 나오지 않으므로 여기에 해당합니다.
 - 사용자가 대화에서 한 요청, 정한 것과 바꾼 조건은 받은 턴에 장부에 적고, 회차를 시작할 때 읽어 따릅니다. 종료 조건, `--push`, `알아서`, 볼 것이나 범위가 바뀌었으면 그 턴에 예약 문장도 고칩니다. Orca는 `--precheck`의 값도 함께 고칩니다.
-- 하위 에이전트, 워크플로와 명령은 턴 안에서 끝까지 기다린 뒤 회차를 마칩니다. 도는 작업을 두고 턴을 마치면 대기 중이던 예약이 바로 새 세션을 열어 회차가 겹치고, 완료 알림이 스레드에 오지 않습니다.
-- T3 Code에서 이미 끝난 작업이 `pendingBackgroundTasks`에 남아 있으면 그 예약은 매번 건너뛰어집니다. 그 스레드에서 같은 내용으로 새 예약을 만들고 기존 예약은 끕니다. 건너뛸지는 예약 ID별로 판정하므로 새 예약은 실행됩니다.
+- 하위 에이전트와 명령은 되도록 턴 안에서 끝까지 기다립니다. 백그라운드로만 도는 작업은 호스트의 대기 표시(T3 Code의 `t3_background_wait`)를 남기고, 끝난 뒤 회차를 마무리합니다.
 
 <a id="goal-round"></a>
 ## `/goal`로 걸기와 회차마다
@@ -84,9 +88,7 @@ push까지 맡았으면 `tk-improve` 바로 뒤에 `--push <원격>/<브랜치>`
 [예약을 쓸 수 있는 호스트](#repeat-method)에서 도는 `/goal`은 사용자가 바꾸라고 했을 때 다음 순서로 옮깁니다. 진행 중인 회차와 그 백그라운드 작업은 멈추지 않습니다. 다음 회차를 기다리는 `sleep`만 끄고, 그 뒤로는 이 세션에서 새 회차를 시작하지 않습니다.
 
 1. 목표 문장, 그 뒤에 사용자가 바꾼 조건과 승인, 남은 일을 장부에 적습니다. 진행 중인 회차가 있으면 [예약 회차마다](#schedule-round)의 `- 진행 중 회차:` 줄로 적고, 그 회차를 마칠 때 지웁니다. 남은 백그라운드 작업에는 호스트의 대기 표시를 남깁니다. 목표 문장보다 나중에 사용자가 정한 내용이 우선합니다.
-2. 위 내용을 반영한 예약 문장으로 [예약을 겁니다](#schedule-start). 돌고 있는 회차나 백그라운드 작업이 있으면 새 세션이 열려 완료 알림이 끊기지 않게 다음처럼 만들고, 그 작업을 모두 마치는 턴에 되돌립니다. 되돌릴 예약의 이름, ID와 바꿀 값을 `- 진행 중 회차:` 줄에 함께 적습니다.
-   - **T3 Code**: 켠 채로 `freshSession: false`로 만들고 `run_scheduled_task_now`는 부르지 않습니다. 그동안 온 예약은 `- 진행 중 회차:` 줄을 보고 새 회차 없이 턴을 마칩니다. 되돌릴 때 `freshSession: true`로 바꿉니다.
-   - **Orca**: `--disabled`로 만들고, 되돌릴 때 켭니다.
+2. 위 내용을 반영한 예약 문장으로 [예약을 겁니다](#schedule-start). 돌고 있는 회차가 있어도 켠 채로 만들고, 첫 회차를 바로 시작시키지 않습니다. 그동안 열린 회차는 `- 진행 중 회차:` 줄을 보고 바로 끝납니다.
 3. `STOP · 예약으로 바꿈`을 답변에 적고 `/goal clear`를 보냅니다. T3 Code에서는 `t3_thread_send`에 `T3CODE_THREAD_ID`의 스레드와 `mode: queue`를 씁니다. 보낼 도구가 없으면 사용자에게 입력을 부탁합니다.
 
 <a id="nothing-left"></a>
