@@ -155,19 +155,6 @@
       "checked_on": "2026-12-27"
     },
     {
-      "name": "Anima Turbo",
-      "kind": "huggingface",
-      "source": "circlestone-labs/Anima",
-      "revision": "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
-      "files": [
-        "split_files/diffusion_models/anima-turbo-v1.2b.safetensors"
-      ],
-      "pinned_in": [
-        "comfyui-models/anima-turbo.json"
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
       "name": "Anima Evolved Turbo",
       "kind": "huggingface",
       "source": "silvermoong/SilvermoonMix-Anima-Evolved",

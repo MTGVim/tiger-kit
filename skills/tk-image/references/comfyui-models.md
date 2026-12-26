@@ -2,7 +2,7 @@
 
 ComfyUI에서 쓸 모델을 고르거나, 새 모델을 추가하거나, 기존 구성을 바꿀 때 읽습니다. 제출과 취소, 결과를 받는 방법은 [ComfyUI 호출 규약](comfyui-api.md)을 따릅니다.
 
-제공 모델 네 개는 커스텀 노드 없이 ComfyUI 0.46.0(macOS)과 0.50.0(Windows, NVIDIA)에서 생성을 확인했습니다.
+제공 모델 세 개는 커스텀 노드 없이 ComfyUI 0.46.0(macOS)과 0.50.0(Windows, NVIDIA)에서 생성을 확인했습니다.
 
 ## 모델 하나를 이루는 파일
 
@@ -30,10 +30,9 @@ ComfyUI에서 쓸 모델을 고르거나, 새 모델을 추가하거나, 기존 
 |---|---|---:|---|---|
 | `moss-4step` | 삽화, 설명 그림, 실사풍 | 14.9GB | 0.42.0 | 모델 Apache-2.0 |
 | `anima-aesthetic` | 애니메이션풍, 완성도 우선 | 5.8GB | 0.46.0에서 확인 | 모델은 비상업용, 결과물은 상업적 사용 가능 |
-| `anima-turbo` | 애니메이션풍, 제작자가 처음 써 보라고 권하는 판 | 5.6GB | 0.46.0에서 확인 | 위와 같음 |
 | `anima-evolved` | 애니메이션풍, 커뮤니티가 키운 2.9B 판 | 7.3GB | 0.46.0에서 확인 | 위와 같음 |
 
-Anima 세 모델은 텍스트 인코더와 VAE를 함께 씁니다. 셋을 모두 설치하면 15.8GB입니다. Anima의 공식 안내는 비상업 조건이 모델에만 적용되고 생성한 그림에는 적용되지 않는다고 설명합니다. 모델을 유료 서비스에 넣는 경우에는 별도 라이선스를 확인합니다.
+Anima 두 모델은 텍스트 인코더와 VAE를 함께 씁니다. 둘 다 설치하면 11.6GB입니다. Anima의 공식 안내는 비상업 조건이 모델에만 적용되고 생성한 그림에는 적용되지 않는다고 설명합니다. 모델을 유료 서비스에 넣는 경우에는 별도 라이선스를 확인합니다.
 
 ### `moss-4step`
 
@@ -63,9 +62,9 @@ SHA-256은 [설명 파일](../comfyui-models/anima-aesthetic.json)에 있습니�
 
 실행 값은 8스텝, CFG 1, `euler`, `simple`, LoRA 강도 1입니다. `CLIPLoader`의 `type`은 `stable_diffusion`, 빈 그림을 만드는 노드는 `EmptyLatentImage`입니다. 1024×1024에서 생성을 확인했습니다. LoRA 없이 쓰려면 스텝과 CFG를 공식 안내에 맞춰 다시 정합니다.
 
-### `anima-turbo`와 `anima-evolved`
+### `anima-evolved`
 
-둘 다 LoRA 없이 본체 파일만 바꿔 씁니다. 실행 값은 10스텝, CFG 1, `er_sde`, `simple`입니다. 텍스트 인코더와 VAE는 `anima-aesthetic`과 같습니다. 본체의 출처와 SHA-256은 [anima-turbo](../comfyui-models/anima-turbo.json)와 [anima-evolved](../comfyui-models/anima-evolved.json) 설명 파일에 있습니다. `anima-evolved`는 Anima 제작사의 공식 모델이 아니라 [silvermoong의 파생 모델](https://huggingface.co/silvermoong/SilvermoonMix-Anima-Evolved/tree/7ac2b0cf3234725c393081a8dbcabcbf324a0227)입니다.
+LoRA 없이 본체 파일만 바꿔 씁니다. 실행 값은 10스텝, CFG 1, `er_sde`, `simple`입니다. 텍스트 인코더와 VAE는 `anima-aesthetic`과 같습니다. 본체의 출처와 SHA-256은 [설명 파일](../comfyui-models/anima-evolved.json)에 있습니다. Anima 제작사의 공식 모델이 아니라 [silvermoong의 파생 모델](https://huggingface.co/silvermoong/SilvermoonMix-Anima-Evolved/tree/7ac2b0cf3234725c393081a8dbcabcbf324a0227)입니다.
 
 ## 새 모델을 추가하는 순서
 
