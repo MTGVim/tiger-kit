@@ -97,7 +97,7 @@
       "version": "0.50.0",
       "pinned_in": [
         "references/comfyui-models.md",
-        "references/comfyui-api.md"
+        "references/comfyui-http.md"
       ],
       "checked_on": "2026-12-27",
       "tag": "v(\\d+\\.\\d+\\.\\d+)"

@@ -1,6 +1,6 @@
 # ComfyUI 모델 구성
 
-ComfyUI에서 쓸 모델을 고르거나, 새 모델을 추가하거나, 기존 구성을 바꿀 때 읽습니다. 제출과 취소, 결과를 받는 방법은 [ComfyUI 호출 규약](comfyui-api.md)을 따릅니다.
+ComfyUI에서 쓸 모델을 고르거나, 새 모델을 추가하거나, 기존 구성을 바꿀 때 읽습니다. 제출과 취소, 결과를 받는 방법은 [ComfyUI HTTP 절차](comfyui-http.md)를 따릅니다.
 
 제공 모델 네 개는 커스텀 노드 없이 ComfyUI 0.46.0(macOS)과 0.50.0(Windows, NVIDIA)에서 생성을 확인했습니다.
 
@@ -104,4 +104,4 @@ LoRA 없이 본체 파일만 바꿔 씁니다. 실행 값은 10스텝, CFG 1, `e
 
 ## 버전 갱신
 
-ComfyUI와 제공 모델은 `backends.json`에 등록해 다른 도구와 같은 [7일 주기](../../tk-skill-vet/references/external-tools.md#new-versions)로 새 버전을 알립니다. 실제 서버의 갱신은 사용자가 요청할 때만 합니다. 갱신한 뒤에는 제공 모델마다 한 장을 만들어 보고, 규약 문서의 제출, 취소와 결과 형식이 그대로인지 확인합니다.
+ComfyUI와 제공 모델은 `backends.json`에 등록해 다른 도구와 같은 [7일 주기](../../tk-skill-vet/references/external-tools.md#new-versions)로 새 버전을 알립니다. 실제 서버의 갱신은 사용자가 요청할 때만 합니다. 갱신한 뒤에는 제공 모델마다 한 장을 만들어 보고, [ComfyUI HTTP 절차](comfyui-http.md)의 제출, 취소와 결과 형식이 그대로인지 확인합니다.

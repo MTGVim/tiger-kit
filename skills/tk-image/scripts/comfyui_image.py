@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""등록된 ComfyUI 서버(로컬·원격)로 이미지를 만든다. 규약: references/comfyui-api.md
+"""등록된 ComfyUI 서버(로컬·원격)로 이미지를 만든다. 사용법: references/comfyui-api.md, HTTP 절차: references/comfyui-http.md
 
 종료 코드: 0 성공, 1 실패, 2 입력·설정 오류,
 3 쓸 수 있는 서버가 없음(제출 전), 4 작업 상태를 알 수 없음(다시 제출하지 않음).
