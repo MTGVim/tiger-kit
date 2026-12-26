@@ -294,6 +294,33 @@ exports.removeSkills = async ([name]) => {
         self.assertIn('스킬 1개는 원본과 대조하지 못했습니다.', report())
         self.assertNotIn('원본과 같습니다', report())
 
+        # The lock keeps the hash from before a push, so the CLI retries the update and an audit blocks it.
+        lock.write_text(json.dumps({'skills': {'tk-update': {**entry, 'skillFolderHash': 'b' * 40}}}))
+        blocked_error = ('Error: [SKILLS_AUDIT_BLOCKED] Blocked due to critical security audit findings '
+                         'on skills.sh: tk-update')
+        self.command('skills', '[[ "$1" != --help ]] || { printf "  --source <source>\\n"; exit 0; }\n'
+                               f'printf "%s\\n" "{blocked_error}" >&2; exit 1')
+        self.command('git', 'case "$*" in clone*) exit "${CLONE_EXIT:-0}";; '
+                            f'*ls-tree*) printf "040000 tree {tree}\\ttk-update\\n";; '
+                            f'*rev-parse*) echo {"d" * 40};; esac')
+
+        def blocked(**env):
+            return subprocess.run([shutil.which('node'), str(UPDATE.with_name('update-global-skills.mjs'))],
+                                  env={**self.env, **env}, text=True, capture_output=True)
+
+        current = blocked()
+        self.assertEqual((current.returncode, current.stderr), (0, ''))
+        self.assertIn('! 보안 검사 경고  tk-update', current.stdout)
+        self.assertIn(f"호스트 3곳의 스킬 1개가 원본과 같습니다 ({'d' * 12}).", current.stdout)
+        offline = blocked(CLONE_EXIT='1')
+        self.assertEqual(offline.returncode, 1)
+        self.assertIn(blocked_error, offline.stderr)
+        (shared / 'tk-update/a.txt').write_text('y')
+        outdated = blocked()
+        self.assertEqual(outdated.returncode, 1)
+        self.assertIn(blocked_error, outdated.stderr)
+        self.assertNotIn('설치는 끝났습니다', outdated.stdout)
+
     @unittest.skipUnless(shutil.which('node'), 'Node required')
     def test_global_update_helper_rejects_unknown_arguments_without_updating(self):
         self.command('skills', 'printf "skills %s\\n" "$*" >> "$EVENTS"')

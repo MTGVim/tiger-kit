@@ -1,8 +1,8 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
@@ -57,9 +57,12 @@ async function runUpdate(cli) {
     const args = ['update', '-g'];
     if (tigerkitOnly) args.push('--source', 'MTGVim/tiger-kit');
     const child = spawn(cli, args, {
-        stdio: ['ignore', 'pipe', 'inherit'],
+        stdio: ['ignore', 'pipe', tigerkitOnly ? 'pipe' : 'inherit'],
         env: { ...process.env, NO_COLOR: '1' },
     });
+    // Held back until main() knows whether a security audit block left anything outdated.
+    let errors = '';
+    child.stderr?.setEncoding('utf8').on('data', (chunk) => { errors += chunk; });
     const exited = new Promise((done) => {
         child.once('error', (error) => done({ error }));
         child.once('close', (status) => done({ status: status ?? 1 }));
@@ -97,7 +100,7 @@ async function runUpdate(cli) {
     }
     const { status, error } = await exited;
     if (error) throw error;
-    return { status, candidates };
+    return { status, candidates, errors };
 }
 
 function folderName(name) {
@@ -182,10 +185,30 @@ function gitTree(dir) {
     return entries.length ? hash('tree', Buffer.concat(entries.flatMap((entry) => entry.body))) : undefined;
 }
 
-async function reportInstalledTigerKit() {
-    const lock = Object.entries(readLock()).filter(([, entry]) => isTigerKitEntry(entry));
+// Real tree hashes on main. The lock can record the previous hash right after a push.
+function sourceTigerKit() {
+    const dir = mkdtempSync(join(tmpdir(), 'tk-update-'));
+    const git = (...args) => execFileSync('git', args, {
+        encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000,
+    });
+    try {
+        git('clone', '--quiet', '--depth', '1', '--filter=blob:none', '--no-checkout',
+            'https://github.com/MTGVim/tiger-kit', dir);
+        const trees = Object.fromEntries(git('-C', dir, 'ls-tree', 'HEAD:skills').trim().split('\n')
+            .map((line) => /^040000 tree ([0-9a-f]{40})\t(.+)$/.exec(line)).filter(Boolean)
+            .map(([, hash, name]) => [name, hash]));
+        return { commit: git('-C', dir, 'rev-parse', 'HEAD').trim(), trees };
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
+async function compareInstalledTigerKit(source) {
+    const lock = Object.entries(readLock()).filter(([, entry]) => isTigerKitEntry(entry))
+        .map(([name, entry]) => [name, source
+            ? { skillFolderHash: source.trees[name], commit: source.commit } : entry]);
     const known = lock.filter(([, entry]) => /^[0-9a-f]{40}$/i.test(entry.skillFolderHash));
-    if (!lock.length) return;
+    if (!lock.length) return { lock, known, hosts: [], different: new Set() };
     // The CLI resolves host overrides such as HERMES_HOME. These are the hosts tk-update.sh installs to.
     const { getSupportedAgents } = await loadCli(findCli());
     const hosts = getSupportedAgents().filter(({ id }) => ['codex', 'claude-code', 'hermes-agent'].includes(id))
@@ -199,7 +222,12 @@ async function reportInstalledTigerKit() {
             else if (gitTree(path)?.toString('hex') !== skillFolderHash.toLowerCase()) different.add(realpathSync(path));
         }
     }
+    return { lock, known, hosts, different };
+}
+
+function reportInstalledTigerKit({ lock, known, hosts, different }) {
     const commits = [...new Set(known.map(([, { commit }]) => commit?.slice(0, 12) ?? '커밋 기록 없음'))];
+    if (!lock.length) return;
     if (known.length < lock.length) {
         console.log(`  설치 장부에 Git 해시가 없는 스킬 ${lock.length - known.length}개는 원본과 대조하지 못했습니다.`);
     }
@@ -296,7 +324,38 @@ async function main() {
         }
     }
     const before = readLock();
-    const { status, candidates } = await runUpdate(cli);
+    const { status: updateStatus, candidates, errors } = await runUpdate(cli);
+    let status = updateStatus;
+    let installed;
+    const blocked = status && /\[SKILLS_AUDIT_BLOCKED\].*?skills\.sh: (.+)/.exec(stripVTControlCharacters(errors));
+    if (blocked) {
+        try {
+            const result = await compareInstalledTigerKit(sourceTigerKit());
+            // Every skill is already the published version, so the block skipped nothing.
+            if (result.known.length && result.known.length === result.lock.length && !result.different.size) {
+                installed = result;
+            }
+        } catch {
+            // Without the source to compare with, the block stays a failure.
+        }
+    }
+    if (installed) {
+        status = 0;
+        console.log(`  ! 보안 검사 경고  ${blocked[1]}  https://skills.sh/MTGVim/tiger-kit`);
+        console.log('    설치는 끝났습니다. 설치된 파일은 최신 원본과 같습니다.');
+    } else if (errors) {
+        process.stderr.write(errors);
+    }
+    const failed = await retireDeletedSkills(cli, before, status, candidates);
+    try {
+        reportInstalledTigerKit(installed ?? await compareInstalledTigerKit());
+    } catch (error) {
+        console.log(`  설치본을 원본과 대조하지 못했습니다. ${error.message}`);
+    }
+    return failed;
+}
+
+async function retireDeletedSkills(cli, before, status, candidates) {
     if (!candidates.size) return status;
 
     const { getSupportedAgents, removeSkills } = await loadCli(cli);
@@ -386,11 +445,6 @@ try {
         summarizeTigerKit(JSON.parse(readFileSync(0, 'utf8')));
     } else {
         process.exitCode = await main();
-        try {
-            await reportInstalledTigerKit();
-        } catch (error) {
-            console.log(`  설치본을 원본과 대조하지 못했습니다. ${error.message}`);
-        }
     }
 } catch (error) {
     console.error(`전역 스킬 갱신 실패  ${error.message}`);
