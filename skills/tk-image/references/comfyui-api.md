@@ -17,7 +17,7 @@ python3 "$TK_IMAGE_GEN_DIR/scripts/comfyui_image.py" generate --model anima-evol
 - `models`는 서버마다 지금 쓸 수 있는 모델, 지원 옵션, 빠진 노드와 파일을 JSON으로 출력합니다. ComfyUI의 `/object_info`는 노드와 파일만 알려 주므로, 모델 설명 파일과 대조해 만듭니다.
 - `generate`의 기본 시드는 42이고 크기는 모델의 기본값입니다. `--model`, `--server`, `--seed`, `--width`, `--height`로 바꿉니다.
 - 실사 사진풍을 포함해 애니메이션풍이 아닌 그림에는 `moss-4step`을 씁니다. `--model z-image`는 사용자가 Z-Image를 지정했을 때 씁니다.
-- 애니메이션풍 그림에는 `--model anima-evolved`를 씁니다. 사용자가 다른 모델을 지정했거나 `anima-aesthetic`만 설치했으면 그 모델을 씁니다.
+- 애니메이션풍 그림에는 `--model anima-evolved`를 씁니다. 설치되어 있지 않으면 `anima-aesthetic`, `moss-4step` 순으로 씁니다. 사용자가 모델을 지정하면 그 모델을 씁니다.
 - `--jobs`의 형식과 건너뛰기 규칙은 [MOSS 실행기](local-image-fallback.md#생성과-자원-경계)와 같습니다.
 - `--unload`는 마지막 장을 만든 뒤 서버의 메모리를 비웁니다.
 - 결과마다 쓴 서버, 모델, 시드, 작업 ID와 시간을 JSON 한 줄로 출력합니다. 앞 순서의 서버를 건너뛰면 `fallback:` 줄에 이유가 나옵니다.

@@ -1,7 +1,7 @@
 {
   "id": "moss-4step",
   "name": "MOSS Image SFT 4-step",
-  "use": "삽화, 설명 그림, 실사풍",
+  "use": "삽화, 설명 그림, 실사풍. 애니메이션풍에서는 마지막 선택지",
   "license": "모델은 Apache-2.0입니다.",
   "min_comfyui": "0.42.0",
   "size": {
