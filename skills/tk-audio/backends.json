@@ -9,6 +9,19 @@
         "doctor",
         "--json"
       ]
+    },
+    {
+      "name": "Whisper 받아쓰기 모델",
+      "kind": "huggingface",
+      "source": "ggerganov/whisper.cpp",
+      "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+      "files": [
+        "ggml-large-v3-turbo-q5_0.bin"
+      ],
+      "pinned_in": [
+        "references/tiger-audio.md"
+      ],
+      "checked_on": "2026-12-26"
     }
   ]
 }
