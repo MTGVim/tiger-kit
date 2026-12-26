@@ -18,11 +18,11 @@ tiger-audio를 사용하거나 후보로 검토할 때 [tk-audio의 읽기 전�
 <a id="cinetic-environment"></a>
 ## Cinetic Studio 실행 환경
 
-[제작 경로](backend-selection.md)에서 Cinetic Studio를 쓰기로 했을 때 다음 항목을 확인합니다.
+[제작 경로](backend-selection.md)에서 Cinetic Studio를 쓰기로 했을 때 `python3 <tk-video>/references/video/scripts/make_film_project.py --check`를 실행합니다. 이미 만든 프로젝트의 `vendor/cinetic-studio`를 재사용하려면 `--cinetic <그 폴더>`를 함께 줍니다. 아무것도 설치하거나 내려받지 않고 한 줄 JSON으로 다음을 알리며, 하나라도 준비되지 않았으면 `ready`가 거짓이고 종료 코드가 1입니다.
 
-- `uv --version`이 실행되는지 확인합니다. `film.py`는 uv로 Python 3.12와 고정한 `numpy`, `opencv-python-headless`, `skia-python`, `uharfbuzz`를 실행합니다. uv 캐시에 없으면 첫 실행에서 PyPI와 uv의 Python 배포처에서 내려받습니다. `uv run --offline --no-project --python 3.12 --with numpy==2.5.5 --with opencv-python-headless==5.1.0.95 --with skia-python==144.1 --with uharfbuzz==0.57.0 python -c "import cv2, numpy, skia, uharfbuzz"`가 성공하면 이미 준비된 상태입니다.
-- PATH에서 `ffmpeg`와 `ffprobe`가 실행되고 `libx264` 인코더가 있는지 확인합니다. Cinetic의 렌더러가 두 명령을 이름으로 실행합니다.
-- 고정 커밋의 `cinetic-studio`는 [프로젝트 도우미](motion/cinetic.md)가 GitHub에서 내려받아 지문을 확인하고 영상 프로젝트 안에만 둡니다. 이미 만든 프로젝트의 `vendor/cinetic-studio`가 있으면 그것을 쓸 수 있습니다.
+- `uv`와 `packages`: `film.py`는 uv로 Python 3.12와 머리말에 고정한 `numpy`, `opencv-python-headless`, `skia-python`, `uharfbuzz`를 실행합니다. `packages`가 `ready`가 아니면 첫 실행에서 PyPI와 uv의 Python 배포처에서 내려받습니다.
+- `ffmpeg`, `ffprobe`, `libx264`: Cinetic의 렌더러가 PATH의 두 명령을 이름으로 실행합니다.
+- `cinetic`: `--cinetic` 사본의 지문이 고정 커밋과 같은지, 사본이 없으면 [프로젝트 도우미](motion/cinetic.md)가 GitHub에서 내려받는다는 사실입니다. 사본은 영상 프로젝트 안에만 둡니다.
 
 패키지나 `cinetic-studio`를 새로 내려받아야 하면 출처와 위치를 알리고 [외부 도구 준비](../../tk-skill-vet/references/external-tools.md)의 승인 기준을 적용합니다. 화면은 CPU로 그리므로 GPU와 브라우저는 필요하지 않습니다. 3D가 있으면 대표 장면 1초를 렌더한 시간으로 전체 시간을 어림합니다. Python 패키지 버전은 `film.py` 첫머리에 고정돼 있어 같은 프로젝트는 같은 버전으로 다시 렌더합니다.
 

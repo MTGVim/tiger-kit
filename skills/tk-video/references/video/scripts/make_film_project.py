@@ -6,6 +6,8 @@ cinetic: pinned Cinetic Studio tools in vendor/, the Korean font, film.py, timin
   A later run rewrites only film.py and timing.py.
 explainroo: video.json, a Korean look with the bundled font, script.md and timing.js; write scenes.js next.
   A later run changes only the scene lengths in script.md and timing.js.
+--check: without making anything, check what a cinetic project needs here (uv with film.py's pinned
+  packages offline, ffmpeg and ffprobe on PATH with libx264, and the --cinetic copy if given). Exit 1 if not ready.
 """
 
 import argparse
@@ -82,6 +84,44 @@ def cinetic_files(source, ref):
     if not files or not ref and digest != CINETIC["digest"]:
         raise ValueError(f"{source or 'the download'} is not cinetic-studio at {commit[:12]} (digest {digest[:12]})")
     return files, {"revision": commit, "digest": digest}
+
+
+def check_cinetic(source):
+    """One line per need of a cinetic project, without installing or downloading anything."""
+    head = (ASSETS / "cinetic/film.py").read_text(encoding="utf-8").split("# ///")[1]
+    pins = re.findall(r'"([^"]+==[^"]+)"', head)
+    results = {"uv": shutil.which("uv")}
+    if results["uv"]:
+        command = ["uv", "run", "--offline", "--no-project", "--python", "3.12",
+                   *(arg for pin in pins for arg in ("--with", pin)), "python", "-c", "import cv2, numpy, skia, uharfbuzz"]
+        try:
+            run = subprocess.run(command, capture_output=True, text=True, timeout=120)
+            last = " ".join(run.stderr.split())[-300:]
+            results["packages"] = "ready" if run.returncode == 0 else f"not ready offline ({last}): " + " ".join(pins)
+        except subprocess.TimeoutExpired:
+            results["packages"] = "timed out: " + " ".join(pins)
+    for name in ("ffmpeg", "ffprobe"):
+        results[name] = shutil.which(name)
+    if results["ffmpeg"]:
+        try:
+            encoders = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=30).stdout
+            results["libx264"] = " libx264 " in encoders
+        except (OSError, subprocess.TimeoutExpired) as error:
+            results["libx264"] = False
+            results["ffmpeg_error"] = str(error)
+    if source:
+        try:
+            if not (source / "SKILL.md").is_file():
+                raise ValueError(f"{source} has no SKILL.md, so it is not a cinetic-studio folder")
+            results["cinetic"] = "matches " + cinetic_files(source, None)[1]["digest"][:12]
+        except (OSError, ValueError) as error:
+            results["cinetic"] = None
+            results["cinetic_error"] = str(error)
+    else:
+        results["cinetic"] = "will download " + CINETIC["revision"][:12] + " from GitHub"
+    ready = results.get("packages") == "ready" and all(
+        results.get(key) for key in ("uv", "ffmpeg", "ffprobe", "libx264", "cinetic"))
+    return ready, results
 
 
 def write_cinetic_times(film, data, size):
@@ -197,8 +237,9 @@ def refresh(film, data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("film", type=Path, help="project folder to make, or to refresh when this script made it")
-    parser.add_argument("--timeline", type=Path, required=True)
+    parser.add_argument("film", type=Path, nargs="?", help="project folder to make, or to refresh when this script made it")
+    parser.add_argument("--timeline", type=Path)
+    parser.add_argument("--check", action="store_true", help="only check this machine for a cinetic project; with --cinetic")
     parser.add_argument("--title", help="used only for a new project")
     parser.add_argument("--size", default="16:9", help="used only for a new project, such as 9:16 or shorts (default 16:9)")
     parser.add_argument("--backend", choices=("cinetic", "explainroo"),
@@ -212,6 +253,14 @@ def main():
     parser.add_argument("--explainroo", default="explainroo", help="path of the ExplainRoo CLI this project uses")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     args = parser.parse_args()
+    if args.check:
+        if args.cinetic_ref:
+            parser.error("--check checks the pinned commit; --cinetic-ref is for a new project only")
+        ready, results = check_cinetic(args.cinetic)
+        print(json.dumps({"ready": ready, **results}, ensure_ascii=False))
+        return 0 if ready else 1
+    if not args.film or not args.timeline:
+        parser.error("give the film folder and --timeline, or --check")
     try:
         found = backend_of(args.film)
         backend = found or args.backend or DEFAULT_BACKEND

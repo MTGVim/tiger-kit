@@ -19,7 +19,6 @@
       "version": "2.5.5",
       "pinned_in": [
         "references/video/assets/cinetic/film.py",
-        "references/external-production.md",
         "references/motion/cinetic.md"
       ],
       "checked_on": "2026-12-24"
@@ -30,8 +29,7 @@
       "source": "opencv-python-headless",
       "version": "5.1.0.95",
       "pinned_in": [
-        "references/video/assets/cinetic/film.py",
-        "references/external-production.md"
+        "references/video/assets/cinetic/film.py"
       ],
       "checked_on": "2026-12-24"
     },
@@ -41,8 +39,7 @@
       "source": "skia-python",
       "version": "144.1",
       "pinned_in": [
-        "references/video/assets/cinetic/film.py",
-        "references/external-production.md"
+        "references/video/assets/cinetic/film.py"
       ],
       "checked_on": "2026-12-24"
     },
@@ -52,8 +49,7 @@
       "source": "uharfbuzz",
       "version": "0.57.0",
       "pinned_in": [
-        "references/video/assets/cinetic/film.py",
-        "references/external-production.md"
+        "references/video/assets/cinetic/film.py"
       ],
       "checked_on": "2026-12-24"
     },
