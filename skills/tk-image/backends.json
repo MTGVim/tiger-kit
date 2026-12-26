@@ -205,6 +205,23 @@
         "comfyui-models/z-image.json"
       ],
       "checked_on": "2026-12-27"
+    },
+    {
+      "name": "regional-culture-poster",
+      "kind": "git",
+      "source": "https://github.com/dacnay816y62-hub/regional-culture-poster.git",
+      "revision": "a980a4ac21a073608a182cec49d6bf1fba273c79",
+      "pinned_in": [
+        "references/external-production.md",
+        "references/backend-selection.md"
+      ],
+      "checked_on": "2026-12-27",
+      "path": [
+        "SKILL.md",
+        "agents",
+        "references",
+        "scripts"
+      ]
     }
   ]
 }
