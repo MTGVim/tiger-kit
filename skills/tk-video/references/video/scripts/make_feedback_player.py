@@ -9,7 +9,8 @@ Usage:
   python3 make_feedback_player.py --selftest
 
 Exit codes: 0 written / selftest passed, 2 bad input (missing file, existing output, unparsable SRT).
-The player CLI needs PyYAML to validate its installed writing-resource owner.
+The player CLI needs PyYAML to validate its installed writing-resource owner; without it, it reruns
+itself under uv's offline cache when that has PyYAML.
 """
 import argparse
 import importlib.util
@@ -20,6 +21,8 @@ import json
 import os
 import re
 import runpy
+import shutil
+import subprocess
 import sys
 import tempfile
 from urllib.parse import quote
@@ -189,6 +192,31 @@ def safe_output(path):
     return path
 
 
+def rerun_with_cached_yaml():
+    """Re-exec once under uv's offline PyYAML cache when this Python lacks it; never downloads."""
+    try:
+        import yaml  # noqa: F401
+        return
+    except ImportError:
+        pass
+    uv = shutil.which("uv")
+    if not uv or os.environ.get("TIGERKIT_YAML_RERUN"):
+        return
+    # uv finds .venv from its cwd, so it starts beside this script and the child returns to the caller's cwd.
+    here = Path(__file__).resolve()
+    cmd = [uv, "run", "--offline", "--no-config", "--no-project", "--no-python-downloads", "--with", "PyYAML", "python", "-B", "-c"]
+    start = 'import os, sys; os.chdir(sys.argv[1]); os.execv(sys.executable, [sys.executable, "-B", *sys.argv[2:]])'
+    try:
+        if subprocess.run([*cmd, "import yaml"], cwd=here.parent, capture_output=True).returncode:
+            return
+    except OSError:
+        return
+    print("INFO PyYAML이 없어 로컬 uv 캐시(--offline)의 PyYAML로 다시 실행합니다.", file=sys.stderr, flush=True)
+    cwd = os.getcwd()
+    os.chdir(here.parent)
+    os.execve(uv, [*cmd, start, cwd, str(here), *sys.argv[1:]], {**os.environ, "TIGERKIT_YAML_RERUN": "1"})
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--video")
@@ -205,6 +233,8 @@ def main(argv=None):
     ap.add_argument("--replace", action="store_true", help="replace an owned existing player delivery file")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
+    if argv is None:
+        rerun_with_cached_yaml()
     if a.selftest:
         return selftest()
     if a.max_html_bytes is not None and a.max_html_bytes <= 0:

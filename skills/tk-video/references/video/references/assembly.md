@@ -144,7 +144,7 @@ python3 <loaded-package>/scripts/make_poster.py --video <unsubtitled-or-main.mp4
 ## 피드백 플레이어
 
 같은 작업의 전달 폴더에는 고정 파일명을 씁니다. HTML 이름이 페이지와 충돌하면 `--output`으로 다른 이름을 지정합니다. 기존 파일은 기본 거부하며 같은 요청의 실행 소유 플레이어만 `--replace`로 갱신합니다.
-도우미는 설치된 tk-artifacts의 frontmatter를 검사하므로 PyYAML이 있는 승인된 Python 환경에서 실행합니다. 기본 `python3`에 PyYAML이 없고 승인된 로컬 uv 캐시에 있으면 아래 명령의 `python3`를 `uv run --offline --no-project --with PyYAML python -B`로 바꿔 실행합니다. 그런 환경이 없으면 이 부가 HTML 분기를 중단하고 필요한 선행 조건을 안내합니다. MP4를 만든 뒤(SRT sidecar는 선택) 다음 명령으로 영상 옆의 `<stem>.player.html`을 만듭니다.
+도우미는 설치된 tk-artifacts의 frontmatter를 PyYAML로 검사합니다. 기본 `python3`에 PyYAML이 없으면 도우미가 승인된 로컬 uv 캐시(`--offline`)의 PyYAML로 스스로 다시 실행합니다. 둘 다 없으면 이 부가 HTML 분기를 중단하고 필요한 선행 조건을 안내합니다. MP4를 만든 뒤(SRT sidecar는 선택) 다음 명령으로 영상 옆의 `<stem>.player.html`을 만듭니다.
 
 ```sh
 python3 <loaded-package>/scripts/make_feedback_player.py --video <out.mp4> --captions <out.srt> --title "<영상 제목>" --poster /<video-dir>/<stem>.poster.jpg

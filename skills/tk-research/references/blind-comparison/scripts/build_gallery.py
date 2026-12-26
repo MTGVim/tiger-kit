@@ -7,6 +7,7 @@ import base64
 import hashlib
 import html
 import json
+import os
 import random
 import re
 import runpy
@@ -716,6 +717,31 @@ def failed_check(error):
     return f'Failed check: {prefix}build_gallery.py:{frames[-1].lineno}: {line}\n'
 
 
+def rerun_with_cached_yaml():
+    """Re-exec once under uv's offline PyYAML cache when this Python lacks it; never downloads."""
+    try:
+        import yaml  # noqa: F401
+        return
+    except ImportError:
+        pass
+    uv = shutil.which('uv')
+    if not uv or os.environ.get('TIGERKIT_YAML_RERUN'):
+        return
+    # uv finds .venv from its cwd, so it starts beside this script and the child returns to the caller's cwd.
+    here = Path(__file__).resolve()
+    cmd = [uv, 'run', '--offline', '--no-config', '--no-project', '--no-python-downloads', '--with', 'PyYAML', 'python', '-B', '-c']
+    start = 'import os, sys; os.chdir(sys.argv[1]); os.execv(sys.executable, [sys.executable, "-B", *sys.argv[2:]])'
+    try:
+        if subprocess.run([*cmd, 'import yaml'], cwd=here.parent, capture_output=True).returncode:
+            return
+    except OSError:
+        return
+    print('INFO PyYAML이 없어 로컬 uv 캐시(--offline)의 PyYAML로 다시 실행합니다.', file=sys.stderr, flush=True)
+    cwd = os.getcwd()
+    os.chdir(here.parent)
+    os.execve(uv, [*cmd, start, cwd, str(here), *sys.argv[1:]], {**os.environ, 'TIGERKIT_YAML_RERUN': '1'})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -730,6 +756,8 @@ def main():
     s.add_argument('--output', help='new directory for summary files; omit to print JSON without saving')
     s.add_argument('--blind', action='store_true', help='keep study, item and candidate identities hidden')
     args = parser.parse_args()
+    if args.command == 'build':
+        rerun_with_cached_yaml()
     try:
         if args.command == 'build':
             build(args.manifest, args.output, args.previous_key, args.theme, args.mode, args.delivery, args.answer_key, args.evidence_dir)
