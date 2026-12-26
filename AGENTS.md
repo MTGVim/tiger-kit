@@ -49,7 +49,7 @@ TigerKit은 조합 가능한 Agent Skills 저장소입니다. 범용 workflow ru
 - 기존 목표 장부와 폐기된 실행 기록은 [과거 목표와 실행 기록](skills/tk-ask-repo/references/output-paths.md#goal-state)에 따라 원래 위치에 보존합니다. 기존 파일은 새 실행 권한을 부여하지 않습니다.
 - 저장소 귀속 임시 실행 파일과 검증 근거는 [공통 worktree 상태 경로](skills/tk-ask-repo/references/repository/references/worktree-state.md)의 `tmp/<skill>/<run-id>/`와 `evidence/<skill>/<run-id>/`에 둡니다. 설명과 조사는 소유 스킬 정책과 사용자 지정 목적지를 따릅니다.
 - 쓰기 전에 설치된 tk-ask-repo의 resolver로 절대 경로와 소유권을 확인하고 공통 worktree write lock을 적용합니다. 이전 저장소 내부 자료와 ignore 규칙의 보존·정리는 공통 상태 경로의 이전 절차를 따릅니다.
-- 비밀은 chat·Seed·logs·receipt·Git에 넣지 않습니다. 환경변수나 인증 설정을 조회하기 전에는 [비밀 보호 조회 기준](skills/tk-wizard/references/protected-input.md#secret-safe-inspection)을 적용합니다. 보호 입력은 상태 루트의 `secret-input/` 아래 디렉터리 `0700`, 파일 `0600`으로 둡니다. 값 수집·감시·소비·정리는 `tk-artifacts`의 입력/인증 정본을 따릅니다.
+- 비밀은 chat·Seed·logs·receipt·Git에 넣지 않습니다. 환경변수나 인증 설정을 조회하기 전에는 [비밀 보호 조회 기준](skills/tk-wizard/references/protected-input.md#secret-safe-inspection)을 적용합니다. 보호 입력은 상태 루트의 `secret-input/` 아래 디렉터리 `0700`, 파일 `0600`으로 둡니다. 값 수집·감시·소비·정리는 tk-wizard의 [보호 입력](skills/tk-wizard/references/protected-input.md)과 [앱 인증](skills/tk-wizard/references/authentication.md)을 따릅니다.
 - 승인된 비운영 앱 인증 입력은 같은 작업·worktree·앱·환경·계정에 묶어 보존할 수 있습니다. 보존은 로그인·주입·갱신 권한이 아닙니다. 만료/거부된 access 값을 사용하지 않고 지원된 복구 경로를 확인합니다. 일회성 비밀의 소비 후 삭제와 잔여 확인은 유지합니다.
 - 사용자 입력 파일은 필요한 키와 빈 문자열을 담은 UTF-8 일반 `input.json` 객체로 준비합니다. 값을 명령줄에 넣거나 편집기·GUI를 자동으로 열지 않습니다. 사용자 대기 전 실행 소유 자원을 정리하고 해당 소유 스킬의 최종 경로 안내/재개 계약을 따릅니다.
 - 외부 도구 자체 캐시와 격리 단위 검증 데이터는 해당 도구의 임시 공간을 사용할 수 있습니다. 실행 소유권이 확인된 자원만 정리하며 다른 worktree·사용자 파일·인증 입력을 임의 삭제하지 않습니다.
