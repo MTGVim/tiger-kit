@@ -18,7 +18,7 @@ npx skills add JimLiu/baoyu-skills -g -a "$AGENT" --skill "$SKILL_ID"
 
 [voxel-icon](https://github.com/BIAsia/voxel-icon#install)과 [ip-as-logo](https://github.com/s1dashu/ip-as-logo-skill#install)는 Skills CLI를 지원합니다. 승인된 호스트에 전역으로 설치할 때는 기본 심볼릭 링크 방식을 사용합니다.
 
-[mono-color 공식 안내](https://github.com/yanliudesign/mono-color-skill#install)와 [regional-culture-poster 공식 안내](https://github.com/dacnay816y62-hub/regional-culture-poster#安装)는 사용자 스킬 디렉터리에 저장소를 두는 방법을 설명합니다. 별도 위치에 공식 저장소를 내려받아 `SKILL.md`가 있는 전체 스킬 디렉터리를 호스트가 지원하는 사용자 스킬 경로에 심볼릭 링크할 수 있습니다. 실제 호스트에서 링크를 읽는지 확인합니다.
+[mono-color 공식 안내](https://github.com/yanliudesign/mono-color-skill#install)는 사용자 스킬 디렉터리에 저장소를 두는 방법을 설명합니다. 별도 위치에 공식 저장소를 내려받아 `SKILL.md`가 있는 전체 스킬 디렉터리를 호스트가 지원하는 사용자 스킬 경로에 심볼릭 링크할 수 있습니다. 실제 호스트에서 링크를 읽는지 확인합니다.
 
 ## 공통 확인
 
