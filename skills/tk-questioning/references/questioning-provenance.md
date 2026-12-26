@@ -8,7 +8,7 @@
 - **adapt** · GSD의 자유 응답 처리([제보 판본](https://github.com/gsd-build/get-shit-done/blob/b0e5717e1ab805e8105b5ead391396d433335f05/get-shit-done/references/questioning.md), [확인한 최신 판본](https://github.com/gsd-build/get-shit-done/blob/bdcaab2c752d9a33a1a1ca9acf3a3c81fb991815/get-shit-done/references/questioning.md))를 되묻기와 새 지시에도 적용합니다. TigerKit에서는 그대로 남은 결정만 한 줄로 알립니다.
 - **adapt** · gstack의 `never-ask`는 사용자가 지정한 질문에 추천을 적용하고 되돌리기 어려운 행동은 다시 확인합니다([제보 판본](https://github.com/garrytan/gstack/blob/f4fd7b362d6916762c56b7d687a7d3680f6a3876/plan-tune/SKILL.md), [확인한 최신 판본](https://github.com/garrytan/gstack/blob/6bcdf07b377de1a4a51e62b1bc225b0d377a8701/plan-tune/SKILL.md)). TigerKit에서는 요청이 허용한 가역적 작업에 한해 근거 있는 방법을 직접 정합니다.
 - **adapt** · [Superpowers의 대화 원칙](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming/SKILL.md#the-conversation)에서 한 번에 한 질문을 적용합니다. 사용자 요청에 따라 호스트의 전용 도구를 사용하고, 답을 받을 때마다 지금 답할 수 있는 결정을 다시 고릅니다.
-- **omit** · 채팅 번호 질문과 일괄 선택, 매번 검사기를 실행하는 절차와 사용자별 자동 응답 설정은 제외합니다. 예전 채팅 검사기는 이전 형식의 회귀 확인용으로만 보존합니다. 제보의 세션 통계는 독립적으로 재집계하지 않았습니다.
+- **omit** · 채팅 번호 질문과 일괄 선택, 매번 검사기를 실행하는 절차와 사용자별 자동 응답 설정은 제외합니다. 예전 채팅 검사기는 2026-12-26에 삭제했습니다. 제보의 세션 통계는 독립적으로 재집계하지 않았습니다.
 
 [현재 질문 기준](questions.md)
 

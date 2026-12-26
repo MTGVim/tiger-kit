@@ -64,7 +64,7 @@ def read_package(base, name, *, validate_cli=False):
                         'references/repository/references/worktree-lock.md', 'scripts/worktree_state.py',
                         'scripts/worktree_snapshot.py'),
         'tk-questioning': ('references/overview.md', 'references/questions.md', 'references/unmet-prerequisites.md',
-                           'references/backend-decisions.md', 'references/visual-questions.md', 'scripts/check_chat_questions.py'),
+                           'references/backend-decisions.md', 'references/visual-questions.md'),
         'tk-skill-vet': ('references/workflow.md', 'references/sources.md', 'scripts/skill_manifest.py',
                          'scripts/scan_source.py'),
         'tk-verify': ('references/ui-evidence/overview.md', 'references/ui-evidence/references/ui-evidence.md',
