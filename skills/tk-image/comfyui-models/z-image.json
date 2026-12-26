@@ -1,7 +1,7 @@
 {
   "id": "z-image",
   "name": "Z-Image Turbo",
-  "use": "실사 사진풍 선택지. 사용자가 지정할 때 사용",
+  "use": "실사 사진풍 선택지. 맛보기에서 고르거나 지정할 때 사용",
   "license": "모델은 Apache-2.0입니다.",
   "min_comfyui": "0.46.0",
   "size": {
