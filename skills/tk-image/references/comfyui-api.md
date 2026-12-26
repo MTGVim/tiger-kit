@@ -11,11 +11,12 @@
 ```bash
 python3 "$TK_IMAGE_GEN_DIR/scripts/comfyui_image.py" models
 python3 "$TK_IMAGE_GEN_DIR/scripts/comfyui_image.py" generate --prompt-file "$PROMPT_FILE" --output "$OUTPUT_PNG"
-python3 "$TK_IMAGE_GEN_DIR/scripts/comfyui_image.py" generate --model anima-aesthetic --jobs "$JOBS_JSON" --unload
+python3 "$TK_IMAGE_GEN_DIR/scripts/comfyui_image.py" generate --model anima-evolved --jobs "$JOBS_JSON" --unload
 ```
 
 - `models`는 서버마다 지금 쓸 수 있는 모델, 지원 옵션, 빠진 노드와 파일을 JSON으로 출력합니다. ComfyUI의 `/object_info`는 노드와 파일만 알려 주므로, 모델 설명 파일과 대조해 만듭니다.
 - `generate`의 기본 시드는 42이고 크기는 모델의 기본값입니다. `--model`, `--server`, `--seed`, `--width`, `--height`로 바꿉니다.
+- 애니메이션풍 그림에는 `--model anima-evolved`를 씁니다. 사용자가 다른 모델을 지정했거나 `anima-aesthetic`만 설치했으면 그 모델을 씁니다.
 - `--jobs`의 형식과 건너뛰기 규칙은 [MOSS 실행기](local-image-fallback.md#생성과-자원-경계)와 같습니다.
 - `--unload`는 마지막 장을 만든 뒤 서버의 메모리를 비웁니다.
 - 결과마다 쓴 서버, 모델, 시드, 작업 ID와 시간을 JSON 한 줄로 출력합니다. 앞 순서의 서버를 건너뛰면 `fallback:` 줄에 이유가 나옵니다.
@@ -119,7 +120,7 @@ ComfyUI 0.26.0 이상이 필요합니다. 이 버전부터 호출자가 작업 I
 
 ## 메모리와 정리
 
-서버는 다음 생성을 빠르게 하려고 모델을 메모리에 남겨 둡니다. 여러 장을 이어서 만드는 동안에는 이 상태를 유지합니다. 마지막 장까지 끝나고 대기열이 비었을 때만 `POST /free`에 `{"unload_models": true, "free_memory": true}`를 보냅니다. 이 요청은 서버 전체에 적용되므로, 다른 사람과 함께 쓰는 서버에서는 보내지 않습니다. 응답은 요청을 접수했다는 뜻이고 메모리는 잠시 뒤에 비워집니다.
+서버는 다음 생성을 빠르게 하려고 모델을 메모리에 남겨 둡니다. 여러 장을 이어서 만드는 동안에는 이 상태를 유지합니다. 마지막 장까지 끝나고 대기열이 비었을 때만 `POST /free`에 `{"unload_models": true, "free_memory": true}`를 보냅니다. 이 요청은 서버 전체에 적용되므로, 다른 사람과 함께 쓰는 서버에서는 보내지 않습니다. 응답은 요청을 접수했다는 뜻이고 메모리는 잠시 뒤에 비워집니다. 이 요청을 보내지 않는 프로그램까지 대비하려면 서버에 [자동 해제 확장](comfyui-setup.md#모델-자동-해제)을 넣습니다.
 
 완료 기록에는 프롬프트가 남습니다. 결과를 저장한 뒤 `POST /history`에 `{"delete": ["<ID>"]}`를 보내 이번 작업의 기록만 지웁니다. 전체 기록을 지우는 `clear`는 쓰지 않습니다. 결과 노드로는 서버의 임시 폴더에 저장하는 `PreviewImage`를 씁니다. 기록을 지워도 그림 파일은 임시 폴더에 남고, 서버를 다시 시작할 때 지워집니다. 민감한 내용을 다른 컴퓨터에서 만들 때는 이 점을 미리 알립니다.
 
