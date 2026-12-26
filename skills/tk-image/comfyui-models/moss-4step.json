@@ -1,0 +1,173 @@
+{
+  "id": "moss-4step",
+  "name": "MOSS Image SFT 4-step",
+  "use": "삽화, 설명 그림, 실사풍",
+  "license": "모델은 Apache-2.0입니다.",
+  "min_comfyui": "0.42.0",
+  "size": {
+    "default": 1024,
+    "min": 256,
+    "max": 1024,
+    "multiple_of": 16
+  },
+  "timeout_seconds": 600,
+  "inputs": {
+    "prompt": [
+      "5",
+      "text"
+    ],
+    "seed": [
+      "8",
+      "seed"
+    ],
+    "width": [
+      "7",
+      "width"
+    ],
+    "height": [
+      "7",
+      "height"
+    ]
+  },
+  "output": "10",
+  "files": [
+    {
+      "folder": "diffusion_models",
+      "name": "moss_image_sft_int8_convrot.safetensors",
+      "bytes": 5413698958,
+      "sha256": "b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f",
+      "url": "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/2929efe3cdd506c0a430bcfca70a9a8d805cc095/diffusion_models/moss_image_sft_int8_convrot.safetensors"
+    },
+    {
+      "folder": "loras",
+      "name": "moss_image_sft_4step.safetensors",
+      "bytes": 1189176752,
+      "sha256": "154c7f1455c3bf9925945c2f1ea2e4f09d0d0c67256081384a094b2b585f913f",
+      "url": "https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps/resolve/2ded95c37a029360245926fe72e475e30039bbfb/lora.safetensors"
+    },
+    {
+      "folder": "text_encoders",
+      "name": "moss_te_heretic_te_int8_convrot.safetensors",
+      "bytes": 7950860656,
+      "sha256": "d3bbcfe8d23e9e2f0f853ec2da1f6f646c7f75b2998aef7524e7c06f2ccff2b3",
+      "url": "https://huggingface.co/pottokao/MOSS-Image-Text-Encoder-Heretic/resolve/9f4a2b4034a87b04a9d51904fd8084edfa11cf29/int8/moss_te_heretic_te_int8_convrot.safetensors"
+    },
+    {
+      "folder": "vae",
+      "name": "flux2-vae.safetensors",
+      "bytes": 336211292,
+      "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+      "url": "https://huggingface.co/Comfy-Org/MOSS-Image/resolve/2929efe3cdd506c0a430bcfca70a9a8d805cc095/vae/flux2-vae.safetensors"
+    }
+  ],
+  "workflow": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "moss_image_sft_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "lora_name": "moss_image_sft_4step.safetensors",
+        "strength_model": 1
+      }
+    },
+    "3": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "moss_te_heretic_te_int8_convrot.safetensors",
+        "type": "moss_image",
+        "device": "default"
+      }
+    },
+    "4": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "flux2-vae.safetensors"
+      }
+    },
+    "5": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "text": ""
+      }
+    },
+    "6": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": [
+          "5",
+          0
+        ]
+      }
+    },
+    "7": {
+      "class_type": "EmptyFlux2LatentImage",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1
+      }
+    },
+    "8": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "2",
+          0
+        ],
+        "positive": [
+          "5",
+          0
+        ],
+        "negative": [
+          "6",
+          0
+        ],
+        "latent_image": [
+          "7",
+          0
+        ],
+        "seed": 42,
+        "steps": 4,
+        "cfg": 1,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1
+      }
+    },
+    "9": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "8",
+          0
+        ],
+        "vae": [
+          "4",
+          0
+        ]
+      }
+    },
+    "10": {
+      "class_type": "PreviewImage",
+      "inputs": {
+        "images": [
+          "9",
+          0
+        ]
+      }
+    }
+  }
+}

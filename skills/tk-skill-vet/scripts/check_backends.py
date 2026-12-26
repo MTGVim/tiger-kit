@@ -274,7 +274,7 @@ def problems(root=SKILLS):
                 seen = link.findall(text)
                 if name.endswith(".json"):
                     seen += [row["revision"] for row in json.loads(text)["files"]
-                             if row["repo"] == item["source"] and row["file"] in item["files"]]
+                             if row.get("repo") == item["source"] and row["file"] in item["files"]]
                 found += [f"{item['skill']}/{name}: {item['name']}의 리비전 {other[:12]}이 backends.json과 다릅니다."
                           for other in seen if other != item["revision"]]
     return found

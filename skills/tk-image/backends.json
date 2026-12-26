@@ -89,6 +89,96 @@
         "scripts/moss-4step-files.json"
       ],
       "checked_on": "2026-12-24"
+    },
+    {
+      "name": "ComfyUI",
+      "kind": "github-release",
+      "source": "https://github.com/Comfy-Org/ComfyUI.git",
+      "version": "0.50.0",
+      "pinned_in": [
+        "references/comfyui-models.md",
+        "references/comfyui-api.md"
+      ],
+      "checked_on": "2026-12-27",
+      "tag": "v(\\d+\\.\\d+\\.\\d+)"
+    },
+    {
+      "name": "MOSS ComfyUI 본체",
+      "kind": "huggingface",
+      "source": "Comfy-Org/MOSS-Image",
+      "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+      "files": [
+        "diffusion_models/moss_image_sft_int8_convrot.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/moss-4step.json"
+      ],
+      "checked_on": "2026-12-27"
+    },
+    {
+      "name": "MOSS ComfyUI 4-step LoRA",
+      "kind": "huggingface",
+      "source": "akhaliq/MOSS-Image-SFT-4-steps",
+      "revision": "2ded95c37a029360245926fe72e475e30039bbfb",
+      "files": [
+        "lora.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/moss-4step.json"
+      ],
+      "checked_on": "2026-12-27"
+    },
+    {
+      "name": "MOSS ComfyUI 텍스트 인코더",
+      "kind": "huggingface",
+      "source": "pottokao/MOSS-Image-Text-Encoder-Heretic",
+      "revision": "9f4a2b4034a87b04a9d51904fd8084edfa11cf29",
+      "files": [
+        "int8/moss_te_heretic_te_int8_convrot.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/moss-4step.json"
+      ],
+      "checked_on": "2026-12-27"
+    },
+    {
+      "name": "Anima Aesthetic",
+      "kind": "huggingface",
+      "source": "circlestone-labs/Anima",
+      "revision": "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
+      "files": [
+        "split_files/diffusion_models/anima-aesthetic-v1.1.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/anima-aesthetic.json"
+      ],
+      "checked_on": "2026-12-27"
+    },
+    {
+      "name": "Anima Turbo",
+      "kind": "huggingface",
+      "source": "circlestone-labs/Anima",
+      "revision": "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
+      "files": [
+        "split_files/diffusion_models/anima-turbo-v1.2b.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/anima-turbo.json"
+      ],
+      "checked_on": "2026-12-27"
+    },
+    {
+      "name": "Anima Evolved Turbo",
+      "kind": "huggingface",
+      "source": "silvermoong/SilvermoonMix-Anima-Evolved",
+      "revision": "7ac2b0cf3234725c393081a8dbcabcbf324a0227",
+      "files": [
+        "SilvermoonMix-Anima29B-Evolved-Turbo-V2.3.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/anima-evolved.json"
+      ],
+      "checked_on": "2026-12-27"
     }
   ]
 }
