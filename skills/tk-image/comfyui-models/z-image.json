@@ -1,0 +1,165 @@
+{
+  "id": "z-image",
+  "name": "Z-Image Turbo",
+  "use": "실사 사진풍",
+  "license": "모델은 Apache-2.0입니다.",
+  "min_comfyui": "0.46.0",
+  "size": {
+    "default": 1024,
+    "min": 256,
+    "max": 1024,
+    "multiple_of": 16
+  },
+  "timeout_seconds": 600,
+  "inputs": {
+    "prompt": [
+      "5",
+      "text"
+    ],
+    "seed": [
+      "8",
+      "seed"
+    ],
+    "width": [
+      "7",
+      "width"
+    ],
+    "height": [
+      "7",
+      "height"
+    ]
+  },
+  "output": "10",
+  "files": [
+    {
+      "folder": "diffusion_models",
+      "name": "z_image_turbo_int8_convrot.safetensors",
+      "bytes": 6201001296,
+      "sha256": "be517ebd47c912a5626a588e1aeea43e6be4a43c0cdcd2b48a2a780d9f358635",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors"
+    },
+    {
+      "folder": "text_encoders",
+      "name": "qwen3_4b_abliterated_hswq_convrot_int8.safetensors",
+      "bytes": 4370806387,
+      "sha256": "1a7e13e6f899cd8369a29a04dacd21b1a04605dacf968ec8954357f67b54a431",
+      "url": "https://huggingface.co/ussoewwin/qwen3_4b_8b_abliterated_fp16_convrot_int8/resolve/3742f1bb1320f17f19049f16eb5056bf73a65cb7/qwen3_4b_abliterated_hswq_convrot_int8.safetensors"
+    },
+    {
+      "folder": "vae",
+      "name": "ultrafluxVAEImproved_v10.safetensors",
+      "bytes": 335306212,
+      "sha256": "2bf9ad685686b480b03651a8d8595951e4a5578016b8ead4af5e22d3dc9b3409",
+      "url": "https://huggingface.co/Owen777/UltraFlux-v1/resolve/ca451fff6c7d6a8f51bf682a81ff3640fdd5117b/vae/diffusion_pytorch_model.safetensors"
+    }
+  ],
+  "workflow": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "z_image_turbo_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "ModelSamplingAuraFlow",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "shift": 3
+      }
+    },
+    "3": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3_4b_abliterated_hswq_convrot_int8.safetensors",
+        "type": "lumina2",
+        "device": "default"
+      }
+    },
+    "4": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "ultrafluxVAEImproved_v10.safetensors"
+      }
+    },
+    "5": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "text": ""
+      }
+    },
+    "6": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": [
+          "5",
+          0
+        ]
+      }
+    },
+    "7": {
+      "class_type": "EmptySD3LatentImage",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1
+      }
+    },
+    "8": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "2",
+          0
+        ],
+        "positive": [
+          "5",
+          0
+        ],
+        "negative": [
+          "6",
+          0
+        ],
+        "latent_image": [
+          "7",
+          0
+        ],
+        "seed": 42,
+        "steps": 8,
+        "cfg": 1,
+        "sampler_name": "res_multistep",
+        "scheduler": "simple",
+        "denoise": 1
+      }
+    },
+    "9": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "8",
+          0
+        ],
+        "vae": [
+          "4",
+          0
+        ]
+      }
+    },
+    "10": {
+      "class_type": "PreviewImage",
+      "inputs": {
+        "images": [
+          "9",
+          0
+        ]
+      }
+    }
+  }
+}

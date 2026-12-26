@@ -2,7 +2,7 @@
 
 ComfyUI에서 쓸 모델을 고르거나, 새 모델을 추가하거나, 기존 구성을 바꿀 때 읽습니다. 제출과 취소, 결과를 받는 방법은 [ComfyUI 호출 규약](comfyui-api.md)을 따릅니다.
 
-제공 모델 세 개는 커스텀 노드 없이 ComfyUI 0.46.0(macOS)과 0.50.0(Windows, NVIDIA)에서 생성을 확인했습니다.
+제공 모델 네 개는 커스텀 노드 없이 ComfyUI 0.46.0(macOS)과 0.50.0(Windows, NVIDIA)에서 생성을 확인했습니다.
 
 ## 모델 하나를 이루는 파일
 
@@ -29,6 +29,7 @@ ComfyUI에서 쓸 모델을 고르거나, 새 모델을 추가하거나, 기존 
 | ID | 용도 | 파일 합계 | 최소 버전 | 라이선스 |
 |---|---|---:|---|---|
 | `moss-4step` | 삽화, 설명 그림, 실사풍 | 14.9GB | 0.42.0 | 모델 Apache-2.0 |
+| `z-image` | 실사 사진풍 | 10.9GB | 0.46.0에서 확인 | 모델 Apache-2.0 |
 | `anima-evolved` | 애니메이션풍 기본값, 커뮤니티가 키운 2.9B 판 | 7.3GB | 0.46.0에서 확인 | 모델은 비상업용, 결과물은 상업적 사용 가능 |
 | `anima-aesthetic` | 애니메이션풍, 더 작은 공식 2B 판 | 5.8GB | 0.46.0에서 확인 | 위와 같음 |
 
@@ -48,6 +49,18 @@ Anima 두 모델은 텍스트 인코더와 VAE를 함께 씁니다. 둘 다 설�
 SHA-256은 [설명 파일](../comfyui-models/moss-4step.json)에 있습니다. 텍스트 인코더는 기존 `sd-cli` 폴백과 같은 Heretic 계열입니다. 공식 인코더는 아직 이 구성으로 시험하지 않았습니다.
 
 실행 값은 4스텝, CFG 1, `euler`, `simple`, LoRA 강도 1입니다. `CLIPLoader`의 `type`은 `moss_image`, 빈 그림을 만드는 노드는 `EmptyFlux2LatentImage`입니다. 768×768과 1024×1024에서 생성을 확인했습니다.
+
+### `z-image`
+
+| 폴더 | 파일 | 바이트 | 출처 |
+|---|---|---:|---|
+| `diffusion_models` | `z_image_turbo_int8_convrot.safetensors` | 6,201,001,296 | [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo/tree/6fc90a3b1b653e935a0d175e260736de25b84df5) |
+| `text_encoders` | `qwen3_4b_abliterated_hswq_convrot_int8.safetensors` | 4,370,806,387 | [ussoewwin/qwen3_4b_8b_abliterated_fp16_convrot_int8](https://huggingface.co/ussoewwin/qwen3_4b_8b_abliterated_fp16_convrot_int8/tree/3742f1bb1320f17f19049f16eb5056bf73a65cb7) |
+| `vae` | `ultrafluxVAEImproved_v10.safetensors` (원본 이름 `diffusion_pytorch_model.safetensors`) | 335,306,212 | [Owen777/UltraFlux-v1](https://huggingface.co/Owen777/UltraFlux-v1/tree/ca451fff6c7d6a8f51bf682a81ff3640fdd5117b/vae) |
+
+SHA-256은 [설명 파일](../comfyui-models/z-image.json)에 있습니다. 텍스트 인코더와 VAE는 커뮤니티 판입니다. 공식 인코더와 VAE는 이 구성으로 시험하지 않았습니다.
+
+실행 값은 8스텝, CFG 1, `res_multistep`, `simple`이고 `ModelSamplingAuraFlow`의 `shift`는 3입니다. `CLIPLoader`의 `type`은 `lumina2`, 빈 그림을 만드는 노드는 `EmptySD3LatentImage`입니다. 1024×1024에서 생성을 확인했습니다.
 
 ### `anima-aesthetic`
 

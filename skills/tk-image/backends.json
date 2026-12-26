@@ -166,6 +166,45 @@
         "comfyui-models/anima-evolved.json"
       ],
       "checked_on": "2026-12-27"
+    },
+    {
+      "name": "Z-Image Turbo",
+      "kind": "huggingface",
+      "source": "Comfy-Org/z_image_turbo",
+      "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+      "files": [
+        "split_files/diffusion_models/z_image_turbo_int8_convrot.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/z-image.json"
+      ],
+      "checked_on": "2026-12-27"
+    },
+    {
+      "name": "Z-Image 텍스트 인코더",
+      "kind": "huggingface",
+      "source": "ussoewwin/qwen3_4b_8b_abliterated_fp16_convrot_int8",
+      "revision": "3742f1bb1320f17f19049f16eb5056bf73a65cb7",
+      "files": [
+        "qwen3_4b_abliterated_hswq_convrot_int8.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/z-image.json"
+      ],
+      "checked_on": "2026-12-27"
+    },
+    {
+      "name": "Z-Image VAE",
+      "kind": "huggingface",
+      "source": "Owen777/UltraFlux-v1",
+      "revision": "ca451fff6c7d6a8f51bf682a81ff3640fdd5117b",
+      "files": [
+        "vae/diffusion_pytorch_model.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/z-image.json"
+      ],
+      "checked_on": "2026-12-27"
     }
   ]
 }
