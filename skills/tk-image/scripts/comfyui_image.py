@@ -288,7 +288,8 @@ def submit(server, graph, job):
         raise Fail(f"{server['name']}에 작업이 접수됐는지 알 수 없습니다. 작업 ID: {job}", 4, settled=True)
     if answer.get("prompt_id") != job or answer.get("node_errors"):
         stopped = cancel(server, answer.get("prompt_id") or job)
-        raise Fail(f"워크플로 일부가 거절돼 취소했습니다: {answer.get('node_errors')}", 1 if stopped else 4, settled=True)
+        result = "취소했습니다" if stopped else f"취소하려 했지만 확인하지 못했습니다. 작업 ID: {answer.get('prompt_id') or job}"
+        raise Fail(f"워크플로 일부가 거절돼 {result}: {answer.get('node_errors')}", 1 if stopped else 4, settled=True)
 
 
 def wait(server, job, limit):
@@ -299,17 +300,19 @@ def wait(server, job, limit):
             entry = call(server, f"/history/{job}").get(job)
             if entry:
                 return entry, now - (started or now)
-            if started is None and call(server, f"/api/jobs/{job}").get("status") == "in_progress":
+            status = call(server, f"/api/jobs/{job}").get("status")  # 시작한 뒤에도 물어야 사라진 작업을 안다.
+            if started is None and status == "in_progress":
                 started = now
             lost = gone = None
-        except Rejected as error:
-            gone = gone or now  # 대기열에서 기록으로 넘어가는 사이일 수 있어 잠시 기다린다.
-            if now - gone > 30:
-                raise Fail(f"{server['name']}에서 작업을 찾을 수 없습니다({error}). 서버가 다시 시작됐을 수 있습니다.", settled=True)
-        except Unreachable:
-            lost = lost or now
-            if now - lost > 60:
-                raise Fail(f"{server['name']}과 연결이 끊겨 결과를 알 수 없습니다. 작업 ID: {job}", 4, settled=True)
+        except (Unreachable, Rejected) as error:
+            if getattr(error, "status", None) == 404:
+                gone, lost = gone or now, None  # 대기열에서 기록으로 넘어가는 사이일 수 있어 잠시 기다린다.
+                if now - gone > 30:
+                    raise Fail(f"{server['name']}에서 작업을 찾을 수 없습니다({error}). 서버가 다시 시작됐을 수 있습니다.", settled=True)
+            else:  # 5xx 등은 작업이 없다는 뜻이 아니다.
+                lost, gone = lost or now, None
+                if now - lost > 60:
+                    raise Fail(f"{server['name']}에서 작업 상태를 확인하지 못했습니다({error}). 작업 ID: {job}", 4, settled=True)
         if started and now - started > limit:
             raise Fail(f"{limit}초 안에 끝나지 않았습니다.")
         time.sleep(1)
