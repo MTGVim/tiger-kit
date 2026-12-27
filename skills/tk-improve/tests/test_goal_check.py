@@ -17,12 +17,13 @@ def ahead(**span) -> str:
 
 
 class GoalCheck(unittest.TestCase):
-    def check(self, *flags, week=10, short=10, reset=None, output=None, tool="claude"):
+    def check(self, *flags, week=10, short=10, reset=None, output=None, tool="claude",
+              week_reset=None):
         with tempfile.TemporaryDirectory() as folder:
             shown = output if output is not None else "배너\n{}\n" + json.dumps({"usage_report": {"rate_limits": {"limits": [
                 {"kind": "session", "percent": short, "resets_at": reset or ahead(hours=1)},
                 {"kind": "weekly_scoped", "percent": 99, "resets_at": None},
-                {"kind": "weekly_all", "percent": week, "resets_at": ahead(days=2)}]}}})
+                {"kind": "weekly_all", "percent": week, "resets_at": week_reset or ahead(days=2)}]}}})
             Path(folder, "out").write_text(shown)
             fake = Path(folder, tool)
             fake.write_text(f"#!/bin/sh\ncat '{folder}/out'\n")
@@ -58,6 +59,60 @@ class GoalCheck(unittest.TestCase):
         self.assertIn("sleep 6900", self.check(*self.limits(), short=80, reset=ahead(hours=4))[2])
         self.assertEqual(self.check(*self.limits(), short=80, reset=ahead(hours=6))[0], "STOP")
         self.assertEqual(self.check(*self.limits(), week=95, short=95)[0], "STOP")
+
+    def test_pace_waits_until_the_even_pace_catches_up(self):
+        def paced(*flags, until=None, **usage):
+            return self.check(*self.limits(until or ahead(days=6)), "--pace", *flags, **usage)
+        half = ahead(days=3.5)  # an even pace has 50% left
+        self.assertEqual(self.check(*self.limits(ahead(days=6)), week=60, week_reset=half)[0], "GO")  # not asked for
+        self.assertEqual(paced(week=54, week_reset=half)[0], "GO")  # inside the default margin of 5
+        verdict, code, line = paced(week=57, week_reset=half)
+        self.assertEqual((verdict, code), ("WAIT", 3))
+        self.assertIn("sleep 6900", line)
+        self.assertRegex(line, r"실제 잔여 43% · 기대 잔여 (50|49\.9)%")
+        self.assertRegex(paced(week=55.3, week_reset=half)[2], r"sleep (17|18|19)\d\d")  # 0.3% of a week is 30 minutes
+        self.assertEqual(paced("20", week=60, week_reset=half)[0], "GO")
+        self.assertEqual(paced("0", week=51, week_reset=half)[0], "WAIT")
+        self.assertEqual(paced(week=80, week_reset=half, until=ahead(days=1))[0], "STOP")  # never catches up in time
+        self.assertEqual(paced("--weekly", "999", week=130, week_reset=half)[0], "WAIT")
+        self.assertEqual(paced(week=80, week_reset=ahead(minutes=-1))[0], "GO")  # the week has just turned
+        self.assertEqual(paced("--weekly", "999", "--session", "999", output="")[0], "GO")
+        for odd in ("nan", "-1"):
+            self.assertEqual(paced(odd)[0], "STOP")
+
+    def test_guard_with_pace_leaves_the_round_to_the_next_schedule(self):
+        half = ahead(days=3.5)
+        verdict, code, line = self.check("--guard", "--pace", week=96, week_reset=half)
+        self.assertEqual((verdict, code), ("WAIT", 3))
+        self.assertNotIn("sleep", line)
+        self.assertEqual(self.check("--guard", "--pace", week=54, week_reset=half)[0], "GO")
+        self.assertEqual(self.check("--guard", "--pace", week=54, short=85, week_reset=half)[0], "SAVE")
+        self.assertEqual(self.check("--guard", week=60, week_reset=half)[0], "GO")
+        self.assertEqual(self.check("--guard", "--pace", output="")[0], "GO")
+        self.assertEqual(self.check("--guard", "--rest", "60")[:2], ("STOP", 1))
+        no_reset = json.dumps({"usage_report": {"rate_limits": {"limits": [
+            {"kind": kind, "percent": 0, "resets_at": None} for kind in ("session", "weekly_all")]}}})
+        for flags in (("--guard", "--pace"), (*self.limits(), "--pace")):
+            verdict, _, line = self.check(*flags, output=no_reset)
+            self.assertEqual(verdict, "GO")
+            self.assertIn("속도는 확인하지 못함", line)
+
+    def test_rest_after_a_round(self):
+        def rested(minutes, *flags, until=None, **usage):
+            return self.check(*self.limits(until), "--rest", minutes, *flags, **usage)
+        verdict, code, line = rested("60")
+        self.assertEqual((verdict, code), ("WAIT", 3))
+        self.assertIn("sleep 3600", line)
+        two_hours = rested("120")[2]  # five minutes short, not a second command for them
+        self.assertIn("sleep 6900", two_hours)
+        self.assertNotIn("--rest", two_hours)
+        self.assertRegex(rested("240")[2], r"sleep 6900.*--rest 125")
+        self.assertIn("sleep 3600", rested("60", "--weekly", "999", "--session", "999", output="")[2])
+        self.assertIn("sleep 3600", rested("60", short=80, reset=ahead(minutes=5))[2])
+        self.assertEqual(rested("60", week=90)[0], "STOP")
+        self.assertEqual(rested("60", until=ahead(minutes=30))[0], "STOP")
+        for odd in ("0", "-5", "nan", "2시간", "1e10"):
+            self.assertEqual(rested(odd)[0], "STOP")
 
     def test_mistyped_conditions_stop_on_one_line(self):
         for flags in (("--weekly", "90%"), ("--weekly", "nan"), ("--until", "2026-12-24", "17:43")):

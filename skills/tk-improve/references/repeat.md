@@ -16,7 +16,9 @@
 <a id="repeat-sentence"></a>
 ## 반복 문장
 
-종료 일시, 주간 한도, 5시간 한도가 모두 있어야 합니다. 사용자가 정하지 않은 값은 주간 리셋 30분 전, 90%, 80%를 채워 질문의 선택지에 보여 줍니다. 예약이면 간격도 보여 주고, 기본값은 2시간입니다. 사용자가 한도를 풀라고 했으면 `--weekly 999 --session 999`를 씁니다. 두 값이 모두 100을 넘으면 사용량을 읽지 못해도 종료 일시까지 `GO`가 나옵니다. 사용자가 고른 뒤에만 겁니다.
+종료 일시, 주간 한도, 5시간 한도가 모두 있어야 합니다. 사용자가 정하지 않은 값은 주간 리셋 30분 전, 90%, 80%를 채워 질문의 선택지에 보여 줍니다. 예약 간격과 `/goal`의 회차 사이 휴식도 보여 주고, 기본값은 둘 다 2시간입니다. 사용자가 한도를 풀라고 했으면 `--weekly 999 --session 999`를 씁니다. 두 값이 모두 100을 넘으면 사용량을 읽지 못해도 종료 일시까지 `GO`가 나옵니다. 사용자가 고른 뒤에만 겁니다.
+
+주간 속도 조절(`--pace`)도 기본으로 넣어 제안하고, 사용자가 빼라고 하면 뺍니다. 주간 한도를 리셋까지 일정하게 쓴다고 볼 때 지금 남아 있어야 할 양보다 실제 잔여량이 5%p 넘게 적으면 `WAIT`가 나와 새 회차를 미룹니다. 기준은 `--weekly` 값과 관계없이 주간 한도 100%입니다. 여유는 `--pace 10`처럼 바꿉니다. 종료 일시까지 속도가 맞춰지지 않으면 `STOP`이 나옵니다. 상한을 `999`로 풀어도 속도 조절은 따로 적용되므로, 한도를 풀 때 속도 조절도 뺄지 함께 보여 줍니다. 사용량을 읽지 못하면 속도도 확인하지 못합니다.
 
 주간 리셋 시각은 `goal_check.py --guard --provider <제공자>`의 출력에서 읽습니다. 사용량은 Claude Code의 `/usage`와 Codex의 `account/rateLimits/read`로 확인하며 모델을 호출하지 않습니다. 다른 호스트이거나 요금제에 5시간·주간 한도가 없으면 이 출력에 리셋 시각 대신 `한도 보호 없이 진행`이 붙습니다. 이때 한도를 정한 반복은 회차마다 하는 확인이 `STOP`이 되므로, 걸지 않고 그 사실을 알립니다.
 
@@ -31,7 +33,7 @@
 ```text
 tk-improve <볼 것> <대상>, <어디까지>. 한 회차만 한다. 작업 폴더는 <절대 경로>이다.
 먼저 장부 <절대 경로>에서 "- 진행 중 회차:" 줄만 grep으로 확인한다. 이 확인이 끝나기 전에는 다른 파일을 읽거나 찾지 않는다. 그 회차가 아직 돌고 있으면 기다리지 않고 아무것도 바꾸지 않는다. 한 줄로 알리고 이 스레드를 정리한 뒤 바로 끝낸다. 끊겨 있으면 그 회차의 남은 일부터 마무리한다. 줄이 없으면 이 스레드의 줄을 적고 시작하고, 마치면 지운다.
-시작 전에 python3 <설치된 tk-improve의 절대 경로>/scripts/goal_check.py --provider <claude나 codex 등 지금 호스트의 제공자> --until <YYYY-MM-DDTHH:MM> --weekly <숫자> --session <숫자>를 실행하고 출력 한 줄을 답변에 적는다. STOP이면 회차를 시작하지 않는다.
+시작 전에 python3 <설치된 tk-improve의 절대 경로>/scripts/goal_check.py --provider <claude나 codex 등 지금 호스트의 제공자> --until <YYYY-MM-DDTHH:MM> --weekly <숫자> --session <숫자> --pace를 실행하고 출력 한 줄을 답변에 적는다. GO가 아니면 회차를 시작하지 않는다.
 ```
 
 예약 문장에는 push까지 맡았으면 `tk-improve` 바로 뒤에 `--push <원격>/<브랜치>`를 넣고, 결정까지 맡았으면 `알아서`를 넣습니다. 새 세션은 앞 대화를 모르므로, 지켜야 할 방향, 거절한 것, 승인 범위와 작업 폴더는 반복을 걸기 전에 장부나 장부가 가리키는 안내 파일에 적습니다.
@@ -56,7 +58,7 @@ tk-improve <볼 것> <대상>, <어디까지>. 한 회차만 한다. 작업 폴�
   ```sh
   orca automations create --name '<이름>' --trigger '0 */2 * * *' --prompt '<예약 문장>' \
     --provider <지금 에이전트> --workspace active --precheck-timeout 120 --json \
-    --precheck 'python3 /absolute/installed-skills/tk-improve/scripts/goal_check.py --provider <제공자> --until <YYYY-MM-DDTHH:MM> --weekly <숫자> --session <숫자>; test $? -ne 3'
+    --precheck 'python3 /absolute/installed-skills/tk-improve/scripts/goal_check.py --provider <제공자> --until <YYYY-MM-DDTHH:MM> --weekly <숫자> --session <숫자> --pace; test $? -ne 3'
   ```
 
 <a id="schedule-round"></a>

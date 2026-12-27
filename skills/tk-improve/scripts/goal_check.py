@@ -4,6 +4,9 @@
 The host's goal judge only sees the conversation, so everything it needs is on the one line this prints.
 Whatever cannot be checked is STOP: a limit nobody can read is a limit nobody keeps. With both limits over 100
 there is none to keep, so only the end time stops the round.
+
+--pace also waits while the week is being used up faster than an even pace. --rest is for the end of a round:
+it says how long to sleep before the next check.
 """
 import argparse
 import contextlib
@@ -22,6 +25,9 @@ PATIENCE = float(os.environ.get("GOAL_CHECK_PATIENCE", 25))  # seconds for one a
 # The last try and its PATIENCE end by 100 seconds, inside the two minutes a host lets one command run.
 RETRY = [float(at) for at in os.environ.get("GOAL_CHECK_RETRY", "30,75").split(",")]
 NAP = 6900  # seconds; under the two hours a host lets one background command run
+PACE = 5  # percentage points an even weekly pace may be overrun by. A guess, not a measurement
+WEEK = datetime.timedelta(days=7)
+UNPACED = " · 주간 리셋 시각이 없어 속도는 확인하지 못함"
 
 
 def moment(text: str) -> datetime.datetime:
@@ -122,16 +128,48 @@ def shown_state(found: dict, weekly: float, session: float) -> str:
             + f" · 5시간 {found['short']['used']:g}%/{session:g}%")
 
 
-def guard(provider: str):
-    """For a run that was never asked for limits: SAVE near a limit, and GO when usage cannot be read."""
+def guard(provider: str, spare, now: datetime.datetime):
+    """For a run that was never asked for limits: SAVE near a limit, and GO when usage cannot be read.
+
+    With --pace, WAIT leaves this round to the next scheduled one, so it names no sleep."""
     try:
         found = usage(provider)
     except RuntimeError as error:
         return "GO", f"{error}, 한도 보호 없이 진행"
     state = shown_state(found, GUARD["week"], GUARD["short"])
+    late = behind(found["week"], spare, now) if spare is not None else None
+    if spare is not None and not found["week"]["reset"]:
+        state += UNPACED
+    if late:
+        return "WAIT", f"주간 한도를 일정한 속도보다 빨리 씀, {late[1]:%m-%d %H:%M}부터 진행 가능 · {late[0]} · {state}"
     if any(found[name]["used"] >= limit for name, limit in GUARD.items()):
         return "SAVE", f"하위 에이전트를 새로 띄우지 않음 · {state}"
     return "GO", state
+
+
+def minutes(value) -> float:
+    number = percent(value)
+    if not 0 < number <= 10080:  # a week; far more overflows a date
+        raise ValueError(f"not between zero and a week: {value}")
+    return number
+
+
+def margin(value) -> float:
+    number = percent(value)
+    if number < 0:
+        raise ValueError(f"below zero: {value}")
+    return number
+
+
+def behind(week: dict, spare: float, now: datetime.datetime):
+    """What is left against what an even pace would have left, and when that pace catches up. None if within spare."""
+    if not week["reset"]:
+        return None
+    left, expected = 100 - week["used"], 100 * min(1, max(0, (week["reset"] - now) / WEEK))
+    if left + spare >= expected:
+        return None
+    return (f"주간 실제 잔여 {left:g}% · 기대 잔여 {expected:.3g}%",
+            week["reset"] - WEEK * max(0, left + spare) / 100)
 
 
 def judge(args, now: datetime.datetime):
@@ -162,7 +200,26 @@ def judge(args, now: datetime.datetime):
             return "STOP", f"5시간 한도가 종료 일시 전에 리셋되지 않음 · {state}"
         left = max(60, int((reset - now).total_seconds()) + 60)
         return "WAIT", f"5시간 한도에 닿음, {reset:%H:%M} 리셋 · {state} · 다음 확인: sleep {min(left, NAP)}"
+    late = behind(found["week"], args.pace, now) if args.pace is not None else None
+    if args.pace is not None and not found["week"]["reset"]:
+        state += UNPACED
+    if late:
+        shown, even = late
+        if even >= until:
+            return "STOP", f"주간 사용 속도가 종료 일시 전에 맞춰지지 않음 · {shown} · {state}"
+        left = max(60, int((even - now).total_seconds()) + 60)
+        return "WAIT", (f"주간 한도를 일정한 속도보다 빨리 씀, {even:%m-%d %H:%M}부터 진행 가능 · {shown} · {state}"
+                        f" · 다음 확인: sleep {min(left, NAP)}")
     return "GO", state
+
+
+def rest(length: float, until: datetime.datetime, now: datetime.datetime):
+    """The pause after a round. One command cannot sleep past NAP, so a longer pause goes on with another --rest."""
+    if now + datetime.timedelta(minutes=length) >= until:
+        return "STOP", f"쉬고 나면 종료 일시 {until:%m-%d %H:%M}이 지남"
+    left = length - NAP / 60
+    more = f", 그다음 --rest {left:g}로 다시 확인" if left > 10 else ""  # a few minutes are not worth waking for
+    return "WAIT", f"회차 사이 휴식 {length:g}분 · 다음 확인: sleep {min(math.ceil(length * 60), NAP)}{more}"
 
 
 def main() -> None:
@@ -171,10 +228,17 @@ def main() -> None:
     parser.add_argument("--weekly", type=percent, help="주간 사용률 상한(%%)")
     parser.add_argument("--session", type=percent, help="5시간 사용률 상한(%%)")
     parser.add_argument("--provider", default="claude", help="사용량을 물을 호스트: claude나 codex(기본 claude)")
+    parser.add_argument("--pace", type=margin, nargs="?", const=PACE, metavar="여유",
+                        help=f"주간 한도를 일정한 속도보다 이만큼(%%p, 기본 {PACE}) 넘게 앞서 쓰면 WAIT")
+    parser.add_argument("--rest", type=minutes, metavar="분", help="회차를 마친 뒤 쉴 시간. STOP이 아니면 WAIT")
     parser.add_argument("--guard", action="store_true", help="한도를 정하지 않은 실행용: 한도에 가까우면 SAVE")
     args = parser.parse_args()
+    if args.guard and args.rest:
+        parser.error("--rest는 --guard와 함께 쓰지 않음")
     now = datetime.datetime.now().astimezone()
-    verdict, reason = guard(args.provider) if args.guard else judge(args, now)
+    verdict, reason = guard(args.provider, args.pace, now) if args.guard else judge(args, now)
+    if args.rest and verdict != "STOP":
+        verdict, reason = rest(args.rest, moment(args.until), now)
     print(f"{verdict} · {now:%Y-%m-%d %H:%M} · {reason}")
     raise SystemExit({"GO": 0, "SAVE": 3, "WAIT": 3, "STOP": 1}[verdict])
 
