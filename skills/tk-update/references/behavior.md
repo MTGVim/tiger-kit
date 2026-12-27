@@ -21,7 +21,6 @@ TigerKit 갱신 화면에는 실행 모드, 단계별 진행·완료 상태, 전
 - Open Artifacts, Playwright CLI, ExplainRoo는 실행 중인 npm 전역 설치 경로를 확인합니다. 후보를 별도 폴더에 설치해 버전과 필수 명령을 검사하고 전환한 뒤에도 검사합니다.
 - GitHub CLI, gh-stack, Cua Driver는 출처, 배포 파일과 필수 명령을 검사합니다. 알 수 없는 설치 경로나 호환되지 않는 배포본은 변경하지 않습니다.
 - Cinetic Studio와 Python 패키지는 함께 시험 렌더합니다. 통과하면 새 프로젝트에서 사용하고 기존 프로젝트의 사본은 유지합니다.
-- 설치된 pixel-art-studio와 PixelFX는 상류 최신 커밋을 받아 출력 파일을 검사한 뒤 전환합니다. 처음 설치할 때는 장부에 검토한 커밋을 사용합니다.
 
 <a id="user-guidance"></a>
 ## 사용자 공통 지침

@@ -660,6 +660,24 @@
         "tk-video": "d278ad9e017a34dd57b86d9c852c17859529eaa90845662c45c9eaf945d0519f",
         "tk-wizard": "b055bd744ab89f035bde990b949eb67d9d47435f0fffe0245c19ef953d7ed64d"
       }
+    },
+    {
+      "revision": "fe586da8e1782414eeffd082b5fc7c7997ac277b",
+      "packages": [
+        "tk-pixel"
+      ],
+      "fingerprints": {
+        "tk-pixel": "0a50e760f1d4fc007eef8c28e93250e8179886dd6297ed0a8bad448e4a67a908"
+      }
+    },
+    {
+      "revision": "1d1d223ebb8eb43435cf5d5dff28a382765af202",
+      "packages": [
+        "tk-pixel"
+      ],
+      "fingerprints": {
+        "tk-pixel": "a257ed6590f3844969d82044ad9adc6557466a53e195771923de18173e7da1e1"
+      }
     }
   ],
   "replacements": {
@@ -758,6 +776,7 @@
     "tk-comics": [],
     "tk-pr-media": [
       "tk-pr-open"
-    ]
+    ],
+    "tk-pixel": []
   }
 }

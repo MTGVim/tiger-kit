@@ -165,14 +165,6 @@
         "tk-writing"
       ]
     },
-    "tk-pixel": {
-      "requires": [
-        "tk-image",
-        "tk-skill-vet",
-        "tk-video",
-        "tk-writing"
-      ]
-    },
     "tk-pr-open": {
       "requires": [
         "tk-ask-repo",
