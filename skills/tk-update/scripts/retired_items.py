@@ -33,6 +33,7 @@ OLD_STATE = HOME / '.config/tiger-kit'
 GH_DATA = Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local/share') / 'gh/extensions'
 # (location, removal command or None for rm, note)
 PATHS = (
+    (HOME / '.local/share/tigerkit/stable-diffusion.cpp', None, 'tk-image는 ComfyUI를 씁니다. 다른 곳에서 쓰면 남겨 두세요.'),
     (GH_DATA / 'gh-attach', 'gh extension remove attach', 'PR 첨부는 gh의 --attach를 씁니다. 다른 곳에서 쓰면 남겨 두세요.'),
     (OLD_STATE / 'backends.d', None, '안의 스크립트는 실행되지 않습니다. 계속 쓸 것은 sync.d로 먼저 옮기세요.'),
     (OLD_STATE / 'backend-approvals.json', None, 'backends.d의 승인 기록입니다.'),

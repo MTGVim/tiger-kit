@@ -244,7 +244,8 @@ def choose_server(config, model, only=None):
             reasons.append(f"{server['name']}: {', '.join(problems)}")
         else:
             reasons.append(f"{server['name']}: 접속 불가 ({status['reason']})")
-    raise Fail("쓸 수 있는 ComfyUI 서버가 없습니다. " + "; ".join(reasons or ["등록된 서버가 없습니다"]), 3)
+    raise Fail("쓸 수 있는 ComfyUI 서버가 없습니다. " + "; ".join(reasons)
+               + ". 서버 상태와 모델 파일을 확인하세요. 연결 설정은 /tk-image setup에서 바꿀 수 있습니다.", 3)
 
 
 # --- 생성 -------------------------------------------------------------------
@@ -420,6 +421,8 @@ def read_jobs(args, model):
 
 
 def run_generate(args, config, models):
+    if not config["servers"]:
+        raise Fail("등록된 ComfyUI 서버가 없습니다. /tk-image setup으로 첫 서버를 연결하세요.", 3)
     name = args.model or config.get("default_model")
     if not name:
         raise Fail("--model을 지정하거나 기본 모델을 설정하세요.", 2)

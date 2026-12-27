@@ -46,7 +46,7 @@ Anima 두 모델은 텍스트 인코더와 VAE를 함께 씁니다. 둘 다 설�
 | `text_encoders` | `moss_te_heretic_te_int8_convrot.safetensors` | 7,950,860,656 | [pottokao/MOSS-Image-Text-Encoder-Heretic](https://huggingface.co/pottokao/MOSS-Image-Text-Encoder-Heretic/tree/9f4a2b4034a87b04a9d51904fd8084edfa11cf29) |
 | `vae` | `flux2-vae.safetensors` | 336,211,292 | [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095) |
 
-SHA-256은 [설명 파일](../comfyui-models/moss-4step.json)에 있습니다. 텍스트 인코더는 기존 `sd-cli` 폴백과 같은 Heretic 계열입니다. 공식 인코더는 아직 이 구성으로 시험하지 않았습니다.
+SHA-256은 [설명 파일](../comfyui-models/moss-4step.json)에 있습니다. 텍스트 인코더는 Heretic 계열입니다. 공식 인코더는 아직 이 구성으로 시험하지 않았습니다.
 
 실행 값은 4스텝, CFG 1, `euler`, `simple`, LoRA 강도 1입니다. `CLIPLoader`의 `type`은 `moss_image`, 빈 그림을 만드는 노드는 `EmptyFlux2LatentImage`입니다. 768×768과 1024×1024에서 생성을 확인했습니다.
 
@@ -100,8 +100,8 @@ LoRA 없이 본체 파일만 바꿔 씁니다. 실행 값은 10스텝, CFG 1, `e
 | 모델 형식을 알 수 없다는 오류 | ComfyUI 버전이 모델의 최소 버전 이상인지, 순정 노드가 읽는 형식인지 확인합니다. |
 | 텍스트 인코더의 `visual` 가중치가 없다는 경고 | `moss-4step`은 글만 읽는 인코더를 쓰므로 이 경고가 나와도 정상적으로 생성됐습니다. |
 | 화면에서는 되는데 API에서 거절됨 | API 형식으로 내보냈는지, `node_errors`의 노드와 입력 이름이 맞는지 봅니다. |
-| 메모리가 부족하거나 스왑이 크게 늘어남 | 다른 ComfyUI나 `sd-cli`가 모델을 잡고 있는지 봅니다. 크기를 줄여 다시 시험하고, 모델은 사용자와 정해 바꿉니다. |
+| 메모리가 부족하거나 스왑이 크게 늘어남 | 다른 프로세스가 모델을 잡고 있는지 봅니다. 크기를 줄여 다시 시험하고, 모델은 사용자와 정해 바꿉니다. |
 
 ## 버전 갱신
 
-ComfyUI와 제공 모델은 `backends.json`에 등록해 다른 도구와 같은 [7일 주기](../../tk-skill-vet/references/external-tools.md#new-versions)로 새 버전을 알립니다. 실제 서버의 갱신은 사용자가 요청할 때만 합니다. 갱신한 뒤에는 제공 모델마다 한 장을 만들어 보고, [ComfyUI HTTP 절차](comfyui-http.md)의 제출, 취소와 결과 형식이 그대로인지 확인합니다.
+ComfyUI와 제공 모델은 `backends.json`에 등록해 [공통 갱신 규칙](../../tk-skill-vet/references/external-tools.md#new-versions)에 따라 `tk-update` 실행 시 새 버전을 확인합니다. 실제 서버의 갱신은 사용자가 요청할 때만 합니다. 갱신한 뒤에는 제공 모델마다 한 장을 만들어 보고, [ComfyUI HTTP 절차](comfyui-http.md)의 제출, 취소와 결과 형식이 그대로인지 확인합니다.

@@ -16,7 +16,7 @@ TigerKit의 공식 실행 환경은 macOS와 Linux입니다. Windows에서는 Ub
 npx -y skills@latest add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y
 ```
 
-새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. 타사 전역 스킬과 Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
+새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. 외부 도구의 최신 버전을 매번 조회하고, 설치된 픽셀 도구는 검토한 버전으로 호환성 검사를 통과하면 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. 타사 전역 스킬과 Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
 
 ## 시작하기
 
@@ -166,6 +166,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
+| [tk-pixel](skills/tk-pixel/SKILL.md) | `hybrid` | 게임 그림을 도트로 다듬고 픽셀 효과를 만듭니다. 예를 들어 `/tk-pixel 전사를 24색으로 줄이고 불꽃 검격을 만들어 줘`라고 요청합니다. 필요한 도구만 처음 쓸 때 설치합니다. |
 | [tk-image](skills/tk-image/SKILL.md) | `hybrid` | 실제 이미지 생성·편집, 게임 에셋·삽화 등 래스터 파일이 필요할 때 사용합니다. 외부 제작 스킬의 이미지 생성 요청에도 적용합니다. |
 | [tk-writing](skills/tk-writing/SKILL.md) | `hybrid` | 사람이 읽는 글을 작성·수정·검수할 때 명확한 글쓰기, 저작 품질 및 전달 기준을 적용합니다. 외부 스킬과 일반 대화에도 사용합니다. |
 | [tk-questioning](skills/tk-questioning/SKILL.md) | `hybrid` | 사용자의 결정이나 승인이 필요한지 판단하고, 필요한 질문만 호스트의 질문 도구로 하나씩 묻습니다. 일반 대화와 외부 스킬에도 적용합니다. |

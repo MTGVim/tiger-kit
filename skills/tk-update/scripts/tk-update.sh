@@ -13,7 +13,7 @@ for arg in "$@"; do
         --pretty) ;; # Previous aliases may still pass this display flag.
         -h|--help)
             printf '%s\n' '사용법: tk-update [-f|--force] [--full] [--dry-run]' \
-                '  기본: TigerKit, 공통 사용자 지침과 uv로 설치한 tiger-audio 갱신' \
+                '  기본: TigerKit, 공통 사용자 지침, 설치된 픽셀 도구와 uv로 설치한 tiger-audio 갱신' \
                 '  --full: 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 sync.d 스크립트 실행'
             exit 0 ;;
         *) printf '알 수 없는 옵션: %s\n' "$arg" >&2; exit 2 ;;
@@ -230,6 +230,14 @@ if "$full"; then
     fi
 fi
 
+pixel="$script_dir/../../tk-pixel/scripts/pixel.py"
+if "$tigerkit_ready" && [[ -f "$pixel" ]]; then
+    if "$dry_run"; then
+        printf '\n  설치된 픽셀 도구만 검증 후 갱신하고 외부 도구의 최신 버전을 조회합니다.\n'
+    elif ! python3 -B "$pixel" update-installed; then
+        failed+=('픽셀 도구 호환성 검사와 갱신')
+    fi
+fi
 show_backends '스킬이 쓰는 외부 도구' --all
 python3 -B "$script_dir/retired_items.py" || :
 

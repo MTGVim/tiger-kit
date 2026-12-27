@@ -24,7 +24,7 @@ metadata:
 /tk-update alias
 ```
 
-- 인자 없이 호출하면 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. `full`은 설치된 타사 전역 스킬과 도구도 갱신합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
+- 인자 없이 호출하면 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. 외부 도구의 최신 버전을 매번 조회하고, 설치된 픽셀 도구는 검토한 버전으로 호환성 검사를 통과하면 갱신합니다. `full`은 설치된 타사 전역 스킬과 도구도 갱신합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
 - `alias`는 터미널에서 같은 스크립트를 호출하는 별칭을 설정합니다.
 
 처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills@latest add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. 새 리비전의 TigerKit은 전체 스킬을 지정한 세 호스트에 추가합니다. 이후 Skills CLI가 설치본을 확인하는 범위는 기본 실행에서 TigerKit 저장소이고, `full`에서는 모든 전역 스킬입니다. Skills CLI가 원본에서 삭제됐다고 보고한 스킬은 설치 장부와 대조한 뒤 자동으로 정리합니다. 설치 사본은 사용자 수정까지 포함해 `$XDG_STATE_HOME/tiger-kit/retired-skills/`(기본 위치 `~/.local/state/tiger-kit/retired-skills/`)에 먼저 백업합니다. 각 백업의 `restore.json`에서 원래 위치를 확인할 수 있습니다. 백업에 실패하거나 설치 대상이 바뀌면 해당 사본을 보존합니다. 기존 음성·음악·효과음 스킬은 해당 설치 위치마다 `tk-audio`가 등록되고 `tiger-audio` 0.0.3 이상을 실행할 수 있을 때 정리합니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
@@ -47,7 +47,7 @@ Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 �
 
 미설치 외부 도구는 실제로 사용할 작업의 담당 스킬에서 확인합니다. Open Artifacts도 [등록·조회가 필요할 때](../tk-artifacts/references/library.md#open-artifacts-준비와-복구) 확인합니다. 영상 도구인 Cinetic Studio는 영상 프로젝트마다 고정 커밋을 복사해 쓰므로 `full`에서도 갱신하지 않습니다. 버전은 TigerKit을 갱신할 때 함께 바뀌고 기존 프로젝트의 사본은 그대로 남습니다.
 
-갱신이 끝나면 `check_backends.py --all`로 설치된 스킬이 쓰는 외부 도구의 새 버전을 함께 보여 줍니다. 7일이 지난 항목만 조회하고, 알릴 것이 없으면 표시하지 않습니다. 새 버전이 나오면 [새 버전 확인](../tk-skill-vet/references/external-tools.md#new-versions)에 따라 알리고, 교체나 [시험](../tk-skill-vet/references/trial-version.md)은 사용자가 요청할 때 진행합니다. 조회 실패는 갱신 결과에 영향을 주지 않습니다.
+갱신할 때마다 `check_backends.py --all`로 [새 버전](../tk-skill-vet/references/external-tools.md#new-versions)을 조회합니다. 이미 알린 버전은 다시 표시하지 않습니다. 설치된 픽셀 도구는 새 TigerKit이 검토한 커밋으로 별도 사본에서 시험하고 성공하면 자동 전환합니다. 미설치 도구, 직접 관리하는 서버와 모델, 기존 영상 프로젝트는 그대로 둡니다. 조회나 검증이 실패하면 원인을 알리고 해당 도구의 기존 버전을 유지합니다. TigerKit을 수정해 지원할 수 있는 문제라면 `tk-retro`로 상류 회고를 작성할지 제안하고 동의한 경우에만 작성합니다.
 
 새 영상은 Cinetic Studio로 만듭니다. 예전 도구인 ExplainRoo를 npm 전역으로 설치해 두었다면 `full`에서 함께 갱신합니다. 기본 영상 도구를 되돌리는 방법은 [ExplainRoo로 되돌리기](../tk-video/references/explainroo-rollback.md)에 있습니다.
 

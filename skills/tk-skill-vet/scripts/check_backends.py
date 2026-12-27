@@ -2,17 +2,16 @@
 """Tell the user about new versions of the external tools and models that skills use. Read-only.
 
   check_backends.py tk-video "Playwright CLI"   the tools this task uses, by skill or tool name
-  check_backends.py --all                       every installed skill
+  check_backends.py --all                       every installed skill, on each update
   check_backends.py --all --now                 look everything up again, for a maintainer
   check_backends.py --npm-paths                 npm tools that run from another Node installation
 
-Each skill lists its tools in backends.json. A tool is looked up when its checked_on date and the last
-lookup on this computer are both at least 7 days old, and one new version is reported once. No output
-means there is nothing to tell. A failed lookup never stops the task.
+Named checks inspect project trials locally. --all checks upstream on every update.
+--now also shows previously reported changes. Lookup failures keep the current version.
 
 A project that tries another version keeps it in .tigerkit/backend-trials.json:
-  {"trials": [{"name": "stable-diffusion.cpp", "version": "43c763e", "path": "/abs/sd-cli",
-               "verify": ["/abs/sd-cli", "--version"]}]}
+  {"trials": [{"name": "GitHub CLI", "version": "2.99.0", "path": "/abs/gh",
+               "verify": ["/abs/gh", "--version"]}]}
 Active trials are printed first. The exit code is 1 when a trial cannot run, so nobody falls back silently.
 """
 
@@ -34,7 +33,6 @@ import urllib.parse
 import urllib.request
 
 SKILLS = Path(__file__).resolve().parents[2]
-DAYS = 7
 KINDS = ("git", "npm", "pypi", "huggingface", "github-release", "tiger-audio")
 HELD_BY = {"git": "revision", "github-release": "version"}  # what a tiger-audio hold names
 LICENSES = {"license:apache-2.0", "license:mit"}
@@ -281,7 +279,7 @@ def problems(root=SKILLS):
 
 
 def stale(root=SKILLS):
-    limit = (TODAY - datetime.timedelta(days=DAYS)).isoformat()
+    limit = (TODAY - datetime.timedelta(days=7)).isoformat()
     return [f"{item['skill']} {item['name']}: {item['checked_on']}에 점검" for item in load_items(root)
             if item.get("checked_on", "9") < limit]
 
@@ -325,7 +323,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", nargs="*", help="skill or tool names")
     parser.add_argument("--all", action="store_true")
-    parser.add_argument("--now", action="store_true", help="ignore the 7 days and what was already reported")
+    parser.add_argument("--now", action="store_true", help="show previously reported changes too")
     parser.add_argument("--npm-paths", action="store_true")
     parser.add_argument("--work", type=Path, default=Path.cwd(), help="folder of the project; its parents are searched for .tigerkit too (default: current)")
     args = parser.parse_args()
@@ -339,7 +337,10 @@ def main():
     if unknown:
         parser.error("not in any backends.json: " + ", ".join(unknown))
     items = [item for item in items if args.all or {item["skill"], item["name"]} & set(args.names)]
-    failed = check_trials(args.work)
+    # Global updates must never run commands from a project trial file.
+    failed = not args.all and check_trials(args.work)
+    if not args.all and not args.now:
+        return int(failed)
 
     state_path = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "tiger-kit/backend-checks.json"
     try:
@@ -347,7 +348,6 @@ def main():
         looked, reported = dict(state["looked"]), list(state["reported"])
     except (OSError, ValueError, KeyError, TypeError):
         looked, reported = {}, []
-    limit = (TODAY - datetime.timedelta(days=DAYS)).isoformat()
 
     def last(item):
         return max(item.get("checked_on", ""), looked.get(key(item), ""))
@@ -360,7 +360,7 @@ def main():
 
     errors, told = [], False
     with ThreadPoolExecutor(8) as pool:
-        due = [item for item in items if args.now or last(item) <= limit]
+        due = list(items)
         lists = list(pool.map(lambda item: attempt(tiger_audio_items, item),
                               [item for item in due if item["kind"] == "tiger-audio"]))
         due = [item for item in due if item["kind"] != "tiger-audio"]
@@ -369,7 +369,7 @@ def main():
                 errors.append((item, error))
                 continue
             looked[key(item)] = TODAY.isoformat()
-            due += [pin for pin in pins if args.now or last(pin) <= limit]
+            due += pins
         for item, lines, error in pool.map(lambda item: attempt(lambda one: look_up(one, one["checked_on"] if args.now else last(one)), item), due):
             if error:
                 errors.append((item, error))
@@ -381,7 +381,7 @@ def main():
                     reported.append(mark)
                     told = True
     if told:
-        print("작업을 마칠 때 이 갱신을 요청하는 상류 회고(tk-retro)를 만들지 한 줄로 제안하세요.")
+        print("TigerKit 수정으로 호환성을 확보할 수 있으면 tk-retro 회고를 제안하고 동의한 경우에만 작성하세요.")
     for item, error in errors:
         print(f"{item['name']}: 새 버전을 조회하지 못했습니다 ({error}). 지금 버전으로 진행합니다.", file=sys.stderr)
     if due or lists:

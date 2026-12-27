@@ -1,0 +1,4 @@
+{
+  "version": 1,
+  "requires": ["tk-image", "tk-skill-vet", "tk-video", "tk-writing"]
+}

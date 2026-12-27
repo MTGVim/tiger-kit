@@ -12,6 +12,19 @@ SERVER = {"name": "test", "url": "http://127.0.0.1:1"}
 START = 1000.0  # a real monotonic clock is not at zero
 
 
+class Setup(unittest.TestCase):
+    def test_first_use_points_to_setup_before_model_selection(self):
+        with self.assertRaisesRegex(comfy.Fail, "/tk-image setup") as failure:
+            comfy.run_generate(mock.Mock(model=None), {"servers": []}, {})
+        self.assertEqual(failure.exception.code, 3)
+
+    def test_unreachable_server_reports_cause_and_recovery(self):
+        with mock.patch.object(comfy, "server_status", return_value={"reachable": False, "reason": "offline"}):
+            with self.assertRaisesRegex(comfy.Fail, "offline.*setup") as failure:
+                comfy.choose_server({"servers": [SERVER]}, {})
+        self.assertEqual(failure.exception.code, 3)
+
+
 class Wait(unittest.TestCase):
     def wait(self, answer, limit=600):
         """answer(second, path) stands in for the server. Returns wait()'s result or failure, and the seconds it took."""
