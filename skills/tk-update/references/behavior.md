@@ -19,7 +19,7 @@ TigerKit 갱신 화면에는 실행 모드, 단계별 진행·완료 상태, 전
 기본 갱신과 `full`은 [설치본 갱신 도우미](../scripts/update_backends.py)로 [새 버전](../../tk-skill-vet/references/external-tools.md#new-versions)을 매번 확인합니다. 미설치 도구는 처음 쓰는 작업에서 준비합니다. `dry-run`은 후보를 내려받거나 실행하지 않습니다.
 
 - Open Artifacts, Playwright CLI, ExplainRoo는 실행 중인 npm 전역 설치 경로를 확인합니다. 후보를 별도 폴더에 설치해 버전과 필수 명령을 검사하고 전환한 뒤에도 검사합니다.
-- GitHub CLI, gh-stack, Cua Driver는 출처, 배포 파일과 필수 명령을 검사합니다. 알 수 없는 설치 경로나 호환되지 않는 배포본은 변경하지 않습니다.
+- GitHub CLI, gh-stack, Cua Driver는 출처, 배포 파일과 필수 명령을 검사합니다. 알 수 없는 설치 경로나 호환되지 않는 배포본은 변경하지 않습니다. Homebrew로 설치한 GitHub CLI는 Homebrew 목록에 새 버전이 아직 없으면 목록을 한 번 갱신해 다시 확인합니다. 그래도 없거나 사용자가 버전을 고정했으면 내려받지 않고 보류로 알립니다.
 - Cinetic Studio와 Python 패키지는 함께 시험 렌더합니다. 통과하면 새 프로젝트에서 사용하고 기존 프로젝트의 사본은 유지합니다.
 
 <a id="user-guidance"></a>

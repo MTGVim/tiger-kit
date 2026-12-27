@@ -137,15 +137,25 @@ def promote(target, candidate, validate):
         backup.unlink()
 
 
+def brew_hold(latest):
+    """Why Homebrew cannot install this version now, or None. Its list trails GitHub's releases."""
+    for refresh in (False, True):
+        if refresh:
+            run("brew", "update")
+        info = json.loads(run("brew", "info", "--json=v2", "gh"))["formulae"][0]
+        if info["pinned"]:
+            return "Homebrew에서 버전을 고정해"
+        if info["versions"]["stable"] == latest:
+            return None
+    return f"Homebrew 목록의 버전이 {info['versions']['stable']}이라"
+
+
 def upgrade_brew(entry, latest, validate):
     old = entry.resolve().parents[1]
     prefix = old.parents[2]
     if (old.parent.name != "gh" or old.parent.parent.name != "Cellar"
             or entry != prefix / "bin/gh" or Path(run("brew", "--prefix", "gh").strip()).resolve() != old):
         raise ValueError("Homebrew gh 설치 경로를 확인할 수 없습니다.")
-    info = json.loads(run("brew", "info", "--json=v2", "gh"))["formulae"][0]
-    if info["pinned"] or info["versions"]["stable"] != latest:
-        raise ValueError("Homebrew gh가 고정됐거나 대상 버전이 다릅니다.")
     links = [entry, prefix / "opt/gh", prefix / "var/homebrew/linked/gh"]
     previous = {p: os.readlink(p) for p in links if p.is_symlink() and old in (p.resolve(), *p.resolve().parents)}
     try:
@@ -218,6 +228,9 @@ def _update(item, latest):
             before = version(entry, Path(home))
     if not re.fullmatch(r"\d+\.\d+\.\d+", before) or tuple(map(int, latest.split("."))) <= tuple(map(int, before.split("."))):
         raise ValueError("설치본보다 새 정식 버전이 아닙니다.")
+    if brew and (reason := brew_hold(latest)):
+        print(f"{name} {latest}: {reason} 갱신을 보류했습니다. 기존 {before}을 유지합니다.")
+        return
     original = target.stat()
     with tempfile.TemporaryDirectory(dir=None if brew else target.parent) as temp:
         work = Path(temp)

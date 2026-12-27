@@ -13,7 +13,10 @@ def output(*args):
 
 def other_packages(manager):
     if manager == "npm":
-        packages = json.loads(output("npm", "ls", "-g", "--depth=0", "--json"))["dependencies"]
+        # npm ls exits 1 for any oddity in the tree and still prints the list; a real failure prints no list.
+        listed = subprocess.run(["npm", "ls", "-g", "--depth=0", "--json"], stdout=subprocess.PIPE, text=True)
+        tree = json.loads(listed.stdout)
+        packages = tree["dependencies"] if listed.returncode else tree.get("dependencies", {})  # none installed
         return ["npm", "update", "-g", "--"], [name for name in packages if name not in COMMANDS]
     if manager == "brew":
         subprocess.run(["brew", "update"], check=True)
