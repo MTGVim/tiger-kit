@@ -2,7 +2,9 @@
 
 새 영상의 기본 제작 경로입니다. [콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행하고, 도구와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 기본값을 되돌리는 방법은 [ExplainRoo로 되돌리기](../explainroo-rollback.md)에 있습니다.
 
-Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3f7836b6b7b49f09c4b9768d8930b1ca8004164b/skills/cinetic-studio)의 `cinetic-studio` 폴더만 씁니다. 프로젝트 도우미가 이 폴더를 영상 프로젝트의 `vendor/`에 복사하고 전체 파일의 지문을 확인합니다. 저장소를 플러그인으로 설치하면 Remotion을 쓰는 Cinetic 2까지 들어오므로 영상 프로젝트마다 이 폴더만 복사합니다.
+처음에는 [기본 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3f7836b6b7b49f09c4b9768d8930b1ca8004164b/skills/cinetic-studio)의 `cinetic-studio` 폴더만 씁니다. 프로젝트 도우미가 이 폴더를 영상 프로젝트의 `vendor/`에 복사하고 전체 파일의 지문을 확인합니다. 저장소를 플러그인으로 설치하면 Remotion을 쓰는 Cinetic 2까지 들어오므로 영상 프로젝트마다 이 폴더만 복사합니다.
+
+`tk-update`는 기존 사용자에게 [갱신 도우미](../video/scripts/update_cinetic.py)를 실행합니다. 사용자별 설정이 아직 없으면 기본 Python 패키지 네 가지를 uv로 오프라인에서 불러올 수 있는 환경을 기존 사용 환경으로 판단합니다. GitHub 최신 커밋과 Python 3.12에서 함께 설치 가능한 최신 PyPI 휠을 임시 환경에 준비합니다. macOS의 sandbox-exec 또는 Linux의 bubblewrap으로 네트워크를 차단하고 스틸 한 장을 렌더합니다. 검증을 통과하면 커밋, 지문과 패키지 버전을 `~/.local/share/tigerkit/cinetic/current.json`에 함께 교체합니다. 격리 도구가 없거나 검사에 실패하면 기존 버전을 유지합니다.
 
 ## 파일 위치
 
@@ -33,7 +35,7 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
    python3 <tk-video>/references/video/scripts/make_film_project.py film --backend cinetic --timeline timeline.json --size 16:9 --title "제목"
    ```
 
-   `vendor/cinetic-studio/`, 한글 글꼴, 실행 파일 `film.py`, 시각표 `timing.py`, 장면마다 빈 함수가 있는 `scenes.py`가 생깁니다. 크기는 `16:9`, `9:16`(`shorts`), `1:1`을 지원합니다. 기본 실행은 GitHub에서 고정 커밋을 내려받습니다. 이미 만든 프로젝트가 있으면 `--cinetic <그 프로젝트>/vendor/cinetic-studio`로 내려받기를 생략합니다. 어느 경로든 지문이 다르면 중단합니다. 새 버전을 시험하는 `--cinetic-ref <전체 커밋>`만 예외입니다. 이 옵션은 새로 만드는 프로젝트에만 적용되고, 넣은 커밋과 지문을 `vendor/cinetic.json`에 기록합니다. 다른 프로젝트와 설치된 스킬은 그대로입니다. 대사나 장면 길이를 고치면 같은 명령을 다시 실행합니다. 이때는 `film.py`와 `timing.py`만 바뀌고 `scenes.py`와 추가한 파일은 그대로 남습니다.
+   `vendor/cinetic-studio/`, 한글 글꼴, 실행 파일 `film.py`, 시각표 `timing.py`, 장면마다 빈 함수가 있는 `scenes.py`가 생깁니다. 크기는 `16:9`, `9:16`(`shorts`), `1:1`을 지원합니다. 새 프로젝트는 GitHub에서 이 컴퓨터가 마지막으로 검증한 커밋을 내려받습니다. 이미 만든 프로젝트가 있으면 `--cinetic <그 프로젝트>/vendor/cinetic-studio`로 내려받기를 생략합니다. 재사용 사본은 그 프로젝트의 `vendor/cinetic.json`에 적힌 커밋과 지문으로 검사하고, 활성 버전이 달라도 그 사본을 유지합니다. 기록과 지문이 다르면 그 사본은 버립니다. 에이전트는 `--cinetic`을 빼고 같은 명령을 다시 실행해, 지금 검증된 Cinetic으로 새 프로젝트를 만듭니다. 다시 받아야 하면 [외부 도구 준비](../../../tk-skill-vet/references/external-tools.md)의 승인 기준을 적용합니다. 복구는 에이전트가 수행합니다. 새 버전을 시험하는 `--cinetic-ref <전체 커밋>`만 예외입니다. 이 옵션은 새로 만드는 프로젝트에만 적용되고, 넣은 커밋과 지문을 `vendor/cinetic.json`에 기록합니다. 다른 프로젝트와 설치된 스킬은 그대로입니다. 대사나 장면 길이를 고치면 같은 명령을 다시 실행합니다. 이때는 `timing.py`만 바뀌고 기존 프로젝트의 실행 파일과 패키지 버전은 그대로 남습니다.
 
 ## 장면 작성
 
@@ -47,7 +49,7 @@ Cinetic은 [고정 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3
 | `s.image(배열, x, y, 너비, 높이)` | RGB 또는 RGBA `uint8` 배열을 그림. 3D 화면을 합성할 때 사용 |
 
 - `from film import paint`로 색 붓을, `import stage as st`로 Cinetic의 시간 곡선과 도형 변환을, `import fx`로 장면 효과를 가져옵니다. 화면은 받은 시각만으로 정하고 이전 프레임이나 난수의 현재 상태에 기대지 않습니다.
-- 한글은 `s.text`로 그립니다. 고정한 `skia-python` 144.1과 Cinetic의 `lettering.py`를 그대로 쓰면 공백 뒤의 글자가 한 칸씩 밀리고 마지막 글자가 사라집니다. `film.py`가 이 문제를 고친 뒤 글자를 배치합니다. `lettering`을 직접 쓸 때도 `film.py`로 실행하면 같은 보정이 적용됩니다. 굵은 글꼴이나 다른 글꼴은 `fonts/`에 넣고 `font=`에 경로를 지정합니다. Cinetic 문서와 달리 명조와 필기체도 쓸 수 있으며, 가는 획이 읽히는지 스틸로 확인합니다. 글꼴에 없는 글자는 오류로 알려 줍니다.
+- 한글은 `s.text`로 그립니다. 기본 `skia-python` 144.1과 Cinetic의 `lettering.py`를 그대로 쓰면 공백 뒤의 글자가 한 칸씩 밀리고 마지막 글자가 사라집니다. `film.py`가 이 문제를 고친 뒤 글자를 배치합니다. `lettering`을 직접 쓸 때도 `film.py`로 실행하면 같은 보정이 적용됩니다. 굵은 글꼴이나 다른 글꼴은 `fonts/`에 넣고 `font=`에 경로를 지정합니다. Cinetic 문서와 달리 명조와 필기체도 쓸 수 있으며, 가는 획이 읽히는지 스틸로 확인합니다. 글꼴에 없는 글자는 오류로 알려 줍니다.
 - 빠르게 움직이는 화면은 `scenes.py`에 `SAMPLES = 2`처럼 적어 프레임마다 여러 시각을 겹쳐 그립니다. 그만큼 렌더 시간이 늘어납니다.
 - 연출은 `vendor/cinetic-studio/`의 문서에서 필요한 절만 읽습니다. 새 영상의 전환과 효과는 `references/effects.md`, 글자 움직임은 `references/type-and-vfx.md`, 제품 소개는 `references/launch.md`, 화면 조작 설명은 `references/directing.md`에 있습니다. 음성·음악·자막·합성 고지와 최종 조립에는 이 문서와 TigerKit의 기준을 우선 적용합니다. 설명 영상에서는 Cinetic이 권하는 빠른 편집보다 대사를 듣고 화면을 이해하는 시간을 먼저 확보합니다.
 

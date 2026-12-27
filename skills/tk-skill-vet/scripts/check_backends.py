@@ -342,6 +342,12 @@ def main():
     if not args.all and not args.now:
         return int(failed)
 
+    scan(items, args.now)
+    return int(failed)
+
+
+def scan(items, now=False):
+    """Report changes for these entries only. Never install anything."""
     state_path = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "tiger-kit/backend-checks.json"
     try:
         state = json.loads(state_path.read_text(encoding="utf-8"))
@@ -370,13 +376,13 @@ def main():
                 continue
             looked[key(item)] = TODAY.isoformat()
             due += pins
-        for item, lines, error in pool.map(lambda item: attempt(lambda one: look_up(one, one["checked_on"] if args.now else last(one)), item), due):
+        for item, lines, error in pool.map(lambda item: attempt(lambda one: look_up(one, one["checked_on"] if now else last(one)), item), due):
             if error:
                 errors.append((item, error))
                 continue
             looked[key(item)] = TODAY.isoformat()
             for mark, line in lines:
-                if args.now or mark not in reported:
+                if now or mark not in reported:
                     print(line)
                     reported.append(mark)
                     told = True
@@ -393,7 +399,6 @@ def main():
             fresh.replace(state_path)
         except OSError as error:
             print(f"조회 기록을 저장하지 못했습니다 ({error}).", file=sys.stderr)
-    return int(failed)
 
 
 if __name__ == "__main__":

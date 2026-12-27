@@ -13,7 +13,7 @@ for arg in "$@"; do
         --pretty) ;; # Previous aliases may still pass this display flag.
         -h|--help)
             printf '%s\n' '사용법: tk-update [-f|--force] [--full] [--dry-run]' \
-                '  기본: TigerKit, 공통 사용자 지침, 설치된 픽셀 도구와 uv로 설치한 tiger-audio 갱신' \
+                '  기본: TigerKit, 공통 사용자 지침, 설치된 외부 도구와 uv로 설치한 tiger-audio 갱신' \
                 '  --full: 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 sync.d 스크립트 실행'
             exit 0 ;;
         *) printf '알 수 없는 옵션: %s\n' "$arg" >&2; exit 2 ;;
@@ -79,10 +79,6 @@ overlaps_full_step() {
     grep -av '^[[:space:]]*#' "$1" | grep -aqE "(^|[^[:alnum:]_-])($covered)"
 }
 
-update_brew() {
-    brew update && brew upgrade --no-ask
-}
-
 update_tigerkit() {
     local -a install_status
     local before
@@ -100,17 +96,6 @@ update_tigerkit() {
     fi
     if [[ -z "$before" ]] || ! node "$skills_script" --summarize-tigerkit 2>/dev/null <<< "$before"; then
         printf '  설치 장부에서 추가·변경된 스킬을 확인하지 못했습니다.\n'
-    fi
-}
-
-# 외부 도구의 새 버전은 알리기만 하고 갱신 결과를 바꾸지 않는다.
-show_backends() {
-    local title="$1" script="$script_dir/../../tk-skill-vet/scripts/check_backends.py" found
-    shift
-    if "$dry_run" || [[ ! -f "$script" ]]; then return 0; fi
-    found=$(python3 -B "$script" "$@") || :
-    if [[ -n "$found" ]]; then
-        printf '\n%s▸ %s%s\n  %s\n' "$accent" "$title" "$reset" "${found//$'\n'/$'\n'  }"
     fi
 }
 
@@ -200,19 +185,18 @@ if command -v npx >/dev/null 2>&1; then
     fi
 fi
 
+if "$tigerkit_ready"; then
+    run_step '설치된 외부 도구 검증 및 갱신' python3 -B "$script_dir/update_backends.py"
+else
+    skip_step 'TigerKit 설치본을 확인하지 못해 외부 도구를 갱신하지 않았습니다.'
+fi
+
 if "$full"; then
     if command -v bun >/dev/null 2>&1; then run_full_step 'bun upgrade' 'Bun' bun upgrade; fi
-    if command -v brew >/dev/null 2>&1; then
-        if "$dry_run"; then
-            run_step 'Homebrew 목록' brew update
-            run_full_step 'brew upgrade' 'Homebrew 패키지' brew upgrade --no-ask
-        else
-            run_full_step 'brew upgrade' 'Homebrew' update_brew
-        fi
-    fi
-    if command -v gh >/dev/null 2>&1; then run_full_step 'gh extension upgrade --all' 'GitHub CLI 확장' gh extension upgrade --all; fi
+    if command -v brew >/dev/null 2>&1; then run_full_step 'brew upgrade' 'Homebrew' python3 -B "$script_dir/update_others.py" brew; fi
+    if command -v gh >/dev/null 2>&1; then run_full_step 'gh extension upgrade' 'GitHub CLI 확장' python3 -B "$script_dir/update_others.py" gh; fi
     if command -v rustup >/dev/null 2>&1; then run_full_step 'rustup update' 'Rust' rustup update; fi
-    if command -v npm >/dev/null 2>&1; then run_full_step 'npm update -g' '전역 npm 패키지' npm update -g; show_backends '다른 Node에 설치된 npm 도구' --npm-paths; fi
+    if command -v npm >/dev/null 2>&1; then run_full_step 'npm update -g' '전역 npm 패키지' python3 -B "$script_dir/update_others.py" npm; fi
 
     extensions="$HOME/.config/tiger-kit/sync.d"
     if [[ -d "$extensions" && -O "$extensions" && ! -L "$extensions" ]]; then
@@ -230,15 +214,6 @@ if "$full"; then
     fi
 fi
 
-pixel="$script_dir/../../tk-pixel/scripts/pixel.py"
-if "$tigerkit_ready" && [[ -f "$pixel" ]]; then
-    if "$dry_run"; then
-        printf '\n  설치된 픽셀 도구만 검증 후 갱신하고 외부 도구의 최신 버전을 조회합니다.\n'
-    elif ! python3 -B "$pixel" update-installed; then
-        failed+=('픽셀 도구 호환성 검사와 갱신')
-    fi
-fi
-show_backends '스킬이 쓰는 외부 도구' --all
 python3 -B "$script_dir/retired_items.py" || :
 
 if (( ${#failed[@]} )); then

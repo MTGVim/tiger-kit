@@ -3,7 +3,7 @@
 
 A new project uses DEFAULT_BACKEND; --backend picks the other one. A folder this script made keeps its backend.
 cinetic: pinned Cinetic Studio tools in vendor/, the Korean font, film.py, timing.py and starter scenes.py.
-  A later run rewrites only film.py and timing.py.
+  A later run rewrites only timing.py.
 explainroo: video.json, a Korean look with the bundled font, script.md and timing.js; write scenes.js next.
   A later run changes only the scene lengths in script.md and timing.js.
 --check: without making anything, check what a cinetic project needs here (uv with film.py's pinned
@@ -34,6 +34,54 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 CINETIC = next(item for item in json.loads(
     (Path(__file__).resolve().parents[3] / "backends.json").read_text(encoding="utf-8"))["backends"]
     if item["name"] == "Cinetic Studio")
+ACTIVE = Path.home() / ".local/share/tigerkit/cinetic/current.json"
+TEMPLATE = ASSETS / "cinetic/film.py"
+
+
+def active_version():
+    if not ACTIVE.exists():
+        return CINETIC
+    active = json.loads(ACTIVE.read_text(encoding="utf-8"))
+    names = set(re.findall(r'"([\w-]+)==', TEMPLATE.read_text(encoding="utf-8")))
+    if (not isinstance(active, dict) or not re.fullmatch("[0-9a-f]{40}", str(active.get("revision")))
+            or not re.fullmatch("[0-9a-f]{64}", str(active.get("digest")))
+            or not isinstance(active.get("packages"), dict) or set(active["packages"]) != names
+            or not all(isinstance(v, str) and re.fullmatch(r"\d+(?:\.\d+)+", v) for v in active["packages"].values())):
+        raise ValueError(f"invalid Cinetic version in {ACTIVE}")
+    return active
+
+
+def film_source(version):
+    source = TEMPLATE.read_text(encoding="utf-8")
+    for package, pin in version.get("packages", {}).items():
+        source = re.sub(rf'"{re.escape(package)}==[^"]+"', f'"{package}=={pin}"', source)
+    return source
+
+
+def recorded_copy(source):
+    """Return the version recorded next to a project's vendor/cinetic-studio copy."""
+    meta = Path(source).resolve().parent / "cinetic.json"
+    if not meta.is_file() or meta.is_symlink():
+        return None
+    data = json.loads(meta.read_text(encoding="utf-8"))
+    if (not isinstance(data, dict) or not re.fullmatch("[0-9a-f]{40}", str(data.get("revision")))
+            or not re.fullmatch("[0-9a-f]{64}", str(data.get("digest")))):
+        raise ValueError(f"invalid Cinetic version in {meta}")
+    return data
+
+
+def selected_version(source, ref, candidate=None):
+    if candidate:
+        return candidate
+    if ref:
+        return CINETIC
+    if source:
+        recorded = recorded_copy(source)
+        if recorded:
+            return recorded
+    return active_version()
+
+
 CINETIC_FONT = ASSETS / "pretendard/pretendard-regular.otf"
 CINETIC_SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "shorts": (1080, 1920), "1:1": (1080, 1080)}
 CINETIC_MARK = "# Made by make_film_project.py from the timeline. Run it again instead of editing.\n"
@@ -64,9 +112,10 @@ def schedule(timeline, ffmpeg, backend):
     return data
 
 
-def cinetic_files(source, ref):
+def cinetic_files(source, ref, version=None):
     """Read cinetic-studio from a folder or from GitHub, and check every byte unless ref asks for another commit."""
-    commit = ref or CINETIC["revision"]
+    version = version or selected_version(source, ref)
+    commit = ref or version["revision"]
     if source:
         root = source.resolve()
         files = {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*")
@@ -79,16 +128,22 @@ def cinetic_files(source, ref):
             prefix = f"cinetic-{commit}/{CINETIC['path']}/"
             files = {item.name[len(prefix):]: archive.extractfile(item).read() for item in archive
                      if item.isfile() and item.name.startswith(prefix)}
+    if any(not name or Path(name).is_absolute() or ".." in Path(name).parts for name in files):
+        raise ValueError("unsafe Cinetic archive path")
     digest = hashlib.sha256("".join(
         f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files)).encode()).hexdigest()
-    if not files or not ref and digest != CINETIC["digest"]:
-        raise ValueError(f"{source or 'the download'} is not cinetic-studio at {commit[:12]} (digest {digest[:12]})")
+    if not files or not ref and digest != version["digest"]:
+        detail = f"{source or 'the download'} is not cinetic-studio at {commit[:12]} (digest {digest[:12]})"
+        if source:
+            detail += "; discard this copy and recreate without --cinetic"
+        raise ValueError(detail)
     return files, {"revision": commit, "digest": digest}
 
 
 def check_cinetic(source):
     """One line per need of a cinetic project, without installing or downloading anything."""
-    head = (ASSETS / "cinetic/film.py").read_text(encoding="utf-8").split("# ///")[1]
+    version = selected_version(source, None)
+    head = film_source(version).split("# ///")[1]
     pins = re.findall(r'"([^"]+==[^"]+)"', head)
     results = {"uv": shutil.which("uv")}
     if results["uv"]:
@@ -118,7 +173,7 @@ def check_cinetic(source):
             results["cinetic"] = None
             results["cinetic_error"] = str(error)
     else:
-        results["cinetic"] = "will download " + CINETIC["revision"][:12] + " from GitHub"
+        results["cinetic"] = "will download " + version["revision"][:12] + " from GitHub"
     ready = results.get("packages") == "ready" and all(
         results.get(key) for key in ("uv", "ffmpeg", "ffprobe", "libx264", "cinetic"))
     return ready, results
@@ -132,15 +187,17 @@ def write_cinetic_times(film, data, size):
     (film / "timing.py").write_text(
         f"{CINETIC_MARK}WIDTH, HEIGHT, FPS = {size[0]}, {size[1]}, {data['fps']}\n"
         f"DURATION = {data['duration_s']}\nSCENES = {{\n{scenes}}}\n", encoding="utf-8")
-    shutil.copyfile(ASSETS / "cinetic/film.py", film / "film.py")
 
 
-def create_cinetic(film, data, title, size, source, ref):
+def create_cinetic(film, data, title, size, source, ref, *, candidate=None):
     if not title:
         raise ValueError("a new project needs --title")
     if size not in CINETIC_SIZES:
         raise ValueError(f"--size for cinetic is one of {', '.join(CINETIC_SIZES)}, not {size}")
-    files, version = cinetic_files(source, ref)
+    selected = selected_version(source, ref, candidate)
+    files, version = cinetic_files(source, ref, selected)
+    if "packages" in selected:
+        version["packages"] = selected["packages"]
     with tempfile.TemporaryDirectory(prefix=".film-", dir=film.parent) as tmp:
         made = Path(tmp) / "film"
         for name, content in files.items():
@@ -156,6 +213,7 @@ def create_cinetic(film, data, title, size, source, ref):
         (made / "scenes.py").write_text(
             f'"""{title.replace(chr(92), "").replace(chr(34), "")}\n\nOne function per scene. c is the Skia canvas at full size; '
             's has t, T, frame, at, duration, text() and image()."""\n' + starters, encoding="utf-8")
+        (made / "film.py").write_text(film_source(selected), encoding="utf-8")
         write_cinetic_times(made, data, CINETIC_SIZES[size])
         made.rename(film)
 

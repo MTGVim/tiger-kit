@@ -22,7 +22,7 @@ tiger-audio를 사용하거나 후보로 검토할 때 [tk-audio의 읽기 전�
 
 - `uv`와 `packages`: `film.py`는 uv로 Python 3.12와 머리말에 고정한 `numpy`, `opencv-python-headless`, `skia-python`, `uharfbuzz`를 실행합니다. `packages`가 `ready`가 아니면 첫 실행에서 PyPI와 uv의 Python 배포처에서 내려받습니다.
 - `ffmpeg`, `ffprobe`, `libx264`: Cinetic의 렌더러가 PATH의 두 명령을 이름으로 실행합니다.
-- `cinetic`: `--cinetic` 사본의 지문이 고정 커밋과 같은지, 사본이 없으면 [프로젝트 도우미](motion/cinetic.md)가 GitHub에서 내려받는다는 사실입니다. 사본은 영상 프로젝트 안에만 둡니다.
+- `cinetic`: `--cinetic` 사본의 지문이 그 프로젝트 `vendor/cinetic.json`과 같은지, 사본이 없으면 [프로젝트 도우미](motion/cinetic.md)가 GitHub에서 이 컴퓨터의 활성 커밋을 내려받는다는 사실입니다. 사본은 영상 프로젝트 안에만 둡니다. 지문이 다르면 그 사본을 버리고 `--cinetic` 없이 다시 점검합니다. 활성 커밋을 받아야 하면 아래 승인 기준을 적용합니다. 복구는 에이전트가 수행합니다.
 
 패키지나 `cinetic-studio`를 새로 내려받아야 하면 출처와 위치를 알리고 [외부 도구 준비](../../tk-skill-vet/references/external-tools.md)의 승인 기준을 적용합니다. 화면은 CPU로 그리므로 GPU와 브라우저는 필요하지 않습니다. 3D가 있으면 대표 장면 1초를 렌더한 시간으로 전체 시간을 어림합니다. Python 패키지 버전은 `film.py` 첫머리에 고정돼 있어 같은 프로젝트는 같은 버전으로 다시 렌더합니다.
 

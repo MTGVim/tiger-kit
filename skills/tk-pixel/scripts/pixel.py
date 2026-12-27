@@ -19,19 +19,31 @@ def run(*args, cwd=None):
     return subprocess.check_output(args, cwd=cwd, text=True, timeout=120).strip()
 
 
+def dirty(path):
+    """Return checkout changes, ignoring bytecode caches created by normal imports."""
+    leftover = []
+    for line in run("git", "status", "--porcelain", "--untracked-files=all", "--ignored", cwd=path).splitlines():
+        name = line[3:] if len(line) > 3 else line
+        parts = Path(name).parts
+        if "__pycache__" in parts or name.endswith(".pyc"):
+            continue
+        leftover.append(line)
+    return leftover
+
+
 def verify(path, rev):
     if not (path / ".git").is_dir() or path.is_symlink():
         raise ValueError("독립된 설치 사본이 필요합니다.")
-    if run("git", "rev-parse", "HEAD", cwd=path) != rev or run(
-        "git", "status", "--porcelain", "--untracked-files=all", "--ignored", cwd=path
-    ):
+    top = Path(run("git", "rev-parse", "--show-toplevel", cwd=path)).resolve()
+    if top != path.resolve() or run("git", "rev-parse", "HEAD", cwd=path) != rev or dirty(path):
         raise ValueError("설치 사본이 검증한 커밋과 다릅니다.")
 
 
-def check(name, path):
-    """Run an offline fixture only on the reviewed revision."""
+def check(name, path, revision=None):
+    """Run an offline fixture on the requested revision."""
     path = path.absolute()
-    verify(path, TOOLS[name]["revision"])
+    revision = revision or TOOLS[name]["revision"]
+    verify(path, revision)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         if name == "pixelfx":
@@ -53,25 +65,35 @@ def check(name, path):
             png = folder / "clean.png"
         if not png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
             raise ValueError("PNG 생성 실패")
-    verify(path, TOOLS[name]["revision"])
+    verify(path, revision)
     return path
 
 
-def install(name):
+def latest(name):
+    found = run("git", "ls-remote", TOOLS[name]["source"], "HEAD").split()
+    if not found or not re.fullmatch("[0-9a-f]{40}", found[0]):
+        raise ValueError("최신 커밋을 확인할 수 없습니다.")
+    return found[0]
+
+
+def install(name, revision=None):
     item = TOOLS[name]
+    revision = revision or item["revision"]
+    if not re.fullmatch("[0-9a-f]{40}", revision):
+        raise ValueError("설치할 커밋을 확인할 수 없습니다.")
     base = ROOT / name
     base.mkdir(parents=True, exist_ok=True)
-    dest = base / item["revision"]
+    dest = base / revision
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         if not dest.exists():
             stage = Path(tmp) / "candidate"
             run("git", "init", "-q", stage)
-            run("git", "fetch", "-q", "--depth=1", item["source"], item["revision"], cwd=stage)
+            run("git", "fetch", "-q", "--depth=1", item["source"], revision, cwd=stage)
             run("git", "checkout", "-q", "--detach", "FETCH_HEAD", cwd=stage)
-            check(name, stage)
+            check(name, stage, revision)
             stage.rename(dest)
         else:
-            check(name, dest)
+            check(name, dest, revision)
         link = Path(tmp) / "current"
         link.symlink_to(dest.name)
         current = base / "current"
@@ -99,8 +121,9 @@ def update_installed():
             continue
         try:
             previous = status(name)
-            if previous.name != item["revision"]:
-                print(f"{name}: {previous.name[:8]} → {install(name).name[:8]}")
+            revision = latest(name)
+            if previous.name != revision:
+                print(f"{name}: {previous.name[:8]} → {install(name, revision).name[:8]}")
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
             failed = True
             print(f"{name} 갱신 실패, 기존 버전 유지. {exc}", file=sys.stderr)

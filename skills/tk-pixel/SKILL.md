@@ -29,7 +29,7 @@ metadata:
 먼저 [외부 도구 준비](../tk-skill-vet/references/external-tools.md)를 적용합니다. 아래 명령의 `P`는 설치된 이 스킬의 [도우미](scripts/pixel.py) 절대 경로입니다. 도트 보정에는 Python 3와 Pillow, 효과에는 Node.js 18 이상이 필요합니다. 두 도구 모두 Git을 씁니다.
 
 1. 요청에 필요한 도구만 `python3 "$P" status pixel-art-studio` 또는 `python3 "$P" status pixelfx`로 확인합니다. 설치된 경로를 사용합니다.
-2. 없으면 [장부](backends.json)의 출처와 커밋을 [정적 검토](../tk-skill-vet/references/workflow.md)하고 필요한 설치와 다운로드 승인을 확인합니다. 승인 후 `python3 "$P" install <도구명>`으로 처음 쓸 때만 받습니다. 검증에 실패하면 기존 버전을 유지하고 누락된 조건을 안내합니다. 두 도구는 전역 스킬로 등록하지 않습니다.
+2. 없으면 [장부](backends.json)의 출처와 커밋을 [정적 검토](../tk-skill-vet/references/workflow.md)하고 필요한 설치와 다운로드 승인을 확인합니다. 승인 후 `python3 "$P" install <도구명>`으로 처음 쓸 때만 받습니다. 이후 `tk-update`는 상류 최신 커밋을 검사해 통과하면 전환하고, 실패하면 기존 버전을 유지합니다. 두 도구는 전역 스킬로 등록하지 않습니다.
 3. 프로젝트 최상위에서 `python3 "$P" profile`로 기존 설정을 확인합니다. 처음 제작할 때 대표 에셋의 실제 픽셀 격자와 색상, 화면 표시 크기와 게임의 재생 속도를 확인합니다. 원본이 없으면 첫 완성본을 기준으로 삼습니다. 아래처럼 확인한 값만 저장합니다. 전체 색 수와 스프라이트마다 허용할 색 수를 구분합니다.
 
 ```bash

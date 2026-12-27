@@ -18,7 +18,7 @@
   uv run --no-project film.py render picture.mp4              the whole picture, without sound,
                                                               and this project's code in .source/picture.mp4/
 
-Made by make_film_project.py, which writes this file again on every run. Edit scenes.py instead.
+Made by make_film_project.py, which keeps this file on timeline refresh. Edit scenes.py instead.
 """
 
 import argparse

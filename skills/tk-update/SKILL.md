@@ -1,6 +1,6 @@
 ---
 name: tk-update
-description: "TigerKit, 공통 사용자 지침과 uv로 설치한 tiger-audio를 갱신합니다. full로 호출하면 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 갱신 스크립트를 실행합니다."
+description: "TigerKit과 공통 사용자 지침, 설치된 외부 도구를 갱신합니다. full로 호출하면 타사 전역 스킬과 패키지 관리자도 갱신하고 사용자 갱신 스크립트를 실행합니다."
 argument-hint: "[full | force | dry-run | alias]"
 metadata:
   tigerkit:
@@ -24,7 +24,7 @@ metadata:
 /tk-update alias
 ```
 
-- 인자 없이 호출하면 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. 외부 도구의 최신 버전을 매번 조회하고, 설치된 픽셀 도구는 검토한 버전으로 호환성 검사를 통과하면 갱신합니다. `full`은 설치된 타사 전역 스킬과 도구도 갱신합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
+- 인자 없이 호출하면 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. 외부 도구의 최신 버전을 매번 조회하고, 설치된 제작·검증 도구와 GitHub 도구는 호환성 검사를 통과하면 자동으로 갱신합니다. `full`은 설치된 타사 전역 스킬과 도구도 갱신합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
 - `alias`는 터미널에서 같은 스크립트를 호출하는 별칭을 설정합니다.
 
 처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills@latest add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. 새 리비전의 TigerKit은 전체 스킬을 지정한 세 호스트에 추가합니다. 이후 Skills CLI가 설치본을 확인하는 범위는 기본 실행에서 TigerKit 저장소이고, `full`에서는 모든 전역 스킬입니다. Skills CLI가 원본에서 삭제됐다고 보고한 스킬은 설치 장부와 대조한 뒤 자동으로 정리합니다. 설치 사본은 사용자 수정까지 포함해 `$XDG_STATE_HOME/tiger-kit/retired-skills/`(기본 위치 `~/.local/state/tiger-kit/retired-skills/`)에 먼저 백업합니다. 각 백업의 `restore.json`에서 원래 위치를 확인할 수 있습니다. 백업에 실패하거나 설치 대상이 바뀌면 해당 사본을 보존합니다. 기존 음성·음악·효과음 스킬은 해당 설치 위치마다 `tk-audio`가 등록되고 `tiger-audio` 0.0.3 이상을 실행할 수 있을 때 정리합니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
@@ -33,7 +33,7 @@ TigerKit 갱신 화면에는 실행 모드, 단계별 진행·완료 상태, 전
 
 Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 실행합니다. [TigerKit 지원 환경](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0034-use-wsl-on-windows.md)
 
-`--full`은 설치된 Bun, Homebrew, GitHub CLI 확장, Rustup, 전역 npm 패키지를 각 관리자로 갱신합니다. `tk-verify`의 기본 브라우저 도구인 `playwright-cli`도 여기에 들어갑니다. npm 갱신 뒤에는 스킬이 쓰는 npm 도구가 지금 Node의 전역 폴더 밖에서 실행되는지 확인합니다. 밖에 있으면 경로와 버전, 다시 설치할 명령을 보여 주고 자동으로 옮기지는 않습니다. 마지막에 `~/.config/tiger-kit/sync.d/`에서 사용자 소유의 실행 가능한 일반 파일을 파일명 순으로 실행합니다. 앞 단계와 같은 갱신 명령이 든 파일은 이름 옆에 `기본 단계와 겹침`을 표시하고 그대로 실행합니다. CodeGraph나 Oh My Zsh를 별도 방식으로 설치한 경우에는 [사용자 갱신 스크립트](references/user-updates.md)를 참고합니다.
+`--full`은 설치된 Bun, Homebrew, GitHub CLI 확장, Rustup, 전역 npm 패키지를 각 관리자로 갱신합니다. 기본 단계에서 검증하는 도구는 일괄 갱신에서 제외해 보류한 버전을 덮어쓰지 않습니다. 마지막에 `~/.config/tiger-kit/sync.d/`에서 사용자 소유의 실행 가능한 일반 파일을 파일명 순으로 실행합니다. 앞 단계와 같은 갱신 명령이 든 파일은 이름 옆에 `기본 단계와 겹침`을 표시하고 그대로 실행합니다. CodeGraph나 Oh My Zsh를 별도 방식으로 설치한 경우에는 [사용자 갱신 스크립트](references/user-updates.md)를 참고합니다.
 
 기본 갱신과 `full`은 uv의 도구 목록에 있는 `tiger-audio`만 `uv tool upgrade tiger-audio`로 갱신합니다. `dry-run`은 대상과 명령을 미리 보여 줍니다. 처음 설치하거나 모델을 준비할 때는 [tk-audio](../tk-audio/SKILL.md)를 사용합니다. 다른 방식으로 설치한 CLI는 그 설치 방식으로 갱신합니다.
 
@@ -43,13 +43,17 @@ Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 �
 
 갱신과 미리보기가 끝날 때 이번 버전이 쓰지 않는 사용자 설정 파일의 값, 파일과 확장이 남아 있으면 위치와 제거 명령을 보여 줍니다. 자동으로 지우지 않으며, 남은 것이 없으면 표시하지 않습니다. 사용자가 승인한 항목만 표시된 명령으로 제거합니다. 설정값은 명령 끝의 키 목록에서 승인받은 키만 남겨 실행합니다.
 
-## 따로 관리하는 도구
+## 외부 도구의 자동 갱신
 
-미설치 외부 도구는 실제로 사용할 작업의 담당 스킬에서 확인합니다. Open Artifacts도 [등록·조회가 필요할 때](../tk-artifacts/references/library.md#open-artifacts-준비와-복구) 확인합니다. 영상 도구인 Cinetic Studio는 영상 프로젝트마다 고정 커밋을 복사해 쓰므로 `full`에서도 갱신하지 않습니다. 버전은 TigerKit을 갱신할 때 함께 바뀌고 기존 프로젝트의 사본은 그대로 남습니다.
+기본 갱신과 `full`은 [설치본 갱신 도우미](scripts/update_backends.py)로 [새 버전](../tk-skill-vet/references/external-tools.md#new-versions)을 매번 확인합니다. 미설치 도구는 처음 쓰는 작업에서 준비합니다. `dry-run`은 후보를 내려받거나 실행하지 않습니다.
 
-갱신할 때마다 `check_backends.py --all`로 [새 버전](../tk-skill-vet/references/external-tools.md#new-versions)을 조회합니다. 이미 알린 버전은 다시 표시하지 않습니다. 설치된 픽셀 도구는 새 TigerKit이 검토한 커밋으로 별도 사본에서 시험하고 성공하면 자동 전환합니다. 미설치 도구, 직접 관리하는 서버와 모델, 기존 영상 프로젝트는 그대로 둡니다. 조회나 검증이 실패하면 원인을 알리고 해당 도구의 기존 버전을 유지합니다. TigerKit을 수정해 지원할 수 있는 문제라면 `tk-retro`로 상류 회고를 작성할지 제안하고 동의한 경우에만 작성합니다.
+- Open Artifacts, Playwright CLI, ExplainRoo는 실행 중인 npm 전역 설치 경로를 확인합니다. 후보를 별도 폴더에 설치해 버전과 필수 명령을 검사하고 전환한 뒤에도 검사합니다.
+- GitHub CLI, gh-stack, Cua Driver는 출처, 배포 파일과 필수 명령을 검사합니다. 알 수 없는 설치 경로나 호환되지 않는 배포본은 변경하지 않습니다.
+- Cinetic Studio와 Python 패키지는 함께 시험 렌더합니다. 통과하면 새 프로젝트에서 사용하고 기존 프로젝트의 사본은 유지합니다.
+- 설치된 pixel-art-studio와 PixelFX는 상류 최신 커밋을 받아 출력 파일을 검사한 뒤 전환합니다. 처음 설치할 때는 장부에 검토한 커밋을 사용합니다.
+- ComfyUI 접속 정보만으로 서버를 재설치할 수는 없습니다. 직접 관리하는 서버, 모델 가중치, 별도 외부 스킬과 번들 글꼴은 변경을 알리고 해당 설치 절차를 따릅니다. 음성 엔진은 tiger-audio가 관리합니다.
 
-새 영상은 Cinetic Studio로 만듭니다. 예전 도구인 ExplainRoo를 npm 전역으로 설치해 두었다면 `full`에서 함께 갱신합니다. 기본 영상 도구를 되돌리는 방법은 [ExplainRoo로 되돌리기](../tk-video/references/explainroo-rollback.md)에 있습니다.
+검증이 실패하면 도구별 원인과 기존 버전 유지 여부를 알리고 나머지 도구를 계속 확인합니다. TigerKit 수정으로 지원할 수 있으면 `tk-retro`로 상류 회고를 작성할지 제안하고 동의한 뒤에만 작성합니다.
 
 ## 사용자 공통 지침
 

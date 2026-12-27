@@ -16,7 +16,7 @@ TigerKit의 공식 실행 환경은 macOS와 Linux입니다. Windows에서는 Ub
 npx -y skills@latest add MTGVim/tiger-kit -g -a codex claude-code hermes-agent --skill '*' -y
 ```
 
-새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. 외부 도구의 최신 버전을 매번 조회하고, 설치된 픽셀 도구는 검토한 버전으로 호환성 검사를 통과하면 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. 타사 전역 스킬과 Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
+새 에이전트 세션에서 [`/tk-update`](skills/tk-update/SKILL.md)를 실행해 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. 외부 도구의 최신 버전을 매번 조회하고, 설치된 제작·검증 도구와 GitHub 도구는 호환성 검사를 통과하면 자동으로 갱신합니다. 새 리비전의 TigerKit은 위 세 호스트에 추가합니다. 타사 전역 스킬과 Homebrew 등도 함께 갱신하려면 `/tk-update full`을 사용합니다. 터미널 명령은 `/tk-update alias`로 설정합니다. 이전 설치의 보관과 전환은 [이전 안내](MIGRATION.md#sync-handoff)를 참고하세요.
 
 ## 시작하기
 
@@ -155,7 +155,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | [tk-retro](skills/tk-retro/SKILL.md) | `hybrid` | 세션을 회고하고 개선안을 제안합니다. 상류용 회고 파일을 홈에 모으고, 요청한 제안은 패치로 만듭니다. |
 | [tk-compound](skills/tk-compound/SKILL.md) | `user` | 완료 PR에서 반복 문제와 예방책을 찾습니다. |
 | [tk-handoff](skills/tk-handoff/SKILL.md) | `hybrid` | 세션의 인수인계 파일을 시간·주제별로 생성하고, 선택한 파일에서 작업을 재개합니다. |
-| [tk-update](skills/tk-update/SKILL.md) | `hybrid` | TigerKit 스킬과 공통 사용자 지침을 갱신하고, `full`이면 타사 스킬과 사용자 도구도 갱신합니다. |
+| [tk-update](skills/tk-update/SKILL.md) | `hybrid` | TigerKit 스킬, 공통 사용자 지침과 설치된 외부 도구를 갱신하고, `full`이면 타사 스킬과 패키지 관리자도 갱신합니다. |
 | [tk-route](skills/tk-route/SKILL.md) | `hybrid` | 위임 모델 대응표를 비교·추천하고 현재 worktree의 위임 티어를 정합니다. |
 | [tk-groom](skills/tk-groom/SKILL.md) | `hybrid` | 기존 스킬·규칙·메모리·훅·플러그인·런타임을 점검합니다. |
 | [tk-wizard](skills/tk-wizard/SKILL.md) | `hybrid` | 설정·인증·이관을 대화나 일회성 Bash Wizard로 안내합니다. |
