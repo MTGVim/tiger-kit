@@ -55,7 +55,7 @@ TigerKit의 `tk-writing/references/clear-writing.md`는 스킬을 실행할 때 
 
 ## 2026-12-09 후속 결정
 
-[공통 사용자 지침 TK.md](../../skills/tk-update/scripts/TK.md)를 정본으로 유지하고, 위 결정의 설치 경로와 형식은 [호스트별 공통 지침 안내](../../skills/tk-update/SKILL.md#사용자-공통-지침)로 갱신합니다.
+[공통 사용자 지침 TK.md](../../skills/tk-update/scripts/TK.md)를 정본으로 유지하고, 위 결정의 설치 경로와 형식은 [호스트별 공통 지침 안내](../../skills/tk-update/references/behavior.md#user-guidance)로 갱신합니다.
 
 당시 설치된 Doctor는 신뢰한 출처를 임시 checkout에 고정하고, 그 리비전의 Doctor에 동기화 실행을 넘겼습니다. 실행을 넘겨받은 Doctor는 해당 checkout에서 카탈로그와 `TK.md`를 읽습니다.
 

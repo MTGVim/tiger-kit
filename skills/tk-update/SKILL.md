@@ -27,15 +27,17 @@ metadata:
 - 인자 없이 호출하면 TigerKit을 갱신하고 공통 사용자 지침을 등록하거나 갱신합니다. uv로 설치한 `tiger-audio`도 함께 갱신합니다. 외부 도구의 최신 버전을 매번 조회하고, 설치된 제작·검증 도구와 GitHub 도구는 호환성 검사를 통과하면 자동으로 갱신합니다. `full`은 설치된 타사 전역 스킬과 도구도 갱신합니다. `force`는 같은 리비전의 TigerKit 재설치, `dry-run`은 실행할 명령과 지침 대상 확인입니다.
 - `alias`는 터미널에서 같은 스크립트를 호출하는 별칭을 설정합니다.
 
-처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills@latest add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. 새 리비전의 TigerKit은 전체 스킬을 지정한 세 호스트에 추가합니다. 이후 Skills CLI가 설치본을 확인하는 범위는 기본 실행에서 TigerKit 저장소이고, `full`에서는 모든 전역 스킬입니다. Skills CLI가 원본에서 삭제됐다고 보고한 스킬은 설치 장부와 대조한 뒤 자동으로 정리합니다. 설치 사본은 사용자 수정까지 포함해 `$XDG_STATE_HOME/tiger-kit/retired-skills/`(기본 위치 `~/.local/state/tiger-kit/retired-skills/`)에 먼저 백업합니다. 각 백업의 `restore.json`에서 원래 위치를 확인할 수 있습니다. 백업에 실패하거나 설치 대상이 바뀌면 해당 사본을 보존합니다. 기존 음성·음악·효과음 스킬은 해당 설치 위치마다 `tk-audio`가 등록되고 `tiger-audio` 0.0.3 이상을 실행할 수 있을 때 정리합니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
+## 실행
 
-TigerKit 갱신 화면에는 실행 모드, 단계별 진행·완료 상태, 전역 스킬 갱신 건수와 실패 상세를 표시합니다. `TigerKit 스킬` 단계는 설치 장부를 비교해 추가·변경된 스킬의 이름과 개수를 완료 표시 바로 위에 보여 줍니다. 스킬 확인 단계는 호스트마다 설치된 파일을 설치 장부에 적힌 커밋의 Git 해시와 대조해, 모두 같은지 또는 어느 폴더가 다른지 커밋과 함께 보여 줍니다. 갱신한 뒤 설치본을 확인할 때는 이 결과를 씁니다. 이 단계에서 skills.sh 보안 검사가 재설치를 막으면 설치된 파일을 원본 저장소의 `main`과 직접 대조합니다. 모두 같으면 보안 검사 경고만 표시하고 완료로 처리합니다. 다르거나 대조하지 못하면 실패로 처리합니다. 미리보기에는 실행할 명령을 표시합니다. 상태 색상은 터미널에서 사용하며 `NO_COLOR=1`로 끌 수 있습니다. Skills CLI의 설치 목록과 상세 진행 메시지는 생략합니다. 보안 검사에서 경고가 나오면 표를 한 줄과 상세 링크로 줄입니다.
+처음 설치할 때는 [TigerKit 설치 안내](https://github.com/MTGVim/tiger-kit#설치)의 `npx skills@latest add`를 사용합니다. 이 스킬과 터미널 별칭은 설치된 `scripts/tk-update.sh`를 Bash로 실행합니다. 스킬 인자 `full`, `force`, `dry-run`은 각각 `--full`, `--force`, `--dry-run`으로 전달합니다. Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 실행합니다. [TigerKit 지원 환경](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0034-use-wsl-on-windows.md)
 
-Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 실행합니다. [TigerKit 지원 환경](https://github.com/MTGVim/tiger-kit/blob/main/docs/adr/0034-use-wsl-on-windows.md)
+```text
+NO_COLOR=1 bash <tk-update.sh 절대 경로> [--full | --force | --dry-run]
+```
 
-`--full`은 설치된 Bun, Homebrew, GitHub CLI 확장, Rustup, 전역 npm 패키지를 각 관리자로 갱신합니다. 기본 단계에서 검증하는 도구는 일괄 갱신에서 제외해 보류한 버전을 덮어쓰지 않습니다. 마지막에 `~/.config/tiger-kit/sync.d/`에서 사용자 소유의 실행 가능한 일반 파일을 파일명 순으로 실행합니다. 앞 단계와 같은 갱신 명령이 든 파일은 이름 옆에 `기본 단계와 겹침`을 표시하고 그대로 실행합니다. CodeGraph나 Oh My Zsh를 별도 방식으로 설치한 경우에는 [사용자 갱신 스크립트](references/user-updates.md)를 참고합니다.
+종료 코드와 출력의 실패 줄로 결과를 판정하고, 갱신한 뒤 설치본을 확인할 때는 스크립트의 스킬 확인 결과를 씁니다. 사용자가 단계의 세부 동작을 묻거나 단계가 실패해 원인을 찾을 때만 [갱신 단계의 동작](references/behavior.md)을 읽습니다. 실행 결과에는 백업 경로, 제거 결과, 갱신 실패 항목을 적습니다.
 
-기본 갱신과 `full`은 uv의 도구 목록에 있는 `tiger-audio`만 `uv tool upgrade tiger-audio`로 갱신합니다. `dry-run`은 대상과 명령을 미리 보여 줍니다. 처음 설치하거나 모델을 준비할 때는 [tk-audio](../tk-audio/SKILL.md)를 사용합니다. 다른 방식으로 설치한 CLI는 그 설치 방식으로 갱신합니다.
+구판 실행 파일로 갱신했을 때 최초 등록 안내가 나오면 갱신된 `tk-update`를 다시 실행합니다. 구판 실행 파일로 `--full`을 실행해 새 버전을 설치했다면, 타사 스킬까지 갱신하려면 같은 명령을 한 번 더 실행합니다.
 
 사용자에게 보내는 마지막 응답은 [종결 카드](../tk-writing/references/delivery.md#closure-card)로 시작합니다. 제목은 TigerKit이 바뀌었으면 `⬆️ TigerKit을 갱신했습니다`, 다른 도구만 바뀌었으면 `⬆️ 도구를 갱신했습니다`, 바뀐 것이 없으면 `⬆️ 이미 최신입니다`, `dry-run`이면 `⬆️ 갱신할 내용을 미리 확인했습니다`, 실패한 단계가 있으면 `⚠️ 갱신 중 N단계가 실패했습니다`입니다. 결과물에는 추가·변경된 스킬을 쓰고 진행 줄은 생략합니다. 별칭을 적용했으면 `⬆️ 터미널 별칭을 설정했습니다`로 씁니다.
 
@@ -45,29 +47,17 @@ Windows에서는 에이전트와 TigerKit을 설치한 WSL 배포판 안에서 �
 
 ## 외부 도구의 자동 갱신
 
-기본 갱신과 `full`은 [설치본 갱신 도우미](scripts/update_backends.py)로 [새 버전](../tk-skill-vet/references/external-tools.md#new-versions)을 매번 확인합니다. 미설치 도구는 처음 쓰는 작업에서 준비합니다. `dry-run`은 후보를 내려받거나 실행하지 않습니다.
+ComfyUI 접속 정보만으로 서버를 재설치할 수는 없습니다. 직접 관리하는 서버, 모델 가중치, 별도 외부 스킬과 번들 글꼴은 변경을 알리고 해당 설치 절차를 따릅니다.
 
-- Open Artifacts, Playwright CLI, ExplainRoo는 실행 중인 npm 전역 설치 경로를 확인합니다. 후보를 별도 폴더에 설치해 버전과 필수 명령을 검사하고 전환한 뒤에도 검사합니다.
-- GitHub CLI, gh-stack, Cua Driver는 출처, 배포 파일과 필수 명령을 검사합니다. 알 수 없는 설치 경로나 호환되지 않는 배포본은 변경하지 않습니다.
-- Cinetic Studio와 Python 패키지는 함께 시험 렌더합니다. 통과하면 새 프로젝트에서 사용하고 기존 프로젝트의 사본은 유지합니다.
-- 설치된 pixel-art-studio와 PixelFX는 상류 최신 커밋을 받아 출력 파일을 검사한 뒤 전환합니다. 처음 설치할 때는 장부에 검토한 커밋을 사용합니다.
-- ComfyUI 접속 정보만으로 서버를 재설치할 수는 없습니다. 직접 관리하는 서버, 모델 가중치, 별도 외부 스킬과 번들 글꼴은 변경을 알리고 해당 설치 절차를 따릅니다. 음성 엔진은 tiger-audio가 관리합니다.
-
-검증이 실패하면 도구별 원인과 기존 버전 유지 여부를 알리고 나머지 도구를 계속 확인합니다. TigerKit 수정으로 지원할 수 있으면 `tk-retro`로 상류 회고를 작성할지 제안하고 동의한 뒤에만 작성합니다.
+외부 도구 검증이 실패하면 도구별 원인과 기존 버전 유지 여부를 알리고 나머지 도구를 계속 확인합니다. TigerKit 수정으로 지원할 수 있으면 `tk-retro`로 상류 회고를 작성할지 제안하고 동의한 뒤에만 작성합니다.
 
 ## 사용자 공통 지침
 
-일반 갱신과 `full`은 설치 패키지의 [TK.md](scripts/TK.md)를 구성된 호스트에 적용합니다. 관리 구역이 없으면 등록하고 이미 있으면 갱신합니다. Claude Code는 `CLAUDE.md`에 관리된 `@TK.md` 참조를 두고, Codex는 활성 사용자 지침 파일에 본문을 둡니다. Hermes는 Hermes가 초기화한 로컬 프로필의 `SOUL.md`에 관리 구역을 둡니다. 아직 정체성 파일이 준비되지 않았거나 배포형 또는 삭제된 프로필이면 파일을 보존하고 이유를 표시합니다. 기존 정체성과 사용자 글을 보존하고 변경하는 기존 파일을 백업합니다. Python 3.10 이상을 사용합니다.
-
-터미널 미리보기와 갱신에서 바뀔 파일이 없는 호스트는 한 줄로 표시합니다. 파일이 바뀌면 대상 경로와 백업 결과를 표시합니다.
+일반 갱신과 `full`은 설치 패키지의 [TK.md](scripts/TK.md)를 구성된 호스트에 적용합니다. 호스트별 위치와 보존 규칙은 [갱신 단계의 동작](references/behavior.md#user-guidance)에 있습니다. 파일을 바꾸기 전에 확인하려면 `/tk-update dry-run`을 실행합니다.
 
 갱신이나 미리보기 끝에 `Claude Code 셸 설정`이 나오면 그 제안을 사용자에게 알립니다. `dry-run`에서는 알리기만 합니다. 승인받으면 기존 설정을 보존하며 표시된 값을 추가하고, 새 세션의 Bash 도구에서 `echo $BASH_VERSION`으로 적용을 확인합니다.
 
-공통 지침의 관리 구역은 `TIGERKIT_USER_GUIDANCE_BEGIN/END`입니다. 일반 갱신과 최초 공통 지침 등록은 기존 `TIGERKIT_ROUTE_MODE_BEGIN/END`와 호스트 티어 프로필을 보존합니다. 위임 규칙과 프로필의 신규 설정·변경은 `/tk-route recommend`의 승인된 호스트 적용 절차를 따릅니다.
-
-이전 최초 등록 옵션은 일반 갱신에 통합했습니다. 구판 실행 파일로 갱신했을 때 최초 등록 안내가 나오면 갱신된 `tk-update`를 다시 실행합니다. 파일을 바꾸기 전에 확인하려면 `/tk-update dry-run`을 실행합니다. 미리보기는 현재 설치본과 현재 호스트 디렉터리를 기준으로 합니다. 실제 스킬 설치에서 호스트 디렉터리가 생기면 적용 대상이 추가될 수 있습니다.
-
-구판 실행 파일로 `--full`을 실행해 새 버전을 설치했다면, 타사 스킬까지 갱신하려면 같은 명령을 한 번 더 실행합니다.
+지침 파일의 사용자 글, `TIGERKIT_ROUTE_MODE_BEGIN/END` 구역과 호스트 티어 프로필은 보존합니다. 위임 규칙과 호스트 티어 프로필의 신규 설정·변경은 `/tk-route recommend`의 승인된 호스트 적용 절차를 따릅니다.
 
 ## 터미널 별칭
 
