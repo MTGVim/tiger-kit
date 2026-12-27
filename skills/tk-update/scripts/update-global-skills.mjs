@@ -28,7 +28,7 @@ const routineUpdateOutput = [
     /^Fetching \d+ sources?…$/,
     /^Checking skills from source: /,
     /^Found \d+ global update\(s\)$/,
-    /^(?:[◒◐◓◑◇]  (?:Downloading \d+ sources?…|Downloaded \d+ sources?))+$/,
+    /^(?:[◒◐◓◑◇]  (?:Downloading \d+ sources?…\.*|Downloaded \d+ sources?))+$/,
     /^Updating .+…$/,
     /^  ✓ Updated /,
     /^  (?:1 new skill|\d+ new skills) available from /,
