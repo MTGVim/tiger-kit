@@ -23,17 +23,23 @@ def imported_modules(script):
 
 
 class InstalledScriptTests(unittest.TestCase):
-    def test_local_imports_resolve_inside_each_installed_scripts_directory(self):
+    def test_local_imports_resolve_in_the_skill_or_a_required_skill_it_names(self):
         local_modules = {script.stem for script in SKILLS.glob("tk-*/scripts/*.py")}
         with tempfile.TemporaryDirectory() as temporary:
             installed = Path(temporary).resolve()
+            for scripts in SKILLS.glob("tk-*/scripts"):
+                shutil.copytree(scripts, installed / scripts.parent.name / "scripts",
+                                ignore=shutil.ignore_patterns("__pycache__"))
             for scripts in sorted(SKILLS.glob("tk-*/scripts")):
                 target = installed / scripts.parent.name / "scripts"
-                shutil.copytree(scripts, target, ignore=shutil.ignore_patterns("__pycache__"))
+                listed = scripts.parent / "dependencies.json"
+                required = json.loads(listed.read_text())["requires"] if listed.exists() else []
                 for script in sorted(target.glob("*.py")):
+                    text = script.read_text(encoding="utf-8")
+                    folders = [target, *(installed / name / "scripts" for name in required if f"{name}/scripts" in text)]
                     for module in sorted(set(imported_modules(script)) & local_modules):
                         with self.subTest(skill=scripts.parent.name, script=script.name, module=module):
-                            self.assertIsNotNone(PathFinder.find_spec(module, [str(target)]))
+                            self.assertIsNotNone(PathFinder.find_spec(module, list(map(str, folders))))
 
 
     def test_installed_retro_prepares_run_with_isolated_python(self):

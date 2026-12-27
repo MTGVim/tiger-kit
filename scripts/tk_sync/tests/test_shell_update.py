@@ -31,8 +31,8 @@ class ShellUpdate(unittest.TestCase):
             self.env.pop(variable, None)
         self.bash = shutil.which('bash')
         (self.bin / 'dirname').symlink_to(shutil.which('dirname'))
-        # The backend check looks things up online, so only its place in the update is tested here.
-        self.command('python3', 'case "$*" in *check_backends.py*) printf "%s" "$BACKENDS"; exit "${BACKENDS_EXIT:-0}";; esac\n'
+        # The backend update looks things up online, so only its place in the update is tested here.
+        self.command('python3', 'case "$*" in *update_backends.py*) printf "%s" "$BACKENDS"; exit "${BACKENDS_EXIT:-0}";; esac\n'
                      f'exec "{sys.executable}" "$@"')
         (self.bin / 'mkdir').symlink_to(shutil.which('mkdir'))
         (self.bin / 'grep').symlink_to(shutil.which('grep'))
@@ -71,12 +71,17 @@ class ShellUpdate(unittest.TestCase):
         self.assertEqual(self.update('--full').returncode, 0)
         self.assertIn('node "$TIGERKIT_UPDATE_SKILLS_SCRIPT" --all', self.events.read_text())
 
-    def test_backend_news_never_fails_the_update(self):
-        self.env.update(BACKENDS='numpy: 새 버전 9\nskia: 새 버전 8', BACKENDS_EXIT='1')
-        result = self.update()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('▸ 스킬이 쓰는 외부 도구\n  numpy: 새 버전 9\n  skia: 새 버전 8\n', result.stdout)
-        self.assertNotIn('외부 도구', self.update('--dry-run').stdout)
+    def test_backend_news_is_shown_and_a_failed_tool_update_is_reported(self):
+        self.env.update(BACKENDS='numpy: 새 버전 9\n')
+        news = self.update()
+        self.assertEqual(news.returncode, 0, news.stderr)
+        self.assertIn('▸ 설치된 외부 도구 검증 및 갱신  진행 중…\nnumpy: 새 버전 9\n  ✓ 완료\n', news.stdout)
+        self.assertNotIn('numpy', self.update('--dry-run').stdout)
+        self.env.update(BACKENDS_EXIT='1')
+        failed = self.update('--full')
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn('설치된 외부 도구 검증 및 갱신 (1)', failed.stderr)
+        self.assertIn('brew update', self.events.read_text())  # the later steps still run
 
     @unittest.skipUnless(shutil.which('node'), 'Node required')
     def test_tigerkit_skill_summary_uses_install_lock_before_step_completion(self):
@@ -340,6 +345,8 @@ exports.removeSkills = async ([name]) => {
     def test_full_runs_registered_user_scripts_last_and_reports_failure(self):
         extensions = self.home / '.config/tiger-kit/sync.d'
         extensions.mkdir(parents=True)
+        self.command('brew', 'printf "brew %s\\n" "$*" >> "$EVENTS"\n'
+                     'if [[ "$1" == outdated ]]; then printf "gh\\nwget\\n"; fi')
         self.command('20-later', 'printf "later\\n" >> "$EVENTS"', extensions)
         self.command('10-first', 'printf "first\\n" >> "$EVENTS"; exit 3', extensions)
         (extensions / '30-link').symlink_to(extensions / '20-later')
@@ -348,8 +355,8 @@ exports.removeSkills = async ([name]) => {
         result = self.update('--full')
         self.assertEqual(result.returncode, 1)
         self.assertIn('10-first (3)', result.stderr)
-        self.assertEqual(self.events.read_text().splitlines()[-4:],
-                         ['brew update', 'brew upgrade --no-ask', 'first', 'later'])
+        self.assertEqual(self.events.read_text().splitlines()[-5:],
+                         ['brew update', 'brew outdated --quiet', 'brew upgrade --no-ask wget', 'first', 'later'])
 
     def test_full_marks_user_scripts_that_repeat_a_step_it_runs(self):
         extensions = self.home / '.config/tiger-kit/sync.d'
