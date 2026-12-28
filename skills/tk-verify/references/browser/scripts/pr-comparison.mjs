@@ -193,12 +193,25 @@ function render({ panels, format, title, steps, sheet, mock, clip }) {
     img.src = side.src
     cssBox(img, toView(area))
     const frames = side.marks.map(m => pad(m.box, 4))
-    const busy = [...frames.map(f => pad(toView(f), 4)), ...side.occupied.map(toView)], canvas = { x: 0, y: 0, width: w*scale, height: h*scale }
+    const occupied = side.occupied.map(toView)
+    const busy = [...frames.map(f => pad(toView(f), 4)), ...occupied], canvas = { x: 0, y: 0, width: w*scale, height: h*scale }
     frames.forEach((frame, i) => {
       check(frame.width > 8 && frame.height > 8 && inside(frame, crop), '테두리가 캡처를 벗어납니다.')
       check(!frames.slice(0, i).some(b => intersects(b, frame)), '테두리가 겹칩니다.')
-      const b = pad(toView(frame), 4), n = 30 // 테두리 선은 대상 바깥에 그립니다.
-      cssBox(el(shot, 'div', undefined, 'frame'), b)
+      const stroke = 4, b = pad(toView(frame), stroke), n = 30 // 테두리 선은 대상 바깥에 그립니다.
+      const edges = [b.y, bottom(b) - stroke].map(y => ({ x: b.x, y, width: b.width, height: stroke }))
+        .concat([b.x, right(b) - stroke].map(x => ({ x, y: b.y, width: stroke, height: b.height })))
+        .map(edge => {
+          const x = Math.max(0, edge.x), y = Math.max(0, edge.y)
+          return { x, y, width: Math.min(canvas.width, right(edge)) - x, height: Math.min(canvas.height, bottom(edge)) - y }
+        })
+        .filter(edge => edge.width > 0 && edge.height > 0)
+      const mark = toView(side.marks[i].box)
+      check(!occupied.some(rect => !inside(rect, mark) && edges.some(edge => intersects(edge, rect))),
+        '테두리가 주변 글자나 조작 요소를 가립니다. 표시 대상을 넓히세요.')
+      const outline = el(shot, 'div', undefined, 'frame')
+      outline.style.borderWidth = stroke + 'px'
+      cssBox(outline, b)
       if (frames.length < 2) return
       // 번호는 다른 값이나 조작 요소를 가리지 않는 테두리 바깥에만 둡니다.
       const place = [b.x - n - 4, right(b) + 4].flatMap(x => [b.y, bottom(b) - n].map(y => [x, y]))
@@ -228,7 +241,7 @@ const css = `
   .shot { position:relative; overflow:hidden }
   .caption { padding:5px 12px; border-radius:6px; color:var(--fg); background:var(--bg); font-weight:bold }
   img,.frame,.number { position:absolute }
-  .frame { border:4px solid var(--fg); border-radius:8px }
+  .frame { border-style:solid; border-color:var(--fg) }
   .number { display:grid; place-content:center; border-radius:50%; background:var(--fg); color:#fff; font-size:19px; font-weight:bold }
   footer { color:#334155; font-size:22px }
   table { border-collapse:collapse }
