@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import shlex
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -121,13 +122,31 @@ def report():
             print(f'    제거  {command}')
 
 
+def shell_output(shell, args, env):
+    return subprocess.run([shell, *args], env=env, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          timeout=5, check=True).stdout
+
+
+def exported_names(shell, env):
+    marker = b'TIGERKIT_EXPORT_NAMES='
+    code = 'import json, os; print("TIGERKIT_EXPORT_NAMES=" + json.dumps(list(os.environ)))'
+    command = 'exec ' + shlex.join([sys.executable, '-I', '-c', code])
+    lines = shell_output(shell, ['-lc', command], env).splitlines()
+    for line in reversed(lines):
+        if line.startswith(marker):
+            return {name for name in json.loads(line[len(marker):]) if name.isascii() and name.isidentifier()}
+    raise ValueError('export probe produced no result')
+
+
 def suggest_bash():
     """Claude Code runs its Bash tool in the login shell unless the user settings name another one."""
     config = Path(os.environ.get('CLAUDE_CONFIG_DIR') or HOME / '.claude')
     path = config / 'settings.json'
     # The skills installer creates ~/.claude/skills even without Claude Code, so look for its own files.
     used = path.exists() or (config / 'projects').is_dir()
-    if os.path.basename(os.environ.get('SHELL', '')) != 'zsh' or not used:
+    zsh = os.environ.get('SHELL', '')
+    if os.path.basename(zsh) != 'zsh' or not used:
         return
     title = '\n▸ Claude Code 셸 설정  자동으로 바꾸지 않습니다.'
     try:
@@ -138,19 +157,46 @@ def suggest_bash():
     if isinstance(env, dict) and env.get('CLAUDE_CODE_SHELL'):
         return
     brew = shutil.which('brew')
-    bash = Path(brew).with_name('bash') if brew else None
-    value = json.dumps({'CLAUDE_CODE_SHELL': str(bash if bash and os.access(bash, os.X_OK) else '/bin/bash')})
+    # An inherited export could hide a variable that only zsh startup restores.
+    baseline = {key: os.environ[key] for key in ('HOME', 'PATH', 'USER', 'LOGNAME', 'TERM', 'TMPDIR', 'ZDOTDIR', 'LANG')
+                if key in os.environ}
+    brew_bash = Path(brew).with_name('bash') if brew else None
+    candidates = dict.fromkeys([str(brew_bash) if brew_bash else None, shutil.which('bash')])
+    for bash in candidates:
+        if not bash:
+            continue
+        try:
+            major = shell_output(bash, ['--noprofile', '--norc', '-c', 'printf "%s" "${BASH_VERSINFO[0]}"'], baseline)
+            if int(major) >= 4:
+                break
+        except (OSError, ValueError, subprocess.SubprocessError):
+            continue
+    else:
+        return
+    try:
+        shell_state = {'_', 'SHLVL', 'PWD', 'OLDPWD'}
+        missing = sorted(exported_names(zsh, baseline) - exported_names(bash, baseline) - shell_state)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        print(f'{title}\n  셸 시작 파일에서 내보내는 변수 이름을 비교하지 못했습니다. 현재 셸 설정을 유지하세요.')
+        return
+    if missing:
+        print(f'{title}\n  bash에서 사라지는 환경 변수 이름  {", ".join(missing)}'
+              '\n  사용하는 변수는 bash 시작 파일에도 먼저 설정한 뒤 다시 확인하세요.')
+        return
+    value = json.dumps({'CLAUDE_CODE_SHELL': bash})
     print(f'{title}\n  로그인 셸이 zsh라 Bash 도구도 zsh로 실행됩니다. bash로 바꾸면 bash 문법 명령이 zsh에서 실패하는 일을'
-          f' 막습니다. 대신 ~/.zshrc의 별칭과 함수는 읽지 않게 됩니다.\n    위치  {path}\n    추가  "env": {value}')
+          f' 막습니다. bash는 ~/.zshenv와 ~/.zshrc의 환경 변수, 별칭, 함수를 읽지 않습니다.\n    위치  {path}\n    추가  "env": {value}')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--remove-settings', nargs='+', metavar='KEY', help='delete only these listed setting keys')
+    parser.add_argument('--skip-shell-probe', action='store_true', help='list leftovers without starting user shells')
     args = parser.parse_args()
     if not args.remove_settings:
         report()
-        suggest_bash()
+        if not args.skip_shell_probe:
+            suggest_bash()
         return 0
     try:
         remove_settings(args.remove_settings)

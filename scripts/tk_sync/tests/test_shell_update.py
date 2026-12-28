@@ -411,14 +411,28 @@ exports.removeSkills = async ([name]) => {
         self.assertEqual(remove('evidenceMedia.captions').returncode, 1)
         self.assertEqual(settings.read_text(), '{broken')
 
+    @unittest.skipUnless(shutil.which('zsh'), 'zsh required')
     def test_missing_claude_shell_setting_is_suggested_only_for_zsh_logins(self):
         settings = self.home / '.claude/settings.json'
-        self.env['SHELL'] = '/bin/zsh'
+        self.env['SHELL'] = shutil.which('zsh')
+        self.env['LANG'] = 'C'
         (settings.parent / 'skills').mkdir(parents=True)  # The installer makes this without Claude Code.
         self.assertNotIn('셸 설정', self.update().stdout)
         (settings.parent / 'projects').mkdir()
-        self.assertIn('"CLAUDE_CODE_SHELL": "/bin/bash"', self.update('--dry-run').stdout)
-        self.command('bash', ':')
+        self.command('bash', 'printf 3')
+        self.assertNotIn('셸 설정', self.update().stdout)
+        self.command('bash', f'if [[ "$1" == --noprofile ]]; then printf 5; else exec "{self.bash}" "$@"; fi')
+        (self.home / '.zshenv').write_text('export TIGERKIT_TEST_AUTH=secret-fixture\n: > "$HOME/startup-probe"\n')
+        self.env['TIGERKIT_TEST_AUTH'] = 'inherited-fixture'
+        self.assertNotIn('셸 설정', self.update('--dry-run').stdout)
+        self.assertFalse((self.home / 'startup-probe').exists())
+        result = self.update()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('TIGERKIT_TEST_AUTH', result.stdout)
+        self.assertNotIn('secret-fixture', result.stdout + result.stderr)
+        self.assertNotIn('inherited-fixture', result.stdout + result.stderr)
+        self.assertNotIn('CLAUDE_CODE_SHELL', result.stdout)
+        (self.home / '.zshenv').write_text('')
         for text, expected in (('{"env": {"A": "1"}}', f'"CLAUDE_CODE_SHELL": "{self.bin}/bash"'), ('{"env": null}', '추가'),
                                ('{', '확인하지 않았습니다'), ('{"env": {"CLAUDE_CODE_SHELL": "/bin/zsh"}}', '')):
             settings.write_text(text)

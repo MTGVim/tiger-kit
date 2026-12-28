@@ -33,7 +33,7 @@ tool/nested-call/fan-out variance
 
 - 출력이 올바르고 채점만 실패하면 스킬 본문을 늘리기 전에 `evaluation`을 확인합니다.
 - 선택이 올바르지만 `skill_loaded`가 다르면 `loading`이나 `compatibility`를 확인합니다.
-- `no matches found`, `=` 단어 확장, 나뉘지 않은 변수처럼 bash 문법을 zsh로 실행해 생긴 오류는 `compatibility`로 분류합니다. Claude Code에서는 지침 추가보다 [`CLAUDE_CODE_SHELL` 설정](https://code.claude.com/docs/en/env-vars)을 먼저 제안합니다. 종료 코드가 0이어도 출력에 셸 오류가 있는지 확인합니다.
+- `no matches found`, `=` 단어 확장, 나뉘지 않은 변수처럼 bash 문법을 zsh로 실행해 생긴 오류는 `compatibility`로 분류합니다. Claude Code의 [`CLAUDE_CODE_SHELL` 설정](https://code.claude.com/docs/en/env-vars)은 bash 4 이상을 찾고 두 셸이 시작할 때 내보내는 변수 이름을 비교한 뒤 제안합니다. bash에서 사라지는 변수가 있으면 이름만 보여 주고 bash 시작 파일에 먼저 설정하도록 안내합니다. 셸을 바꾸기 전에 `~/.zshenv`와 `~/.zshrc`에서 계속 쓸 환경 변수, 별칭, 함수가 있는지 확인합니다. 종료 코드가 0이어도 출력에 셸 오류가 있는지 확인합니다.
 - 같은 결정이 반복되면 실행을 탓하기 전에 가장 이른 취약 단계와 차단 요인 fingerprint를 찾습니다.
 - 자원 사용이 늘면 증가한 단계, 재시도, 참조 하강, 도구 루프, 중첩 호출이나 fan-out을 식별합니다.
 - 모든 자기 보고 원인에는 결정론적 근거가 함께 있어야 합니다.
