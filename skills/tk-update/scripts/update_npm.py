@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -53,16 +54,63 @@ def probe(path, version, required, work):
             raise ValueError(f"도움말에서 필수 명령 {command}을 찾지 못했습니다.")
 
 
+def npm_link(found, source, command):
+    if found.is_symlink():
+        return found
+    missing = "전역 npm 실행 링크를 찾지 못했습니다."
+    if not found.is_file():
+        raise ValueError(missing)
+    with found.open("rb") as file:
+        script = file.read(4097)
+    if len(script) > 4096 or b"\0" in script:
+        raise ValueError(missing)
+    text = script.decode("utf-8", errors="replace")
+    shebang = text.partition("\n")[0]
+    if not re.fullmatch(r"#!\s*(?:/[^\s]*/|/[^\s]*/env\s+)(?:sh|bash|zsh|dash|ksh)(?:\s+.*)?", shebang):
+        raise ValueError(missing)
+    lines = [line for line in text.splitlines()[1:] if line.strip() and not line.lstrip().startswith("#")]
+    if len(lines) != 1:
+        raise ValueError(missing)
+    lexer = shlex.shlex(lines[0], posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    marker = f"/lib/node_modules/{source}/"
+    try:
+        words = list(lexer)
+    except ValueError:
+        raise ValueError(missing) from None
+    if words[:1] == ["exec"]:
+        words.pop(0)
+    if words[-1:] == ["$@"]:
+        words.pop()
+    if len(words) == 2 and Path(words[0]).name in {"node", "nodejs"}:
+        node = words.pop(0)
+        if node not in {"node", "nodejs"} and not node.startswith("/"):
+            raise ValueError(missing)
+        if any(c in node for c in "$`*?[]{}�"):
+            raise ValueError(missing)
+    if len(words) != 1:
+        raise ValueError(missing)
+    target = words[0]
+    if not target.startswith("/") or any(c in target for c in "$`*?[]{}�") or target.count(marker) != 1:
+        raise ValueError(missing)
+    prefix = target.split(marker, 1)[0]
+    link = Path(prefix) / "bin" / command
+    if not link.is_symlink() or link.resolve() != Path(target).resolve():
+        raise ValueError(missing)
+    return link
+
+
 def update(item, latest):
     source = item["source"]
     if source not in COMMANDS or not re.fullmatch(r"\d+\.\d+\.\d+", latest):
         raise ValueError("지원하는 npm CLI와 정식 버전만 갱신할 수 있습니다.")
     command, required = COMMANDS[source]
     found = shutil.which(command)
-    if not found or not Path(found).is_symlink():
+    if not found:
         raise ValueError("전역 npm 실행 링크를 찾지 못했습니다.")
-    entry = Path(found)
     try:
+        entry = npm_link(Path(found), source, command)
         prefix = entry.parent.resolve().parent
         package = prefix / "lib" / "node_modules" / source
         if package.resolve() != package:
@@ -82,7 +130,8 @@ def update(item, latest):
             if manifest(candidate, source, command) != (latest, relative):
                 raise ValueError("후보 버전이나 실행 파일 경로가 다릅니다.")
             probe(candidate / relative, latest, required, work)
-            if (not os.path.samestat(original, package.stat()) or entry.resolve() != package / relative
+            if (not os.path.samestat(original, package.stat()) or npm_link(Path(found), source, command) != entry
+                    or entry.resolve() != package / relative
                     or manifest(package, source, command) != (before, relative)):
                 raise ValueError("검사 중 설치본이 바뀌었습니다.")
             # Keep the backup outside the temporary tree even if rollback itself fails.
@@ -92,7 +141,7 @@ def update(item, latest):
             try:
                 candidate.rename(package)
                 swapped = True
-                probe(entry, latest, required, work)
+                probe(found, latest, required, work)
             except BaseException:
                 try:
                     if swapped:

@@ -11,22 +11,44 @@ import tempfile
 import make_film_project as project
 
 
+def reason(output):
+    """Return a short, printable diagnostic from the last stderr line."""
+    lines = output.strip().splitlines()
+    if not lines:
+        return "no error output"
+    line = "".join(c for c in lines[-1] if c.isprintable())
+    credential_field = (r"(?i)\b(?:authorization|password|passphrase|(?:(?:access|refresh)[_-]?)?token|"
+                        r"(?:api[_-]?)?secret|api[_-]?key)\b[\"']?\s*[:=]")
+    if re.search(credential_field, line):
+        return "error output contains a credential field"
+    line = re.sub(r"(https?://)[^/\s@]+@", r"\1[redacted]@", line)
+    line = re.sub(r"(https?://[^\s?#]+)[?#][^\s]+", r"\1?[redacted]", line)
+    return line[:300] or "no error output"
+
+
 def command(args, cwd):
-    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, timeout=180)
+    result = subprocess.run(args, cwd=cwd, text=True, errors="replace", capture_output=True, timeout=180)
     if result.returncode:
-        raise ValueError(f"{args[0]} {args[1]} failed (exit {result.returncode})")
+        raise ValueError(f"{args[0]} {args[1]} failed (exit {result.returncode}): {reason(result.stderr)}")
     return result.stdout.strip()
 
 
 def sandbox(folder, python):
     """Disable network access and restrict writes to the temporary stills directory."""
-    runtime = python.resolve().parents[1]
+    executable = python.resolve()
+    runtime = executable.parents[1]
     if sys.platform == "darwin" and shutil.which("sandbox-exec"):
+        allowed = [executable]
+        # Framework Python replaces its launcher with this binary inside the same installation.
+        app = runtime / "Resources/Python.app/Contents/MacOS/Python"
+        if app.is_file() and app.resolve() == app:
+            allowed.append(app)
+        exec_rules = " ".join(f"(literal {json.dumps(str(path))})" for path in allowed)
         profile = f"""(version 1)
 (allow default)
 (deny network* file-write* process-exec process-fork)
 (deny file-read-data (subpath "/Users") (subpath "/Volumes") (subpath "/private/var/folders") (subpath "/private/tmp"))
-(allow process-exec (literal {json.dumps(str(python.resolve()))}))
+(allow process-exec {exec_rules})
 (allow sysctl-read mach-lookup file-read-metadata file-map-executable)
 (allow file-read-data (subpath "/System") (subpath "/usr") (subpath "/Library/Fonts")
   (subpath "/private/var/db/timezone") (subpath "/dev") (subpath "/opt/homebrew")
@@ -51,7 +73,8 @@ def probe(folder, python):
     result = subprocess.run(cmd, cwd=folder, capture_output=True, timeout=60,
                             env={"PATH": "/usr/bin:/bin", "HOME": str(folder), "TMPDIR": str(output)})
     if result.returncode:
-        raise ValueError(f"isolated Cinetic render failed (exit {result.returncode})")
+        raise ValueError(f"isolated Cinetic render failed (exit {result.returncode}): "
+                         f"{reason(result.stderr.decode(errors='replace'))}")
     png = output / "probe-0.png"
     if png.is_symlink() or not png.is_file() or png.stat().st_size > 32_000_000 or png.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("Cinetic produced no valid still")
