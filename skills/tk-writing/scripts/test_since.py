@@ -133,6 +133,26 @@ class SinceTest(unittest.TestCase):
                     self.assertIn(f"{self.file}: ", before)
                     self.assertIn(note, before)
 
+    def test_contrast_frame_warns_only_in_reports(self):
+        flagged = (
+            "확인됨은 승인했다는 뜻이 아니라 근거를 찾았다는 뜻입니다.",
+            "'승인'이 아니라, 확인을 적습니다.",
+            "회의를 여는 대신 문서로 묻습니다.",
+            "이 문서는 승인 문서가 아닙니다.",
+        )
+        clean = (
+            "근거를 찾으면 확인됨으로 적습니다.",
+            "아니라고 답하면 중단합니다.",
+            "대신 써 주는 메시지입니다.",
+            "담당자가 아닙니다.",
+        )
+        for text, expected in [(t, True) for t in flagged] + [(t, False) for t in clean]:
+            with self.subTest(text):
+                done = self.lint(text=text, profile="report")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual("warning contrast-frame" in done.stdout, expected)
+                self.assertNotIn("contrast-frame", self.lint(profile="prose").stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
