@@ -113,6 +113,26 @@ class SinceTest(unittest.TestCase):
         page.write_text("<p>글</p>", encoding="utf-8")
         self.assertEqual(self.lint("--since", "HEAD", path=page).returncode, 2)
 
+    def test_heading_note_precedes_blockers_without_changing_the_exit_code(self):
+        missing, prose_only = "제목 규칙을 검사하지 않았습니다", "--profile report에서만 차단합니다"
+        cases = (
+            ("어떻게 정하나\n", "prose", missing, 0),
+            ("어떻게 정하나\n", "report", missing, 0),
+            ("# 어떻게 정하나\n", "prose", prose_only, 0),
+            ("# 어떻게 정하나\n", "report", None, 1),
+        )
+        for text, profile, note, code in cases:
+            with self.subTest(text=text, profile=profile):
+                done = self.lint(text=text, profile=profile)
+                self.assertEqual(done.returncode, code, done.stderr)
+                lines = done.stdout.splitlines()
+                before = lines[next(i for i, line in enumerate(lines) if line.startswith("Blockers:")) - 1]
+                for message in (missing, prose_only):
+                    self.assertEqual(message in done.stdout, message == note)
+                if note:
+                    self.assertIn(f"{self.file}: ", before)
+                    self.assertIn(note, before)
+
 
 if __name__ == "__main__":
     unittest.main()

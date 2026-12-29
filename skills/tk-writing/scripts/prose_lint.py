@@ -296,6 +296,7 @@ def main():
                         help='show each warning message once with all file and line locations (default for several files)')
     args = parser.parse_args()
     unchanged = 0
+    heading_notes = []
     try:
         rules = json.loads(args.rules.read_text(encoding='utf-8'))['rules']
         results = []
@@ -313,6 +314,10 @@ def main():
                     else:
                         findings.append(item)
                 unchanged += len(found) - len(findings)
+            if not any(segment.scope == 'heading' for segment in extract(text, path.suffix.lower())):
+                heading_notes.append(f'{path}: 제목을 찾지 못해 제목 규칙을 검사하지 않았습니다. 태그나 # 표시를 뺀 글이면 원본 파일로 다시 검사합니다.')
+            elif args.profile == 'prose':
+                heading_notes.append(f'{path}: 제목의 문장형 어미는 --profile report에서만 차단합니다.')
             results.append({'path': str(path), 'sha256': hashlib.sha256(raw).hexdigest(), 'findings': findings})
     except (OSError, ValueError, KeyError, re.error) as error:
         parser.exit(2, str(error) + '\n')
@@ -344,6 +349,8 @@ def main():
             print(f"warning {rule}: {message}")
             for location in locations:
                 print(f"  {location}")
+        for note in heading_notes:
+            print(note)
         print('Blockers:', sum(x['severity']=='error' for r in results for x in r['findings']))
         if args.profile == 'skill':
             print('Negative-only warnings:', sum(x['rule']=='negative-only-instruction' for r in results for x in r['findings']))
