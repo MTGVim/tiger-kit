@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | `enabled` | boolean | `false` |
 | `ttsEngine`, `voice` | [음성 선호](../../tk-audio/references/tts/references/voice-preferences.md) | 음성 선호의 기본값 |
-| `explainerRenderer` | `cards`, `cinetic`, `explainroo` | `cinetic` |
+| `explainerRenderer` | `cards`, `cinetic` | `cinetic` |
 
 다음 표현은 저장하지 않고 영상마다 정합니다. 현재 요청과 앞서 결정한 선택을 먼저 적용하고, 남은 값은 아래 기준으로 정합니다.
 
@@ -26,7 +26,7 @@
 | `callouts` | boolean | `false` |
 | `slideTheme` | `light`, `dark` | `light` |
 
-예전 설정에 저장된 위 여섯 표현과 `manimTheme`, `explainerRenderer`의 `motionmaxxing`과 `manim`에는 [폐기한 설정값](../../tk-ask-repo/references/repository-context.md#retired-settings) 규칙을 적용합니다. 사용하기 전에 객체와 저장 필드의 타입·enum을 검증합니다. 미디어 객체 형식이 잘못되면 이번 실행에서는 저장된 미디어
+예전 설정에 저장된 위 여섯 표현과 `manimTheme`, `explainerRenderer`의 `motionmaxxing`, `manim`, `explainroo`에는 [폐기한 설정값](../../tk-ask-repo/references/repository-context.md#retired-settings) 규칙을 적용합니다. 사용하기 전에 객체와 저장 필드의 타입·enum을 검증합니다. 미디어 객체 형식이 잘못되면 이번 실행에서는 저장된 미디어
 설정을 사용할 수 없습니다. 이를 알리고 파일을 보존하며, 하위 계층의 참여 설정 대신
 안전한 대체값과 현재 실행의 명시적 답변을 사용합니다. 관련 없는 설정의
 우선순위를 바꾸지 않습니다. 엔진·화자 유효성과 기본값은 [음성 선호](../../tk-audio/references/tts/references/voice-preferences.md)를 따릅니다. 직접적인 영상 요청은 `enabled`가 false여도 이번 실행에서 미디어를 선택한 것으로 봅니다.
@@ -78,4 +78,4 @@ JSON·버전과 경로 소유권을 다시 검증합니다. 승인한 `evidenceM
 zoom 요청은 선택된 예외로서 준수하고 검사해야 합니다.
 `none`은 강조 없음이라는 뜻입니다. 어떤 표현 방식을 사용하든 눈에 보이는 비교와 출처의 사실을 보존합니다.
 
-`explainerRenderer`는 새 설명 영상의 제작자에게 전달합니다. 현재 요청과 기존 프로젝트의 [제작 경로](backend-selection.md)가 우선합니다. 저장된 `explainroo`는 사용자가 정한 값이므로 새 영상에도 [ExplainRoo](motion/explainroo.md)를 씁니다. 기본값을 되돌리는 범위별 방법은 [ExplainRoo로 되돌리기](explainroo-rollback.md)에 있습니다. 사용자가 새 값의 저장을 요청하면 위 저장 절차를 적용합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.
+`explainerRenderer`는 새 설명 영상의 제작자에게 전달합니다. 현재 요청과 기존 프로젝트의 [제작 경로](backend-selection.md)가 우선합니다. 저장된 `explainroo`는 지원을 끝낸 값이므로 하위 계층의 값을 찾지 않고 `cinetic`으로 처리하며 그 사실을 한 번 알립니다. 사용자 설정 파일은 자동으로 고치지 않습니다. 사용자가 새 값의 저장을 요청하면 위 저장 절차를 적용합니다. 저장 승인과 atomic merge/readback은 다른 미디어 필드와 동일합니다.

@@ -63,7 +63,7 @@ Soft MP4는 픽셀에 입히지 않는 `mov_text` 트랙과 SRT/WebVTT를 제공
 <a id="quality-and-recovery"></a>
 ## 품질과 복구
 
-MP4는 `libx264`, `yuv420p`와 명시적 CRF 18을 사용합니다. 전체 색 범위(`yuvj420p`)로 나오는 ExplainRoo 렌더도 제한 범위로 변환합니다. Receipt의 `color_range`와 `color_space`는 출력에 기록된 값이며, 입력에 색 정보가 없으면 `null`일 수 있습니다. `--crf <integer>`는 MP4에만 0-51을 선택합니다. 낮은 값은 더 많은 세부를 보존하지만 크기가 커질 수 있습니다. GIF는 명시적 `--crf`를 거부합니다. 동일 크기 원본 frame에는 짝수 치수 padding과 기본 evidence 자막 band만 적용하여 치수를 유지합니다(선택한 overlay style은 band를 생략합니다). 작성이나 캡처 중 해상도 변경을 피합니다. Receipt는 `encoder`, 요청한 `crf`, 인코딩된 `width`/`height`와 `pixel_format`을 보고합니다. CRF는 encoder 설정이며 측정한 시각 품질 점수나 무손실 주장이 아닙니다. 4:2:0 색 변환은 CRF 0에서도 가느다란 유색 텍스트를 흐리게 할 수 있습니다. 실제 편집본을 검사합니다.
+MP4는 `libx264`, `yuv420p`와 명시적 CRF 18을 사용합니다. 전체 색 범위(`yuvj420p`)로 들어오는 영상도 제한 범위로 변환합니다. Receipt의 `color_range`와 `color_space`는 출력에 기록된 값이며, 입력에 색 정보가 없으면 `null`일 수 있습니다. `--crf <integer>`는 MP4에만 0-51을 선택합니다. 낮은 값은 더 많은 세부를 보존하지만 크기가 커질 수 있습니다. GIF는 명시적 `--crf`를 거부합니다. 동일 크기 원본 frame에는 짝수 치수 padding과 기본 evidence 자막 band만 적용하여 치수를 유지합니다(선택한 overlay style은 band를 생략합니다). 작성이나 캡처 중 해상도 변경을 피합니다. Receipt는 `encoder`, 요청한 `crf`, 인코딩된 `width`/`height`와 `pixel_format`을 보고합니다. CRF는 encoder 설정이며 측정한 시각 품질 점수나 무손실 주장이 아닙니다. 4:2:0 색 변환은 CRF 0에서도 가느다란 유색 텍스트를 흐리게 할 수 있습니다. 실제 편집본을 검사합니다.
 
 도우미는 실제 codec, 길이와 전체 디코딩을 확인하고 미디어 품질을 기존 애플리케이션 필드 `verification_status: not-assessed`와 별도로 보고합니다. 사실 내용을 판단하거나 사람이 내레이션을 들었음을 입증할 수는 없습니다. Contact sheet와 실제 frame을 검사합니다. 반복 frame 경고는 `evidence`에 관한 것입니다. `explainer`에서 정지 이미지를 유지하는 것은 의도적입니다.
 

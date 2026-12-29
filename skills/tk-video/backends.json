@@ -62,17 +62,6 @@
         "references/video/references/korean-fonts.md"
       ],
       "checked_on": "2026-12-24"
-    },
-    {
-      "name": "ExplainRoo",
-      "kind": "npm",
-      "source": "explainroo",
-      "installed": [
-        "explainroo",
-        "--version"
-      ],
-      "verified": "0.6.2",
-      "checked_on": "2026-12-24"
     }
   ]
 }

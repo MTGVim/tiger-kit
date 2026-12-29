@@ -1,6 +1,6 @@
 # Cinetic Studio로 영상 만들기
 
-새 영상의 기본 제작 경로입니다. [콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행하고, 도구와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다. 기본값을 되돌리는 방법은 [ExplainRoo로 되돌리기](../explainroo-rollback.md)에 있습니다.
+새 영상의 기본 제작 경로입니다. [콘티와 제작 범위](workflow.md#video-planning-frontier)에 맞춰 진행하고, 도구와 음원 준비에는 [제작 전 점검](../external-production.md)의 결과를 재사용합니다.
 
 처음에는 [기본 커밋 `3f7836b6`](https://github.com/Leonxlnx/cinetic/tree/3f7836b6b7b49f09c4b9768d8930b1ca8004164b/skills/cinetic-studio)의 `cinetic-studio` 폴더만 씁니다. 프로젝트 도우미가 이 폴더를 영상 프로젝트의 `vendor/`에 복사하고 전체 파일의 지문을 확인합니다. 저장소를 플러그인으로 설치하면 Remotion을 쓰는 Cinetic 2까지 들어오므로 영상 프로젝트마다 이 폴더만 복사합니다.
 
@@ -32,7 +32,7 @@
 3. 같은 `timeline.json`으로 프로젝트를 만듭니다.
 
    ```bash
-   python3 <tk-video>/references/video/scripts/make_film_project.py film --backend cinetic --timeline timeline.json --size 16:9 --title "제목"
+   python3 <tk-video>/references/video/scripts/make_film_project.py film --timeline timeline.json --size 16:9 --title "제목"
    ```
 
    `vendor/cinetic-studio/`, 한글 글꼴, 실행 파일 `film.py`, 시각표 `timing.py`, 장면마다 빈 함수가 있는 `scenes.py`가 생깁니다. 크기는 `16:9`, `9:16`(`shorts`), `1:1`을 지원합니다. 새 프로젝트는 GitHub에서 이 컴퓨터가 마지막으로 검증한 커밋을 내려받습니다. 이미 만든 프로젝트가 있으면 `--cinetic <그 프로젝트>/vendor/cinetic-studio`로 내려받기를 생략합니다. 재사용 사본은 그 프로젝트의 `vendor/cinetic.json`에 적힌 커밋과 지문으로 검사하고, 활성 버전이 달라도 그 사본을 유지합니다. 기록과 지문이 다르면 그 사본은 버립니다. 에이전트는 `--cinetic`을 빼고 같은 명령을 다시 실행해, 지금 검증된 Cinetic으로 새 프로젝트를 만듭니다. 다시 받아야 하면 [외부 도구 준비](../../../tk-skill-vet/references/external-tools.md)의 승인 기준을 적용합니다. 복구는 에이전트가 수행합니다. 새 버전을 시험하는 `--cinetic-ref <전체 커밋>`만 예외입니다. 이 옵션은 새로 만드는 프로젝트에만 적용되고, 넣은 커밋과 지문을 `vendor/cinetic.json`에 기록합니다. 다른 프로젝트와 설치된 스킬은 그대로입니다. 대사나 장면 길이를 고치면 같은 명령을 다시 실행합니다. 이때는 `timing.py`만 바뀌고 기존 프로젝트의 실행 파일과 패키지 버전은 그대로 남습니다.
@@ -69,7 +69,11 @@
 <a id="cinetic-3d"></a>
 ### 3D 장면
 
-깊이, 회전이나 가림이 설명에 필요한 장면만 3D로 만듭니다. 모델과 셰이딩 코드는 그 편의 프로젝트 폴더에 새 모듈로 작성하고, 계산한 화면을 `s.image`로 합성합니다. 구나 단순한 입체는 NumPy로 직접 계산할 수 있습니다. 같은 자세를 여러 번 그리면 결과를 캐시합니다. 메시, 반사나 물리 계산이 필요해 CPU로 그리기 어려우면 Three.js 같은 렌더러를 같은 프로젝트의 `vendor/`에 두고 프레임을 만들어 합성하거나, 사용자에게 영향을 알리고 이 편만 [ExplainRoo와 Three.js](explainroo.md#장면과-3d-구현)로 만듭니다.
+깊이, 회전이나 가림이 설명에 필요한 장면만 3D로 만듭니다. 모델과 셰이딩 코드는 그 편의 프로젝트 폴더에 새 모듈로 작성하고, 계산한 화면을 `s.image`로 합성합니다. 구나 단순한 입체는 NumPy로 직접 계산할 수 있습니다. 같은 자세를 여러 번 그리면 결과를 캐시합니다. 메시, 반사나 물리 계산이 필요해 CPU로 그리기 어려우면 Three.js 같은 렌더러를 같은 프로젝트의 `vendor/`에 두고 프레임을 만들어 합성합니다. 이 방법으로 만든 영상은 아직 없어 미검증입니다. 반사가 있는 짧은 장면 하나를 만들어 확인한 뒤 전체를 제작합니다.
+
+새 Three.js 프로젝트는 `npm view three dist-tags.latest`로 최신판을 확인합니다. 물리 계산에 cannon-es를 쓸 때만 `npm view cannon-es dist-tags.latest`도 실행합니다. 같은 버전이 있으면 재사용하고, 설치가 필요하면 승인 후 프로젝트 안에 준비합니다. 조회에 실패하면 로컬 버전과 확인하지 못한 항목을 알립니다. 본체와 애드온은 같은 npm 패키지에서 가져오고, 실제로 사용한 Three.js와 물리 라이브러리의 버전을 제작 기록에 남깁니다. 수정과 재렌더에는 이 버전을 재사용합니다. 버전 기록이 없는 기존 프로젝트는 `vendor/`의 파일을 그대로 씁니다.
+
+브라우저로 WebGL 프레임을 만들 때 GPU를 쓸 수 있으면 GPU로 그립니다. Playwright의 헤드리스 기본 설정은 WebGL을 CPU(SwiftShader)로 그리므로, macOS에서는 브라우저 실행 파일 자리에 [GPU 래퍼](../video/scripts/gpu_chrome.sh)의 절대 경로를 지정합니다. 대표 장면에서 `WEBGL_debug_renderer_info`의 `UNMASKED_RENDERER_WEBGL` 값을 확인하고, 1초 이내 구간을 만든 시간으로 전체 소요 시간을 추정합니다. 이름에 `SwiftShader`나 `llvmpipe`가 있으면 CPU로 그리는 상태입니다. GPU를 쓸 수 없으면 이유와 늘어난 예상 시간을 먼저 알립니다. 래퍼는 macOS에서만 확인했고 Linux 설정은 미검증입니다.
 
 3D 코드는 그 편의 프로젝트에만 두고 공용 폴더나 캐시로 옮기지 않습니다. 다음 편의 3D는 이전 편의 코드를 찾지 않고 새로 작성합니다. 사용자가 같은 모델을 이어 쓰자고 지정했을 때만 그 프로젝트의 코드를 가져옵니다.
 

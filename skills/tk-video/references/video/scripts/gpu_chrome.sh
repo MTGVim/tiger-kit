@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run Chrome with the macOS GPU for WebGL renders: EXPLAINROO_CHROME=<this file> explainroo render ...
+# Run Chrome with the macOS GPU for WebGL frames: give this file as the browser executable.
 # Playwright's headless defaults select SwiftShader (CPU); drop those flags and select Metal.
 if [ "$(uname -s)" != Darwin ]; then
   echo "gpu_chrome.sh: Metal needs macOS; use the default browser on this system" >&2

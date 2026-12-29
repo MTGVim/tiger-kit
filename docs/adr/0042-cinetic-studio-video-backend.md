@@ -1,6 +1,6 @@
 # ADR 0042 · 새 영상의 기본 도구를 Cinetic Studio로 변경
 
-상태 · 2026-12-23 채택
+상태 · 2026-12-23 채택. ExplainRoo 유지와 되돌리기는 [ADR 0046](0046-end-explainroo-support.md)에서 종료
 
 ## 배경
 
@@ -18,7 +18,7 @@
 
 ## 되돌리기
 
-[ExplainRoo로 되돌리기](../../skills/tk-video/references/explainroo-rollback.md)에 영상 한 편, 사용자 설정, TigerKit 기본값의 방법을 한 표로 모았습니다. 코드의 기본값은 [make_film_project.py](../../skills/tk-video/references/video/scripts/make_film_project.py)의 `DEFAULT_BACKEND` 한 곳입니다.
+[ExplainRoo로 되돌리기](https://github.com/MTGVim/tiger-kit/blob/3859fc7f344eeae0f09912db52146c77391c9b78/skills/tk-video/references/explainroo-rollback.md)에 영상 한 편, 사용자 설정, TigerKit 기본값의 방법을 한 표로 모았습니다. 코드의 기본값은 [make_film_project.py](../../skills/tk-video/references/video/scripts/make_film_project.py)의 `DEFAULT_BACKEND` 한 곳입니다.
 
 ## 알려진 제약
 

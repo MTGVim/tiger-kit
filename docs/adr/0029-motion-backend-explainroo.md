@@ -6,6 +6,8 @@
 
 승인됨 · 2026-12-09
 
+ExplainRoo 지원은 [ADR 0046](0046-end-explainroo-support.md)에서 종료했습니다.
+
 motion-graphics 경로는 [ADR 0030](0030-retire-motion-graphics-backend.md)에서 철회했습니다.
 
 ## 결정

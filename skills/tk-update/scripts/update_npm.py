@@ -13,7 +13,6 @@ import uuid
 COMMANDS = {
     "@openartifactsai/cli": ("open-artifacts", ("artifact", "runtime status", "home")),
     "@playwright/cli": ("playwright-cli", ("open", "snapshot", "screenshot", "eval")),
-    "explainroo": ("explainroo", ("init", "still", "check", "render")),
 }
 
 

@@ -187,7 +187,7 @@ class OtherPackages(unittest.TestCase):
                     raise subprocess.CalledProcessError(code, args)
                 return subprocess.CompletedProcess(args, code, json.dumps(body))
             return mock.patch.object(update_others.subprocess, "run", run)
-        with npm({"problems": ["extraneous: x"], "dependencies": {"npm": {}, "explainroo": {}}}, 1):
+        with npm({"problems": ["extraneous: x"], "dependencies": {"npm": {}, "@playwright/cli": {}}}, 1):
             self.assertEqual(update_others.other_packages("npm")[1], ["npm"])
         with npm({"name": "lib"}, 0):
             self.assertEqual(update_others.other_packages("npm")[1], [])

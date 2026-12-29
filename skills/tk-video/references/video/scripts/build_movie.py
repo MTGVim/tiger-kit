@@ -925,7 +925,7 @@ def build(manifest: Path, output: Path, audio: Path | None = None, ffmpeg: str |
                     cmd += ["-disposition:s:0", "0"]
             if animation:
                 cmd += ["-fps_mode", "passthrough"]
-            # Full-range sources (ExplainRoo renders yuvj420p) otherwise stay yuvj420p despite -pix_fmt.
+            # Full-range (yuvj420p) sources otherwise stay yuvj420p despite -pix_fmt.
             filters += ",scale=out_range=tv,format=yuv420p"
             cmd += ["-vf", filters, "-t", str(end / 1000), "-c:v", "libx264", "-crf", str(selected_crf),
                     "-threads", "1", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]

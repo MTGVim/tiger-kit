@@ -24,7 +24,7 @@ SETTINGS = {
     'evidenceMedia.callouts': None,
     'evidenceMedia.slideTheme': None,
     'evidenceMedia.manimTheme': None,
-    'evidenceMedia.explainerRenderer': ('motionmaxxing', 'manim'),
+    'evidenceMedia.explainerRenderer': ('motionmaxxing', 'manim', 'explainroo'),
     'evidenceMedia.ttsEngine': ('qwen3-mlx-5bit', 'qwen3-mlx-8bit', 'qwen3-pytorch', 'ppaso-onnx'),
     'evidenceMedia.voice': ('serena', 'sohee'),
     'html.explain': None,

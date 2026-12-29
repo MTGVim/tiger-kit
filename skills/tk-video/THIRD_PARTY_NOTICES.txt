@@ -27,7 +27,6 @@ SOFTWARE.
 
 ========================================================================
 Pretendard Regular OTF (references/video/assets/pretendard)
-Pretendard Regular WOFF2 (references/video/assets)
 
 Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard),
 with Reserved Font Name Pretendard.
