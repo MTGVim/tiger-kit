@@ -25,8 +25,8 @@ SETTINGS = {
     'evidenceMedia.slideTheme': None,
     'evidenceMedia.manimTheme': None,
     'evidenceMedia.explainerRenderer': ('motionmaxxing', 'manim', 'explainroo'),
-    'evidenceMedia.ttsEngine': ('qwen3-mlx-5bit', 'qwen3-mlx-8bit', 'qwen3-pytorch', 'ppaso-onnx'),
-    'evidenceMedia.voice': ('serena', 'sohee'),
+    'evidenceMedia.ttsEngine': ('qwen3-mlx-5bit', 'qwen3-mlx-8bit', 'qwen3-pytorch', 'ppaso-onnx', 'pulip', 'voxcpm2'),
+    'evidenceMedia.voice': ('serena', 'sohee', 'baram', 'seori', 'pulip'),
     'html.explain': None,
 }
 HOME = Path.home()
@@ -34,6 +34,9 @@ OLD_STATE = HOME / '.config/tiger-kit'
 GH_DATA = Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local/share') / 'gh/extensions'
 # (location, removal command or None for rm, note)
 PATHS = (
+    *((HOME / '.tigeraudio' / part, None, 'tiger-audio에서 뺀 음성 엔진의 파일입니다. 이전 버전을 쓰지 않으면 지워도 됩니다.')
+      for part in ('models/voxcpm2', 'runtimes/voxcpm2', 'cache/wheels/voxcpm2',
+                   'models/pulip', 'runtimes/pulip', 'cache/wheels/pulip')),
     (HOME / '.local/share/tigerkit/tk-pixel', None, '폐기된 도트 도구의 설치본입니다. 다른 곳에서 쓰면 남겨 두세요.'),
     (HOME / '.local/share/tigerkit/stable-diffusion.cpp', None, 'tk-image는 ComfyUI를 씁니다. 다른 곳에서 쓰면 남겨 두세요.'),
     (GH_DATA / 'gh-attach', 'gh extension remove attach', 'PR 첨부는 gh의 --attach를 씁니다. 다른 곳에서 쓰면 남겨 두세요.'),

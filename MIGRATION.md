@@ -476,6 +476,13 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 당시에는 ExplainRoo를 남겼고, 2026-12-29에 [지원을 끝냈습니다](#explainroo-지원-종료).
 
+## PulipTTS와 VoxCPM2 지원 종료
+
+2026-12-29부터 `/tk-audio`의 로컬 음성 엔진은 Supertonic 3 하나이고, 한국어 해설의 기본 화자는 F2입니다. `tiger-audio` 0.0.7에서 `--engine pulip`, `--engine voxcpm2`와 두 엔진 전용 옵션을 없앴습니다. 이유는 [ADR 0047](docs/adr/0047-supertonic-only-local-speech.md)에 있습니다. `/tk-update`로 스킬과 CLI를 함께 갱신하면 적용됩니다.
+
+- 사용자 설정에 저장한 `ttsEngine`의 `pulip`, `voxcpm2`와 `voice`의 `baram`, `seori`, `pulip`은 무시하고 기본값을 적용합니다. `/tk-update`가 남은 값과 제거 명령을 보여 주며 파일은 자동으로 바꾸지 않습니다.
+- `~/.tigeraudio/`에 남은 두 엔진의 모델, 실행 환경과 wheel 캐시는 자동으로 지우지 않고 `/tk-update`의 정리 후보에 표시합니다. 이미 만든 WAV와 영상은 그대로 씁니다.
+
 ## ExplainRoo 지원 종료
 
 2026-12-29부터 `/tk-video`는 ExplainRoo를 제공하지 않습니다. 되돌리기 절차와 `--backend`, `--explainroo` 옵션도 없앴습니다. 이유는 [ADR 0046](docs/adr/0046-end-explainroo-support.md)에 있습니다.
