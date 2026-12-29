@@ -7,13 +7,13 @@
 ## 기본 명령
 
 저장소 루트에서 승인된 Python 환경을 사용합니다. 메타데이터 검사는 `Python 3.9+`와 `PyYAML`이 필요하며
-없으면 자동 설치하지 않고 중단합니다. 도우미를 실행한 Python에 PyYAML이 없고 uv가 고른 Python에 맞는 PyYAML이 `uv` 캐시에 있으면, 도우미가 `INFO`를 출력하고 `uv run --offline --no-project --with PyYAML`로 스스로 다시 실행합니다. `--offline`이라 내려받거나 설치하지 않고, 이때 구문 검사를 포함한 모든 검사는 uv가 고른 Python 버전으로 실행됩니다. `scripts/skill_dependencies.py`의 `validate`·`build-catalog`·`check`·`plan`과 `scripts/test_skill_retirement.py`도 같은 방식으로 다시 실행하며, 설치 사본을 옮길 수 있는 `retire`는 다시 실행하지 않습니다.
+없으면 자동 설치하지 않습니다. PyYAML이 `uv` 캐시에 있으면 도우미가 `INFO`를 출력하고 그것으로 스스로 다시 실행하며, 이때 모든 검사는 uv가 고른 Python 버전으로 실행됩니다.
 
 ```bash
 python3 scripts/release_check.py
 ```
 
-도우미는 의존성 메타데이터 검사, Codex 스킬 표시명(`interface.display_name`) 재정의 검사, `skills`·`scripts`의 Python 구문 검사, `skills` 아래 `.js`·`.mjs`의 `node --check`, `git diff --check`, 확장자별 파일명 규칙 검사, Markdown(무시되지 않은 새 문서 포함)의 상대 링크 대상과 `#anchor` 검사, 스킬마다 [종결 카드](skills/tk-writing/references/delivery.md#closure-card)를 연결했는지 보는 검사, 이전 경로 참조 검사, 외부 도구 장부와 점검일 검사를 모두 실행합니다. 링크 검사는 코드 블록과 인라인 코드 안의 링크를 건너뜁니다. 앵커는 제목의 코드 표기와 링크 글자를 살린 GitHub 제목 slug(중복 제목의 `-1` 접미사 포함), 밑줄로 쓴 제목과 제목 끝의 `{#id}`, HTML 태그의 `id`·`name`으로 판정합니다. 참조형 링크, 4칸 들여쓴 코드, 밑줄 강조가 든 제목은 판정하지 않거나 다르게 볼 수 있습니다. 검사마다 `PASS` 또는 `FAIL`을 출력하고 실패한 검사의 출력을 함께 보여 줍니다. 하나라도 실패하면 종료 코드 1로 끝납니다. 이전 경로 참조 검사는 `origin/main`과의 merge-base 대비 이름을 바꾼 파일(커밋했거나 `git add`로 index에 올린 변경)마다, 지금은 없는 이전 전체 경로를 Git 추적 파일 전체에서, `skills/<스킬>/` 뒤의 상대 경로를 같은 스킬 안에서 찾습니다. 같은 이름의 파일이 더 없으면 이전 파일 이름도 저장소 전체에서 찾되 더 긴 이름의 일부(`clear-writing.md`의 `writing.md`)는 건너뜁니다. URL 안의 일치(고정 링크 포함)와 다른 스킬 이름 바로 뒤의 일치(`tk-ask-repo/scripts/…`)도 건너뜁니다. 결과가 있으면 `WARN`과 `파일:줄: 이전 경로`를 출력하고 종료 코드는 바꾸지 않습니다. `origin/main`이 없으면 건너뛴 이유를 `WARN`으로 출력합니다. 외부 도구 장부 검사는 스킬마다 둔 `backends.json`의 형식과 날짜가 맞는지, 같은 고정값이 코드에 따로 적히지 않았는지, `pinned_in`에 적은 파일의 값이 장부와 같은지 봅니다. 점검일 검사는 `checked_on`이 7일보다 오래된 항목을 `WARN`으로 알립니다. 두 검사 모두 네트워크를 쓰지 않습니다. PyYAML을 Python에서도 uv 캐시에서도 찾지 못하면 앞의 두 검사가 `FAIL`로 나오므로 PyYAML이 있는 승인된 Python으로 다시 실행합니다.
+도우미는 검사마다 `PASS`, `WARN`, `FAIL`을 출력하고 `FAIL`이 하나라도 있으면 종료 코드 1로 끝납니다. `WARN`은 종료 코드를 바꾸지 않으므로 출력된 위치나 건너뛴 이유를 직접 판단합니다. PyYAML을 찾지 못해 `의존성 메타데이터`와 `Codex 표시명`이 `FAIL`이면 PyYAML이 있는 승인된 Python으로 다시 실행합니다. 검사별 판정 규칙과 보지 않는 형식은 `python3 scripts/release_check.py --help`에 있으며, 결과를 판단하거나 검사를 고칠 때 읽습니다.
 
 `dependencies.json`을 바꿨으면 동일한 실제 설치 도우미로 bundled catalog를 갱신한 후 위 검사를 실행합니다.
 

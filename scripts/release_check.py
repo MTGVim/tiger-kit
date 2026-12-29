@@ -1,4 +1,28 @@
-"""Run the RELEASE_CHECKLIST.md basic commands; exit 1 if any check fails."""
+"""RELEASE_CHECKLIST.md의 기본 명령을 모두 실행합니다. 하나라도 FAIL이면 종료 코드 1입니다.
+
+사용: python3 scripts/release_check.py
+
+검사와 판정 규칙(모두 네트워크를 쓰지 않음):
+- 의존성 메타데이터, Codex 표시명(interface.display_name 재정의), Python 구문(skills·scripts),
+  JS 구문(skills의 .js·.mjs), git diff --check, 파일명 규칙(ADR 0008), 종결 카드 연결
+- Markdown 링크: 무시되지 않은 새 문서까지 상대 링크 대상과 #anchor를 봅니다. 코드 블록과 인라인 코드 안은 건너뜁니다.
+  앵커는 제목의 코드 표기와 링크 글자를 살린 GitHub 제목 slug(중복 제목의 -1 접미사 포함), 밑줄로 쓴 제목,
+  제목 끝의 {#id}, HTML 태그의 id·name으로 판정합니다. 참조형 링크, 4칸 들여쓴 코드, 밑줄 강조가 든 제목은
+  판정하지 않거나 다르게 볼 수 있습니다. 외부 URL, HTML 속성(href·src), 경로가 다음 줄에 있는 링크는 확인하지 않습니다.
+- 이전 경로 참조(WARN): origin/main과의 merge-base 대비 이름을 바꾼 파일(커밋했거나 index에 올린 변경)마다,
+  지금은 없는 이전 전체 경로를 추적 파일 전체에서, skills/<스킬>/ 뒤의 상대 경로를 같은 스킬 안에서 찾습니다.
+  같은 이름의 파일이 더 없으면 파일 이름도 저장소 전체에서 찾되 더 긴 이름의 일부(clear-writing.md의 writing.md),
+  URL 안의 일치와 다른 스킬 이름 바로 뒤의 일치(tk-ask-repo/scripts/…)는 건너뜁니다.
+  origin/main이 없으면 건너뛴 이유를 WARN으로 출력합니다.
+- 외부 도구 장부: 스킬마다 둔 backends.json의 형식과 날짜, 같은 고정값이 코드에 따로 적히지 않았는지,
+  pinned_in에 적은 파일의 값이 장부와 같은지 봅니다.
+- 외부 도구 점검일(WARN): checked_on이 7일보다 오래된 항목을 알립니다.
+
+PyYAML이 없고 uv가 고른 Python에 맞는 PyYAML이 uv 캐시에 있으면 `uv run --offline --no-project --with PyYAML`로
+다시 실행합니다. 내려받거나 설치하지 않으며, 이때 모든 검사는 uv가 고른 Python 버전으로 실행됩니다.
+scripts/skill_dependencies.py의 validate·build-catalog·check·plan과 scripts/test_skill_retirement.py도 같은 방식으로
+다시 실행하고, 설치 사본을 옮길 수 있는 retire는 다시 실행하지 않습니다.
+"""
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -170,6 +194,9 @@ ADVISORY = {renamed_references, backend_dates}
 
 
 def main():
+    if {'-h', '--help'} & set(sys.argv[1:]):
+        print(__doc__.strip())
+        return 0
     code = cached_yaml.rerun(__file__, log=sys.stdout)
     if code is not None:
         return code
