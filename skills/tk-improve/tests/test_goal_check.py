@@ -2,6 +2,7 @@
 import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -113,6 +114,61 @@ class GoalCheck(unittest.TestCase):
         self.assertEqual(rested("60", until=ahead(minutes=30))[0], "STOP")
         for odd in ("0", "-5", "nan", "2시간", "1e10"):
             self.assertEqual(rested(odd)[0], "STOP")
+
+    def test_waiting_names_the_next_start_and_the_limits(self):
+        def shown(line):
+            found = re.search(r"다음 시작 예상 (\d{4}-\d\d-\d\dT\d\d:\d\d)\((.+?) 남음, (.+?)\)", line)
+            self.assertIsNotNone(found, line)
+            start, left, why = found.groups()
+            now = datetime.datetime.strptime(line.split(" · ")[1], "%Y-%m-%d %H:%M")
+            at = datetime.datetime.strptime(start, "%Y-%m-%dT%H:%M")
+            return round((at - now).total_seconds() / 60), left, why
+
+        def rested(minutes, *flags, until=None, **usage):
+            return self.check(*self.limits(until or ahead(days=6)), "--rest", minutes, *flags, **usage)[2]
+
+        # longer than one nap: the end of the whole rest, the same from the first --rest and from the next
+        for length, ahead_by, left in (("360", 360, "6시간"), ("245", 245, "4시간 5분")):
+            line = rested(length)
+            minutes, said, why = shown(line)
+            self.assertEqual((said, why), (left, "휴식"))
+            self.assertIn(minutes, (ahead_by, ahead_by + 1))
+            self.assertIn("sleep 6900, 그다음 --rest", line)
+        self.assertEqual(shown(rested("240"))[1], "3시간 50분")  # the last ten minutes are not slept
+        for said in ("주간 10%/90%(", "리셋)", "5시간 10%/80%", "종료 "):
+            self.assertIn(said, line)
+        self.assertNotIn("기대 잔여", line)
+
+        half = ahead(days=3.5)  # an even pace has 50% left, and 57% used with the margin of 5 catches up in about 3 hours
+        line = rested("60", "--pace", week=57, week_reset=half)
+        self.assertEqual(shown(line)[1:], ("3시간 22분" if "3시간 22분" in line else "3시간 23분", "속도 조절"))
+        self.assertRegex(line, r"실제 잔여 43% · 기대 잔여 (50|49\.9)% · 주간 57%/90%")
+        self.assertIn("sleep 3600", line)
+        line = rested("60", "--pace", week=30, week_reset=half)  # within pace: the rest holds, the pace is still shown
+        self.assertEqual(shown(line)[2], "휴식")
+        self.assertIn("실제 잔여 70%", line)
+        self.assertEqual(shown(self.check(*self.limits(ahead(days=6)), "--pace", week=57, week_reset=half)[2])[2],
+                         "속도 조절")
+
+        line = self.check(*self.limits(), short=80, reset=ahead(hours=2))[2]
+        self.assertEqual((shown(line)[2], "5시간 80%/80%" in line), ("5시간 한도", True))
+        line = rested("60", short=80, reset=ahead(hours=2))
+        self.assertEqual(shown(line)[2], "5시간 한도")
+        self.assertIn(shown(line)[1], ("2시간", "2시간 1분"))
+        line = rested("60", "--pace", short=80, week=57, week_reset=half)  # the later of the two
+        self.assertEqual(shown(line)[2], "속도 조절")
+        verdict, _, line = self.check(*self.limits(ahead(days=1)), "--pace", short=80, week=80, week_reset=half)
+        self.assertEqual(verdict, "WAIT")  # the 5-hour limit opens in time, the pace does not
+        self.assertIn("다음 시작 없음(종료 일시 전에 속도 조절에서 풀리지 않음)", line)
+
+        line = rested("60", "--weekly", "999", "--session", "999", output="")
+        self.assertEqual(shown(line)[1:], ("1시간", "휴식"))
+        self.assertIn("사용량을 읽지 못함", line)
+
+        verdict, code, line = self.check(*self.limits(ahead(minutes=30)), "--rest", "60")
+        self.assertEqual((verdict, code), ("STOP", 1))
+        self.assertIn("주간 10%/90%", line)
+        self.assertNotIn("다음 시작", line)
 
     def test_mistyped_conditions_stop_on_one_line(self):
         for flags in (("--weekly", "90%"), ("--weekly", "nan"), ("--until", "2026-12-24", "17:43")):
