@@ -139,12 +139,28 @@ class SinceTest(unittest.TestCase):
             "'승인'이 아니라, 확인을 적습니다.",
             "회의를 여는 대신 문서로 묻습니다.",
             "이 문서는 승인 문서가 아닙니다.",
+            "API가 아니라 문서를 봅니다.",
+            "3이 아니라 4입니다.",
+            "50%가 아니라 절반 이하입니다.",
+            "승인(확인)이 아니라 조회입니다.",
+            "[문서](guide.md)가 아니라 코드를 봅니다.",
+            "`report`가 아니라 `prose`입니다.",
+            "프로필은 `report`가 아니라 `prose`입니다.",
+            "프로필(`report`가 아니라 `prose`)을 씁니다.",
+            "**`report`**가 아니라 `prose`입니다.",
+            "**API**가 아니라 문서입니다.",
+            "|x|`report`가 아니라 `prose`|",
         )
         clean = (
             "근거를 찾으면 확인됨으로 적습니다.",
             "아니라고 답하면 중단합니다.",
             "대신 써 주는 메시지입니다.",
             "담당자가 아닙니다.",
+            "`report`가 아닌 프로필은 건너뜁니다.",
+            "API가 아니면 중단합니다.",
+            "```\nAPI가 아니라 문서입니다.\n```",
+            "> API가 아니라 문서입니다.",
+            "`API가 아니라 문서`라는 문구를 씁니다.",
         )
         for text, expected in [(t, True) for t in flagged] + [(t, False) for t in clean]:
             with self.subTest(text):
