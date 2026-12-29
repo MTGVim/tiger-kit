@@ -100,4 +100,4 @@ uv run --no-project film/film.py render picture.mp4
 - 자막은 [자막 선택 기준](../media-preferences.md#caption-choice)으로 정합니다. 영상에 자막을 입히려면 `caption_style`과 함께 `caption_delivery: hard`를 지정하고 결과 화면에서 자막을 확인합니다.
 - 같은 입력으로 `--check-only --compact`를 먼저 실행합니다. [전달 묶음](../video/references/assembly.md#narrated-output-bundle)의 실제 MP4에서 `audio_comparison`, 첫·중간·마지막 발화와 화면의 동기, 자막, 합성 고지와 한글을 확인합니다. [피드백 플레이어](studio.md)에는 검증한 조립본을 연결합니다.
 
-화면의 속도를 점검할 때는 `vendor/cinetic-studio/scripts/tempo.py`가 오래 멈춰 있는 구간을 찾습니다. NumPy가 필요하므로 `uv run --no-project --with numpy==2.5.5 python film/vendor/cinetic-studio/scripts/tempo.py picture.mp4 --out pace.json`으로 실행합니다. 결과는 참고 자료이며, 대사를 이해하도록 일부러 멈춘 구간은 그대로 둡니다.
+화면의 속도를 점검할 때는 `vendor/cinetic-studio/scripts/tempo.py`가 오래 멈춰 있는 구간을 찾습니다. NumPy가 필요하므로 `uv run --no-project --offline --python 3.12 --with numpy==<film.py 첫머리의 numpy 버전> python film/vendor/cinetic-studio/scripts/tempo.py picture.mp4 --out pace.json`으로 실행합니다. 버전은 `film/film.py`에 적힌 값을 넣습니다. 오프라인에서 패키지를 찾지 못하면 내려받지 말고 [제작 전 점검](../external-production.md)으로 돌아갑니다. 결과는 참고 자료이며, 대사를 이해하도록 일부러 멈춘 구간은 그대로 둡니다.

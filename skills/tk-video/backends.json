@@ -18,8 +18,7 @@
       "source": "numpy",
       "version": "2.5.5",
       "pinned_in": [
-        "references/video/assets/cinetic/film.py",
-        "references/motion/cinetic.md"
+        "references/video/assets/cinetic/film.py"
       ],
       "checked_on": "2026-12-24"
     },
