@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Say GO, WAIT or STOP for one more round of a repeated goal, from its end time and usage limits. Read-only.
 
-The host's goal judge only sees the conversation, so everything it needs is on the one line this prints.
+Everything the round needs to decide is on the one line this prints.
 Whatever cannot be checked is STOP: a limit nobody can read is a limit nobody keeps. With both limits over 100
 there is none to keep, so only the end time stops the round.
 
@@ -150,7 +150,7 @@ def seconds_to(at: datetime.datetime, now: datetime.datetime) -> int:
 def guard(provider: str, spare, now: datetime.datetime):
     """For a run that was never asked for limits: SAVE near a limit, and GO when usage cannot be read.
 
-    With --pace, WAIT leaves this round to the next scheduled one, so it names no sleep."""
+    With --pace, WAIT means this round is not started, so it names no sleep."""
     try:
         found = usage(provider)
     except RuntimeError as error:
