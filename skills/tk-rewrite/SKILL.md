@@ -26,7 +26,7 @@ metadata:
 /tk-rewrite mode check
 ```
 
-기존 글의 의도와 사실을 보존합니다. 새 독립 설명 자료 제작은 tk-artifacts가 담당합니다.
+기존 글의 의도와 사실을 보존합니다. 새 독립 설명 자료 제작은 tk-explain이 담당합니다.
 
 ## 공통 저작 품질 관문
 

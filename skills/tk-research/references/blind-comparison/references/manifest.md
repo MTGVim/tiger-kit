@@ -105,7 +105,7 @@ builder가 공통 studio를 만든 뒤 ZIP에 `index.html`과 참조하는 중�
 
 요청이나 실제 환경 근거로 split 전달을 선택합니다. media 크기 기준이나 지어낸 브라우저 실패 설명을 사용하지 않습니다. 연결된 HTML, metadata와 인코딩/pixel/의미상 단서를 포함한 전체 배포물을 검토합니다. 정확한 이름과 매핑이 비공개여도 스타일이 기법을 암시할 수 있습니다. packaging은 암호학적 익명성이나 HTML sanitization이 아닙니다.
 
-블라인드 전달본의 피드백 처리자는 tk-artifacts 블라인드 비교 모듈입니다. 비공개 manifest·제작 원고의 경로는 studio metadata나 ZIP에 넣지 않습니다. 근거 원본과 전달본의 공개 콘텐츠를 검사하고, 원본은 ZIP이나 전달 폴더에 넣지 않으며, 정답 키는 계속 별도로 유지합니다.
+블라인드 전달본의 피드백 처리자는 tk-research입니다. 비공개 manifest·제작 원고의 경로는 studio metadata나 ZIP에 넣지 않습니다. 근거 원본과 전달본의 공개 콘텐츠를 검사하고, 원본은 ZIP이나 전달 폴더에 넣지 않으며, 정답 키는 계속 별도로 유지합니다.
 
 ## 로컬 Page 적재
 

@@ -9,7 +9,7 @@ UTF-8 Markdown 원고는 선택 YAML 속성 뒤에 `# 제목`을 두고, 절 제
 python3 <tk-explain>/references/html/scripts/build_page.py <scratch>/manuscript.md <evidence>/report.html --figures <scratch>/figures
 ```
 
-`<tk-artifacts>`는 현재 설치된 소유 패키지의 경로입니다. 그림 조각이 없으면 `--figures`를 생략합니다. 원고 문법과 옵션의 정본은 `build_page.py --help`입니다. `--allow-missing-figures`는 검증용 임시 출력에만 사용합니다. 다운로드를 호스트가 담당하거나 금지하면 `--no-download`로 조립하고 export payload도 삽입하지 않습니다.
+`<tk-explain>`은 현재 설치된 소유 패키지의 경로입니다. 그림 조각이 없으면 `--figures`를 생략합니다. 원고 문법과 옵션의 정본은 `build_page.py --help`입니다. `--allow-missing-figures`는 검증용 임시 출력에만 사용합니다. 다운로드를 호스트가 담당하거나 금지하면 `--no-download`로 조립하고 export payload도 삽입하지 않습니다.
 
 - 그림이나 구성 요소의 CSS를 기본 문서 스타일에 덧붙일 때는 `--extra-css <파일>`을 사용합니다. `--css <파일>`은 기본 `page.css`를 교체합니다. 교체하는 CSS에도 본문 스타일과 `--text`, `--panel` 토큰 정의를 포함합니다.
 - 독자가 요청했거나 핵심 판단에 필요 없는 부록은 `## 부록 ~~`로 접습니다. 목차에는 한 항목으로 표시합니다.

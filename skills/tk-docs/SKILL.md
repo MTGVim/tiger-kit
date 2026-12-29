@@ -23,7 +23,7 @@ metadata:
 /tk-docs 이 설계 결정을 ADR에 정리해 줘
 ```
 
-저장소가 계속 관리할 문서를 다룹니다. 별도로 전달할 독립 산출물은 tk-artifacts가 담당합니다.
+저장소가 계속 관리할 문서를 다룹니다. 별도로 전달할 설명 HTML은 tk-explain, 이미지는 tk-image, 영상은 tk-video가 제작하고 완성본의 Page 등록은 tk-artifacts가 담당합니다.
 
 ## 공통 저작 품질 관문
 
