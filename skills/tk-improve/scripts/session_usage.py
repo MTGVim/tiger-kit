@@ -382,10 +382,10 @@ def main() -> None:
     parser.add_argument("--repo", default=".", help="집계할 저장소의 worktree(기본 현재 폴더)")
     parser.add_argument("--days", type=float, default=3, help="최근 며칠 안에 바뀐 세션 기록(기본 3)")
     parser.add_argument("--top", type=int, default=15, help="표마다 보여 줄 줄 수(기본 15)")
-    parser.add_argument("--match", help="도구 호출 입력(명령·경로·스킬 이름)에 이 정규식이 있는 세션만(예: topic_state). "
+    parser.add_argument("--match", help="도구 호출 입력(명령·경로·스킬 이름)에 이 정규식이 있는 세션만(예: goal_check). "
                                         "--calls와 함께 쓰면 맞는 호출의 번호 앞에 *")
     parser.add_argument("--skip", help="도구 호출 입력에 이 정규식이 있는 세션은 하위 에이전트 기록과 함께 뺍니다"
-                                       "(예: 'topic_state|tk-improve'로 tk-improve 회차 세션 제외). --match보다 먼저입니다")
+                                       "(예: 'skills/tk-improve/|^tk-improve$'로 tk-improve 실행 세션 제외). --match보다 먼저입니다")
     parser.add_argument("--docs", metavar="저장소",
                         help="문서 읽기를 이 저장소의 추적 문서로 셉니다(기본 --repo). --repo에 다른 저장소를 주고 "
                              "그 세션이 이 저장소의 스킬 문서를 얼마나 읽었는지 볼 때")

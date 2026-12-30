@@ -1,6 +1,6 @@
 # ADR 0048 · tk-improve의 반복은 지금 세션의 스펙·장부·`sleep`으로만 이어 간다
 
-상태 · 2026-12-30 채택
+상태 · 2026-12-30 채택, 같은 날 [ADR 0049](0049-tk-improve-single-pass-and-ledger.md)로 대체
 
 ## 배경
 

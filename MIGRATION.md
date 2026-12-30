@@ -476,6 +476,15 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 당시에는 ExplainRoo를 남겼고, 2026-12-29에 [지원을 끝냈습니다](#explainroo-지원-종료).
 
+## tk-improve 반복과 등록 주제 폐지
+
+2026-12-30부터 `/tk-improve`는 한 번 부르면 한 차례만 하고 끝냅니다. 회차 사이 `sleep`, 반복 스펙, 등록 주제와 잠금, Orca 메모 표시를 없앴습니다. 되풀이하려면 `/goal`이나 호스트의 예약에서 `/tk-improve`를 부릅니다. 이유는 [ADR 0049](docs/adr/0049-tk-improve-single-pass-and-ledger.md)에 있습니다.
+
+- 도는 반복은 갱신하기 전에 끝냅니다. 갱신한 뒤 예전 스펙의 `goal_check.py` 명령은 `STOP`을 출력하므로 새 회차가 시작되지 않습니다.
+- 장부는 같은 위치에서 [새 형식](skills/tk-ledger/SKILL.md#옛-형식의-장부)으로 바꿔 씁니다. `~/.tigerkit/tk-improve/`의 파일은 자동으로 바꾸거나 지우지 않습니다.
+- `~/.tigerkit/tk-improve/loops/`의 반복 스펙에 적힌 방향과 제약은 장부의 `지금`으로 옮깁니다. 옮긴 뒤에는 지워도 되며 `/tk-update`의 정리 후보에도 표시합니다.
+- 등록 주제 폴더(이름이 64자리 16진수)의 `ledger.md`에는 거절 이력과 채택 커밋이 있으므로 지우지 않습니다. 남은 일과 아직 기준에 없는 채택 커밋은 장부의 `할 일`로, `topic.md`의 작업 저장소는 `지금`으로 옮기고 `ledger.md`의 경로를 `찾아볼 곳`에 적습니다.
+
 ## PulipTTS와 VoxCPM2 지원 종료
 
 2026-12-29부터 `/tk-audio`의 로컬 음성 엔진은 Supertonic 3 하나이고, 한국어 해설의 기본 화자는 F2입니다. `tiger-audio` 0.0.7에서 `--engine pulip`, `--engine voxcpm2`와 두 엔진 전용 옵션을 없앴습니다. 이유는 [ADR 0047](docs/adr/0047-supertonic-only-local-speech.md)에 있습니다. `/tk-update`로 스킬과 CLI를 함께 갱신하면 적용됩니다.
