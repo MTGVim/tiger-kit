@@ -214,11 +214,7 @@ if "$full"; then
     fi
 fi
 
-if "$dry_run"; then
-    python3 -B "$script_dir/retired_items.py" --skip-shell-probe || :
-else
-    python3 -B "$script_dir/retired_items.py" || :
-fi
+python3 -B "$script_dir/retired_items.py" || :
 
 if (( ${#failed[@]} )); then
     printf '\n%s✗ 실패한 단계 %d개%s\n' "$error" "${#failed[@]}" "$reset" >&2
