@@ -37,7 +37,7 @@ import cached_yaml  # noqa: E402
 import check_backends  # noqa: E402
 
 # 질문에 바로 답하거나(tk-ask-repo) 다른 스킬이 읽는 공통 기준이라 종결 카드를 쓰지 않는 스킬.
-NO_CLOSURE_CARD = {'tk-ask-repo', 'tk-delegation', 'tk-questioning', 'tk-writing'}
+NO_CLOSURE_CARD = {'tk-ask-repo', 'tk-delegation', 'tk-ledger', 'tk-questioning', 'tk-writing'}
 
 
 def run(*command, env=None):

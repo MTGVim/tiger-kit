@@ -158,6 +158,11 @@
         "tk-writing"
       ]
     },
+    "tk-ledger": {
+      "requires": [
+        "tk-writing"
+      ]
+    },
     "tk-merge-conflict": {
       "requires": [
         "tk-ask-repo",

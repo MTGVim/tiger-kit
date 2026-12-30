@@ -33,6 +33,7 @@ npx -y skills@latest add MTGVim/tiger-kit -g -a codex claude-code hermes-agent -
 | 프로젝트 아이디어·목표·방향과 일반 계획 검토 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
 | UI 배치 비교 및 제품 설계 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) · [UI 배치 비교](skills/tk-brainstorm/references/ui-layout-comparison.md) |
 | 최근 사용 사례에서 개선안을 도출하거나, 후보를 최대 다섯 건 시험해 검증을 통과한 변경을 커밋 | [tk-improve](skills/tk-improve/SKILL.md) |
+| 여러 번에 걸쳐 이어 할 일을 저장소 장부에 적고 확인 | [tk-ledger](skills/tk-ledger/SKILL.md) |
 | 제품 사용성 불만과 과업별 개선점 조사 | [tk-audit](skills/tk-audit/SKILL.md) |
 | 프로젝트 문서·용어·ADR·트러블슈팅 정리 | [tk-docs](skills/tk-docs/SKILL.md) |
 | 제작 결과 비교, 갤러리 갱신 또는 “이 제작 비교에서 A 채택만 기록해 주세요” | [tk-research](skills/tk-research/SKILL.md) |
@@ -105,6 +106,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | --- | --- | --- |
 | [tk-develop](skills/tk-develop/SKILL.md) | `hybrid` | 오류를 진단하고 기획과 API를 확인해 준비된 범위부터 구현하고 검증합니다. |
 | [tk-improve](skills/tk-improve/SKILL.md) | `hybrid` | 주제 없이 호출하면 무엇을 볼지, 어디까지 할지, 반복할지를 묻고, 답을 받을 수 없으면 문서·안정화·토큰 효율을 검토합니다. `효율`은 토큰 효율과 스크립트화를 함께 가리키고, `개선안 도출`은 최근 사용 사례에서 찾은 개선안을 장부에 쌓습니다. 사용자가 정할 후보는 장부 맨 위 `🚦 정할 것`에 모으고, `알아서`를 고르면 평가자 세 명이 정합니다. 중간 보고와 마지막 보고에는 정할 것과 남은 일의 상태, 착수 시점을 표로 보여 줍니다. 반복 중에는 다음 회차의 시작 시각과 사용량 한도도 보여 줍니다. 반복은 질문에 답한 내용을 스펙 파일로 만들어 지금 세션에서 바로 시작하고, `/goal`이나 예약 없이 회차 사이를 `sleep`으로 이어 갑니다. "개선 반복 걸어 줘"처럼 반복을 요청하면 종료 일시·한도·휴식을 확인받고 시작합니다. 쉬기 전 답변의 첫 줄에 다음 시각을 적고 Orca에서는 워크스페이스 메모에도 붙이며, 멈출 때는 걸어 둔 `sleep`도 끕니다. `새 세션에서 이어해`라고 하면 남은 일을 장부에 적고 새 세션에서 이어 갑니다. 종료 일시와 사용량 한도에서 멈춥니다. 미시험 후보를 이어 받고 새 후보를 찾아 최대 다섯 건을 시험하며, 입증한 개선을 각각 로컬에 커밋합니다. |
+| [tk-ledger](skills/tk-ledger/SKILL.md) | `hybrid` | 여러 번에 걸쳐 이어 할 일의 지금 상태와 할 일, 지난 기록을 저장소마다 장부 하나에 남기는 형식과 순서를 정합니다. `tk-improve`와 `/goal`, 봇이 돌리는 반복이 함께 씁니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그·보안·성능·구조·테스트·제품 중 여러 축을 골라 한 라운드씩 이어 가거나 전체를 탐색합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
 | [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
