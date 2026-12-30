@@ -3,7 +3,8 @@
 
 Everything the round needs to decide is on the one line this prints.
 Whatever cannot be checked is STOP: a limit nobody can read is a limit nobody keeps. With both limits over 100
-there is none to keep, so only the end time stops the round.
+there is none to keep, so only the end time stops the round. A host too slow to answer is WAIT, not STOP: a busy
+computer passes, so the round is held back and usage is asked again later.
 
 --pace also waits while the week is being used up faster than an even pace. --rest is for the end of a round:
 it says how long to sleep before the next check, and when the next round is expected.
@@ -20,10 +21,13 @@ import threading
 import time
 
 GUARD = {"week": 95, "short": 85}  # percent used from which an unattended round starts no new agents
-PATIENCE = float(os.environ.get("GOAL_CHECK_PATIENCE", 25))  # seconds for one answer
-# Seconds from the first try to each later one. Hosts have failed for over a minute and then answered.
-# The last try and its PATIENCE end by 100 seconds, inside the two minutes a host lets one command run.
+# Seconds for all tries together, so that a slow answer gets all of it. A busy computer has taken over 45 for one.
+# It ends inside the two minutes a host lets one command run.
+PATIENCE = float(os.environ.get("GOAL_CHECK_PATIENCE", 100))
+# Seconds from the first try to each later one, after a quick failure. Hosts have failed for over a minute and then
+# answered.
 RETRY = [float(at) for at in os.environ.get("GOAL_CHECK_RETRY", "30,75").split(",")]
+RECHECK = 600  # seconds until usage is asked again after nobody answered in time
 NAP = 6900  # seconds; under the two hours a host lets one background command run
 PACE = 5  # percentage points an even weekly pace may be overrun by. A guess, not a measurement
 WEEK = datetime.timedelta(days=7)
@@ -53,16 +57,22 @@ def window(used, reset) -> dict:
             datetime.datetime.fromtimestamp(reset, datetime.timezone.utc).astimezone() if reset else None}
 
 
-def ask(command: list, wanted, *sent) -> dict:
-    """The first JSON line the command prints that is wanted. Whatever it started ends with it, or after PATIENCE."""
+def ask(patience: float, command: list, wanted, *sent) -> dict:
+    """The first JSON line the command prints that is wanted. Whatever it started ends with it, or after patience."""
     host = subprocess.Popen(command, stdin=subprocess.PIPE if sent else subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL, text=True, start_new_session=True)
+
+    late = threading.Event()
 
     def stop():
         with contextlib.suppress(OSError):  # already gone
             os.killpg(host.pid, signal.SIGKILL)  # a wrapper's child would keep the pipe open
 
-    timer = threading.Timer(PATIENCE, stop)
+    def give_up():
+        late.set()
+        stop()
+
+    timer = threading.Timer(patience, give_up)
     timer.start()
     try:
         for message in sent:
@@ -71,6 +81,10 @@ def ask(command: list, wanted, *sent) -> dict:
             host.stdin.flush()
         answers = (json.loads(line) for line in host.stdout if line.startswith("{"))  # a wrapper may print a banner
         return next(found for found in answers if wanted(found))
+    except (OSError, ValueError, StopIteration) as error:  # what a killed command leaves: a broken pipe, half a line
+        if late.is_set():
+            raise TimeoutError from error
+        raise
     finally:
         timer.cancel()
         stop()
@@ -78,18 +92,18 @@ def ask(command: list, wanted, *sent) -> dict:
             host.communicate()
 
 
-def claude_usage() -> dict:
+def claude_usage(patience: float) -> dict:
     """/usage is a local command: it calls no model. Hooks and MCP servers are left out only to save time."""
-    answer = ask(["claude", "-p", "/usage", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
-                  "--strict-mcp-config", "--settings", '{"disableAllHooks":true}'],
+    answer = ask(patience, ["claude", "-p", "/usage", "--output-format", "stream-json", "--verbose",
+                  "--no-session-persistence", "--strict-mcp-config", "--settings", '{"disableAllHooks":true}'],
                  lambda found: "usage_report" in found or found.get("type") == "result" and not found.get("is_error"))
     rows = {row["kind"]: window(row["percent"], row["resets_at"])
             for row in answer["usage_report"]["rate_limits"]["limits"]}
     return {"short": rows["session"], "week": rows["weekly_all"]}
 
 
-def codex_usage() -> dict:
-    answer = ask(["codex", "app-server"], lambda found: found.get("id") == 2,
+def codex_usage(patience: float) -> dict:
+    answer = ask(patience, ["codex", "app-server"], lambda found: found.get("id") == 2,
                  {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "tk-improve", "version": "1"}}},
                  {"method": "initialized"}, {"id": 2, "method": "account/rateLimits/read"})
     if "error" in answer:  # often a lost connection, so not a LookupError
@@ -112,7 +126,9 @@ def usage(provider: str) -> dict:
     for at in (0, *RETRY):
         time.sleep(max(0, start + at - time.monotonic()))
         try:
-            return READERS[provider]()
+            return READERS[provider](max(0, start + PATIENCE - time.monotonic()))
+        except TimeoutError as error:
+            raise TimeoutError(f"사용량을 읽지 못함(시간 초과: {PATIENCE:g}초 안에 답이 없음)") from error
         except (FileNotFoundError, LookupError) as error:  # no such command, or a plan without these windows
             problem = error
             break
@@ -150,10 +166,13 @@ def seconds_to(at: datetime.datetime, now: datetime.datetime) -> int:
 def guard(provider: str, spare, now: datetime.datetime):
     """For a run that was never asked for limits: SAVE near a limit, and GO when usage cannot be read.
 
+    --pace asks before a round starts, so there an answer that does not come in time is WAIT.
     With --pace, WAIT means this round is not started, so it names no sleep."""
     try:
         found = usage(provider)
-    except RuntimeError as error:
+    except (RuntimeError, TimeoutError) as error:
+        if spare is not None and isinstance(error, TimeoutError):
+            return "WAIT", f"{error}, 속도를 확인할 때까지 시작하지 않음"
         return "GO", f"{error}, 한도 보호 없이 진행"
     state = shown_state(found, GUARD["week"], GUARD["short"])
     shown, even = paced(found["week"], spare, now) if spare is not None and found["week"]["reset"] else (None, None)
@@ -202,11 +221,17 @@ def judge(args, now: datetime.datetime, seen: dict):
         return "STOP", f"종료 일시 {until:%m-%d %H:%M}이 지남"
     try:
         found = usage(args.provider)
-    except RuntimeError as error:
+    except (RuntimeError, TimeoutError) as error:
         if min(args.weekly, args.session) > 100:
             seen["state"] = f"{error}, 한도 없이 진행 · 종료 {until:%m-%d %H:%M}"
             return "GO", seen["state"]
-        return "STOP", str(error)
+        if not isinstance(error, TimeoutError):
+            return "STOP", str(error)
+        seen["state"] = f"{error} · 종료 {until:%m-%d %H:%M}"
+        if now + datetime.timedelta(seconds=RECHECK) >= until:
+            return "STOP", f"종료 일시 전에 다시 확인할 시간이 없음 · {seen['state']}"
+        seen["holds"] = [(RECHECK, "사용량 재확인")]
+        return "WAIT", f"{next_start(seen['holds'], until, now)} · {seen['state']} · 다음 확인: sleep {RECHECK}"
     state = f"{shown_state(found, args.weekly, args.session)} · 종료 {until:%m-%d %H:%M}"
     holds, even = seen.setdefault("holds", []), None
     if args.pace is not None and found["week"]["reset"]:

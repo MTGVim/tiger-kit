@@ -227,13 +227,55 @@ class GoalCheck(unittest.TestCase):
                     self.assertGreaterEqual(took, 2)
 
     def test_waiting_fits_in_one_command_and_a_missing_command_is_not_waited_for(self):
-        shown = subprocess.run([sys.executable, "-c", "import goal_check as g; print(g.RETRY[-1] + g.PATIENCE)"],
+        shown = subprocess.run([sys.executable, "-c", "import goal_check as g; print(g.PATIENCE, g.RETRY[-1])"],
                                capture_output=True, text=True, cwd=SCRIPT.parent, env={"PYTHONDONTWRITEBYTECODE": "1"})
-        self.assertLessEqual(float(shown.stdout), 100)
+        patience, last_try = map(float, shown.stdout.split())
+        self.assertLessEqual(patience, 100)
+        self.assertLess(last_try, patience)
         with tempfile.TemporaryDirectory() as folder:
             done = subprocess.run([sys.executable, str(SCRIPT), "--guard"], capture_output=True, text=True, timeout=20,
                                   env={"PATH": folder})  # with the real waits
         self.assertIn("FileNotFoundError", done.stdout)
+
+    def test_a_slow_answer_is_waited_for_and_no_answer_holds_the_round_back(self):
+        good = json.dumps({"usage_report": {"rate_limits": {"limits": [
+            {"kind": kind, "percent": 10, "resets_at": ahead(hours=1)} for kind in ("session", "weekly_all")]}}})
+
+        def asked(body, *flags, until=None, patience="2", retry="0.2,0.4"):
+            with tempfile.TemporaryDirectory() as folder:
+                Path(folder, "out").write_text(good + "\n")
+                Path(folder, "claude").write_text(f"#!/bin/sh\necho x >> '{folder}/reads'\n"
+                                                  + body.format(out=f"{folder}/out", reads=f"{folder}/reads"))
+                Path(folder, "claude").chmod(0o755)
+                done = subprocess.run([sys.executable, str(SCRIPT), *self.limits(until), *flags], text=True,
+                                      capture_output=True, env={**os.environ, "PATH": f"{folder}:/usr/bin:/bin",
+                                                                "GOAL_CHECK_PATIENCE": patience,
+                                                                "GOAL_CHECK_RETRY": retry})
+                self.assertEqual((done.stderr, len(done.stdout.splitlines())), ("", 1))
+                return done.stdout.split(" ")[0], done.stdout, len(Path(folder, "reads").read_text().split())
+
+        # slower than every retry time, and still one try with all the time there is
+        verdict, line, reads = asked("sleep 1.5; cat '{out}'\n", patience="10")
+        self.assertEqual((verdict, reads), ("GO", 1), line)
+        half_a_line = "printf '{{\"usage_report\"'; sleep 30\n"
+        failed_before = "[ $(wc -l < '{reads}') -gt 1 ] || exit 1\nsleep 30\n"
+        for silent in ("sleep 30\n", half_a_line, failed_before):
+            verdict, line, _ = asked(silent)
+            self.assertEqual(verdict, "WAIT", line)
+            self.assertIn("시간 초과: 2초", line)
+            self.assertRegex(line, r"다음 시작 예상 \S+\(10분 남음, 사용량 재확인\).*sleep 600$")
+        start = time.monotonic()  # a late retry gets what is left of the time, not all of it again
+        self.assertEqual(asked(failed_before, patience="4", retry="3.6")[0], "WAIT")
+        self.assertLess(time.monotonic() - start, 6.5)
+        verdict, line, _ = asked("sleep 30\n", "--rest", "60")
+        self.assertEqual(verdict, "WAIT")
+        self.assertRegex(line, r"휴식 60분.*시간 초과.*sleep 3600$")
+        self.assertEqual(asked("sleep 30\n", until=ahead(minutes=8))[0], "STOP")
+        self.assertEqual(asked("sleep 30\n", "--weekly", "999", "--session", "999")[0], "GO")  # no limit to keep
+        self.assertEqual(asked("sleep 30\n", "--guard")[0], "GO")
+        verdict, line, _ = asked("sleep 30\n", "--guard", "--pace")
+        self.assertEqual(verdict, "WAIT")
+        self.assertNotIn("sleep", line)
 
     def test_a_silent_wrapper_is_stopped_with_its_child(self):
         with tempfile.TemporaryDirectory() as folder:
