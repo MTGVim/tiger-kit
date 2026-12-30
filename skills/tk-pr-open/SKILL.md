@@ -90,7 +90,7 @@ UI 문구·경로를 인용·검증·전달할 때 [UI 근거](../tk-verify/refe
 - 현재 규범적인 제목 지침. 지침이 없을 때만 관례를 파악하기에 충분한 수의 최근 merge `PR` 제목을 확인합니다.
 
 정확한 현재 `commit`을 입증할 수 없거나 무관한 변경이 섞였다면 범위를 넓히지 말고 `Blocked`/`Unverifiable`을 반환합니다.
-현재 `HEAD`는 입증되지만 같은 세션에서 검증한 관련 변경만 미커밋 상태이면 [발행 전 로컬 커밋](references/approval-packet.md#local-publication-commit)을 읽고 그 행동을 승인 자료에 넣습니다. 필요한 로컬 승인과 커밋 후 검증을 마친 뒤에만 아래 사전 점검과 최종 원격 발행 자료를 준비합니다. 검증되지 않았거나 작업 소유권이 불명확한 변경은 구현 담당자에게 반환하며, 무관한 dirty·staged 변경을 정리하거나 함께 커밋하지 않습니다.
+현재 `HEAD`는 입증되지만 같은 세션에서 검증한 관련 변경만 미커밋 상태이면 [발행 전 로컬 커밋](references/local-commit.md)을 읽고 그 행동을 승인 자료에 넣습니다. 필요한 로컬 승인과 커밋 후 검증을 마친 뒤에만 아래 사전 점검과 최종 원격 발행 자료를 준비합니다. 검증되지 않았거나 작업 소유권이 불명확한 변경은 구현 담당자에게 반환하며, 무관한 dirty·staged 변경을 정리하거나 함께 커밋하지 않습니다.
 
 <a id="reviewability-preflight"></a>
 ## 리뷰 가능성 사전 점검
@@ -153,7 +153,7 @@ PR 제목·본문을 작성하거나 업데이트하기 전에 [PR 본문 준비
 [외부 확인 제한](references/approval-packet.md#external-confirmation)을 다시 대조합니다. 확인이 남은 변경은 사용자가 확인용으로 발행하기로 선택하고 Draft 상태를 승인했을 때만 생성·갱신합니다. 기존 PR이 `ready`이면 승인된 Draft 전환을 확인한 뒤 변경을 발행합니다.
 
 원격 상태 변경(`push`, PR 생성·업데이트, `gh pr ready`, `gh pr edit`)은 로컬 정리와 별도의 도구 호출에서 실행합니다. 정리 거부가 발행 결과를 차단하거나 가리지 않도록 원격 결과를 독립적으로 기록하고 재확인합니다.
-연결 티켓이 있으면 발행 전에 [티켓 인수 조건과 부가 원격 행동](references/approval-packet.md#additional-remote-actions)을 따릅니다. Draft PR에도 적용하며, 승인 범위에 든 조치만 PR 발행 성공을 확인한 뒤 수행합니다.
+연결 티켓이 있으면 발행 전에 [티켓 인수 조건과 부가 원격 행동](references/ticket-actions.md)을 따릅니다. Draft PR에도 적용하며, 승인 범위에 든 조치만 PR 발행 성공을 확인한 뒤 수행합니다.
 
 필수 근거와 선택한 첨부는 [첨부 절차](references/attachments.md#write-and-attach)에 따라 올립니다. `single`과 열린 PR 위에 추가할 때는 PR을 만들거나 고치는 명령에 `--attach`를 함께 넘기고, 한 브랜치를 나눈 `stacked`에서는 제출한 뒤 계층별 PR 본문을 고칠 때 함께 넘깁니다.
 
