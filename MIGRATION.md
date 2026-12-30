@@ -480,7 +480,7 @@ python3 scripts/skill_dependencies.py retire --root /absolute/new-tiger-kit --ta
 
 2026-12-30부터 `/tk-improve`는 한 번 부르면 한 차례만 하고 끝냅니다. 회차 사이 `sleep`, 반복 스펙, 등록 주제와 잠금, Orca 메모 표시를 없앴습니다. 되풀이하려면 `/goal`이나 호스트의 예약에서 `/tk-improve`를 부릅니다. 이유는 [ADR 0049](docs/adr/0049-tk-improve-single-pass-and-ledger.md)에 있습니다.
 
-- 도는 반복은 갱신하기 전에 끝냅니다. 갱신한 뒤 예전 스펙의 `goal_check.py` 명령은 `STOP`을 출력하므로 새 회차가 시작되지 않습니다.
+- 도는 반복은 갱신하기 전에 끝냅니다. 사용량 한도 확인도 없앴으므로 예전 스펙의 `goal_check.py` 명령은 파일이 없어 실패합니다. 한도는 `/tk-improve`를 부르는 예약이나 사용자가 살핍니다.
 - 장부는 같은 위치에서 [새 형식](skills/tk-ledger/SKILL.md#옛-형식의-장부)으로 바꿔 씁니다. `~/.tigerkit/tk-improve/`의 파일은 자동으로 바꾸거나 지우지 않습니다.
 - `~/.tigerkit/tk-improve/loops/`의 반복 스펙에 적힌 방향과 제약은 장부의 `지금`으로 옮깁니다. 옮긴 뒤에는 지워도 되며 `/tk-update`의 정리 후보에도 표시합니다.
 - 등록 주제 폴더(이름이 64자리 16진수)의 `ledger.md`에는 거절 이력과 채택 커밋이 있으므로 지우지 않습니다. 남은 일과 아직 기준에 없는 채택 커밋은 장부의 `할 일`로, `topic.md`의 작업 저장소는 `지금`으로 옮기고 `ledger.md`의 경로를 `찾아볼 곳`에 적습니다.
