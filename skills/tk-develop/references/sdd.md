@@ -126,7 +126,7 @@ Seed, 현재 맥락과 로컬 commit이 일반적인 복구 소스입니다. 일
 - 승인된 로컬 변경과 commit 경계를 제공합니다.
 
 구현자는 요약 범위만 변경하고 [동작 우선 테스트](testing.md#behavior-first-testing)의 해당 절을 따릅니다. 변경된 동작에는 [RED 주기](testing.md#red-green-refactor)를, 보존되는 동작에는 [편집 전 GREEN](testing.md#behavior-preserving-refactoring)을 적용합니다. 집중 테스트와 필수 관련 테스트 모음을 실행하고 [자체 검토](testing.md#self-review)와 변이 검사를 수행한 뒤 로컬 commit을 만듭니다.
-반환에는 완료/부분 상태, 중요한 변경·이탈, 변경 파일·commit 상태, 검증 요약·전체 근거 위치와 미해결 사항을 기록합니다. 테스트 명령·실제 출력·종료 상태와 적용 가능한 RED/GREEN 근거는 전달 계약에 따라 보존하고 큰 원문을 반환에 복제하지 않습니다. 원격 발행은 금지됩니다.
+반환에는 완료/부분 상태, 중요한 변경·이탈, 변경 파일·commit 상태, 검증 요약·전체 근거 위치, [띄운 개발 서버](sdd-transport.md)와 미해결 사항을 기록합니다. 테스트 명령·실제 출력·종료 상태와 적용 가능한 RED/GREEN 근거는 전달 계약에 따라 보존하고 큰 원문을 반환에 복제하지 않습니다. 원격 발행은 금지됩니다.
 
 <a id="exact-unit-review"></a>
 ## 정확한 `Unit` 리뷰
