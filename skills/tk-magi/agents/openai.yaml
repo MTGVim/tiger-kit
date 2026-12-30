@@ -1,0 +1,6 @@
+interface:
+  short_description: "[user] 정해진 안을 독립 검토자 셋이 따로 따져 판결과 근거를 보고합니다."
+  default_prompt: "$tk-magi로 이 변경이 정말 필요한지 독립 심의해 주세요."
+
+policy:
+  allow_implicit_invocation: false

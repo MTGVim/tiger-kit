@@ -163,6 +163,13 @@
         "tk-writing"
       ]
     },
+    "tk-magi": {
+      "requires": [
+        "tk-delegation",
+        "tk-questioning",
+        "tk-writing"
+      ]
+    },
     "tk-merge-conflict": {
       "requires": [
         "tk-ask-repo",

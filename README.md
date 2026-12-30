@@ -31,6 +31,7 @@ npx -y skills@latest add MTGVim/tiger-kit -g -a codex claude-code hermes-agent -
 | 기능 개발, 수정 또는 리팩터링 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 오류 원인 조사와 수정 | [tk-develop](skills/tk-develop/SKILL.md) |
 | 프로젝트 아이디어·목표·방향과 일반 계획 검토 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) |
+| 정해진 안을 채택해도 될지 독립 검토자 셋에게 판정받기 | [tk-magi](skills/tk-magi/SKILL.md) |
 | UI 배치 비교 및 제품 설계 | [tk-brainstorm](skills/tk-brainstorm/SKILL.md) · [UI 배치 비교](skills/tk-brainstorm/references/ui-layout-comparison.md) |
 | 최근 사용 사례에서 개선안을 도출하거나, 후보를 최대 다섯 건 시험해 검증을 통과한 변경을 커밋 | [tk-improve](skills/tk-improve/SKILL.md) |
 | 여러 번에 걸쳐 이어 할 일을 저장소 장부에 적고 확인 | [tk-ledger](skills/tk-ledger/SKILL.md) |
@@ -117,6 +118,7 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | 스킬 | 호출 | 소유 범위 |
 | --- | --- | --- |
 | [tk-review](skills/tk-review/SKILL.md) | `hybrid` | 지정한 변경을 명세와 품질 기준으로 검토합니다. |
+| [tk-magi](skills/tk-magi/SKILL.md) | `user` | 이미 나온 안이나 주장을 검토자 셋이 서로의 답을 보지 않고 따져 판결과 근거를 보고합니다. 예: `/tk-magi 이 변경이 정말 필요한가?` |
 
 ### PR 관리
 
