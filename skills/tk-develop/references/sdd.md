@@ -151,7 +151,7 @@ SDD Unit은 새로운 탐색 리뷰 역할 하나로 두 판정 축과 두 검�
 <a id="remediation-loop"></a>
 ## 수정 루프
 
-`Critical`/`Important` 발견 사항이나 확인된 실제 공백은 [Evaluator–Optimizer 반복](../../tk-delegation/references/delegation.md#evaluator-optimizer)의 공통 정책을 따릅니다. 최초 구현 이후 재수정 기본 한도는 2회이며 표준 횟수나 실측 최적값이 아닙니다.
+`Critical`/`Important` 발견 사항이나 확인된 실제 공백은 [Evaluator–Optimizer 반복](../../tk-delegation/references/delegation.md#evaluator-optimizer)의 공통 정책을 따릅니다.
 
 - 가능한 경우 같은 구현자를 재개합니다. 실패만을 이유로 메인 세션이 직접 구현하지 않습니다.
 - 무진행·퇴행에는 진단·작업 재분해·능력 승격을 검토합니다. 승격·교체도 같은 수정 회차와 실패 이력을 이어받습니다.

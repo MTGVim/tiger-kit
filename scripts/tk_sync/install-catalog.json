@@ -226,6 +226,7 @@
     "tk-pr-respond": {
       "requires": [
         "tk-ask-repo",
+        "tk-delegation",
         "tk-develop",
         "tk-pr-open",
         "tk-pr-rebase",

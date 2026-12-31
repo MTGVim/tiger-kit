@@ -61,5 +61,5 @@ SDD Unit 보고서는 해당 RED/GREEN 또는 전후 GREEN 근거를 유지합�
 
 모든 코드 검토에 [지적 품질](../../tk-review/references/finding-quality.md)을 적용합니다. 검토 범위가 해당 참조의 조건에 맞을 때만 [TypeScript](../../tk-review/references/typescript.md), [React](../../tk-review/references/react.md), [보안](../../tk-review/references/security.md)을 읽습니다. 이 관점들은 지적의 처리 분류, 대응 변경분, 재검토 대상 또는 발행 순서를 바꾸지 않습니다.
 
-Direct 검토 수정은 최대 다섯 라운드로 처리합니다. 편집할 때마다 광범위한 탐색을 다시 실행하지 말고, 원래 열린 지적, 정확한 수정 diff와 수정이 직접 영향을 줄 수 있는 변경되지 않은 호출자/피호출자 또는 생산자/소비자 계약만 사용합니다. 새 `Critical`/`Important` 지적은 근거가 직접 영향받는 변경되지 않은 경계에 있는 경우를 포함하여 수정에 인과적으로 귀속될 때만 추가합니다. 5라운드 후에는 `Fail` 또는 `Unverifiable`로 중단합니다. SDD도 같은 최대 횟수를 사용합니다.
+Direct 검토 수정은 [반복의 종료](../../tk-delegation/references/evaluation.md#반복의-종료)의 한도와 조건 안에서 처리합니다. 편집할 때마다 광범위한 탐색을 다시 실행하지 말고, 원래 열린 지적, 정확한 수정 diff와 수정이 직접 영향을 줄 수 있는 변경되지 않은 호출자/피호출자 또는 생산자/소비자 계약만 사용합니다. 새 `Critical`/`Important` 지적은 근거가 직접 영향받는 변경되지 않은 경계에 있는 경우를 포함하여 수정에 인과적으로 귀속될 때만 추가합니다. 한도에 닿으면 남은 지적과 함께 `Fail` 또는 `Unverifiable`로 중단합니다.
 중요한 Goal/Scope/Decision/AC/보안/필수 Verification 변경은 준비 담당자에게 돌려보냅니다. 되돌릴 수 있는 엔지니어링 모호성에는 명시적인 `Ruling:`을 내립니다. 어느 경로도 발행 권한을 확대하지 않습니다.
