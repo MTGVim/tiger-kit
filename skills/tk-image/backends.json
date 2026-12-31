@@ -10,6 +10,7 @@
       ],
       "pinned_in": [
         "comfyui-models/moss-4step.json",
+        "comfyui-models/moss-pixel.json",
         "references/comfyui-models.md"
       ],
       "checked_on": "2026-12-24"
@@ -35,7 +36,8 @@
         "diffusion_models/moss_image_sft_int8_convrot.safetensors"
       ],
       "pinned_in": [
-        "comfyui-models/moss-4step.json"
+        "comfyui-models/moss-4step.json",
+        "comfyui-models/moss-pixel.json"
       ],
       "checked_on": "2026-12-27"
     },
@@ -64,6 +66,32 @@
         "comfyui-models/moss-4step.json"
       ],
       "checked_on": "2026-12-27"
+    },
+    {
+      "name": "MOSS 픽셀아트용 4-step LoRA",
+      "kind": "huggingface",
+      "source": "PotatoForge/moss-image-sft-mini-turbo-loras",
+      "revision": "da8e516645a99a55f1e9714f750a05d2a68772d4",
+      "files": [
+        "moss_image_sft_4step_v2.0_rank1.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/moss-pixel.json"
+      ],
+      "checked_on": "2027-01-01"
+    },
+    {
+      "name": "MOSS 픽셀아트용 텍스트 인코더",
+      "kind": "huggingface",
+      "source": "NekoPatsu/Qwen3.5-9B-TextEncoder",
+      "revision": "fe856daf092b295255ff9ad53d5981d96adede37",
+      "files": [
+        "Qwen3.5-9B-Uncensored-MOSS-TE-int-compact.safetensors"
+      ],
+      "pinned_in": [
+        "comfyui-models/moss-pixel.json"
+      ],
+      "checked_on": "2027-01-01"
     },
     {
       "name": "Anima Aesthetic",

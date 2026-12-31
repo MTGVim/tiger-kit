@@ -17,6 +17,7 @@ python3 "$TK_IMAGE_GEN_DIR/scripts/comfyui_image.py" generate --model anima-evol
 - `models`는 서버마다 지금 쓸 수 있는 모델, 지원 옵션, 빠진 노드와 파일을 JSON으로 출력합니다. ComfyUI의 `/object_info`는 노드와 파일만 알려 주므로, 모델 설명 파일과 대조해 만듭니다.
 - `generate`의 기본 시드는 42이고 크기는 모델의 기본값입니다. `--model`, `--server`, `--seed`, `--width`, `--height`로 바꿉니다.
 - 실사 사진풍을 포함해 애니메이션풍이 아닌 그림에는 `moss-4step`을 씁니다. `--model z-image`는 사용자가 Z-Image를 지정하거나 맛보기에서 골랐을 때 씁니다.
+- 픽셀아트에는 그림체와 관계없이 `--model moss-pixel`을 쓰고 [픽셀아트](pixel-art.md)의 프롬프트와 뒤처리를 따릅니다.
 - 애니메이션풍 그림에는 `--model anima-evolved`를 씁니다. 설치되어 있지 않으면 `anima-aesthetic`, `moss-4step` 순으로 씁니다. 사용자가 모델을 지정하면 그 모델을 씁니다.
 - 기본 모델로 만들었으면 완료 보고에서 [다른 모델](#model-tasting)도 써 볼 수 있다고 알립니다.
 - 여러 장은 `[{"prompt": "...", "output": "a.png", "seed": 7}]` 형식의 파일을 `--jobs`로 넘깁니다. 장마다 `seed`, `width`, `height`를 생략할 수 있습니다. 출력 경로는 작업 파일 기준입니다. 기존 출력은 건너뛰므로 프롬프트를 바꾸면 새 출력 이름을 씁니다.

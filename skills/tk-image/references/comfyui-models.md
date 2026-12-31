@@ -2,7 +2,7 @@
 
 ComfyUI에서 쓸 모델을 고르거나, 새 모델을 추가하거나, 기존 구성을 바꿀 때 읽습니다. 제출과 취소, 결과를 받는 방법은 [ComfyUI HTTP 절차](comfyui-http.md)를 따릅니다.
 
-제공 모델 네 개는 커스텀 노드 없이 ComfyUI 0.46.0(macOS)과 0.50.0(Windows, NVIDIA)에서 생성을 확인했습니다.
+제공 모델은 커스텀 노드 없이 ComfyUI 0.46.0(macOS)과 0.50.0(Windows, NVIDIA)에서 생성을 확인했습니다. `moss-pixel`은 0.50.0(Windows, NVIDIA)에서만 확인했습니다.
 
 ## 모델 하나를 이루는 파일
 
@@ -29,6 +29,7 @@ ComfyUI에서 쓸 모델을 고르거나, 새 모델을 추가하거나, 기존 
 | ID | 용도 | 파일 합계 | 최소 버전 | 라이선스 |
 |---|---|---:|---|---|
 | `moss-4step` | 삽화, 설명 그림, 실사풍. 애니메이션풍에서는 마지막 선택지 | 14.9GB | 0.42.0 | 모델 Apache-2.0 |
+| `moss-pixel` | [픽셀아트](pixel-art.md) | 10.8GB. `moss-4step`이 있으면 5.0GB 추가 | 0.50.0에서 확인 | 모델 Apache-2.0 |
 | `z-image` | 실사 사진풍 선택지. 맛보기에서 고르거나 지정할 때 사용 | 10.9GB | 0.46.0에서 확인 | 모델 Apache-2.0 |
 | `anima-evolved` | 애니메이션풍 기본값, 커뮤니티가 키운 2.9B 판 | 7.3GB | 0.46.0에서 확인 | 모델은 비상업용, 결과물은 상업적 사용 가능 |
 | `anima-aesthetic` | 애니메이션풍, 더 작은 공식 2B 판 | 5.8GB | 0.46.0에서 확인 | 위와 같음 |
@@ -49,6 +50,18 @@ Anima 두 모델은 텍스트 인코더와 VAE를 함께 씁니다. 둘 다 설�
 SHA-256은 [설명 파일](../comfyui-models/moss-4step.json)에 있습니다. 텍스트 인코더는 Heretic 계열입니다. 공식 인코더는 아직 이 구성으로 시험하지 않았습니다.
 
 실행 값은 4스텝, CFG 1, `euler`, `simple`, LoRA 강도 1입니다. `CLIPLoader`의 `type`은 `moss_image`, 빈 그림을 만드는 노드는 `EmptyFlux2LatentImage`입니다. 768×768과 1024×1024에서 생성을 확인했습니다.
+
+<a id="moss-pixel"></a>
+### `moss-pixel`
+
+`moss-4step`에서 LoRA와 텍스트 인코더만 작은 파일로 바꿨습니다. 본체와 VAE는 같은 파일을 함께 씁니다.
+
+| 폴더 | 파일 | 바이트 | 출처 |
+|---|---|---:|---|
+| `loras` | `moss_image_sft_4step_v2.0_rank1.safetensors` | 9,377,240 | [PotatoForge/moss-image-sft-mini-turbo-loras](https://huggingface.co/PotatoForge/moss-image-sft-mini-turbo-loras/tree/da8e516645a99a55f1e9714f750a05d2a68772d4) |
+| `text_encoders` | `Qwen3.5-9B-Uncensored-MOSS-TE-int-compact.safetensors` | 5,003,624,740 | [NekoPatsu/Qwen3.5-9B-TextEncoder](https://huggingface.co/NekoPatsu/Qwen3.5-9B-TextEncoder/tree/fe856daf092b295255ff9ad53d5981d96adede37) |
+
+두 파일도 Apache-2.0이고 로그인 없이 받습니다. SHA-256은 [설명 파일](../comfyui-models/moss-pixel.json)에 있습니다. 텍스트 인코더는 검열을 뺀 커뮤니티 판입니다. 실행 값은 `moss-4step`과 같고 1024×1024에서 픽셀아트 생성을 확인했습니다. 프롬프트, 뒤처리와 약점은 [픽셀아트](pixel-art.md)에 있습니다.
 
 ### `z-image`
 
