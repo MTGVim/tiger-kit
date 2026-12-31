@@ -106,7 +106,13 @@ def crop(a):
 
 
 def convert(path, out, colors):
+    targets = [out / f"{path.stem}-cut.png", out / f"{path.stem}-dot.png"]
+    for target in targets:
+        if target.exists():
+            raise ValueError(f"결과 파일이 이미 있습니다: {target}")
     with Image.open(path) as image:
+        if min(image.size) < 256:
+            raise ValueError(f"가로와 세로가 256화소 이상인 모델 원본을 넣습니다: {image.size[0]}x{image.size[1]}")
         rgb = np.asarray(image.convert("RGB"))
     keep, back, even = cut(rgb)
     if not keep.any():
@@ -117,7 +123,6 @@ def convert(path, out, colors):
         size = rgb.shape[1] / 128
         lines = [[round(k * size) for k in range(1, int(n / size))] for n in rgb.shape[1::-1]]
     dot = crop(limit(snap(rgb, keep, lines), colors))
-    targets = [out / f"{path.stem}-cut.png", out / f"{path.stem}-dot.png"]
     for target, data in zip(targets, (crop(np.dstack([rgb, keep * np.uint8(255)])), dot)):
         with open(target, "xb") as file:
             Image.fromarray(data).save(file, "PNG")
@@ -153,7 +158,7 @@ def main():
     for path in args.images:
         try:
             print(json.dumps(convert(path, args.output_dir, args.colors), ensure_ascii=False), flush=True)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, Image.DecompressionBombError) as error:
             print(f"error: {path}: {error}", file=sys.stderr)
             failed = True
     return int(failed)

@@ -24,11 +24,12 @@ Pixel art game sprite, 16-bit retro RPG style, large chunky square pixels, thin 
 Pixel art game sprite, 16-bit retro RPG style, large chunky square pixels, thin even one-pixel dark brown outline that runs unbroken around the whole figure, soft muted natural colors with low saturation, gentle low-contrast two-tone shading, large clean areas of flat color. A single cute chibi monster with a rounded body and large friendly eyes, its body is the only thing in the picture: {대상}. the whole body visible in one compact piece, three-quarter view facing right, looking to the right, both eyes visible. Centered with empty margin on every side, plain solid flat vivid {배경색} background, one uniform color, no shadow. No text, no frame.
 ```
 
-배경색은 뒤처리에서 지울 색입니다. 대상에 없는 색을 고릅니다.
+배경색은 뒤처리에서 지울 색입니다. 같은 계열의 색은 몸 안쪽까지 지워지므로 대상에 없는 색을 고릅니다.
 
 1. 대상에 초록이 없으면 `green`을 씁니다.
 2. 초록이 있고 분홍, 보라, 빨강이 없으면 `magenta`를 씁니다.
-3. 둘 다 있으면 `blue`를 씁니다.
+3. 둘 다 있고 파랑이 없으면 `blue`를 씁니다. `blue`는 아직 시험하지 않았으므로 지워진 곳이 없는지 더 살핍니다.
+4. 세 계열이 모두 있으면 대상의 색 하나를 바꿀지 사용자에게 확인합니다.
 
 `{대상}`은 영어로 쓰고 머리카락, 옷, 손에 든 것의 색을 모두 적습니다. 모자가 없어야 하면 `uncovered hair and no hat`처럼 머리 모양과 함께 적습니다. 사람 모양이 아닌 몬스터에는 무기를 뜻하는 말을 빼야 시키지 않은 칼이 생기지 않습니다.
 
