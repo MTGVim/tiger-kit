@@ -33,12 +33,17 @@ Pixel art game sprite, 16-bit retro RPG style, large chunky square pixels, thin 
 
 `{대상}`은 영어로 쓰고 머리카락, 옷, 손에 든 것의 색을 모두 적습니다. 모자가 없어야 하면 `uncovered hair and no hat`처럼 머리 모양과 함께 적습니다. 무기는 `as long as his body`, `covers half of his body`처럼 몸과 견준 크기를 적어야 작아지지 않습니다. 사람 모양이 아닌 몬스터에는 무기를 뜻하는 말을 빼야 시키지 않은 칼이 생기지 않습니다.
 
+물건 아이콘:
+
+```text
+Pixel art game item icon, 16-bit retro RPG style, large chunky square pixels, thin even one-pixel dark brown outline that runs unbroken around the whole object, soft muted natural colors with low saturation, gentle low-contrast two-tone shading, large clean areas of flat color. A single object, the only thing in the picture: {대상}. The whole object visible, large, no hands, no character. Centered with empty margin on every side, plain solid flat vivid {배경색} background, one uniform color, no shadow. No text, no frame.
+```
+
 ### 같은 인물의 다른 옷과 자세
 
 머리, 눈, 피부와 표정을 적는 문장과 시드를 고정하고 옷과 손에 든 것만 바꿉니다. 인간 남자의 옷 36벌이 이 방법으로 같은 얼굴로 나왔습니다. 이 구성의 텍스트 인코더로는 기준 그림을 함께 넣는 MOSS 편집 노드가 실행되지 않습니다.
 
-- 앉거나 자는 모습은 손에 든 것을 빼고 `full body`부터 `both eyes visible`까지를 자세 설명으로 바꿉니다. 자는 모습에서는 눈의 색과 `large sparkling eyes`도 뺍니다.
-- 물건 아이콘은 인물 설명 대신 `A single object, the only thing in the picture: {대상}`을 씁니다.
+- 앉거나 자는 모습은 손에 든 것을 빼고 `full body`부터 `both eyes visible`까지를 자세 설명으로 바꿉니다. 자는 모습에서는 눈의 색을 빼고 `large sparkling eyes`를 `closed eyes`로 바꾼 뒤, `No text, no frame.` 앞에 `Both eyes are closed, sleeping. Long dark trousers and boots fully cover the hips and the legs.`를 넣습니다.
 - 배경이 있는 얼굴 그림은 뒤처리하지 않고 원본을 씁니다. 뒤처리는 배경을 지웁니다.
 
 ## 생성과 뒤처리

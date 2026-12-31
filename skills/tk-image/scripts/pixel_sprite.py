@@ -158,7 +158,7 @@ def main():
     for path in args.images:
         try:
             print(json.dumps(convert(path, args.output_dir, args.colors), ensure_ascii=False), flush=True)
-        except (OSError, ValueError, Image.DecompressionBombError) as error:
+        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as error:
             print(f"error: {path}: {error}", file=sys.stderr)
             failed = True
     return int(failed)
