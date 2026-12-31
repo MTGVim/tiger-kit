@@ -141,6 +141,7 @@
     },
     "tk-improve": {
       "requires": [
+        "tk-ask-repo",
         "tk-audit",
         "tk-delegation",
         "tk-develop",
