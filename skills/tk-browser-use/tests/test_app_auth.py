@@ -9,7 +9,7 @@ import tempfile
 import time
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "references/browser/scripts/app_auth.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/app_auth.py"
 # Repeats what it was given to load, as the real command does when it cannot parse the file.
 CLI = """#!/bin/sh
 stat -f %Lp "$3" > "$CLI_LOG" 2>/dev/null || stat -c %a "$3" > "$CLI_LOG"

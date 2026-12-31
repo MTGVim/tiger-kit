@@ -10,8 +10,10 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-REGISTRY = Path(__file__).resolve().parents[1] / "references/providers.json"
-SCOPES = ("browser", "app")
+SKILLS = Path(__file__).resolve().parents[2]
+REGISTRIES = {"browser": SKILLS / "tk-browser-use/references/providers.json",
+              "app": SKILLS / "tk-computer-use/references/providers.json"}
+SCOPES = tuple(REGISTRIES)
 NOTE_FIELDS = ("environment", "condition", "symptom", "workaround")
 RETIRED_APP = "orca-computer"
 
@@ -23,15 +25,18 @@ def usage_url(value: object) -> bool:
     return parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
 
 
-def registry(path: Path = REGISTRY) -> dict[str, dict]:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("providers"), list):
-        raise ValueError("invalid provider registry")
+def registry() -> dict[str, dict]:
+    rows = []
+    for scope, path in REGISTRIES.items():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("providers"), list):
+            raise ValueError("invalid provider registry")
+        rows += [(scope, row) for row in data["providers"]]
     providers = {}
-    for row in data["providers"]:
+    for scope, row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not row["id"] or row["id"] in providers:
             raise ValueError("missing/duplicate provider identity")
-        if row.get("scope") not in SCOPES or not usage_url(row.get("docs")):
+        if row.get("scope") != scope or not usage_url(row.get("docs")):
             raise ValueError("provider needs scope and canonical HTTPS usage URL")
         for key in ("display_name", "notes"):
             if not isinstance(row.get(key), str) or not row[key]:
@@ -67,16 +72,19 @@ def guide_headings(lines):
 
 def provider_guide(provider_id: str) -> str:
     """Return one packaged registry row and its complete level-two section."""
-    notes = REGISTRY.with_name("provider-knowledge.md")
-    if any(p.is_symlink() or not p.is_file() for p in (REGISTRY, notes)):
-        raise ValueError("missing or invalid tk-verify references")
     providers = registry()
     row = providers.get(provider_id)
-    if not row or row["notes"] != f"{notes.name}#{provider_id}":
-        raise ValueError("unknown provider or mismatched reference")
+    if not row:
+        raise ValueError("unknown provider")
+    source = REGISTRIES[row["scope"]]
+    notes = source.with_name("provider-knowledge.md")
+    if any(p.is_symlink() or not p.is_file() for p in (source, notes)):
+        raise ValueError("missing or invalid provider references")
+    if row["notes"] != f"{notes.name}#{provider_id}":
+        raise ValueError("mismatched reference")
     lines = notes.read_text(encoding="utf-8").splitlines(keepends=True)
     slugs, headings = zip(*guide_headings(lines))
-    if any(slugs.count(key) != 1 for key in providers):
+    if any(slugs.count(key) != 1 for key, other in providers.items() if other["scope"] == row["scope"]):
         raise ValueError("missing or ambiguous provider section")
     index = slugs.index(provider_id)
     start, end = (headings + (len(lines),))[index:index + 2]
@@ -190,7 +198,7 @@ def main() -> int:
             print(provider_guide(args.provider), end="")
             return 0
         except (ValueError, OSError):
-            print(json.dumps({"status": "Blocked", "reason": "check provider ID and installed tk-verify references"}))
+            print(json.dumps({"status": "Blocked", "reason": "check provider ID and installed tk-computer-use/tk-browser-use references"}))
             return 1
     try:
         providers = registry()

@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "references/browser/scripts/write-guard.mjs"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/write-guard.mjs"
 CLI = """#!/usr/bin/env node
 const fs = require('fs');
 const args = process.argv.slice(2);

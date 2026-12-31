@@ -68,10 +68,11 @@ def read_package(base, name, *, validate_cli=False):
         'tk-skill-vet': ('references/workflow.md', 'references/sources.md', 'scripts/skill_manifest.py',
                          'scripts/scan_source.py'),
         'tk-verify': ('references/ui-evidence/overview.md', 'references/ui-evidence/references/ui-evidence.md',
-                      'references/verification/overview.md',
-                      'references/verification/references/providers.json',
-                      'references/verification/scripts/launch-macos-background.js',
-                      'references/verification/scripts/verify_preferences.py'),
+                      'references/verification/overview.md'),
+        'tk-browser-use': ('references/providers.json', 'references/provider-knowledge.md'),
+        'tk-computer-use': ('references/providers.json', 'references/provider-knowledge.md',
+                            'references/shared-state.md', 'scripts/launch-macos-background.js',
+                            'scripts/verify_preferences.py'),
     }
     for relative in required.get(name, ()):
         path = safe_path(package, package / relative)

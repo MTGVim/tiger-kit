@@ -2,6 +2,8 @@
   "version": 1,
   "requires": [
     "tk-ask-repo",
+    "tk-browser-use",
+    "tk-computer-use",
     "tk-develop",
     "tk-questioning",
     "tk-skill-vet",

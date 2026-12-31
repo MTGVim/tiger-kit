@@ -45,7 +45,9 @@ npx -y skills@latest add MTGVim/tiger-kit -g -a codex claude-code hermes-agent -
 | 설명 영상·모션·데모 | [tk-video](skills/tk-video/SKILL.md) |
 | 완성한 자료의 Page 등록·조회와 고아 항목 정리 | [tk-artifacts](skills/tk-artifacts/SKILL.md) |
 | 새 음성·배경음악·효과음 생성과 WAV 검증 | [tk-audio](skills/tk-audio/SKILL.md) |
-| 웹·데스크톱 앱 확인 | [tk-verify](skills/tk-verify/SKILL.md) |
+| 데스크톱 앱을 대신 조작하기 | [tk-computer-use](skills/tk-computer-use/SKILL.md) |
+| 웹 페이지를 열어 조작하거나 파일 받기 | [tk-browser-use](skills/tk-browser-use/SKILL.md) |
+| 웹·데스크톱 앱이 기준에 맞는지 검증 | [tk-verify](skills/tk-verify/SKILL.md) |
 | 현재 작업을 파일로 인계하거나 재개 | [tk-handoff](skills/tk-handoff/SKILL.md) |
 | 현재 상황을 복구하고 다음 행동 결정하기 | [tk-adhd](skills/tk-adhd/SKILL.md) |
 
@@ -109,7 +111,9 @@ PR을 준비할 때 화면이나 사용자가 할 수 있는 일이 달라지면
 | [tk-improve](skills/tk-improve/SKILL.md) | `hybrid` | 한 번 부르면 한 차례만 개선하고 끝냅니다. 주제 없이 호출하면 무엇을 볼지와 어디까지 할지를 묻고, 답을 받을 수 없으면 문서·안정화·토큰 효율을 검토합니다. 장부의 후보와 새로 찾은 후보를 최대 다섯 건 시험하고, 입증한 개선을 각각 로컬에 커밋합니다. `효율`은 필요 없는 단계를 지우고 읽는 양을 줄이는 일부터 하고, `개선안 도출`은 최근 사용 사례에서 찾은 개선안을 장부에 쌓습니다. `알아서`를 고르면 사용자가 정할 후보도 평가자 세 명이 정합니다. 되풀이하려면 `/goal`이나 호스트의 예약으로 이 스킬을 부릅니다. |
 | [tk-ledger](skills/tk-ledger/SKILL.md) | `hybrid` | 여러 번에 걸쳐 이어 할 일의 지금 상태와 할 일, 지난 기록을 저장소마다 장부 하나에 남기는 형식과 순서를 정합니다. `tk-improve`와 `/goal`, 봇이 돌리는 반복이 함께 씁니다. |
 | [tk-audit](skills/tk-audit/SKILL.md) | `hybrid` | 버그·보안·성능·구조·테스트·제품 중 여러 축을 골라 한 라운드씩 이어 가거나 전체를 탐색합니다. `/tk-audit show`로 현황과 티켓 후보를 보고, `/tk-audit show pending repo admin axis bugs`로 검증 대기를 조회합니다. |
-| [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 검증하고 데모 근거를 캡처합니다. |
+| [tk-computer-use](skills/tk-computer-use/SKILL.md) | `hybrid` | 사용자가 쓰던 창을 방해하지 않게 데스크톱 앱의 창을 읽고 조작합니다. |
+| [tk-browser-use](skills/tk-browser-use/SKILL.md) | `hybrid` | 화면에 뜨지 않는 격리된 브라우저로 웹 페이지를 읽고 조작하고 파일을 받습니다. 로그인된 브라우저는 따로 승인받아 씁니다. |
+| [tk-verify](skills/tk-verify/SKILL.md) | `hybrid` | 브라우저와 데스크톱 앱의 실제 화면·동작·접근성을 기준별로 판정하고 데모 근거를 캡처합니다. |
 | [tk-docs](skills/tk-docs/SKILL.md) | `hybrid` | 프로젝트 문서와 탐색 경로, 저장소 용어, ADR과 트러블슈팅을 정리합니다. |
 | [tk-merge-conflict](skills/tk-merge-conflict/SKILL.md) | `hybrid` | 활성 Git 충돌의 의도를 복원하고 해결합니다. |
 

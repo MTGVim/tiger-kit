@@ -7,7 +7,7 @@
 2. 기존의 안전하고 검증 가능하며 이번 실행이 소유한 인증 세션/프로필을 재사용합니다.
 3. 같은 워크트리의 보호된 인증 입력을 재사용하고, [인증 입력 재사용과 갱신](#worktree-local-authentication-reuse-and-renewal)에 따라 애플리케이션이 지원하는 갱신 경로로 만료된 액세스를 복구합니다.
 4. 검증 대상 앱과 전제 데이터를 준비할 때 쓰는 관리 앱 각각에서 저장소의 로컬 에이전트 지침(`AGENTS.md`, `CLAUDE.local.md` 등)을 확인합니다. 현재 환경과 로그인 origin을 지원하는 헤드리스 초기 인증 절차가 있으면 기존 권한 범위에서 적용합니다.
-5. 지원되는 초기 인증 절차에 사용자 입력이 필요하면 [토큰 요청 기준](../../../../tk-wizard/references/protected-input.md#token-request)에 따라 현재 단계에 필요한 access token 또는 세션 값만 요청하고 지원되는 경로로 주입합니다.
+5. 지원되는 초기 인증 절차에 사용자 입력이 필요하면 [토큰 요청 기준](../../tk-wizard/references/protected-input.md#token-request)에 따라 현재 단계에 필요한 access token 또는 세션 값만 요청하고 지원되는 경로로 주입합니다.
 6. OTP, MFA, SSO, CAPTCHA, 패스키나 기기 승인이 없는 완전한 비대화형 로그인에만 사용자 이름/비밀번호를 사용합니다.
 
 인증 주입 방법은 저장소/애플리케이션 근거나 사용자가 지정한 방법으로 확인하고,
@@ -21,7 +21,7 @@
 운영 자격 증명을 보존하거나 워크트리 사이에 토큰 파일을 공유하지 않습니다. 파일 내용을 절대로 출력하지 않습니다.
 자격 증명이 들어 있을 수 있는 지침 파일에도 이 기준을 적용합니다. 문서 위치만 찾을 때는 파일명이나 비밀이 없는 것으로 확인한 제목만 도구 출력에 남깁니다.
 본문을 조사할 때는 로컬 스크립트 안에서 읽고 절차의 존재 여부처럼 값과 무관한 결과만 반환합니다. 정규식 치환으로 가린 원문이나 오류 발췌도 출력하지 않습니다.
-[설정 조회 중 비밀 보호](../../../../tk-wizard/references/protected-input.md#secret-safe-inspection)를 따릅니다.
+[설정 조회 중 비밀 보호](../../tk-wizard/references/protected-input.md#secret-safe-inspection)를 따릅니다.
 
 안전한 헤드리스 인증을 수립할 수 없으면 화면에 표시되는 브라우저로 대체하지 말고 `Unverifiable`을 반환합니다.
 
@@ -46,7 +46,7 @@
 사용자 입력 양식에는 초기 인증에 필요한 access token 또는 세션 필드만 둡니다. 확인한 발급 URL과 환경은 요청에 안내하고, 주입 위치는 실행 메타데이터로 관리합니다.
 
 baseline 전에 준비 단계에서 준비 상태를 확립합니다. 공개 대상과 안전한 기존 세션에는 토큰
-입력이 필요하지 않습니다. 관련된 모든 소비자에 [worktree 로컬 인증](../../../../tk-wizard/references/authentication.md)
+입력이 필요하지 않습니다. 관련된 모든 소비자에 [worktree 로컬 인증](../../tk-wizard/references/authentication.md)
 계약을 적용합니다.
 검증 대상 앱이 아니어도 검증 기준의 전제 데이터를 만들기 위해 다른 관리 앱/API를 사용하는 경우, 그 앱의 자격 증명에도 같은 headless-auth 입력 계약과 `<state-root>/secret-input/tk-browser-verify-<run-id>/input.json` 경로를 적용합니다. 해당 관리 앱의 초기 인증·갱신 경로를 먼저 조사하고, 입력 요청 전에 검증한 환경과 로그인 origin, 실제 필요한 필드를 구분해 명시합니다. 토큰 파일을 임의의 평문 경로로 따로 요청하지 않습니다. access 만료, 캡처 실패와 중단을 포함하여 baseline, after와 수정에 걸쳐 같은
 보호된 `<state-root>/secret-input/tk-browser-verify-<run-id>/input.json`을 유지합니다. 활성 작업
@@ -94,13 +94,13 @@ refresh 자료는 보호 파일/승인된 비밀 소비자에 두고, 페이지�
 매 주입 직후 실행 소유 loopback 비밀 서버를 중지하고, 캡처 후 소유 브라우저/개발 서버 자원을
 닫습니다. 인증 파일 보존을 이유로 프로세스나 사용자 브라우저 프로필을 유지하지 않습니다.
 토큰/claim을 출력하거나 근거, Git, 상위/자식 receipt, 다른 worktree나 전역 캐시에 저장하지
-않습니다. 명시적으로 승인된 개발/QA 비밀번호도 [worktree 로컬 인증](../../../../tk-wizard/references/authentication.md)의
+않습니다. 명시적으로 승인된 개발/QA 비밀번호도 [worktree 로컬 인증](../../tk-wizard/references/authentication.md)의
 같은 범위 제한 보호 파일 보존 계약을 따릅니다. 보존은 비밀번호 입력이나 사람 전용 로그인 우회를
 승인하지 않습니다. 실제 운영 자격 증명, OTP, 복구 코드와 승인된 개발/QA 범위 밖의 비밀번호는
 일시적 수명주기를 유지합니다. 이 절차는 백그라운드 갱신기나 프로세스 간 잠금을 만들지 않으며
 호스트 세션이 끝난 뒤의 계속 실행을 보장할 수 없습니다.
 
-[공통 worktree 상태 경로](../../../../tk-ask-repo/references/repository/references/worktree-state.md)에 따라
+[공통 worktree 상태 경로](../../tk-ask-repo/references/repository/references/worktree-state.md)에 따라
 의존성 검사에서 확인한 설치 경로의 `tk-ask-repo/scripts/worktree_state.py`를 `test -f`로 확인합니다.
 이 검사는 스킬 디렉터리가 심볼릭 링크여도 실제 파일을 확인합니다. 도우미가 없거나 명령이 실패하면
 비밀 입력 준비를 중단하고 오류를 보고합니다. 읽기 전용 경로 확인에는 같은 도우미의
@@ -114,21 +114,21 @@ python3 /absolute/installed-skills/tk-ask-repo/scripts/worktree_state.py secret-
 ```
 
 사용자에게 새 비밀을 요청하기 전에 현재 호스트가 전용 비밀 입력 도구(예: T3 `request_secret`)를
-제공하는지 확인합니다. 파일 전달을 지원하면 [호스트 비밀 입력 계약](../../../../tk-wizard/references/protected-input.md#host-secret-input)에 따라
-필요한 키, 요청 이유와 [대상 환경의 토큰 획득 안내](../../../../tk-wizard/references/protected-input.md#token-request)를 전달합니다.
+제공하는지 확인합니다. 파일 전달을 지원하면 [호스트 비밀 입력 계약](../../tk-wizard/references/protected-input.md#host-secret-input)에 따라
+필요한 키, 요청 이유와 [대상 환경의 토큰 획득 안내](../../tk-wizard/references/protected-input.md#token-request)를 전달합니다.
 반환된 파일은 아래 명령으로 저장합니다. 명령은 보호 디렉터리를 만들고 만료를 확인한 뒤
 `<state-root>/secret-input/tk-browser-verify-<run-id>/input.json`에 `0600`으로 저장하며 남은 분만 출력합니다.
 
 ```sh
-python3 <tk-verify>/references/browser/scripts/app_auth.py save --repo <절대-worktree> --run-id <run-id> --field token=<호스트가 준 파일>
-python3 <tk-verify>/references/browser/scripts/app_auth.py status --repo <절대-worktree> --run-id <run-id> --field token
+python3 <tk-browser-use>/scripts/app_auth.py save --repo <절대-worktree> --run-id <run-id> --field token=<호스트가 준 파일>
+python3 <tk-browser-use>/scripts/app_auth.py status --repo <절대-worktree> --run-id <run-id> --field token
 ```
 
 `status`가 `valid`이고 앱이 거부하지 않은 토큰은 작업이 끝날 때까지 그대로 두고 다시 씁니다. 작업 중 지우거나 다시 요청하지 않습니다.
 
 파일 전달을 지원하는 전용 도구가 없을 때는 아래의 파일 인계와 감시를 사용합니다. 디렉터리 모드 `0700`, 파일 모드 `0600`으로
 `<state-root>/secret-input/tk-browser-verify-<run-id>/input.json`을 만듭니다.
-[산출물 경로](../../../../tk-ask-repo/references/output-paths.md)의 사용자 편집 가능 입력 분기를 적용합니다.
+[산출물 경로](../../tk-ask-repo/references/output-paths.md)의 사용자 편집 가능 입력 분기를 적용합니다.
 초기 인증에 필요한 필드에 빈 문자열을 넣어 일반 JSON 객체를 준비합니다. 실제 필드명은 앱에서 확인한 이름을 사용합니다.
 
 ```json
@@ -147,12 +147,12 @@ python3 <tk-verify>/references/browser/scripts/app_auth.py status --repo <절대
 않게 해야 합니다.
 같은 형식으로 다시 요청할 때는 짧은 이유, 대상 환경의 발급 또는 로그인 URL과 실제 절대 경로를 안내합니다.
 경로 앞에 진행 계획을 붙이지 않습니다.
-파일을 여는 조건은 보호 입력의 [파일 인계와 감시](../../../../tk-wizard/references/protected-input.md#opening-the-input-file)를
+파일을 여는 조건은 보호 입력의 [파일 인계와 감시](../../tk-wizard/references/protected-input.md#opening-the-input-file)를
 따릅니다. 채팅에서 값을 요청하거나 받지 않습니다. 사용자의 입력을 받을 안전한 경로를 확보하지 못하면 `Unverifiable`을 반환합니다.
 
-파일 변경 감시와 자동 재개를 기본으로 합니다. [산출물 경로](../../../../tk-ask-repo/references/output-paths.md)의 공통 계약에 따라 현재 호스트의 감시·완료 알림·재개 지원을 확인하고, 경로를 보여주기 전에 제한된 메타데이터 변경 polling을 시작하여 시작 성공을 확인합니다. 지원되는 감시 대신 사용자 완료 메시지를 선택하지 않습니다.
+파일 변경 감시와 자동 재개를 기본으로 합니다. [산출물 경로](../../tk-ask-repo/references/output-paths.md)의 공통 계약에 따라 현재 호스트의 감시·완료 알림·재개 지원을 확인하고, 경로를 보여주기 전에 제한된 메타데이터 변경 polling을 시작하여 시작 성공을 확인합니다. 지원되는 감시 대신 사용자 완료 메시지를 선택하지 않습니다.
 경로 메시지는 해당 턴의 마지막 텍스트 메시지이며 그 뒤에는 도구 호출을 하지 않습니다
-([산출물 경로](../../../../tk-ask-repo/references/output-paths.md)의 미지원 호스트 대안도 참조합니다).
+([산출물 경로](../../tk-ask-repo/references/output-paths.md)의 미지원 호스트 대안도 참조합니다).
 대기 전에 이 실행의 서버/브라우저 자원을 해제하고 입력이 준비될 때까지 대체 자원을 시작하지
 않습니다. 내용, 크기나 수정 시각을 보고하지 않습니다. 초기 JSON은 비어 있지 않으며 `Pending`을
 유지해야 합니다. 변경 시 신뢰할 수 있는 로컬 reader로 JSON과 모든 필수 필드를 검증하되 값이나
@@ -166,7 +166,7 @@ python3 <tk-verify>/references/browser/scripts/app_auth.py status --repo <절대
 세션의 기존 쿠키와 localStorage가 비워지므로 다른 상태를 만들기 전에 실행합니다.
 
 ```sh
-python3 <tk-verify>/references/browser/scripts/app_auth.py load --repo <절대-worktree> --run-id <run-id> --session <세션> \
+python3 <tk-browser-use>/scripts/app_auth.py load --repo <절대-worktree> --run-id <run-id> --session <세션> \
   --origin http://localhost:<port> --cookie <쿠키 이름>=token --local-storage <키>=token
 ```
 

@@ -23,7 +23,7 @@
 <a id="cli-comparison"></a>
 ### CLI 설치본으로 비교하기
 
-[제공자 선택](../../verification/references/provider-selection.md)과 [실행 환경](environment.md)에 따라 Node.js와 설치된 Chromium의 직접 실행 권한, 실행 소유 임시 프로필과 headless 모드를 확인합니다. 기본 제공자 `playwright-cli`의 `run-code`에서는 파일 모듈을 가져오지 못할 수 있습니다. 일반 Node 스크립트에서 CLI의 실제 설치 폴더에 있는 Playwright와 [비교 도구](../scripts/pr-comparison.mjs)를 불러옵니다. 필요한 패키지나 브라우저가 없으면 설치·복구 승인을 먼저 확인합니다.
+[제공자 선택](../../../../tk-computer-use/references/provider-selection.md)과 [실행 환경](../../../../tk-browser-use/references/environment.md)에 따라 Node.js와 설치된 Chromium의 직접 실행 권한, 실행 소유 임시 프로필과 headless 모드를 확인합니다. 기본 제공자 `playwright-cli`의 `run-code`에서는 파일 모듈을 가져오지 못할 수 있습니다. 일반 Node 스크립트에서 CLI의 실제 설치 폴더에 있는 Playwright와 [비교 도구](../scripts/pr-comparison.mjs)를 불러옵니다. 필요한 패키지나 브라우저가 없으면 설치·복구 승인을 먼저 확인합니다.
 
 다음은 이미 사용할 수 있는 Chrome으로 합성을 시험하는 예입니다. 승인된 빈 작업 폴더에서 쓰기 잠금을 확보하고 아래 코드를 `compare.mjs`로 저장합니다. `helper`에 설치된 비교 도구의 절대 경로를 지정하고 실행합니다.
 

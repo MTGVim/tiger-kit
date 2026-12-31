@@ -124,8 +124,8 @@ npx --yes skills@1.7.4 add MTGVim/tiger-kit --global --agent claude-code codex h
 모든 공통 기준을 한 번에 읽지 않습니다. 기존 분기에 도달했을 때 요청한 참조만 읽습니다.
 공통 HTML 테마, 전달 셸과 빌드·패키징·캡처 도우미는 [tk-explain의 HTML 출력](skills/tk-explain/references/html/references/html-output.md)에
 있습니다. 글쓰기 기준과 검사기는 [tk-writing](skills/tk-writing/SKILL.md), 앱·브라우저 공통
-`verify_preferences.py`와 `providers.json`은 [tk-verify](skills/tk-verify/references/verification/)에
-있습니다. 기존 명령·자동화는 같은 설치 컬렉션에서 확인한 실제 소유 경로로 갱신합니다. 공유 도우미의 출력·
+`verify_preferences.py`는 [tk-computer-use](skills/tk-computer-use/SKILL.md)에, `providers.json`은 앱과 브라우저로 나뉘어
+[tk-computer-use](skills/tk-computer-use/SKILL.md)와 [tk-browser-use](skills/tk-browser-use/SKILL.md)에 있습니다. 기존 명령·자동화는 같은 설치 컬렉션에서 확인한 실제 소유 경로로 갱신합니다. 공유 도우미의 출력·
 임시 파일·승인·정리 책임은 호출한 업무에 남고 설치 패키지 안에 결과를 쓰지 않습니다.
 
 공통 빌더의 기본 reader 출력은 유지합니다. HTML을 직접 작성하거나 빌더를 사용한 뒤 같은

@@ -1,9 +1,9 @@
 {
   "version": 1,
   "requires": [
+    "tk-browser-use",
     "tk-questioning",
     "tk-skill-vet",
-    "tk-verify",
     "tk-writing"
   ]
 }

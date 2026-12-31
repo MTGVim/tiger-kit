@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requires": [
+    "tk-ask-repo",
+    "tk-browser-use",
+    "tk-questioning",
+    "tk-skill-vet",
+    "tk-wizard",
+    "tk-writing"
+  ]
+}

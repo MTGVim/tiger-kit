@@ -77,6 +77,12 @@
 
 - 블라인드 비교 화면(`gallery.js`, `versus.js`, `key-loader.js`)이나 `check-gallery.mjs`를 바꾸면 점수형, 대결형, 정답표 분리형과 압축을 푼 split이 0으로 끝나는지 확인합니다. 후보 이름을 속성과 내보낸 JSON에 넣은 사본, 저장을 뺀 사본, 공개 뒤 이름을 뒤바꾼 사본과 외부 요청을 넣은 사본은 1로 끝나야 합니다.
 
+## 앱·브라우저 조작
+
+- `tk-computer-use`, `tk-browser-use`나 `tk-verify`의 설명을 바꾸면 이 대화를 모르는 에이전트에게 스킬 목록만 주고 다음 요청의 담당을 고르게 합니다. "앱에서 이것 좀 눌러 줘"와 "computer use로 해 줘"는 `tk-computer-use`, "이 사이트에서 파일 받아 줘"와 "브라우저로 확인해 줘"는 `tk-browser-use`, "이 화면이 기준대로 나오는지 검증해 줘"는 `tk-verify`여야 합니다.
+- 조작 절차를 바꾸면 전경 전환, 로그인된 브라우저, 전송·결제·삭제에 별도 승인이 남아 있는지, 검증에서는 headless 조건에 예외가 없는지 대조합니다.
+- 옮긴 도우미를 바꾸면 `python3 -B -m unittest discover -s skills/tk-browser-use/tests`를 실행하고, `verify_preferences.py`의 `guide`를 모든 제공자 ID로 실행합니다.
+
 ## PR 비교 이미지
 
 - 테두리 가림 검사는 제목 바로 아래의 날짜만 표시하면 합성을 중단하고, 제목과 날짜를 함께 표시하면 합성하는지 확인합니다.

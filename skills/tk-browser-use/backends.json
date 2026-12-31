@@ -1,0 +1,15 @@
+{
+  "backends": [
+    {
+      "name": "Playwright CLI",
+      "kind": "npm",
+      "source": "@playwright/cli",
+      "installed": [
+        "playwright-cli",
+        "--version"
+      ],
+      "verified": "0.1.23",
+      "checked_on": "2026-12-24"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 <a id="headless-environment"></a>
 # Headless 환경
 
-[제공자 선택](../../verification/references/provider-selection.md)에 따라 선택한 제공자를 사용합니다.
+[제공자 선택](../../tk-computer-use/references/provider-selection.md)에 따라 선택한 제공자를 사용합니다.
 명시적 선택이 없으면 설치된 `playwright-cli`를 기본으로 사용합니다. 공식 Skill이 없어도 도움말로
 실행하며, MCP와 직접 CLI/CDP를 포함한 다른 경로로 조용히 전환하지 않습니다. 필수 기능이 없으면 최종 질문의 현재 결정 경계에 부족한 기능과 선택 가능한
 대안을 제시합니다. 한 번의 실행에는 이미 설치되어 사용할 수 있는 브라우저 의존성만 사용합니다. 선택 경로를
@@ -70,7 +70,7 @@ Chromium 버전에 따라 같은 포트의 IPv6로 옮기거나 다른 빈 포�
 ## 제공자 설정 누락
 
 호환 경로가 없으면 제공자를 설치하거나 호스트 설정을 편집하지 않습니다. 브라우저 호출도 하지
-않습니다. 소비자 `tk-verify`, 정확히 차단된 기준(`Blocked` 유지), 감지한 호스트/클라이언트와
+않습니다. 소비자(부른 스킬 이름), 정확히 차단된 기준이나 동작(`Blocked` 유지), 감지한 호스트/클라이언트와
 제공자 상태, 누락 기능, 필수 유효 headless 모드, 권고 제공자 격리, 완료 신호와 정확한 재개 동작을
 담아 `tk-wizard`를 호출합니다.
 
@@ -81,7 +81,7 @@ Chromium 버전에 따라 같은 포트의 IPv6로 옮기거나 다른 빈 포�
 공식 설치 명령과 호스트별 Skill 대상의 안내는 wizard 인계가 소유합니다. 소비자에서 해당 스킬의
 파일을 직접 읽거나 설치하지 않고, 사용할 수 없으면 누락된 담당 스킬을 보고하고 `/tk-update dry-run`으로 갱신 방법을 안내합니다.
 
-현재 설치된 CLI의 [연동 지식](../../verification/references/provider-knowledge.md#playwright-cli)을
+현재 설치된 CLI의 [연동 지식](provider-knowledge.md#playwright-cli)을
 적용하여 실행 소유 세션·설정·출력 경로와 실제 headless 모드를 검증합니다. Chrome DevTools MCP의
 신규 등록을 기본값으로 만들지 않고, 기존 등록과 사용자 선택도 자동 수정하지 않습니다.
 
@@ -104,8 +104,8 @@ Chromium 버전에 따라 같은 포트의 IPv6로 옮기거나 다른 빈 포�
 사용자나 다른 실행이 이미 쓰는 포트와 서버는 그대로 둡니다. 옵션과 확인 범위는 `--help`에 있습니다.
 
 ```sh
-python3 <tk-verify>/references/browser/scripts/dev_server.py start --repo <절대-worktree> --run-id <run-id> [--cwd <하위 앱>] [--port <기대 포트>] -- <서버 명령>
-python3 <tk-verify>/references/browser/scripts/dev_server.py stop --repo <절대-worktree> --run-id <run-id>
+python3 <tk-browser-use>/scripts/dev_server.py start --repo <절대-worktree> --run-id <run-id> [--cwd <하위 앱>] [--port <기대 포트>] -- <서버 명령>
+python3 <tk-browser-use>/scripts/dev_server.py stop --repo <절대-worktree> --run-id <run-id>
 ```
 
 한 명령이 API와 화면 서버를 함께 띄우면 `--port`로 화면 서버의 포트를 지정합니다.

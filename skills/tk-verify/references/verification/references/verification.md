@@ -16,14 +16,9 @@ LLM이 테스트 산출물을 만들거나 테스트를 직접 수행해 평가 
 
 기준별로 `Pass | Fail | Blocked | Unverifiable`을 반환합니다. 필수 근거가 없으면 종합 `Pass`를 부여할 수 없습니다. 성공한 baseline은 캡처만 완료한 상태입니다. `phase: baseline`, `baseline_capture: Pass`, `verification_complete: false`와 정확한 `next_required`를 반환합니다. 중첩 baseline이면 `resume_parent: required`도 반환합니다. 승인된 부모는 구현을 계속합니다. 완료된 after/acceptance 단계만 `verification_complete: true`를 설정할 수 있습니다. 진행 중인 담당자에게 간결한 단계 근거를 반환합니다. 자식 경계에서 담당자의 승인된 작업을 끝내지 않습니다. 검증 담당자로서 제품/테스트/설정 소스, Git 상태나 원격 상태를 수정하지 않습니다.
 
-<a id="user-shared-state"></a>
 ## 사용자 공유 상태
 
-상호작용 전에 시스템 clipboard, 사용자 파일과 알림 같은 사용자 공유 상태에 계획한 쓰기를 나열합니다. 목록은 비어 있거나, 필요한 각 행동을 정확한 승인과 검증된 보존/복원 계획에 연결해야 합니다. 진단 비교에는 부작용이 없는 control을 선택합니다. 클릭 전달을 입증하기 위한 기본 control로 Copy, Save/Export 또는 알림 control을 선택하지 않습니다. 백그라운드 입력과 headless 실행은 이러한 부작용을 격리하지 않습니다. 기준을 입증할 수 있다면 검증된 실행 소유 목적지나 격리된 mock을 우선합니다. 진단 지름길로 알림을 보내거나 사용자 파일을 덮어쓰지 않습니다.
-
-Clipboard 변경이 필요하면 행동 전에 prefix나 preview가 아니라 현재 clipboard 전체를 백업합니다. 지원되는 경우 사용 가능한 모든 format/type과 바이트를 보존합니다. 실행 소유 `<state-root>/tmp/<skill>/<run-id>/` 백업에 산출물 경로 점검을 적용하며 디렉터리는 `0700`, 파일은 `0600`(또는 동등하게 검증된 접근 제한)으로 둡니다. Clipboard 내용을 출력하거나 prompt, log, screenshot 또는 발행 근거에 포함하지 않습니다. 쓰기 전에 백업 완전성과 복원 기능을 검증합니다. 텍스트만 지원하면 실행 전에 그 한계를 고지합니다. 현재 근거가 clipboard에 텍스트만 있음을 입증하거나 사용자가 바로 그 제한된 범위를 명시적으로 승인했을 때만 진행합니다. 그렇지 않으면 안전한 대안을 선택하거나 쓰지 않고 `Blocked | Unverifiable`을 반환합니다.
-
-Postcondition 확인 후 성공, 실패 또는 중단 시 백업을 복원하고 값을 노출하지 않은 채 복원된 내용과 type 범위를 독립적으로 검증합니다. 그동안 사용자나 다른 프로세스가 테스트 clipboard를 교체했다면 새로운 상태를 덮어쓰지 않습니다. 보호된 백업을 보존하고 복원 미완료를 보고합니다. 백업 범위, 복원 결과와 잔여물을 보고합니다. 복원 실패 또는 미검증 상태에서는 종합 `Pass`를 부여할 수 없습니다. 복구를 위해 보호된 백업을 유지하고 검증된 복원 후 제거합니다. 복원 결과는 실제 완료·부분 완료·불가능 상태로 구분해 보고합니다.
+클립보드, 사용자 파일이나 알림에 쓰기 전에 [공유 상태 안전 계약](../../../../tk-computer-use/references/shared-state.md#user-shared-state)을 적용합니다. 복원에 실패했거나 확인하지 못했으면 종합 `Pass`를 부여하지 않습니다.
 
 <a id="visual-comparison"></a>
 ## 시각적 비교

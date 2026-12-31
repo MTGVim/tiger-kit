@@ -1,12 +1,12 @@
 <a id="verification-provider-selection"></a>
-# 검증 제공자 선택
+# 조작 제공자 선택
 
 브라우저/앱 런타임 조사나 상호작용 전에 읽습니다. 이 문서는 선호 설정과 근거에 대한 계약이며,
-자동화 실행기가 아닙니다. [제공자 레지스트리](providers.json)는 식별 정보, 잠재적 기능, 탐지 단서와
-정식 사용법 URL을 관리합니다. [제공자 지식](provider-knowledge.md#selected-provider-section)은 통합의 한계를 관리합니다.
+자동화 실행기가 아닙니다. 데스크톱 앱과 브라우저가 함께 씁니다. 제공자 레지스트리(앱은 [providers.json](providers.json), 브라우저는 [tk-browser-use의 providers.json](../../tk-browser-use/references/providers.json))는
+식별 정보, 잠재적 기능, 탐지 단서와 정식 사용법 URL을 관리합니다. 제공자 지식([앱](provider-knowledge.md#selected-provider-section), [브라우저](../../tk-browser-use/references/provider-knowledge.md#selected-provider-section))은 통합의 한계를 관리합니다.
 현재의 사용 가능 여부와 안전한 입력 전달은 실제 도구·실행 근거로 확인합니다.
 
-선택한 제공자의 등록 정보와 지식 절만 읽습니다. 설치된 `python3 <tk-verify>/references/verification/scripts/verify_preferences.py guide --provider <ID>`가 두 원문을 함께 보여 줍니다. 설정 조회나 실행은 하지 않습니다. `Blocked`이면 해당 조회를 중단하고 ID와 설치본을 확인합니다.
+선택한 제공자의 등록 정보와 지식 절만 읽습니다. 설치된 `python3 <tk-computer-use>/scripts/verify_preferences.py guide --provider <ID>`가 두 원문을 함께 보여 줍니다. 설정 조회나 실행은 하지 않습니다. `Blocked`이면 해당 조회를 중단하고 ID와 설치본을 확인합니다.
 
 <a id="discover-and-select"></a>
 ## 조사와 선택
@@ -16,7 +16,7 @@
    필요한 입력/캡처 경로와 포커스 안전성이 필요합니다.
 2. `${XDG_CONFIG_HOME:-~/.config}/tigerkit/verify.json`이 있으면 읽습니다. 세션 한정 재정의가 제공되었다면
    해당 범위의 저장된 선호 설정보다 우선합니다. 관련 없는 호스트/계정 설정은 읽지 않습니다.
-   검증 공통 참조의 [선호 설정 도우미](../scripts/verify_preferences.py)는 이 한정된 설정을 읽거나 원자적으로 저장할 수 있습니다.
+   [선호 설정 도우미](../scripts/verify_preferences.py)는 이 한정된 설정을 읽거나 원자적으로 저장할 수 있습니다.
    이 도우미는 제공자를 실행하거나 상호작용을 수행하지 않습니다. 설정이 잘못되었거나 읽을 수 없으면
    `Blocked` 설정 문제로 보고합니다. 이를 이유로 설정을 지우거나 다른 제공자를 선택하지 않습니다.
 3. 노출된 호출 가능 호스트/MCP 도구와 이미 설치된 바이너리/저장소 어댑터를 조사합니다.
@@ -44,8 +44,6 @@
    신규 권고·설치 후보에서 제외합니다. Playwright MCP는 명시적으로 선택한 대체 경로입니다.
    기능 표시는 기술적 필요의 증명이 아니며, 특수 경로에는 실제 기능 공백과 승인이 필요합니다.
    선택을 간단히 알린 뒤 준비 상태를 확인합니다.
-   PR 전후 이미지를 합성할 때는 [CLI 설치본으로 비교하기](../../browser/references/pr-comparison.md#cli-comparison)를 따릅니다.
-   일반 Node에서 해당 CLI가 설치한 Playwright를 불러오는 직접 실행이므로 별도 브라우저 실행 권한과 격리를 먼저 확인합니다.
    네이티브 앱의 선택에는 여전히 사용자의 선택이 필요하며, 이 브라우저 기본값을 적용하지 않습니다.
    질문할 때는 적격 기능, 부족한 점과 부수 효과를 함께 제시하고, 제공자 순위는 제안에 사용합니다.
 6. 상위 작업/세션/저장 설정의 명시적인 선택을 따릅니다. 기존 `playwright` ID는 MCP/저장소 어댑터를
@@ -64,8 +62,8 @@
 }
 ```
 
-현재 설치된 스킬 모음의 해당 담당 스킬에서 `<tk-verify>/references/verification` 경로를 확인합니다. 명시적으로
-저장을 요청받은 뒤 `python3 <tk-verify>/references/verification/scripts/verify_preferences.py select --scope app --provider
+`<tk-computer-use>`는 현재 설치된 스킬 모음에서 확인한 이 패키지의 경로입니다. 명시적으로
+저장을 요청받은 뒤 `python3 <tk-computer-use>/scripts/verify_preferences.py select --scope app --provider
 cua-driver`를 실행합니다. 브라우저 명령은 `--scope browser --provider playwright-cli`를 사용합니다. `show`는
 쓰기 없이 선호 설정을 읽습니다. 중단된 앱 제공자가 주 선택이면 `app-reselect`에 남은 대체 후보를 표시하고 새 선택을 확인합니다. `--config <explicit-path>`는 의도적으로 다른 설정을 지정할 수 있게 합니다.
 해당 범위만 저장하고 관련 없는 값은 보존합니다. 설정 저장에 실패하면 저장을 중단합니다.

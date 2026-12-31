@@ -24,7 +24,7 @@ import sys
 import time
 from urllib.parse import urlsplit
 
-SKILLS = Path(__file__).resolve().parents[4]
+SKILLS = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(SKILLS / "tk-ask-repo/scripts"), str(SKILLS / "tk-wizard/scripts")]
 import input_check
 import worktree_state

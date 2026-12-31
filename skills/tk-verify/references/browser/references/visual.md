@@ -41,7 +41,7 @@ baseline을 먼저 캡처합니다. 출력의 `not_linked`에 나온 폴더는 �
 
 ```sh
 python3 /absolute/installed-skills/tk-ask-repo/scripts/base_checkout.py create --repo <절대-worktree> --skill tk-browser-verify --run-id <run-id> --rev <변경 전 commit> [--copy <비추적 파일>]
-python3 <tk-verify>/references/browser/scripts/dev_server.py start --repo <절대-worktree> --run-id <run-id>-before --cwd <baseline-source 경로> [--port <기대 포트>] -- <서버 명령>
+python3 <tk-browser-use>/scripts/dev_server.py start --repo <절대-worktree> --run-id <run-id>-before --cwd <baseline-source 경로> [--port <기대 포트>] -- <서버 명령>
 ```
 
 확인된 변경 전 ref의 동일한 비교 영역으로 baseline을 확보합니다.

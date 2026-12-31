@@ -47,7 +47,7 @@ Primary upstream은 `mattpocock/skills`의 `a496f5513d4a4cf889bc48e189e579f4b0bd
 - `tk-pr-open`은 다중 PR 전달·GFM 렌더링·PR 시각 자료, `tk-pr-rebase`는 rebase 준비 기준을 소유합니다.
 - `tk-delegation`은 위임과 독립 평가 및 위임 권한을 소유합니다. `tk-brainstorm`은 전략·설계 속성·UI 패턴, `tk-audit`는 과업 기반 사용성 검토를 소유합니다. 시제품 선택 인계는 `tk-artifacts`의 시제품 계약과 함께 배포합니다.
 - `tk-skill-vet`은 외부 스킬의 정적 검토 기준과 출처를 소유합니다.
-- `tk-verify`는 제공자 선택·수명 주기·UI 및 발행 근거 기준과 레지스트리, 선호 설정 및 macOS background 실행 도우미를 소유합니다.
+- `tk-verify`는 기준별 판정과 UI 및 발행 근거 기준을 소유합니다. 앱·브라우저 조작 절차, 제공자 선택과 레지스트리, 실행 도우미의 소유자는 [ADR 0051](0051-split-app-and-browser-operation.md)에서 `tk-computer-use`와 `tk-browser-use`로 바뀌었습니다.
 
 질문 형식과 검사기 동작, 정적 검토의 설치 승인 경계, 검증 제공자와 근거 계약은 유지합니다(Keep). 자원 경로와 설치 선언은 실제 소유 스킬에 맞춥니다(Adapt). Doctor의 명시적 vet 분기는 `tk-skill-vet` 정본을 읽고, sync는 검증된 같은 revision의 `tk-verify` 도우미를 사용합니다. [Superpowers의 고정 revision](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/subagent-driven-development/SKILL.md)에서 작업별 검증의 분리를 확인했습니다. 이번 경로 이동에는 별도 작업 원장과 실행기를 도입하지 않습니다(Omit).
 

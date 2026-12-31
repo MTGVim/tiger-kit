@@ -8,9 +8,9 @@
     },
     "tk-artifacts": {
       "requires": [
+        "tk-browser-use",
         "tk-questioning",
         "tk-skill-vet",
-        "tk-verify",
         "tk-writing"
       ]
     },
@@ -55,6 +55,16 @@
         "tk-writing"
       ]
     },
+    "tk-browser-use": {
+      "requires": [
+        "tk-ask-repo",
+        "tk-computer-use",
+        "tk-questioning",
+        "tk-skill-vet",
+        "tk-wizard",
+        "tk-writing"
+      ]
+    },
     "tk-code-tour": {
       "requires": [
         "tk-artifacts",
@@ -68,6 +78,16 @@
       "requires": [
         "tk-ask-repo",
         "tk-questioning",
+        "tk-writing"
+      ]
+    },
+    "tk-computer-use": {
+      "requires": [
+        "tk-ask-repo",
+        "tk-browser-use",
+        "tk-questioning",
+        "tk-skill-vet",
+        "tk-wizard",
         "tk-writing"
       ]
     },
@@ -87,6 +107,7 @@
         "tk-ask-repo",
         "tk-audio",
         "tk-brainstorm",
+        "tk-browser-use",
         "tk-delegation",
         "tk-pr-open",
         "tk-questioning",
@@ -182,6 +203,8 @@
     "tk-pr-open": {
       "requires": [
         "tk-ask-repo",
+        "tk-browser-use",
+        "tk-computer-use",
         "tk-develop",
         "tk-questioning",
         "tk-skill-vet",
@@ -291,6 +314,8 @@
     "tk-verify": {
       "requires": [
         "tk-ask-repo",
+        "tk-browser-use",
+        "tk-computer-use",
         "tk-questioning",
         "tk-skill-vet",
         "tk-wizard",
@@ -302,6 +327,7 @@
         "tk-artifacts",
         "tk-ask-repo",
         "tk-audio",
+        "tk-browser-use",
         "tk-delegation",
         "tk-explain",
         "tk-pr-open",
@@ -314,6 +340,8 @@
     "tk-wizard": {
       "requires": [
         "tk-ask-repo",
+        "tk-browser-use",
+        "tk-computer-use",
         "tk-questioning",
         "tk-verify",
         "tk-writing"

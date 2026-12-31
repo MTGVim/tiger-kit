@@ -10,7 +10,7 @@ import tempfile
 import time
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "references/browser/scripts/dev_server.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/dev_server.py"
 SERVER = """
 import http.server, sys
 port = int(sys.argv[1])

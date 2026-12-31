@@ -8,7 +8,7 @@
 모드, 탭, 스크롤과 토글 상태를 확인합니다.
 
 클릭 전달을 비교할 때는 부작용이 없는 컨트롤을 선택합니다. 클립보드, 파일 또는 알림에 쓰기 전에
-[사용자 공유 상태 안전 기준](../../verification/references/verification.md#user-shared-state)을 적용합니다.
+[사용자 공유 상태 안전 기준](../../tk-computer-use/references/shared-state.md#user-shared-state)을 적용합니다.
 headless 입력은 사용자의 시스템 클립보드나 파일을 격리하지 않습니다.
 
 제공자의 네이티브 신뢰 포인터·키보드 API를 사용합니다. `evaluate_script`는 상태, 계산된 값 또는
@@ -41,8 +41,8 @@ Space 동작이 통과해도 Enter 동작의 실패가 해결되지는 않습니
 요청 가로채기를 짧게 끝나는 별도 프로세스에 두지 않습니다. 그 프로세스가 강제 종료되면 붙잡아 둔 요청이 서버로 전송될 수 있습니다.
 
 ```sh
-node <tk-verify>/references/browser/scripts/write-guard.mjs install --session <세션> [--allow 'POST /api/login'] [--mock '{"method":"POST","path":"/api/save","delay_ms":3000,"body":{}}']
-node <tk-verify>/references/browser/scripts/write-guard.mjs status --session <세션>
+node <tk-browser-use>/scripts/write-guard.mjs install --session <세션> [--allow 'POST /api/login'] [--mock '{"method":"POST","path":"/api/save","delay_ms":3000,"body":{}}']
+node <tk-browser-use>/scripts/write-guard.mjs status --session <세션>
 ```
 
 동작 뒤 `status`의 `denied` 건수로 요청이 전송 전에 막혔는지 확인합니다. 탭이나 세션을 닫기 전에는 `remove`를 실행합니다.

@@ -24,10 +24,10 @@
 - 제공자의 실제 ID/버전/실행 명령, 설치된 Playwright CLI 기본값 또는 명시적 선택의 출처,
   **현재 확인한** headless 모드·실행 소유 세션/프로필, 개발 서버 명령·작업 폴더·기대 포트.
   이전 실행의 소유권, 포트나 인증된 브라우저를 그대로 재사용하지 않습니다. 부트스트랩/연결 방식이
-  미확인이라면 [제공자 선택](../../verification/references/provider-selection.md),
-  [환경](environment.md), [세션 수명 주기](session-lifecycle.md)로 전환합니다.
+  미확인이라면 [제공자 선택](../../../../tk-computer-use/references/provider-selection.md),
+  [환경](../../../../tk-browser-use/references/environment.md), [세션 수명 주기](../../../../tk-browser-use/references/session-lifecycle.md)로 전환합니다.
 - 비민감 인증 모드와 현재 인증 상태. **새 인증 수립/갱신·비밀 주입이 필요하면**
-  [헤드리스 인증](headless-auth.md)과 [환경](environment.md)으로 전환합니다.
+  [헤드리스 인증](../../../../tk-browser-use/references/headless-auth.md)과 [환경](../../../../tk-browser-use/references/environment.md)으로 전환합니다.
 - 동일하게 재현할 viewport, DPR, zoom, font, UI 상태·locale, baseline 출처와 재생 절차.
   모호하거나 비교 조건이 다르면 `Unverifiable`입니다.
 - 현재 worktree와 실행 경로를 확인합니다. 상태 루트나 실행 경로가 이미 있으면 소유권·nonsymlink
@@ -38,10 +38,10 @@
 
 제품에 상호작용하기 전에 공유 clipboard·사용자 파일·알림·계정·외부 네트워크를 **변경하지 않음**을 확인합니다.
 실행 소유 브라우저/서버만 열고 헤드리스를 재확인합니다. 개발 서버는 아래 명령으로 띄우고 같은 `--repo`, `--run-id`의
-`stop`으로 끕니다. 출력의 `url`에서 제공 버전을 확인합니다. 실패하면 [서버 절](environment.md#run-owned-development-server)을 읽습니다.
+`stop`으로 끕니다. 출력의 `url`에서 제공 버전을 확인합니다. 실패하면 [서버 절](../../../../tk-browser-use/references/environment.md#run-owned-development-server)을 읽습니다.
 
 ```sh
-python3 <tk-verify>/references/browser/scripts/dev_server.py start --repo <절대-worktree> --run-id <run-id> [--cwd <하위 앱>] [--port <포트>] -- <서버 명령>
+python3 <tk-browser-use>/scripts/dev_server.py start --repo <절대-worktree> --run-id <run-id> [--cwd <하위 앱>] [--port <포트>] -- <서버 명령>
 ```
 
 민감한 화면의 선택자를 원시 스크린샷 없이 DOM/사전 계획으로 식별합니다. README를 처음 작성하기 전에 [근거 README 형식](../../verification/references/verification.md#evidence-readme-format)을 읽습니다. **첫 캡처 전에** [공통 worktree 상태 경로](../../../../tk-ask-repo/references/repository/references/worktree-state.md)의
@@ -53,7 +53,7 @@ python3 <tk-verify>/references/browser/scripts/dev_server.py start --repo <절�
 다음 캡처 전에 첫 줄의 선택자를 다시 확인·갱신하고 변경 이유를 색인에 남깁니다.
 민감 영역을 캡처 순간에 clip/mask할 수 없으면 이미지 대신 안전한 비시각 런타임 근거를 사용하고
 해당 시각 기준은 `Unverifiable`로 유지합니다. **원본 fullPage/비식별화 전 캡처를 저장하지 않습니다.**
-민감 데이터의 별도 취급이 필요하면 [안전](safety.md)을 읽습니다.
+민감 데이터의 별도 취급이 필요하면 [안전](../../../../tk-browser-use/references/safety.md)을 읽습니다.
 
 ## 3. 단계별 수행 순서
 
