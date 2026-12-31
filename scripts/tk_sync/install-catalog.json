@@ -34,6 +34,8 @@
       "requires": [
         "tk-ask-repo",
         "tk-brainstorm",
+        "tk-browser-use",
+        "tk-computer-use",
         "tk-delegation",
         "tk-questioning",
         "tk-research",
